@@ -975,6 +975,7 @@ fun LibraryScreen(
                                     ClassicsCatalogContent(documents, uiState.classicDownloads, onDownloadClassicBook,
                                         onCancelClassicBook, onOpenDocument, onBrowseClassicArchive,
                                         headerState = classicsHeaderState,
+                                        onToggleFavorite = onToggleFavorite,
                                         discoveryTipEnabled = uiState.hasCompletedOnboarding && !uiState.showTutorial &&
                                             !uiState.showFirstChapterPrompt && !uiState.showBookBrowser)
                                 } else LibraryBooksTab(

@@ -414,7 +414,8 @@ internal fun ReaderDialogsAndSheetsHost(
     voicesLoading: Boolean = false,
     onListenFontChange: (String) -> Unit = {},
     onOpenOutline: () -> Unit = {},
-    onOpenBookmarks: () -> Unit = {}
+    onOpenBookmarks: () -> Unit = {},
+    voiceEngineControls: VoiceEngineControls = VoiceEngineControls()
 ) {
     val context = LocalContext.current
 
@@ -463,7 +464,8 @@ internal fun ReaderDialogsAndSheetsHost(
             listenFontId = state.readerSettings.listenFontId,
             onListenFontChange = onListenFontChange,
             onOpenOutline = onOpenOutline,
-            onOpenBookmarks = onOpenBookmarks
+            onOpenBookmarks = onOpenBookmarks,
+            voiceEngineControls = voiceEngineControls
         )
     }
 

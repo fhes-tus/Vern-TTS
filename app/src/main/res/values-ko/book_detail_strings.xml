@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="book_detail_pages">%1$s쪽</string>
+    <string name="book_detail_time_minutes">%1$s분</string>
+    <string name="book_detail_time_hours">%1$s시간 %2$s분</string>
+    <string name="book_detail_downloaded">다운로드됨</string>
+    <string name="book_detail_by">지은이: %1$s</string>
+</resources>

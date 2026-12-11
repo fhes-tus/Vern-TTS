@@ -61,6 +61,24 @@
   - `ActualDocumentViewLogicTest` had a local copy of the cycle that broke the test build; it now uses `next()` and covers Aged paper. `assembleDebug`, `compileDebugAndroidTestKotlin`, `AppLocalizationResourcesTest` and `ActualDocumentViewLogicTest` passed, and the APK was installed. Pages, texture and typography are not checked on device.
   - `assembleDebug` passed and the APK was installed; not checked on device.
 
+### Book detail and voice types (2026-12-11, after commit d5e7fa2)
+
+- Book detail:
+  - New full-screen `BookDetailPage` (`BookDetailPage.kt`), copied from `design-refs/book-detail/01`, shared by the library details (`MainDialogsAndImportUi` `detailsTarget`) and the catalog sheet (`ClassicBookDetailSheet`):
+    - a round back button and share in the reference's top corners;
+    - a full-width cover at aspect 0.96 with 30 dp corners;
+    - type · pages · time in place of the stars;
+    - a 32 sp serif title, "By: author" and a 4-line serif overview (tap to expand);
+    - Download · Read · Favourite stacked on the right.
+  - The library keeps save-to-phone, resume, the favourite toggle (live from `uiState.documents`), progress, AI summary and quote. The catalog keeps download state, editions and quote.
+  - The first attempt (a restyled catalog-only bottom sheet) was rejected by the owner as not matching the reference and replaced.
+  - On device, a scripted tap missed after the Home list moved and opened The Wonderful Wizard of Oz in the reader; Back was pressed. The new page was not seen on device.
+- Voice list: the active-model chip is now a voice-type dropdown (System voice, Vern Studio, Vern Lite, Kitten, phone engines):
+  - A Vern type with nothing installed is browsed without switching the active voice.
+  - Vern voices that aren't downloaded show their size and download in place (with a confirm dialog and progress from `VoiceModelManager.downloadState`).
+- Voice choices now share one implementation: `selectVoice`, `selectVoiceEngine`, `useSystemDefaultVoice` and `refreshVoiceEngines` in `ReaderViewModelVoiceAndSettings.kt`, used by both Voice & language and the reader. This replaces the reader's separate engine fallback.
+- `assembleDebug`, `compileDebugAndroidTestKotlin` and `AppLocalizationResourcesTest` passed, and the APK was installed; not checked on device. 
+
 ### Vern 3.0.1 Android release (2026-11-26)
 
 - Set `com.veritas.reader` to 3.0.1 (55). Compared the Android source with the 3.0.0 (54) release commit `a1eaf38` and wrote the public and 417-character en-US Play Store notes under `release/v3.0.1/`. Added the 3.0.1 entry to the in-app release notes.

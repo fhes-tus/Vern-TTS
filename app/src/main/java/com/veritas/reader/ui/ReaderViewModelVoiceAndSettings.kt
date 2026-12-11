@@ -363,3 +363,55 @@ fun ReaderViewModel.openSystemTtsSettings() {
         runCatching { getApplication<Application>().startActivity(fallback) }
     }
 }
+
+
+/*
+ * Voice choices shared by Voice & language and the reader/Listen voice lists, so
+ * every screen saves the same VoiceSettings the same way.
+ */
+fun ReaderViewModel.selectVoice(voice: TtsVoiceOption) {
+    val state = uiState.value
+    val targetEngine = VoiceManager.engineForVoice(voice.name) ?: voice.enginePackage
+    val targetEngineLabel = when (targetEngine) {
+        VoiceManager.VERITAS_LITE -> "Vern Lite"
+        VoiceManager.VERITAS_STUDIO -> "Vern Studio"
+        VoiceManager.KITTEN -> "Kitten"
+        "" -> "System default"
+        else -> state.ttsEngines.firstOrNull { it.packageName == targetEngine }?.label ?: targetEngine
+    }
+    saveVoiceSettings(
+        state.voiceSettings.copy(
+            voiceName = voice.name,
+            voiceLabel = voice.label.ifBlank { voice.name },
+            localeTag = voice.localeTag,
+            enginePackage = targetEngine,
+            engineLabel = targetEngineLabel
+        )
+    )
+}
+
+fun ReaderViewModel.selectVoiceEngine(engine: com.veritas.reader.TtsEngineOption) {
+    saveVoiceSettings(
+        uiState.value.voiceSettings.copy(
+            enginePackage = engine.packageName,
+            engineLabel = engine.label,
+            voiceName = "",
+            voiceLabel = "System default voice"
+        )
+    )
+}
+
+fun ReaderViewModel.useSystemDefaultVoice() {
+    saveVoiceSettings(
+        uiState.value.voiceSettings.copy(
+            enginePackage = "",
+            engineLabel = "System default",
+            voiceName = "",
+            voiceLabel = "System default voice"
+        )
+    )
+}
+
+fun ReaderViewModel.refreshVoiceEngines() {
+    updateState { it.copy(ttsEngines = VoiceManager.loadInstalledEngines(getApplication())) }
+}

@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="book_detail_pages">%1$s стр.</string>
+    <string name="book_detail_time_minutes">%1$s мин</string>
+    <string name="book_detail_time_hours">%1$s ч %2$s мин</string>
+    <string name="book_detail_downloaded">Скачано</string>
+    <string name="book_detail_by">Автор: %1$s</string>
+</resources>

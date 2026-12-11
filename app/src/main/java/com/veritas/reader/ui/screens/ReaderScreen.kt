@@ -199,6 +199,7 @@ fun ReaderScreen(
     onPreviewVoice: (TtsVoiceOption) -> Unit = {},
     onLoadVoices: () -> Unit = {},
     voicesLoading: Boolean = false,
+    voiceEngineControls: VoiceEngineControls = VoiceEngineControls(),
     onReaderModeChange: (ReaderMode) -> Unit,
     onPaperToneModeChange: (PaperToneMode) -> Unit = {},
     onAddGeneralNote: () -> Unit = {},
@@ -1087,7 +1088,8 @@ fun ReaderScreen(
         voicesLoading = voicesLoading,
         onListenFontChange = { id -> onReadingSettingsChange(readerSettings.copy(listenFontId = id)) },
         onOpenOutline = { showOutline = true },
-        onOpenBookmarks = { showBookmarks = true }
+        onOpenBookmarks = { showBookmarks = true },
+        voiceEngineControls = voiceEngineControls
     )
 
     if (showControlsSheet) {
@@ -1129,7 +1131,8 @@ fun ReaderScreen(
             onDismiss = { showVoiceList = false },
             onVoiceSelected = onVoiceSelected,
             onPreviewVoice = onPreviewVoice,
-            onOpenAdvanced = onOpenVoiceStudio
+            onOpenAdvanced = onOpenVoiceStudio,
+            engineControls = voiceEngineControls
         )
     }
 

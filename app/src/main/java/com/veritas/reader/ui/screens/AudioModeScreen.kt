@@ -416,7 +416,8 @@ fun AudioModeScreen(
     listenFontId: String = "",
     onListenFontChange: (String) -> Unit = {},
     onOpenOutline: () -> Unit = {},
-    onOpenBookmarks: () -> Unit = {}
+    onOpenBookmarks: () -> Unit = {},
+    voiceEngineControls: VoiceEngineControls = VoiceEngineControls()
 ) {
     var showSpeedSheet by remember { mutableStateOf(false) }
     var showVoiceSheet by remember { mutableStateOf(false) }
@@ -1013,7 +1014,8 @@ fun AudioModeScreen(
             onDismiss = { showVoiceSheet = false },
             onVoiceSelected = onVoiceSelected,
             onPreviewVoice = onPreviewVoice,
-            onOpenAdvanced = onOpenVoiceStudio
+            onOpenAdvanced = onOpenVoiceStudio,
+            engineControls = voiceEngineControls
         )
     }
     }

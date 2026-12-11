@@ -37,6 +37,10 @@ import com.veritas.reader.ui.openSystemTtsSettings
 import com.veritas.reader.ui.openTtsDataInstaller
 import com.veritas.reader.ui.previewActiveVoiceWithPreset
 import com.veritas.reader.ui.previewVoice
+import com.veritas.reader.ui.refreshVoiceEngines
+import com.veritas.reader.ui.useSystemDefaultVoice
+import com.veritas.reader.ui.selectVoiceEngine
+import com.veritas.reader.ui.selectVoice
 import com.veritas.reader.ui.removePronunciationRule
 import com.veritas.reader.ui.resetQuestProgress
 import com.veritas.reader.ui.saveReaderSettings
@@ -305,36 +309,10 @@ internal fun MainSettingsDialogsHost(
                 engines = uiState.ttsEngines,
                 voices = uiState.ttsVoices,
                 loadingVoices = uiState.voiceLoadInProgress,
-                onRefreshEngines = {
-                    viewModel.updateState {
-                        it.copy(
-                            ttsEngines = VoiceManager.loadInstalledEngines(
-                                context
-                            )
-                        )
-                    }
-                },
+                onRefreshEngines = { viewModel.refreshVoiceEngines() },
                 onLoadVoices = { viewModel.loadVoicesForEngine() },
-                onUseSystemDefault = {
-                    viewModel.saveVoiceSettings(
-                        uiState.voiceSettings.copy(
-                            enginePackage = "",
-                            engineLabel = "System default",
-                            voiceName = "",
-                            voiceLabel = "System default voice"
-                        )
-                    )
-                },
-                onEngineSelected = { engine ->
-                    viewModel.saveVoiceSettings(
-                        uiState.voiceSettings.copy(
-                            enginePackage = engine.packageName,
-                            engineLabel = engine.label,
-                            voiceName = "",
-                            voiceLabel = "System default voice"
-                        )
-                    )
-                },
+                onUseSystemDefault = { viewModel.useSystemDefaultVoice() },
+                onEngineSelected = { engine -> viewModel.selectVoiceEngine(engine) },
                 onLanguageSelected = { localeTag ->
                     viewModel.saveVoiceSettings(
                         uiState.voiceSettings.copy(
@@ -353,26 +331,7 @@ internal fun MainSettingsDialogsHost(
                         )
                     )
                 },
-                onVoiceSelected = { voice ->
-                    val detectedEngine = VoiceManager.engineForVoice(voice.name)
-                    val targetEngine = detectedEngine ?: voice.enginePackage
-                    val targetEngineLabel = when (targetEngine) {
-                        VoiceManager.VERITAS_LITE -> "Vern Lite"
-                        VoiceManager.VERITAS_STUDIO -> "Vern Studio"
-                        VoiceManager.KITTEN -> "Kitten"
-                        "" -> "System default"
-                        else -> uiState.ttsEngines.firstOrNull { it.packageName == targetEngine }?.label ?: targetEngine
-                    }
-                    viewModel.saveVoiceSettings(
-                        uiState.voiceSettings.copy(
-                            voiceName = voice.name,
-                            voiceLabel = voice.label.ifBlank { voice.name },
-                            localeTag = voice.localeTag,
-                            enginePackage = targetEngine,
-                            engineLabel = targetEngineLabel
-                        )
-                    )
-                },
+                onVoiceSelected = { voice -> viewModel.selectVoice(voice) },
                 onPreviewVoice = { voice -> viewModel.previewVoice(voice) },
                 onPreviewActiveVoiceWithPreset = { rate, pitch -> viewModel.previewActiveVoiceWithPreset(rate, pitch) },
                 onPresetSelected = { name, rate, pitch ->

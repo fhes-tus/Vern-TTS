@@ -499,6 +499,7 @@ internal fun LibraryHomeTab(
             editionDownloadStates = uiState.classicDownloads,
             downloadState = uiState.classicDownloads[book.id] ?: com.veritas.reader.ClassicDownloadState(),
             onDismiss = { previewClassicBook = null },
+            onToggleFavorite = onToggleFavorite,
             onDownloadBook = { selected ->
                 if (selected.useBookExplorer) {
                     previewClassicBook = null

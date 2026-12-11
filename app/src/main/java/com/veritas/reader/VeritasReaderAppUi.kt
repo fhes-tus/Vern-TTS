@@ -4,6 +4,10 @@ import kotlinx.coroutines.withContext
 
 import com.veritas.reader.ui.loadVoicesForEngine
 import com.veritas.reader.ui.previewVoice
+import com.veritas.reader.ui.refreshVoiceEngines
+import com.veritas.reader.ui.useSystemDefaultVoice
+import com.veritas.reader.ui.selectVoiceEngine
+import com.veritas.reader.ui.selectVoice
 import com.veritas.reader.ui.cancelAiStudyGeneration
 import com.veritas.reader.ui.openBookArchive
 import com.veritas.reader.ui.currentReaderIndex
@@ -858,53 +862,13 @@ internal fun VeritasReaderApp(
                             )
                         },
                         onPlayQueue = { viewModel.playQueue() },
-                        onVoiceSelected = { voice ->
-                            val detectedEngine = VoiceManager.engineForVoice(voice.name)
-                            val targetEngine = if (detectedEngine != null) {
-                                detectedEngine
-                            } else if (VoiceManager.isVeritasEngine(uiState.voiceSettings.enginePackage)) {
-                                ""
-                            } else {
-                                uiState.voiceSettings.enginePackage
-                            }
-                            val targetEngineLabel = when (targetEngine) {
-                                VoiceManager.VERITAS_LITE -> "Vern Lite"
-                                VoiceManager.VERITAS_STUDIO -> "Vern Studio"
-                                VoiceManager.KITTEN -> "Kitten"
-                                "" -> "System default"
-                                else -> uiState.voiceSettings.engineLabel
-                            }
-                            viewModel.saveVoiceSettings(
-                                uiState.voiceSettings.copy(
-                                    voiceName = voice.name,
-                                    voiceLabel = voice.label.ifBlank { voice.name },
-                                    localeTag = voice.localeTag,
-                                    enginePackage = targetEngine,
-                                    engineLabel = targetEngineLabel
-                                )
-                            )
-                        },
-                        onAddBookmarkGroup = { indexes, colorHex ->
-                            viewModel.addBookmarkGroup(indexes, colorHex)
-                        },
-                        onShareToAi = { scope, selection, range, noPrompt ->
-                            uiState.activeDocument?.let { doc ->
-                                val mappedSelection = selection?.let {
-                                    ReaderTextSelection(
-                                        partIndex = it.partIndex,
-                                        start = it.start,
-                                        endExclusive = it.endExclusive,
-                                        text = it.text,
-                                        sentenceIndexes = it.sentenceIndexes
-                                    )
-                                }
-                                shareToAi(context, doc, scope, mappedSelection, range, uiState.askAiSettings, noPrompt)
-                            }
-                        },
-                        showShareToAi = false,
-                        onDismissShareToAi = {
-                            viewModel.updateState { it.copy(showAiStudyTools = false) }
-                        },
+                        onVoiceSelected = { voice -> viewModel.selectVoice(voice) },
+                        voiceEngineControls = com.veritas.reader.ui.screens.VoiceEngineControls(
+                            engines = uiState.ttsEngines,
+                            onEngineSelected = { engine -> viewModel.selectVoiceEngine(engine) },
+                            onUseSystemDefault = { viewModel.useSystemDefaultVoice() },
+                            onRefreshEngines = { viewModel.refreshVoiceEngines() }
+                        ),
                         onPreviewVoice = { voice -> viewModel.previewVoice(voice) },
                         onLoadVoices = { viewModel.loadVoicesForEngine() },
                         voicesLoading = uiState.voiceLoadInProgress,

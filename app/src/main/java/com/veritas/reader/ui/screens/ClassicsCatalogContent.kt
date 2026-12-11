@@ -43,7 +43,8 @@ fun ClassicsCatalogContent(
     onBrowse: (String, String, String) -> Unit,
     modifier: Modifier = Modifier,
     headerState: ClassicsHeaderState? = null,
-    discoveryTipEnabled: Boolean = true
+    discoveryTipEnabled: Boolean = true,
+    onToggleFavorite: (SavedDocument) -> Unit = {}
 ) {
     val floatingBottomPadding = LocalHomeBottomPadding.current
     val controls = headerState ?: rememberClassicsHeaderState()
@@ -238,7 +239,7 @@ fun ClassicsCatalogContent(
         ClassicBookDetailSheet(book, documents, state(book).busy,
             onDismiss = { previewId = null }, onDownloadBook = ::downloadOrExplore, onOpenBook = onOpen,
             downloadState = state(book), onCancelDownload = { onCancel(book) },
-            editionDownloadStates = downloads, onCancelEdition = onCancel)
+            editionDownloadStates = downloads, onCancelEdition = onCancel, onToggleFavorite = onToggleFavorite)
     }
 }
 

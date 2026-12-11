@@ -33,6 +33,11 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import com.veritas.reader.ui.toggleFavorite
+import androidx.compose.animation.animateContentSize
+import androidx.compose.material.icons.automirrored.outlined.MenuBook
+import androidx.compose.material.icons.filled.FavoriteBorder
+import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Share
 import androidx.compose.material.icons.filled.FileDownload
@@ -489,7 +494,6 @@ internal fun MainDialogsHost(
         @OptIn(ExperimentalMaterial3Api::class)
         uiState.detailsTarget?.let { target ->
             val saveBookToPhone = rememberSaveBookToPhone(target)
-            val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
             val coverState = produceState<android.graphics.Bitmap?>(null, target.id, target.title, target.catalogId, target.sourceLabel) {
                 value = withContext(Dispatchers.IO) { BookCoverLoader.forDocument(context, target) }
             }
@@ -583,324 +587,129 @@ internal fun MainDialogsHost(
                     ?: uiState.allAnnotations.firstOrNull { it.documentId == target.id && it.note.isNotBlank() }?.note?.take(160)
             }
 
-            ModalBottomSheet(
-        shape = com.veritas.reader.VeritasPackStyle.sheetShape(),
-                onDismissRequest = { viewModel.updateState { it.copy(detailsTarget = null) } },
-                sheetState = sheetState,
-                containerColor = MaterialTheme.colorScheme.surface
-            ) {
-                Column(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .verticalScroll(rememberScrollState())
-                        .padding(horizontal = 24.dp)
-                        .padding(bottom = 36.dp)
-                        .navigationBarsPadding(),
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.spacedBy(14.dp)
-                ) {
-                    // Centered Book Cover
-                    if (matchingClassic != null) {
-                        ClassicBookCover(
-                            book = matchingClassic,
-                            width = 110.dp,
-                            height = 160.dp,
-                            large = true
-                        )
+            // Live copy, so Favourite reflects a toggle made while the sheet is open.
+            val liveTarget = uiState.documents.firstOrNull { it.id == target.id } ?: target
+            fun shareDocument() {
+                val uri = viewModel.repository.originalUri(target)
+                val sendIntent = Intent(Intent.ACTION_SEND).apply {
+                    if (uri != null) {
+                        val mime = target.originalMimeType.ifBlank {
+                            when (fileExtension.lowercase()) {
+                                "pdf" -> "application/pdf"
+                                "epub" -> "application/epub+zip"
+                                "docx" -> "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+                                "txt" -> "text/plain"
+                                else -> "application/octet-stream"
+                            }
+                        }
+                        type = mime
+                        putExtra(Intent.EXTRA_STREAM, uri)
+                        putExtra(Intent.EXTRA_SUBJECT, target.title)
+                        addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
                     } else {
-                        Surface(
-                            modifier = Modifier
-                                .size(110.dp, 160.dp)
-                                .bookCoverMotion("details-${target.id}")
-                                .shadow(8.dp, RoundedCornerShape(12.dp)),
-                            shape = com.veritas.reader.VeritasPackStyle.compactShape(),
-                            color = MaterialTheme.colorScheme.surfaceContainerHigh,
-                            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f))
-                        ) {
-                            if (coverBitmap != null) {
-                                Image(
-                                    bitmap = coverBitmap.asImageBitmap(),
-                                    contentDescription = target.title,
-                                    modifier = Modifier.fillMaxSize(),
-                                    contentScale = ContentScale.Crop
-                                )
-                            } else {
-                                com.veritas.reader.ui.screens.VeritasCoverPlaceholder(target.id, target.title,
-                                    target.sourceLabel, Modifier.fillMaxSize())
-                            }
-                        }
+                        type = "text/plain"
+                        putExtra(Intent.EXTRA_SUBJECT, target.title)
+                        putExtra(Intent.EXTRA_TEXT, "${target.title}\n\n${target.preview}")
                     }
+                }
+                context.startActivity(Intent.createChooser(sendIntent, "Share Document"))
+            }
 
-                    // Title & Author (Centered)
-                    Column(
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                        modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp)
-                    ) {
-                        Text(
-                            text = target.title,
-                            style = MaterialTheme.typography.titleLarge,
-                            color = MaterialTheme.colorScheme.onSurface,
-                            textAlign = TextAlign.Center,
-                            maxLines = 3,
-                            overflow = TextOverflow.Ellipsis
+            val closeDetails = { viewModel.updateState { it.copy(detailsTarget = null) } }
+            com.veritas.reader.ui.screens.BookDetailPage(
+                onClose = closeDetails,
+                onShare = ::shareDocument,
+                coverBitmap = coverBitmap,
+                coverFallback = {
+                    if (matchingClassic != null) {
+                        ClassicBookCover(book = matchingClassic, width = 160.dp, height = 235.dp, large = true)
+                    } else {
+                        com.veritas.reader.ui.screens.VeritasCoverPlaceholder(target.id, target.title, target.sourceLabel, Modifier.fillMaxSize())
+                    }
+                },
+                meta = com.veritas.reader.ui.screens.bookDetailMeta(
+                    type = fileExtension.ifBlank { target.sourceLabel },
+                    pages = target.pageCount.takeIf { it > 0 }?.let {
+                        com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.book_detail_pages, com.veritas.reader.ui.screens.localizedUiValue(it))
+                    },
+                    time = localizedReadTimeEstimate(estimatedReadMinutes(target))
+                ),
+                title = target.title,
+                author = displayAuthor,
+                overview = DocumentOverview.limitSentences(singleParagraphSummary),
+                actions = listOf(
+                    com.veritas.reader.ui.screens.BookDetailAction(
+                        painter = { androidx.compose.ui.graphics.vector.rememberVectorPainter(Icons.Filled.FileDownload) },
+                        label = com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.ui_save_to_phone),
+                        onClick = saveBookToPhone,
+                        tag = "book-detail-download"
+                    ),
+                    com.veritas.reader.ui.screens.BookDetailAction(
+                        painter = { androidx.compose.ui.graphics.vector.rememberVectorPainter(Icons.AutoMirrored.Outlined.MenuBook) },
+                        label = if (target.currentIndex > 0) com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.ui_resume)
+                            else com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.ui_read),
+                        onClick = { closeDetails(); viewModel.openSavedDocument(target) },
+                        tag = "book-detail-read"
+                    ),
+                    com.veritas.reader.ui.screens.BookDetailAction(
+                        painter = { androidx.compose.ui.graphics.vector.rememberVectorPainter(if (liveTarget.favorite) Icons.Filled.Favorite else Icons.Filled.FavoriteBorder) },
+                        label = com.veritas.reader.ui.screens.menuString(
+                            if (liveTarget.favorite) com.veritas.reader.R.string.ui_remove_from_favorites else com.veritas.reader.R.string.ui_add_to_favorites
+                        ),
+                        onClick = { viewModel.toggleFavorite(liveTarget) },
+                        active = liveTarget.favorite,
+                        tag = "book-detail-favorite"
+                    )
+                )
+            ) {
+                if (progress > 0f) {
+                    Column(modifier = Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                            Text(
+                                text = com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.ui_reading_progress),
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                            Text(text = localizedUiPercent(percent), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.primary)
+                        }
+                        LinearProgressIndicator(
+                            progress = { progress },
+                            modifier = Modifier.fillMaxWidth().height(5.dp).clip(RoundedCornerShape(3.dp)),
+                            color = MaterialTheme.colorScheme.primary,
+                            trackColor = MaterialTheme.colorScheme.surfaceVariant
                         )
-                        if (!displayAuthor.isNullOrBlank()) {
-                            Spacer(modifier = Modifier.height(4.dp))
-                            Text(
-                                text = com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.l10n_dynamic_030, com.veritas.reader.ui.screens.localizedUiValue(displayAuthor)),
-                                style = MaterialTheme.typography.bodyMedium,
-                                color = MaterialTheme.colorScheme.primary,
-                                textAlign = TextAlign.Center
-                            )
-                        }
                     }
-
-                    // Compact Horizontal Pills Row
-                    Row(
-                        horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
-                        verticalAlignment = Alignment.CenterVertically,
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .horizontalScroll(rememberScrollState())
-                    ) {
-                        Surface(
-                            shape = CircleShape,
-                            color = MaterialTheme.colorScheme.secondaryContainer
-                        ) {
-                            Text(
-                                text = fileExtension.ifBlank { target.sourceLabel.ifBlank { com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.ui_document) } },
-                                style = MaterialTheme.typography.labelSmall,
-                                color = MaterialTheme.colorScheme.onSecondaryContainer,
-                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
-                            )
+                }
+                Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                    Text(overviewSource, modifier = Modifier.weight(1f), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    if (overviewHasApiKey && overviewSample.isNotBlank()) TextButton(enabled = !overviewBusy, onClick = {
+                        overviewBusy = true; overviewError = null
+                        overviewScope.launch {
+                            try {
+                                val profile = withContext(Dispatchers.IO) { GeminiStudyService.requestProfile(context) }
+                                GeminiStudyService.generateDocumentOverview(profile, target.title, overviewSample)
+                                    .onSuccess { result ->
+                                        withContext(Dispatchers.IO) {
+                                            check(context.getSharedPreferences("document_overviews", android.content.Context.MODE_PRIVATE).edit().putString(overviewKey, result).commit()) { "Could not save the overview." }
+                                        }
+                                        singleParagraphSummary = result; overviewSource = "AI overview"
+                                    }.onFailure { overviewError = it.message ?: "Could not generate the overview." }
+                            } catch (cancelled: kotlinx.coroutines.CancellationException) { throw cancelled }
+                            catch (error: Exception) { overviewError = error.message ?: "Could not save the overview." }
+                            finally { overviewBusy = false }
                         }
-
-                        if (!fileSizeText.isNullOrBlank()) {
-                            Surface(
-                                shape = CircleShape,
-                                color = MaterialTheme.colorScheme.surfaceVariant
-                            ) {
-                                Text(
-                                    text = fileSizeText,
-                                    style = MaterialTheme.typography.labelSmall,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
-                                )
-                            }
-                        }
-
-                        Surface(
-                            shape = CircleShape,
-                            color = MaterialTheme.colorScheme.surfaceVariant
-                        ) {
-                            Text(
-                                text = localizedReadingLength(target),
-                                style = MaterialTheme.typography.labelSmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
-                            )
-                        }
-
-                        Surface(
-                            shape = CircleShape,
-                            color = MaterialTheme.colorScheme.surfaceVariant
-                        ) {
-                            Text(
-                                text = "⏱️ ${localizedReadTimeEstimate(estimatedReadMinutes(target))}",
-                                style = MaterialTheme.typography.labelSmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
-                            )
-                        }
-
-                        if (bookmarksCount > 0) {
-                            Surface(
-                                shape = CircleShape,
-                                color = MaterialTheme.colorScheme.surfaceVariant
-                            ) {
-                                Text(
-                                    text = "🔖 $bookmarksCount",
-                                    style = MaterialTheme.typography.labelSmall,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
-                                )
-                            }
-                        }
-
-                        if (notesCount > 0) {
-                            Surface(
-                                shape = CircleShape,
-                                color = MaterialTheme.colorScheme.surfaceVariant
-                            ) {
-                                Text(
-                                    text = "📝 $notesCount",
-                                    style = MaterialTheme.typography.labelSmall,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
-                                )
-                            }
-                        }
-                    }
-
-                    // Highlight Quote Card
-                    if (!highlightQuote.isNullOrBlank()) {
-                        Card(
-                            colors = CardDefaults.cardColors(
-                                containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f)
-                            ),
-                            shape = com.veritas.reader.VeritasPackStyle.compactShape(),
-                            modifier = Modifier.fillMaxWidth()
-                        ) {
-                            Text(
-                                text = "“$highlightQuote”",
-                                style = MaterialTheme.typography.bodyMedium,
-                                fontStyle = FontStyle.Italic,
-                                textAlign = TextAlign.Center,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .padding(12.dp)
-                            )
-                        }
-                    }
-
-                    Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                        Text(overviewSource, modifier = Modifier.weight(1f), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                        if (overviewHasApiKey && overviewSample.isNotBlank()) TextButton(enabled = !overviewBusy, onClick = {
-                            overviewBusy = true; overviewError = null
-                            overviewScope.launch {
-                                try {
-                                    val profile = withContext(Dispatchers.IO) { GeminiStudyService.requestProfile(context) }
-                                    GeminiStudyService.generateDocumentOverview(profile, target.title, overviewSample)
-                                        .onSuccess { result ->
-                                            withContext(Dispatchers.IO) {
-                                                check(context.getSharedPreferences("document_overviews", android.content.Context.MODE_PRIVATE).edit().putString(overviewKey, result).commit()) { "Could not save the overview." }
-                                            }
-                                            singleParagraphSummary = result; overviewSource = "AI overview"
-                                        }.onFailure { overviewError = it.message ?: "Could not generate the overview." }
-                                } catch (cancelled: kotlinx.coroutines.CancellationException) { throw cancelled }
-                                catch (error: Exception) { overviewError = error.message ?: "Could not save the overview." }
-                                finally { overviewBusy = false }
-                            }
-                        }) { Text(if (overviewBusy) com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.ui_summarizing) else com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.ui_summarize_with_ai)) }
-                    }
-                    overviewError?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error) }
+                    }) { Text(if (overviewBusy) com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.ui_summarizing) else com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.ui_summarize_with_ai)) }
+                }
+                overviewError?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error) }
+                if (!highlightQuote.isNullOrBlank()) {
                     Text(
-                        text = DocumentOverview.limitSentences(singleParagraphSummary),
+                        text = "“$highlightQuote”",
                         style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurface,
-                        textAlign = TextAlign.Start,
+                        fontStyle = FontStyle.Italic,
+                        fontFamily = androidx.compose.ui.text.font.FontFamily.Serif,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.fillMaxWidth()
                     )
-
-                    // Reading Progress Indicator (if started)
-                    if (progress > 0f) {
-                        Column(
-                            modifier = Modifier.fillMaxWidth(),
-                            verticalArrangement = Arrangement.spacedBy(4.dp)
-                        ) {
-                            Row(
-                                modifier = Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.SpaceBetween,
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
-                                Text(
-                                    text = com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.ui_reading_progress),
-                                    style = MaterialTheme.typography.labelSmall,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                                )
-                                Text(
-                                    text = localizedUiPercent(percent),
-                                    style = MaterialTheme.typography.labelSmall,
-                                    color = MaterialTheme.colorScheme.primary
-                                )
-                            }
-                            LinearProgressIndicator(
-                                progress = { progress },
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .height(5.dp)
-                                    .clip(RoundedCornerShape(3.dp)),
-                                color = MaterialTheme.colorScheme.primary,
-                                trackColor = MaterialTheme.colorScheme.surfaceVariant
-                            )
-                        }
-                    }
-
-                    Spacer(modifier = Modifier.height(4.dp))
-
-                    // One action row: primary reading action, export, then sharing.
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(10.dp),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Button(
-                            onClick = {
-                                viewModel.updateState { it.copy(detailsTarget = null) }
-                                viewModel.openSavedDocument(target)
-                            },
-                            modifier = Modifier
-                                .weight(1f)
-                                .height(50.dp),
-                            shape = com.veritas.reader.VeritasPackStyle.compactShape()
-                        ) {
-                            Icon(
-                                imageVector = if (target.currentIndex > 0) Icons.Filled.PlayArrow else Icons.Outlined.Book,
-                                contentDescription = null,
-                                modifier = Modifier.size(20.dp)
-                            )
-                            Spacer(modifier = Modifier.width(8.dp))
-                            Text(
-                                text = if (target.currentIndex > 0) com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.ui_resume) else com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.ui_read),
-                                style = MaterialTheme.typography.labelLarge
-                            )
-                        }
-
-                        FilledTonalIconButton(
-                            onClick = saveBookToPhone,
-                            modifier = Modifier.size(50.dp),
-                            shape = com.veritas.reader.VeritasPackStyle.compactShape()
-                        ) {
-                            Icon(Icons.Filled.FileDownload, contentDescription = com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.ui_save_to_phone),
-                                tint = MaterialTheme.colorScheme.primary)
-                        }
-                        FilledTonalIconButton(
-                            onClick = {
-                                val uri = viewModel.repository.originalUri(target)
-                                val sendIntent = Intent(Intent.ACTION_SEND).apply {
-                                    if (uri != null) {
-                                        val mime = target.originalMimeType.ifBlank {
-                                            when (fileExtension.lowercase()) {
-                                                "pdf" -> "application/pdf"
-                                                "epub" -> "application/epub+zip"
-                                                "docx" -> "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
-                                                "txt" -> "text/plain"
-                                                else -> "application/octet-stream"
-                                            }
-                                        }
-                                        type = mime
-                                        putExtra(Intent.EXTRA_STREAM, uri)
-                                        putExtra(Intent.EXTRA_SUBJECT, target.title)
-                                        addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
-                                    } else {
-                                        type = "text/plain"
-                                        putExtra(Intent.EXTRA_SUBJECT, target.title)
-                                        putExtra(Intent.EXTRA_TEXT, "${target.title}\n\n${target.preview}")
-                                    }
-                                }
-                                context.startActivity(Intent.createChooser(sendIntent, "Share Document"))
-                            },
-                            modifier = Modifier.size(50.dp),
-                            shape = com.veritas.reader.VeritasPackStyle.compactShape()
-                        ) {
-                            Icon(
-                                imageVector = Icons.Filled.Share,
-                                contentDescription = com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.ui_share_document),
-                                tint = MaterialTheme.colorScheme.primary
-                            )
-                        }
-                    }
                 }
             }
         }

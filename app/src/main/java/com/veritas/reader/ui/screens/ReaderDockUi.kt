@@ -136,6 +136,7 @@ import com.veritas.reader.ui.animateVeritasItem
 import androidx.compose.animation.togetherWith
 import com.veritas.reader.labelRes
 import com.veritas.reader.next
+import androidx.compose.runtime.collectAsState
 import java.util.Locale
 import kotlin.math.roundToInt
 
@@ -956,6 +957,14 @@ private fun GitHubFontBrowser(
     }
 }
 
+/** Voice-type (engine) choices for the voice list, wired to the same view-model actions as Voice & language. */
+data class VoiceEngineControls(
+    val engines: List<com.veritas.reader.TtsEngineOption> = emptyList(),
+    val onEngineSelected: (com.veritas.reader.TtsEngineOption) -> Unit = {},
+    val onUseSystemDefault: () -> Unit = {},
+    val onRefreshEngines: () -> Unit = {}
+)
+
 /** Listen page: speed and pitch, the same sliders as the reader's Tt sheet. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -1118,41 +1127,85 @@ internal fun ReaderVoiceListSheet(
     onDismiss: () -> Unit,
     onVoiceSelected: (TtsVoiceOption) -> Unit,
     onPreviewVoice: (TtsVoiceOption) -> Unit,
-    onOpenAdvanced: () -> Unit
+    onOpenAdvanced: () -> Unit,
+    engineControls: VoiceEngineControls = VoiceEngineControls()
 ) {
     val scheme = MaterialTheme.colorScheme
     val context = LocalContext.current
     val displayLocale = LocalConfiguration.current.locales[0]
+    val scope = rememberCoroutineScope()
     LaunchedEffect(voiceSettings.enginePackage) { onLoadVoices() }
+    LaunchedEffect(Unit) { engineControls.onRefreshEngines() }
 
     val activeEngine = VoiceManager.engineForVoice(voiceSettings.voiceName) ?: voiceSettings.enginePackage
     val models = remember { com.veritas.reader.tts.VoiceModelManager.availableVoices.associateBy { it.id } }
-    val usable = remember(voices, voiceSettings.showNetworkVoices) {
-        voices
+    val downloads by com.veritas.reader.tts.VoiceModelManager.downloadState.collectAsState()
+    var installRevision by remember { mutableIntStateOf(0) }
+
+    // Voice types, in the same order as Voice & language's engine picker.
+    val engineOptions = remember(engineControls.engines) {
+        listOf(
+            com.veritas.reader.TtsEngineOption(VoiceManager.VERITAS_STUDIO, "Vern Studio"),
+            com.veritas.reader.TtsEngineOption(VoiceManager.VERITAS_LITE, "Vern Lite"),
+            com.veritas.reader.TtsEngineOption(VoiceManager.KITTEN, "Kitten")
+        ) + engineControls.engines.filterNot { VoiceManager.isVeritasEngine(it.packageName) }
+    }
+    // A Vern type with nothing downloaded is browsed here (to download a voice) without
+    // switching the active voice away from one that works.
+    var browsingEngine by remember { mutableStateOf<String?>(null) }
+    val shownEngine = browsingEngine ?: activeEngine
+    val browsedVoices by produceState<List<TtsVoiceOption>?>(null, shownEngine, activeEngine, installRevision) {
+        value = if (shownEngine != activeEngine && VoiceManager.isVeritasEngine(shownEngine)) {
+            withContext(Dispatchers.IO) { VoiceManager.loadVeritasVoices(context.applicationContext, shownEngine) }
+        } else null
+    }
+    fun installed(v: TtsVoiceOption): Boolean =
+        models[v.name]?.let { com.veritas.reader.tts.VoiceModelManager.isVoiceInstalled(context, it.id) } ?: true
+    val usable = remember(voices, browsedVoices, voiceSettings.showNetworkVoices, installRevision, downloads) {
+        (browsedVoices ?: voices)
             .filter { voiceSettings.showNetworkVoices || !it.requiresNetwork }
-            // Vern models that are not downloaded yet are fetched from Advanced voice settings.
-            .filter { v -> models[v.name]?.let { com.veritas.reader.tts.VoiceModelManager.isVoiceInstalled(context, it.id) } ?: true }
             .sortedWith(
                 compareBy<TtsVoiceOption>(
                     { if (it.localeTag.startsWith("en", ignoreCase = true)) 0 else 1 },
                     { when (it.localeTag.uppercase(Locale.ROOT)) { "EN-US" -> 0; "EN-GB" -> 1; else -> 2 } },
                     { it.localeTag.lowercase(Locale.ROOT) },
+                    { if (installed(it)) 0 else 1 },
                     { it.label.lowercase(displayLocale) }
                 )
             )
+    }
+    var pendingDownload by remember { mutableStateOf<com.veritas.reader.tts.OfflineVoiceDescriptor?>(null) }
+    pendingDownload?.let { model ->
+        androidx.compose.material3.AlertDialog(
+            onDismissRequest = { pendingDownload = null },
+            title = { Text(model.name) },
+            text = {
+                Text(menuString(R.string.settings_get_voice_size,
+                    com.veritas.reader.tts.VoiceModelManager.downloadSizeMb(model).toInt()))
+            },
+            confirmButton = {
+                TextButton(onClick = {
+                    pendingDownload = null
+                    scope.launch {
+                        if (com.veritas.reader.tts.VoiceModelManager.downloadVoice(context, model)) {
+                            installRevision++
+                            engineControls.onRefreshEngines()
+                            onLoadVoices()
+                        }
+                    }
+                }) { Text(menuString(R.string.ui_download)) }
+            },
+            dismissButton = { TextButton(onClick = { pendingDownload = null }) { Text(menuString(R.string.ui_cancel)) } }
+        )
     }
     val languages = remember(usable) { usable.map { it.localeTag }.distinct() }
     var browsing by remember { mutableStateOf<String?>(null) }
     val language = listOfNotNull(browsing, voiceSettings.localeTag.takeIf { it.isNotBlank() }, displayLocale.toLanguageTag())
         .firstOrNull { it in languages } ?: languages.firstOrNull().orEmpty()
     val shown = remember(usable, language) { usable.filter { language.isBlank() || it.localeTag == language } }
-    val modelLabel = when (activeEngine) {
-        VoiceManager.VERITAS_LITE -> "Vern Lite"
-        VoiceManager.VERITAS_STUDIO -> "Vern Studio"
-        VoiceManager.KITTEN -> "Kitten"
-        "" -> menuString(R.string.reader_dock_system_voice)
-        else -> voiceSettings.engineLabel.ifBlank { activeEngine }
-    }
+    val modelLabel = engineOptions.firstOrNull { it.packageName == shownEngine }?.label
+        ?: if (shownEngine.isBlank()) menuString(R.string.reader_dock_system_voice)
+        else voiceSettings.engineLabel.ifBlank { shownEngine }
 
     val voiceSheetState = rememberModalBottomSheetState(skipPartiallyExpanded = false)
     val voiceScope = rememberCoroutineScope()
@@ -1182,19 +1235,55 @@ internal fun ReaderVoiceListSheet(
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(10.dp)
                     ) {
-                        Surface(
-                            shape = RoundedCornerShape(10.dp),
-                            color = scheme.secondaryContainer,
-                            modifier = Modifier.weight(1f)
-                        ) {
-                            Text(
-                                modelLabel,
-                                style = MaterialTheme.typography.labelLarge,
-                                color = scheme.onSecondaryContainer,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis,
-                                modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp).testTag("reader-voice-model")
-                            )
+                        var typesOpen by remember { mutableStateOf(false) }
+                        Box(Modifier.weight(1f)) {
+                            Surface(
+                                shape = RoundedCornerShape(10.dp),
+                                color = scheme.secondaryContainer,
+                                modifier = Modifier.fillMaxWidth().clickable { typesOpen = true }.testTag("reader-voice-model")
+                            ) {
+                                Row(
+                                    modifier = Modifier.padding(start = 12.dp, end = 6.dp, top = 8.dp, bottom = 8.dp),
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    Text(
+                                        modelLabel,
+                                        style = MaterialTheme.typography.labelLarge,
+                                        color = scheme.onSecondaryContainer,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis,
+                                        modifier = Modifier.weight(1f)
+                                    )
+                                    Icon(Icons.Filled.ArrowDropDown, contentDescription = null, tint = scheme.onSecondaryContainer)
+                                }
+                            }
+                            DropdownMenu(expanded = typesOpen, onDismissRequest = { typesOpen = false }, modifier = Modifier.heightIn(max = 360.dp)) {
+                                DropdownMenuItem(
+                                    text = { Text(menuString(R.string.reader_dock_system_voice)) },
+                                    trailingIcon = if (shownEngine.isBlank()) { { Icon(Icons.Filled.Check, null) } } else null,
+                                    onClick = { typesOpen = false; browsingEngine = null; engineControls.onUseSystemDefault() }
+                                )
+                                engineOptions.forEach { engine ->
+                                    DropdownMenuItem(
+                                        text = { Text(engine.label) },
+                                        trailingIcon = if (engine.packageName == shownEngine) { { Icon(Icons.Filled.Check, null) } } else null,
+                                        onClick = {
+                                            typesOpen = false
+                                            browsing = null
+                                            val nothingInstalled = VoiceManager.isVeritasEngine(engine.packageName) &&
+                                                VoiceManager.loadVeritasVoices(context, engine.packageName).none {
+                                                    com.veritas.reader.tts.VoiceModelManager.isVoiceInstalled(context, it.name)
+                                                }
+                                            if (nothingInstalled) {
+                                                browsingEngine = engine.packageName
+                                            } else {
+                                                browsingEngine = null
+                                                if (engine.packageName != activeEngine) engineControls.onEngineSelected(engine)
+                                            }
+                                        }
+                                    )
+                                }
+                            }
                         }
                         var open by remember { mutableStateOf(false) }
                         Box {
@@ -1246,36 +1335,65 @@ internal fun ReaderVoiceListSheet(
             }
             items(shown, key = { it.enginePackage + "/" + it.name }) { voice ->
                 val selected = activeEngine == voice.enginePackage && voiceSettings.voiceName == voice.name
+                val model = models[voice.name]
+                val ready = installed(voice)
+                val progress = model?.let { com.veritas.reader.tts.VoiceModelManager.stateFor(it.id, downloads) }
+                    as? com.veritas.reader.tts.DownloadState.Downloading
                 Row(
                     modifier = animateVeritasItem()
                         .fillMaxWidth()
                         .heightIn(min = 56.dp)
-                        .clickable { onVoiceSelected(voice) }
+                        .clickable { if (ready) onVoiceSelected(voice) else if (model != null && progress == null) pendingDownload = model }
                         .padding(start = 20.dp, end = 8.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Column(Modifier.weight(1f)) {
                         Text(
-                            models[voice.name]?.name ?: voice.label.ifBlank { voice.name },
+                            model?.name ?: voice.label.ifBlank { voice.name },
                             style = MaterialTheme.typography.bodyLarge,
                             fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal,
-                            color = if (selected) scheme.primary else scheme.onSurface,
+                            color = when {
+                                selected -> scheme.primary
+                                ready -> scheme.onSurface
+                                else -> scheme.onSurfaceVariant
+                            },
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis
                         )
-                        if (voice.requiresNetwork) {
-                            Text("Online", style = MaterialTheme.typography.labelSmall, color = scheme.onSurfaceVariant)
+                        when {
+                            progress != null -> Text(
+                                if (progress.queued || progress.installing) progress.label else "${progress.percent}%",
+                                style = MaterialTheme.typography.labelSmall, color = scheme.primary
+                            )
+                            !ready && model != null -> Text(
+                                menuString(R.string.settings_get_voice_size, com.veritas.reader.tts.VoiceModelManager.downloadSizeMb(model).toInt()),
+                                style = MaterialTheme.typography.labelSmall, color = scheme.onSurfaceVariant
+                            )
+                            voice.requiresNetwork -> Text("Online", style = MaterialTheme.typography.labelSmall, color = scheme.onSurfaceVariant)
                         }
                     }
-                    if (selected) {
-                        Icon(Icons.Filled.Check, contentDescription = null, tint = scheme.primary, modifier = Modifier.size(20.dp))
-                    }
-                    IconButton(onClick = { onPreviewVoice(voice) }) {
-                        Icon(
-                            Icons.Outlined.GraphicEq,
-                            contentDescription = menuString(R.string.reader_dock_preview_voice),
-                            tint = scheme.onSurfaceVariant
-                        )
+                    when {
+                        progress != null -> Box(Modifier.size(48.dp), contentAlignment = Alignment.Center) {
+                            CircularProgressIndicator(
+                                progress = { (progress.percent / 100f).coerceIn(0f, 1f) },
+                                modifier = Modifier.size(22.dp), strokeWidth = 2.dp
+                            )
+                        }
+                        !ready && model != null -> IconButton(onClick = { pendingDownload = model }) {
+                            Icon(Icons.Outlined.FileDownload, contentDescription = menuString(R.string.ui_download), tint = scheme.primary)
+                        }
+                        else -> {
+                            if (selected) {
+                                Icon(Icons.Filled.Check, contentDescription = null, tint = scheme.primary, modifier = Modifier.size(20.dp))
+                            }
+                            IconButton(onClick = { onPreviewVoice(voice) }) {
+                                Icon(
+                                    Icons.Outlined.GraphicEq,
+                                    contentDescription = menuString(R.string.reader_dock_preview_voice),
+                                    tint = scheme.onSurfaceVariant
+                                )
+                            }
+                        }
                     }
                 }
             }
