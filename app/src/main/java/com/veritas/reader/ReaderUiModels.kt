@@ -45,17 +45,49 @@ enum class PaperToneMode {
     ACTIVE_THEME,
     DARK,
     NATURAL_WHITE,
-    WARM_SEPIA;
+    WARM_SEPIA,
+    // Old book leaf: yellowed stock with grain, foxing and a darker edge (see PaperTexture.kt).
+    AGED_PAPER;
 
     companion object {
         fun fromString(value: String): PaperToneMode = when (value.lowercase()) {
             "dark", "amoled", "amoled_black" -> DARK
             "natural_white", "white" -> NATURAL_WHITE
             "warm_sepia", "sepia" -> WARM_SEPIA
+            "aged_paper", "aged", "old_paper" -> AGED_PAPER
             else -> ACTIVE_THEME
         }
     }
 }
+
+/** Tap-to-cycle order shared by the reader, the original-document view and the PDF viewer. */
+fun PaperToneMode.next(): PaperToneMode = when (this) {
+    PaperToneMode.ACTIVE_THEME -> PaperToneMode.DARK
+    PaperToneMode.DARK -> PaperToneMode.NATURAL_WHITE
+    PaperToneMode.NATURAL_WHITE -> PaperToneMode.WARM_SEPIA
+    PaperToneMode.WARM_SEPIA -> PaperToneMode.AGED_PAPER
+    PaperToneMode.AGED_PAPER -> PaperToneMode.ACTIVE_THEME
+}
+
+fun PaperToneMode.labelRes(): Int = when (this) {
+    PaperToneMode.ACTIVE_THEME -> R.string.ui_default
+    PaperToneMode.DARK -> R.string.ui_dark_slate
+    PaperToneMode.NATURAL_WHITE -> R.string.ui_bone
+    PaperToneMode.WARM_SEPIA -> R.string.ui_sepia
+    PaperToneMode.AGED_PAPER -> R.string.reader_paper_aged
+}
+
+/** "Tap for …" hint naming the next tone. */
+fun PaperToneMode.nextHintRes(): Int = when (this) {
+    PaperToneMode.ACTIVE_THEME -> R.string.ui_tap_for_dark_slate
+    PaperToneMode.DARK -> R.string.ui_tap_for_bone
+    PaperToneMode.NATURAL_WHITE -> R.string.ui_tap_for_sepia
+    PaperToneMode.WARM_SEPIA -> R.string.reader_paper_tap_for_aged
+    PaperToneMode.AGED_PAPER -> R.string.ui_tap_for_default
+}
+
+/** Sepia-family tones share brown accents in page chrome and tables. */
+val PaperToneMode.isWarmPaper: Boolean get() = this == PaperToneMode.WARM_SEPIA || this == PaperToneMode.AGED_PAPER
 
 fun progressFraction(document: SavedDocument): Float {
     return if (document.chunkCount <= 0) {

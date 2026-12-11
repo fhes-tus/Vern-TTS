@@ -406,7 +406,15 @@ internal fun ReaderDialogsAndSheetsHost(
     currentPart: ReaderPart?,
     annotations: List<ReaderAnnotation>,
     onAddBookmarkGroup: (List<Int>, String) -> Unit,
-    onDismissShareToAi: () -> Unit
+    onDismissShareToAi: () -> Unit,
+    onPitchChange: (Float) -> Unit = {},
+    onVoiceSelected: (com.veritas.reader.TtsVoiceOption) -> Unit = {},
+    onPreviewVoice: (com.veritas.reader.TtsVoiceOption) -> Unit = {},
+    onLoadVoices: () -> Unit = {},
+    voicesLoading: Boolean = false,
+    onListenFontChange: (String) -> Unit = {},
+    onOpenOutline: () -> Unit = {},
+    onOpenBookmarks: () -> Unit = {}
 ) {
     val context = LocalContext.current
 
@@ -443,7 +451,19 @@ internal fun ReaderDialogsAndSheetsHost(
             onOpenSleepTimer = onOpenSleepTimer,
             onOpenVoiceStudio = onOpenVoiceStudio,
             onOpenNarrationStudio = onOpenNarrationStudio,
-            onExportAudio = onExportAudio
+            onExportAudio = onExportAudio,
+            pitch = state.pitch,
+            onPitchChange = onPitchChange,
+            voices = state.voices,
+            voiceSettings = state.voiceSettings,
+            voicesLoading = voicesLoading,
+            onLoadVoices = onLoadVoices,
+            onVoiceSelected = onVoiceSelected,
+            onPreviewVoice = onPreviewVoice,
+            listenFontId = state.readerSettings.listenFontId,
+            onListenFontChange = onListenFontChange,
+            onOpenOutline = onOpenOutline,
+            onOpenBookmarks = onOpenBookmarks
         )
     }
 

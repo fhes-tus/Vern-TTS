@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="reader_dock_tools">읽기 및 듣기 도구</string>
+    <string name="reader_dock_text_smaller">글자 작게</string>
+    <string name="reader_dock_text_larger">글자 크게</string>
+    <string name="reader_dock_book_notes">책 메모</string>
+    <string name="reader_dock_page_effects">페이지 효과</string>
+    <string name="reader_dock_scrolling">스크롤</string>
+    <string name="reader_dock_voice_list">음성 목록</string>
+    <string name="reader_dock_advanced_voice_settings">고급 음성 설정</string>
+    <string name="reader_dock_preview_voice">이 음성 미리 듣기</string>
+    <string name="reader_dock_no_voices">이 언어에 사용할 수 있는 음성이 아직 없습니다.</string>
+    <string name="reader_fonts_download">다운로드</string>
+    <string name="reader_fonts_delete">삭제</string>
+    <string name="reader_fonts_add">글꼴 추가</string>
+    <string name="reader_fonts_search">글꼴 검색</string>
+    <string name="reader_fonts_source">GitHub의 Google Fonts에서</string>
+    <string name="reader_fonts_offline">GitHub에 연결할 수 없습니다. 연결을 확인하고 다시 시도하세요.</string>
+    <string name="reader_fonts_retry">다시 시도</string>
+    <string name="reader_fonts_download_failed">이 글꼴을 다운로드할 수 없습니다.</string>
+    <string name="reader_dock_page">%2$s쪽 중 %1$s쪽</string>
+    <string name="reader_dock_timer_left">%1$s 남음</string>
+    <string name="reader_dock_timer_end_of_section">섹션이 끝날 때까지</string>
+    <string name="reader_dock_system_voice">시스템 음성</string>
+    <string name="reader_paper_aged">오래된 종이</string>
+    <string name="reader_paper_tap_for_aged">오래된 종이로 바꾸려면 탭</string>
+</resources>

@@ -113,18 +113,8 @@ internal fun VeritasPdfViewerActivity.showJumpToPageDialog() {
             action = { rotateViewer() }
         ))
         items.add(OverflowMenuItem(
-            title = when (paperToneMode) {
-                PaperToneMode.ACTIVE_THEME -> getString(R.string.ui_default)
-                PaperToneMode.DARK -> getString(R.string.ui_dark_slate)
-                PaperToneMode.NATURAL_WHITE -> getString(R.string.ui_bone)
-                PaperToneMode.WARM_SEPIA -> getString(R.string.ui_sepia)
-            },
-            subtitle = when (paperToneMode) {
-                PaperToneMode.ACTIVE_THEME -> getString(R.string.ui_tap_for_dark_slate)
-                PaperToneMode.DARK -> getString(R.string.ui_tap_for_bone)
-                PaperToneMode.NATURAL_WHITE -> getString(R.string.ui_tap_for_sepia)
-                PaperToneMode.WARM_SEPIA -> getString(R.string.ui_tap_for_default)
-            },
+            title = getString(paperToneMode.labelRes()),
+            subtitle = getString(paperToneMode.nextHintRes()),
             iconRes = R.drawable.ic_m3_contrast,
             action = { cyclePaperToneMode() }
         ))

@@ -258,12 +258,7 @@ internal fun ActualDocumentTopBar(
             // Paper Tone Switcher
             IconButton(
                 onClick = {
-                    val nextMode = when (paperToneMode) {
-                        PaperToneMode.ACTIVE_THEME -> PaperToneMode.DARK
-                        PaperToneMode.DARK -> PaperToneMode.NATURAL_WHITE
-                        PaperToneMode.NATURAL_WHITE -> PaperToneMode.WARM_SEPIA
-                        PaperToneMode.WARM_SEPIA -> PaperToneMode.ACTIVE_THEME
-                    }
+                    val nextMode = paperToneMode.next()
                     onPaperToneModeChange(nextMode)
                 },
                 modifier = Modifier
@@ -435,22 +430,12 @@ internal fun ActualDocumentOverflowMenu(
             text = {
                 Column {
                     Text(
-                        when (paperToneMode) {
-                            PaperToneMode.ACTIVE_THEME -> com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.ui_default)
-                            PaperToneMode.DARK -> com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.ui_dark_slate)
-                            PaperToneMode.NATURAL_WHITE -> com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.ui_bone)
-                            PaperToneMode.WARM_SEPIA -> com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.ui_sepia)
-                        },
+                        com.veritas.reader.ui.screens.menuString(paperToneMode.labelRes()),
                         fontWeight = FontWeight.SemiBold,
                         color = MaterialTheme.colorScheme.onSurface
                     )
                     Text(
-                        when (paperToneMode) {
-                            PaperToneMode.ACTIVE_THEME -> com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.ui_tap_for_dark_slate)
-                            PaperToneMode.DARK -> com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.ui_tap_for_bone)
-                            PaperToneMode.NATURAL_WHITE -> com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.ui_tap_for_sepia)
-                            PaperToneMode.WARM_SEPIA -> com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.ui_tap_for_default)
-                        },
+                        com.veritas.reader.ui.screens.menuString(paperToneMode.nextHintRes()),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -460,12 +445,7 @@ internal fun ActualDocumentOverflowMenu(
                 Icon(Icons.Filled.InvertColors, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
             },
             onClick = {
-                val nextMode = when (paperToneMode) {
-                    PaperToneMode.ACTIVE_THEME -> PaperToneMode.DARK
-                    PaperToneMode.DARK -> PaperToneMode.NATURAL_WHITE
-                    PaperToneMode.NATURAL_WHITE -> PaperToneMode.WARM_SEPIA
-                    PaperToneMode.WARM_SEPIA -> PaperToneMode.ACTIVE_THEME
-                }
+                val nextMode = paperToneMode.next()
                 onPaperToneModeChange(nextMode)
                 onDismiss()
             }

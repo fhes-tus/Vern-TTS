@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="reader_dock_tools">阅读和收听工具</string>
+    <string name="reader_dock_text_smaller">缩小文字</string>
+    <string name="reader_dock_text_larger">放大文字</string>
+    <string name="reader_dock_book_notes">书籍笔记</string>
+    <string name="reader_dock_page_effects">翻页效果</string>
+    <string name="reader_dock_scrolling">滚动</string>
+    <string name="reader_dock_voice_list">语音列表</string>
+    <string name="reader_dock_advanced_voice_settings">高级语音设置</string>
+    <string name="reader_dock_preview_voice">试听此语音</string>
+    <string name="reader_dock_no_voices">此语言暂无语音。</string>
+    <string name="reader_fonts_download">下载</string>
+    <string name="reader_fonts_delete">删除</string>
+    <string name="reader_fonts_add">添加字体</string>
+    <string name="reader_fonts_search">搜索字体</string>
+    <string name="reader_fonts_source">来自 GitHub 上的 Google Fonts</string>
+    <string name="reader_fonts_offline">无法连接 GitHub。请检查网络后重试。</string>
+    <string name="reader_fonts_retry">重试</string>
+    <string name="reader_fonts_download_failed">无法下载该字体。</string>
+    <string name="reader_dock_page">第 %1$s 页，共 %2$s 页</string>
+    <string name="reader_dock_timer_left">剩余 %1$s</string>
+    <string name="reader_dock_timer_end_of_section">直到本节结束</string>
+    <string name="reader_dock_system_voice">系统语音</string>
+    <string name="reader_paper_aged">旧纸张</string>
+    <string name="reader_paper_tap_for_aged">点按切换为旧纸张</string>
+</resources>

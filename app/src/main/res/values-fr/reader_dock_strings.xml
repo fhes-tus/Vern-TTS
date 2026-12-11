@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="reader_dock_tools">Outils de lecture et d\'écoute</string>
+    <string name="reader_dock_text_smaller">Texte plus petit</string>
+    <string name="reader_dock_text_larger">Texte plus grand</string>
+    <string name="reader_dock_book_notes">Notes du livre</string>
+    <string name="reader_dock_page_effects">Effets de page</string>
+    <string name="reader_dock_scrolling">Défilement</string>
+    <string name="reader_dock_voice_list">Liste des voix</string>
+    <string name="reader_dock_advanced_voice_settings">Réglages vocaux avancés</string>
+    <string name="reader_dock_preview_voice">Écouter un extrait de cette voix</string>
+    <string name="reader_dock_no_voices">Aucune voix pour cette langue pour l\'instant.</string>
+    <string name="reader_fonts_download">Télécharger</string>
+    <string name="reader_fonts_delete">Supprimer</string>
+    <string name="reader_fonts_add">Ajouter des polices</string>
+    <string name="reader_fonts_search">Rechercher des polices</string>
+    <string name="reader_fonts_source">Depuis Google Fonts sur GitHub</string>
+    <string name="reader_fonts_offline">Impossible de joindre GitHub. Vérifiez votre connexion et réessayez.</string>
+    <string name="reader_fonts_retry">Réessayer</string>
+    <string name="reader_fonts_download_failed">Impossible de télécharger cette police.</string>
+    <string name="reader_dock_page">Page %1$s sur %2$s</string>
+    <string name="reader_dock_timer_left">%1$s restantes</string>
+    <string name="reader_dock_timer_end_of_section">Jusqu\'à la fin de la section</string>
+    <string name="reader_dock_system_voice">Voix du système</string>
+    <string name="reader_paper_aged">Papier vieilli</string>
+    <string name="reader_paper_tap_for_aged">Touchez pour le papier vieilli</string>
+</resources>

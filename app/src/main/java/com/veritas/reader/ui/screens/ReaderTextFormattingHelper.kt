@@ -138,8 +138,10 @@ internal fun buildReaderPartSpannable(
         boldTypeface = boldTypeface
     )
 
-    // Apply custom paragraph spacing over double newlines
-    val spacingScale = (sectionSpacingDp.toFloat() / 10f).coerceIn(0.5f, 2.5f)
+    // Paragraph gaps: a blank line drawn at 45–95% height (default ~56%), so paragraphs
+    // read as blocks without the page turning into double-spaced text. Headings get more
+    // room above than below, binding each heading to the text it introduces.
+    val spacingScale = (0.45f + (sectionSpacingDp - 6).coerceAtLeast(0) * (0.5f / 18f)).coerceIn(0.45f, 0.95f)
     var pIdx = part.text.indexOf("\n\n")
     while (pIdx >= 0 && pIdx + 2 <= part.text.length) {
         val prevLineStart = part.text.lastIndexOf('\n', pIdx - 1).let { if (it == -1) 0 else it + 1 }
@@ -148,7 +150,12 @@ internal fun buildReaderPartSpannable(
         val nextTrimmed = part.text.substring(pIdx + 2, nextNewline).trim()
         val isBetweenTableRows = isTableLine(prevTrimmed) && isTableLine(nextTrimmed)
 
-        val scale = if (isBetweenTableRows) 0.35f else spacingScale
+        val scale = when {
+            isBetweenTableRows -> 0.35f
+            isReaderHeadingLine(nextTrimmed) -> spacingScale * 1.9f
+            isReaderHeadingLine(prevTrimmed) -> spacingScale * 0.55f
+            else -> spacingScale
+        }
         spannable.setSpan(
             RelativeSizeSpan(scale),
             pIdx + 1,
@@ -644,10 +651,13 @@ internal fun applyMarkdownLine(
         val headingText = text.substring(contentStart, lineEnd).trim()
         val isDemoted = isDemotedFalseHeading(headingText)
         if (!isDemoted) {
+            // Book hierarchy: chapter titles stand out, in-page headings stay close to body size
+            // and lean on weight and spacing instead of scale.
             val relativeSize = when (hashes) {
-                1 -> 1.45f
-                2 -> 1.28f
-                else -> 1.18f
+                1 -> 1.30f
+                2 -> 1.15f
+                3 -> 1.07f
+                else -> 1.0f
             }
             spannable.styleRange(RelativeSizeSpan(relativeSize), contentStart, lineEnd)
             spannable.styleRange(VeritasBoldSpan(boldTypeface), contentStart, lineEnd)
@@ -685,19 +695,29 @@ internal fun applyMarkdownLine(
     // Chapter / section heading detection (e.g. "CHAPTER ONE", "Chapter 1", "Prologue")
     val isChapterHeading = Regex("""^(CHAPTER|Chapter|PROLOGUE|Prologue|EPILOGUE|Epilogue|INTRODUCTION|Introduction|PREFACE|Preface|PART|Part|BOOK|Book)\b.*""", RegexOption.IGNORE_CASE).matches(trimmedLine)
     if (isChapterHeading && !isDemotedFalseHeading(trimmedLine)) {
-        spannable.styleRange(RelativeSizeSpan(1.35f), lineStart, lineEnd)
+        spannable.styleRange(RelativeSizeSpan(1.30f), lineStart, lineEnd)
         spannable.styleRange(VeritasBoldSpan(boldTypeface), lineStart, lineEnd)
         return
     }
 
     // Standalone uppercase headings
     if (trimmedLine.length in 4..60 && trimmedLine.any { it.isLetter() } && trimmedLine.all { !it.isLetter() || it.isUpperCase() }) {
-        spannable.styleRange(RelativeSizeSpan(1.22f), lineStart, lineEnd)
+        // All-caps lines are already loud; keep them at body size, bold, slightly smaller caps.
+        spannable.styleRange(RelativeSizeSpan(0.94f), lineStart, lineEnd)
         spannable.styleRange(VeritasBoldSpan(boldTypeface), lineStart, lineEnd)
         return
     }
 
     applyInlineMarkdown(spannable, text, lineStart, lineEnd, boldTypeface)
+}
+
+/** Lines the formatter styles as headings; used to space paragraphs around them. */
+internal fun isReaderHeadingLine(line: String): Boolean {
+    val t = line.trim()
+    if (t.isEmpty()) return false
+    if (Regex("^#{1,6} ").containsMatchIn(t)) return !isDemotedFalseHeading(t.trimStart('#', ' '))
+    if (Regex("""^(CHAPTER|PROLOGUE|EPILOGUE|INTRODUCTION|PREFACE|PART|BOOK)\b.*""", RegexOption.IGNORE_CASE).matches(t)) return !isDemotedFalseHeading(t)
+    return t.length in 4..60 && t.any { it.isLetter() } && t.all { !it.isLetter() || it.isUpperCase() }
 }
 
 private val readerListPrefix = Regex("^(?:[•*-]|[0-9]{1,3}[.)]) ")

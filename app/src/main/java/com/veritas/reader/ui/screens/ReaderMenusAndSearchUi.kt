@@ -210,11 +210,6 @@ internal fun ReaderToolsMenu(
             },
             onClick = { choose(onOpenJumpToPage) }
         )
-        DropdownMenuItem(
-            text = { Text(com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.ui_rsvp_speed_reader)) },
-            leadingIcon = { Icon(Icons.Outlined.Bolt, contentDescription = null, tint = MaterialTheme.colorScheme.primary) },
-            onClick = { choose(onOpenRsvpSpeedReader) }
-        )
         FeatureDropdownMenuItem(
             feature = readerFeature(VeritasFeatureId.SLEEP_TIMER),
             label = if (sleepTimerLabel.isBlank()) com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.ui_sleep_timer) else sleepTimerLabel,
@@ -232,22 +227,6 @@ internal fun ReaderToolsMenu(
             label = com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.ui_reading_history),
             onClick = { choose(onOpenReadingHistory) },
             leadingIcon = Icons.Filled.History
-        )
-        HorizontalDivider(modifier = Modifier.padding(vertical = 6.dp))
-        Text(
-            com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.ui_notes_and_bookmarks),
-            modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
-            style = MaterialTheme.typography.labelLarge)
-        DropdownMenuItem(
-            text = { Text(com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.ui_bookmarks)) },
-            leadingIcon = { Icon(Icons.Filled.Bookmark, contentDescription = null) },
-            onClick = { choose(onOpenBookmarks) }
-        )
-        FeatureDropdownMenuItem(
-            feature = readerFeature(VeritasFeatureId.BOOKMARKS_AND_NOTES),
-            label = "Document notes${if (noteCount > 0) " • $noteCount sentence${if (noteCount == 1) "" else "s"}" else ""}",
-            onClick = { choose(onOpenDocumentNotes) },
-            leadingIcon = Icons.Filled.EditNote
         )
         HorizontalDivider(modifier = Modifier.padding(vertical = 6.dp))
         Text(
@@ -357,11 +336,6 @@ internal fun ReaderToolsMenu(
             leadingIcon = Icons.Outlined.Spellcheck,
             onClick = { choose(onOpenPronunciationRules) }
         )
-        DropdownMenuItem(
-            text = { Text(com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.ui_reader_appearance)) },
-            leadingIcon = { Icon(Icons.Outlined.Palette, contentDescription = null) },
-            onClick = { choose(onOpenReaderSettings) }
-        )
         FeatureDropdownMenuItem(
             feature = readerFeature(VeritasFeatureId.QUEUE_AUDIO_EXPORT),
             label = com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.ui_export_audio),
@@ -375,28 +349,16 @@ internal fun ReaderToolsMenu(
 internal fun ReaderNavigationOverflowItems(settings: com.veritas.reader.ReaderSettings,
     onSave: (com.veritas.reader.ReaderSettings) -> Unit) {
     var layoutsOpen by remember { mutableStateOf(false) }
-    var effectsOpen by remember { mutableStateOf(false) }
     val layouts = listOf("pages" to "Page swipe", "scroll" to "Vertical scroll")
-    val effects = listOf("slide" to "Slide", "flip" to "Page curl", "hinge" to "Light flip", "none" to "None")
     androidx.compose.material3.DropdownMenuItem(
         text = { Text(com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.l10n_dynamic_135, com.veritas.reader.ui.screens.localizedUiValue(layouts.firstOrNull { it.first == settings.readingLayout }?.second.orEmpty()))) },
         leadingIcon = { Icon(Icons.Outlined.ViewCarousel, contentDescription = null) },
         trailingIcon = { Icon(if (layoutsOpen) Icons.Filled.KeyboardArrowUp else Icons.Filled.KeyboardArrowDown, contentDescription = null) },
-        onClick = { layoutsOpen = !layoutsOpen; effectsOpen = false })
+        onClick = { layoutsOpen = !layoutsOpen })
     if (layoutsOpen) layouts.forEach { (id, title) ->
         androidx.compose.material3.DropdownMenuItem(text = { Text(title) },
             leadingIcon = { androidx.compose.material3.RadioButton(settings.readingLayout == id, onClick = null) },
             onClick = { onSave(settings.copy(readingLayout = id)); layoutsOpen = false })
-    }
-    androidx.compose.material3.DropdownMenuItem(
-        text = { Text(com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.l10n_dynamic_136, com.veritas.reader.ui.screens.localizedUiValue(effects.firstOrNull { it.first == settings.pageTurnStyle }?.second.orEmpty()))) },
-        leadingIcon = { Icon(Icons.Outlined.Swipe, contentDescription = null) },
-        trailingIcon = { Icon(if (effectsOpen) Icons.Filled.KeyboardArrowUp else Icons.Filled.KeyboardArrowDown, contentDescription = null) },
-        onClick = { effectsOpen = !effectsOpen; layoutsOpen = false })
-    if (effectsOpen) effects.forEach { (id, title) ->
-        androidx.compose.material3.DropdownMenuItem(text = { Text(title) },
-            leadingIcon = { androidx.compose.material3.RadioButton(settings.pageTurnStyle == id, onClick = null) },
-            onClick = { onSave(settings.copy(pageTurnStyle = id)); effectsOpen = false })
     }
 }
 

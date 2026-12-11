@@ -2,6 +2,8 @@ package com.veritas.reader
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
+import com.veritas.reader.ui.loadVoicesForEngine
+import com.veritas.reader.ui.previewVoice
 import com.veritas.reader.ui.cancelAiStudyGeneration
 import com.veritas.reader.ui.openBookArchive
 import com.veritas.reader.ui.currentReaderIndex
@@ -903,6 +905,9 @@ internal fun VeritasReaderApp(
                         onDismissShareToAi = {
                             viewModel.updateState { it.copy(showAiStudyTools = false) }
                         },
+                        onPreviewVoice = { voice -> viewModel.previewVoice(voice) },
+                        onLoadVoices = { viewModel.loadVoicesForEngine() },
+                        voicesLoading = uiState.voiceLoadInProgress,
                         onReaderModeChange = { mode ->
                             if (mode == ReaderMode.ORIGINAL) activeMetadata?.let(::openOriginalView)
                             else PlaybackStateStore.readerMode = mode

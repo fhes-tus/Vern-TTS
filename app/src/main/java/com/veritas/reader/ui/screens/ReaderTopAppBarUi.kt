@@ -24,8 +24,11 @@ import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.Description
 import androidx.compose.material.icons.filled.InvertColors
 import androidx.compose.material.icons.filled.MoreVert
+import androidx.compose.material.icons.outlined.Description
+import androidx.compose.material.icons.outlined.Pending
 import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -139,57 +142,25 @@ internal fun ReaderTopAppBar(
             BoxWithConstraints(Modifier.widthIn(max = 760.dp).fillMaxWidth()
                 .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal))
                 .padding(horizontal = 12.dp, vertical = 6.dp)) {
-                // Keep the original single row when back + four actions and a title preview fit.
-                val inlineControlsWidth = 48.dp * 5 + 4.dp
-                val compactHeader = maxWidth - inlineControlsWidth < 64.dp ||
-                    (LocalDensity.current.fontScale >= 1.3f && maxWidth < 600.dp)
                 val actions: @Composable () -> Unit = {
-                    val context = LocalContext.current
-                    val resources = LocalResources.current
+                    IconButton(
+                        onClick = { onReaderModeChange(ReaderMode.ORIGINAL) },
+                        modifier = Modifier.testTag("reader-header-original")
+                    ) {
+                        Icon(
+                            Icons.Outlined.Description,
+                            contentDescription = com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.ui_original),
+                            modifier = Modifier.size(20.dp), tint = MaterialTheme.colorScheme.onSurface
+                        )
+                    }
                     IconButton(
                         onClick = { onToggleSearch(!showSearch) },
                         modifier = Modifier.testTag("reader-header-search")
-                    ) { Icon(Icons.Outlined.Search, contentDescription = com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.ui_search), modifier = Modifier.size(18.dp), tint = MaterialTheme.colorScheme.onSurface) }
-                    IconButton(
-                        onClick = onOpenOutline,
-                        modifier = Modifier.outlineRevealAnchor(onOutlinePositioned)
-                    ) {
-                        Icon(
-                            painter = painterResource(id = R.drawable.ic_m3_toc),
-                            contentDescription = com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.ui_outline),
-                            modifier = Modifier.size(18.dp), tint = MaterialTheme.colorScheme.onSurface
-                        )
-                    }
-                    IconButton(
-                        onClick = {
-                            val currentTone = PaperToneMode.fromString(state.readerSettings.paperToneMode)
-                            val nextTone = when (currentTone) {
-                                PaperToneMode.ACTIVE_THEME -> PaperToneMode.DARK
-                                PaperToneMode.DARK -> PaperToneMode.NATURAL_WHITE
-                                PaperToneMode.NATURAL_WHITE -> PaperToneMode.WARM_SEPIA
-                                PaperToneMode.WARM_SEPIA -> PaperToneMode.ACTIVE_THEME
-                            }
-                            onPaperToneModeChange(nextTone)
-                            val toneLabel = resources.getString(when (nextTone) {
-                                PaperToneMode.ACTIVE_THEME -> R.string.ui_default
-                                PaperToneMode.DARK -> R.string.ui_dark_slate
-                                PaperToneMode.NATURAL_WHITE -> R.string.ui_bone
-                                PaperToneMode.WARM_SEPIA -> R.string.ui_sepia
-                            })
-                            Toast.makeText(context, resources.getString(R.string.reader_paper_tone_selected, toneLabel),
-                                Toast.LENGTH_SHORT).show()
-                        }
-                    ) {
-                        Icon(
-                            imageVector = Icons.Filled.InvertColors,
-                            contentDescription = com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.ui_paper_tone_21c43d7),
-                            modifier = Modifier.size(18.dp), tint = MaterialTheme.colorScheme.onSurface
-                        )
-                    }
+                    ) { Icon(Icons.Outlined.Search, contentDescription = com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.ui_search), modifier = Modifier.size(22.dp), tint = MaterialTheme.colorScheme.onSurface) }
                     Box {
                         IconButton(
                             onClick = { internalShowTools = true; onShowToolsChange(true) }
-                        ) { Icon(Icons.Filled.MoreVert, contentDescription = com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.ui_more), modifier = Modifier.size(18.dp), tint = MaterialTheme.colorScheme.onSurface) }
+                        ) { Icon(Icons.Outlined.Pending, contentDescription = com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.ui_more), modifier = Modifier.size(22.dp), tint = MaterialTheme.colorScheme.onSurface) }
                         ReaderToolsMenu(
                             readerSettings = state.readerSettings,
                             onReadingSettingsChange = onReadingSettingsChange,
@@ -238,44 +209,33 @@ onOpenAskAi = onOpenAskAi,
                         )
                     }
                 }
-            Column {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    IconButton(onClick = onBackToLibrary) {
-                        Icon(
-                            imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                            contentDescription = com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.ui_back),
-                            modifier = Modifier.size(18.dp), tint = MaterialTheme.colorScheme.onSurface
-                        )
-                    }
-                    Spacer(modifier = Modifier.width(4.dp))
-                    Column(modifier = Modifier.weight(1f).testTag("reader-header-document")) {
-                        Text(
-                            document.title,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                            style = MaterialTheme.typography.titleMedium,
-                            color = MaterialTheme.colorScheme.onSurface)
-                        Text(
-                            "${document.sourceLabel} • $progressLabel",
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
-                        )
-                    }
-                    if (!compactHeader) actions()
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                IconButton(onClick = onBackToLibrary) {
+                    Icon(
+                        imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                        contentDescription = com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.ui_back),
+                        modifier = Modifier.size(22.dp), tint = MaterialTheme.colorScheme.onSurface
+                    )
                 }
-                if (compactHeader) Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) { actions() }
-                Spacer(modifier = Modifier.height(4.dp))
-                ReaderModeToggle(
-                    currentMode = state.readerMode,
-                    onModeSelected = onReaderModeChange,
-                    hasCanvas = hasCanvas,
-                    showIcons = !compactHeader,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .onGloballyPositioned { OnboardingController.updateBounds("reader_mode_toggle", it) }
+                IconButton(
+                    onClick = onOpenOutline,
+                    modifier = Modifier.outlineRevealAnchor(onOutlinePositioned)
+                ) {
+                    Icon(
+                        painter = painterResource(id = R.drawable.ic_m3_toc),
+                        contentDescription = com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.ui_outline),
+                        modifier = Modifier.size(22.dp), tint = MaterialTheme.colorScheme.onSurface
+                    )
+                }
+                Text(
+                    document.title,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    style = MaterialTheme.typography.titleLarge,
+                    color = MaterialTheme.colorScheme.onSurface,
+                    modifier = Modifier.weight(1f).padding(horizontal = 4.dp).testTag("reader-header-document")
                 )
+                actions()
             }
             }
             }

@@ -527,25 +527,27 @@ class VeritasPdfViewerActivity : AppCompatActivity() {
             PaperToneMode.NATURAL_WHITE -> {
                 setPdfPaperLayer(null)
             }
+            PaperToneMode.AGED_PAPER -> {
+                // Multiplicative tint to aged stock #E9DAB8; photos keep their colours.
+                val paint = android.graphics.Paint().apply {
+                    colorFilter = android.graphics.ColorMatrixColorFilter(floatArrayOf(
+                        233f / 255f, 0f, 0f, 0f, 0f,
+                        0f, 218f / 255f, 0f, 0f, 0f,
+                        0f, 0f, 184f / 255f, 0f, 0f,
+                        0f, 0f, 0f, 1f, 0f
+                    ))
+                }
+                setPdfPaperLayer(paint)
+            }
         }
     }
 
     internal fun cyclePaperToneMode() {
-        paperToneMode = when (paperToneMode) {
-            PaperToneMode.ACTIVE_THEME -> PaperToneMode.DARK
-            PaperToneMode.DARK -> PaperToneMode.NATURAL_WHITE
-            PaperToneMode.NATURAL_WHITE -> PaperToneMode.WARM_SEPIA
-            PaperToneMode.WARM_SEPIA -> PaperToneMode.ACTIVE_THEME
-        }
+        paperToneMode = paperToneMode.next()
         val currentSettings = repository.loadReaderSettings()
         repository.saveReaderSettings(currentSettings.copy(paperToneMode = paperToneMode.name.lowercase()))
         applyPaperToneMode()
-        val toneLabel = getString(when (paperToneMode) {
-            PaperToneMode.ACTIVE_THEME -> R.string.ui_default
-            PaperToneMode.DARK -> R.string.ui_dark_slate
-            PaperToneMode.NATURAL_WHITE -> R.string.ui_bone
-            PaperToneMode.WARM_SEPIA -> R.string.ui_sepia
-        })
+        val toneLabel = getString(paperToneMode.labelRes())
         Toast.makeText(this, getString(R.string.reader_paper_tone_selected, toneLabel), Toast.LENGTH_SHORT).show()
     }
 

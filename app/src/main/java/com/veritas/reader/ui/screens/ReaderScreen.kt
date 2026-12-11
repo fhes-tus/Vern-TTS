@@ -1,5 +1,7 @@
 package com.veritas.reader.ui.screens
 
+import com.veritas.reader.readerTextFontId
+
 import android.app.Activity
 import android.widget.TextView
 import androidx.compose.animation.AnimatedVisibility
@@ -194,6 +196,9 @@ fun ReaderScreen(
     onEditExtractedSelection: (ReaderTextSelection) -> Unit,
     onPlayQueue: () -> Unit,
     onVoiceSelected: (TtsVoiceOption) -> Unit,
+    onPreviewVoice: (TtsVoiceOption) -> Unit = {},
+    onLoadVoices: () -> Unit = {},
+    voicesLoading: Boolean = false,
     onReaderModeChange: (ReaderMode) -> Unit,
     onPaperToneModeChange: (PaperToneMode) -> Unit = {},
     onAddGeneralNote: () -> Unit = {},
@@ -234,6 +239,9 @@ fun ReaderScreen(
     val density = LocalDensity.current
     LocalHapticFeedback.current
     var showTools by remember { mutableStateOf(false) }
+    var showControlsSheet by remember { mutableStateOf(false) }
+    var showVoiceList by remember { mutableStateOf(false) }
+    var showFontSheet by remember { mutableStateOf(false) }
     var showDocumentDetails by remember { mutableStateOf(false) }
     var showSearch by remember { mutableStateOf(false) }
     LaunchedEffect(state.searchQuery) {
@@ -952,54 +960,20 @@ fun ReaderScreen(
                         val curReadingPage = if (continuous) visibleReadingPage else pagerState.currentPage
                         val totalPages = pageItems.size.coerceAtLeast(1)
 
-                        PlayerPanel(
+                        ReaderDock(
+                            isPlaying = isPlaying,
+                            isPreparing = com.veritas.reader.PlaybackStateStore.isPreparingFor(document.id),
+                            readerMode = state.readerMode,
                             pageIndex = curReadingPage,
                             pageCount = totalPages,
-                            onPageSelected = { targetPageIndex ->
-                                coroutineScope.launch {
-                                    val target = targetPageIndex.coerceIn(0, (pageItems.size - 1).coerceAtLeast(0))
-                                    if (continuous) {
-                                        continuousState.scrollToItem(target)
-                                    } else {
-                                        navigateReaderPage(target)
-                                    }
-                                    pageItems.getOrNull(target)?.takeIf { it.sentenceRanges.isNotEmpty() }?.let {
-                                        handleSentenceClick(it.sentenceStartIndex)
-                                    }
-                                }
-                            },
-                            isPlaying = isPlaying,
-                            isBackgroundActive = isBackgroundActive,
-                            statusMessage = statusMessage,
-                            rate = rate,
-                            pitch = pitch,
-                            fontSizeSp = readerSettings.fontSizeSp,
-                            sectionSpacingDp = readerSettings.sectionSpacingDp,
-                            queueCount = queueCount,
+                            sleepTimer = sleepTimerSnapshot,
                             canGoPrevious = currentIndex > 0,
                             canGoNext = currentIndex < document.chunks.lastIndex || queueCount > 0,
-                            onPrevious = onPrevious,
                             onPlayPause = onPlayPause,
-                            onStop = onStop,
+                            onPrevious = onPrevious,
                             onNext = onNext,
-                            onRateChange = onRateChange,
-                            onPitchChange = onPitchChange,
-                            onFontSizeChange = onFontSizeChange,
-                            onSectionSpacingChange = onSectionSpacingChange,
-                            onOpenVoiceStudio = onOpenVoiceStudio,
-                            onPlayQueue = onPlayQueue,
-                            onOpenAudioMode = { onReaderModeChange(ReaderMode.LISTEN) },
-                            voices = state.voices,
-                            voiceSettings = state.voiceSettings,
-                            onVoiceSelected = onVoiceSelected,
-                            documentId = document.id,
-                            onToggleDocumentMode = {
-                                if (hasCanvas) {
-                                    onOpenCanvas()
-                                } else {
-                                    onReaderModeChange(ReaderMode.ORIGINAL)
-                                }
-                            }
+                            onModeChange = onReaderModeChange,
+                            onOpenTools = { showControlsSheet = true }
                         )
                     }
 
@@ -1105,8 +1079,59 @@ fun ReaderScreen(
         currentPart = currentPart,
         annotations = annotations,
         onAddBookmarkGroup = onAddBookmarkGroup,
-        onDismissShareToAi = onDismissShareToAi
+        onDismissShareToAi = onDismissShareToAi,
+        onPitchChange = onPitchChange,
+        onVoiceSelected = onVoiceSelected,
+        onPreviewVoice = onPreviewVoice,
+        onLoadVoices = onLoadVoices,
+        voicesLoading = voicesLoading,
+        onListenFontChange = { id -> onReadingSettingsChange(readerSettings.copy(listenFontId = id)) },
+        onOpenOutline = { showOutline = true },
+        onOpenBookmarks = { showBookmarks = true }
     )
+
+    if (showControlsSheet) {
+        ReaderControlsSheet(
+            readerSettings = readerSettings,
+            rate = rate,
+            pitch = pitch,
+            voiceSettings = state.voiceSettings,
+            onDismiss = { showControlsSheet = false },
+            onReadingSettingsChange = onReadingSettingsChange,
+            onFontSizeChange = onFontSizeChange,
+            onSectionSpacingChange = onSectionSpacingChange,
+            onPaperToneModeChange = onPaperToneModeChange,
+            onRateChange = onRateChange,
+            onPitchChange = onPitchChange,
+            onOpenRsvp = { showRsvpSpeedReader = true },
+            onOpenAppearance = onOpenReaderSettings,
+            onOpenBookmarks = { showBookmarks = true },
+            onOpenBookNotes = onOpenDocumentNotes,
+            onOpenVoiceList = { showVoiceList = true },
+            onOpenFonts = { showFontSheet = true }
+        )
+    }
+    if (showFontSheet) {
+        ReaderFontSheet(
+            selectedFontId = readerSettings.readerTextFontId(),
+            onBack = { showFontSheet = false; showControlsSheet = true },
+            onDismiss = { showFontSheet = false },
+            onSelect = { id -> onReadingSettingsChange(readerSettings.copy(readerFontId = id)) }
+        )
+    }
+    if (showVoiceList) {
+        ReaderVoiceListSheet(
+            voices = state.voices,
+            voiceSettings = state.voiceSettings,
+            loading = voicesLoading,
+            onLoadVoices = onLoadVoices,
+            onBack = { showVoiceList = false; showControlsSheet = true },
+            onDismiss = { showVoiceList = false },
+            onVoiceSelected = onVoiceSelected,
+            onPreviewVoice = onPreviewVoice,
+            onOpenAdvanced = onOpenVoiceStudio
+        )
+    }
 
     JumpToPageDialog(
         isOpen = showJumpToPageDialog,

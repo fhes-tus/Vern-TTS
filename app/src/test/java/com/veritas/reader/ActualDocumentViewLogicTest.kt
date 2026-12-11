@@ -93,12 +93,8 @@ class ActualDocumentViewLogicTest {
 
     @Test
     fun testPaperToneModeTransitions() {
-        fun nextTone(tone: PaperToneMode): PaperToneMode = when (tone) {
-            PaperToneMode.ACTIVE_THEME -> PaperToneMode.DARK
-            PaperToneMode.DARK -> PaperToneMode.NATURAL_WHITE
-            PaperToneMode.NATURAL_WHITE -> PaperToneMode.WARM_SEPIA
-            PaperToneMode.WARM_SEPIA -> PaperToneMode.ACTIVE_THEME
-        }
+        // The shared cycle used by the reader, original view and PDF viewer.
+        fun nextTone(tone: PaperToneMode): PaperToneMode = tone.next()
 
         var tone = PaperToneMode.ACTIVE_THEME
         tone = nextTone(tone)
@@ -111,7 +107,11 @@ class ActualDocumentViewLogicTest {
         assertEquals(PaperToneMode.WARM_SEPIA, tone)
 
         tone = nextTone(tone)
+        assertEquals(PaperToneMode.AGED_PAPER, tone)
+
+        tone = nextTone(tone)
         assertEquals(PaperToneMode.ACTIVE_THEME, tone)
+        assertEquals(PaperToneMode.AGED_PAPER, PaperToneMode.fromString("aged_paper"))
     }
 
     @Test

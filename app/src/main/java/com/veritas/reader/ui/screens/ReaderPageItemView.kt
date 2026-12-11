@@ -1,5 +1,8 @@
 package com.veritas.reader.ui.screens
 
+import com.veritas.reader.readerTextFontId
+import com.veritas.reader.isWarmPaper
+
 import android.annotation.SuppressLint
 import android.graphics.Paint
 import android.view.GestureDetector
@@ -319,7 +322,10 @@ internal fun ReaderPageItemView(
                 shadowElevation = 0.dp
             ) {
                 BoxWithConstraints(
-                    modifier = Modifier.then(if (continuous) Modifier.fillMaxWidth() else Modifier.fillMaxSize()),
+                    modifier = Modifier
+                        .then(if (continuous) Modifier.fillMaxWidth() else Modifier.fillMaxSize())
+                        // Continuous scroll has no page edges, so only the grain repeats there.
+                        .paperTexture(paperTone, pageEdges = !continuous),
                     contentAlignment = Alignment.TopCenter
                 ) {
                     // Modest responsive inner horizontal gutters (~20.dp on phones, respecting horizontal cutouts).
@@ -392,14 +398,14 @@ internal fun ReaderPageItemView(
                                     ),
                                     style = MaterialTheme.typography.labelSmall,
                                     fontWeight = FontWeight.SemiBold,
-                                    color = if (paperTone == PaperToneMode.WARM_SEPIA) Color(0xFF6D4C41) else paperAccent
+                                    color = if (paperTone.isWarmPaper) Color(0xFF6D4C41) else paperAccent
                                 )
                             }
                         }
 
                         HorizontalDivider(
                             modifier = Modifier.padding(vertical = 6.dp),
-                            color = if (paperTone == PaperToneMode.WARM_SEPIA) {
+                            color = if (paperTone.isWarmPaper) {
                                 Color(0xFF8D6E63).copy(alpha = 0.2f)
                             } else {
                                 MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.15f)
@@ -501,10 +507,9 @@ internal fun ReaderPageItemView(
                                 }
                             }
 
-                            val currentFontId = readerSettings.uiFontId
-                            val uiFont = remember(currentFontId) { VeritasUiFont.fromId(currentFontId) }
-                            val boldTypeface = remember(uiFont, context) {
-                                uiFont.asTypeface(context, weight = 700, isBold = true)
+                            val currentFontId = readerSettings.readerTextFontId()
+                            val boldTypeface = remember(currentFontId, context) {
+                                com.veritas.reader.readerTextTypeface(context, currentFontId, weight = 700, isBold = true)
                             }
 
                             val isCurrentOnThisPage = currentIndex in part.sentenceStartIndex until part.sentenceEndIndexExclusive
@@ -1095,20 +1100,21 @@ internal fun ReaderComposeTableCard(
     val isWide = maxCols >= 3 || table.rows.any { row -> row.any { it.length > 25 } }
     var isCardView by rememberSaveable(table.segmentIndex) { mutableStateOf(false) }
     val cardBg = when (paperTone) {
-        PaperToneMode.WARM_SEPIA -> Color(0xFFF3ECE0)
+        PaperToneMode.WARM_SEPIA -> Color(0xFFEFE4CC)
+        PaperToneMode.AGED_PAPER -> Color(0xFFE0CEA6)
         PaperToneMode.DARK -> Color(0xFF22252A)
         PaperToneMode.NATURAL_WHITE -> Color(0xFFF8F9FA)
         else -> MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.45f)
     }
     val borderColor = when (paperTone) {
-        PaperToneMode.WARM_SEPIA -> Color(0xFF8D6E63).copy(alpha = 0.25f)
+        PaperToneMode.WARM_SEPIA, PaperToneMode.AGED_PAPER -> Color(0xFF8D6E63).copy(alpha = 0.25f)
         PaperToneMode.DARK -> Color(0xFF44474E).copy(alpha = 0.35f)
         PaperToneMode.NATURAL_WHITE -> Color(0xFFE2E4E8)
         else -> MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.25f)
     }
     val headerBg = when (paperTone) {
         PaperToneMode.NATURAL_WHITE -> MaterialTheme.colorScheme.primary.copy(alpha = 0.08f)
-        PaperToneMode.WARM_SEPIA -> Color(0xFF8D6E63).copy(alpha = 0.12f)
+        PaperToneMode.WARM_SEPIA, PaperToneMode.AGED_PAPER -> Color(0xFF8D6E63).copy(alpha = 0.12f)
         else -> MaterialTheme.colorScheme.primary.copy(alpha = 0.08f)
     }
     val rowTextColor = when (paperTone) {
@@ -1593,16 +1599,16 @@ private fun ReaderProseBlock(
                     holder.fontSizeSp = readerSettings.fontSizeSp
                     textView.textSize = readerSettings.fontSizeSp.toFloat()
                 }
-                val currentFontId = readerSettings.uiFontId
+                val currentFontId = readerSettings.readerTextFontId()
                 val targetWeight = if (paperTone == PaperToneMode.DARK) 400 else 450
                 if (holder.uiFontId != currentFontId || holder.targetWeight != targetWeight) {
                     holder.uiFontId = currentFontId
                     holder.targetWeight = targetWeight
-                    val uiFont = VeritasUiFont.fromId(currentFontId)
-                    textView.typeface = uiFont.asTypeface(context, weight = targetWeight)
+                    textView.typeface = com.veritas.reader.readerTextTypeface(context, currentFontId, weight = targetWeight)
                 }
                 val extraSpacingPx = 0f
-                val lineMult = 1.0f + ((readerSettings.sectionSpacingDp - 6).coerceAtLeast(0) * (0.6f / 18f))
+                // Book leading: 1.30 at the tightest step up to 1.65; the default (10) gives ~1.38.
+                val lineMult = 1.30f + ((readerSettings.sectionSpacingDp - 6).coerceAtLeast(0) * (0.35f / 18f))
                 if (holder.lineMultiplier != lineMult || holder.extraSpacingPx != extraSpacingPx) {
                     holder.lineMultiplier = lineMult
                     holder.extraSpacingPx = extraSpacingPx

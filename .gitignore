@@ -85,3 +85,5 @@ __pycache__/
 /release/backup*/
 /release/original-backup*/
 
+# Personal UI inspiration (third-party images)
+/design-refs/

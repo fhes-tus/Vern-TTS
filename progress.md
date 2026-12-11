@@ -1,5 +1,66 @@
 # Vern desktop progress
 
+### Android reader redesign, first pass (2026-12-11)
+
+- Built from the owner's sketch and references in the git-ignored `design-refs/` (spec in `design-refs/notes.md`).
+- Top bar (`ReaderTopAppBarUi.kt`): back, contents, title, Original (routes through `ReaderMode.ORIGINAL`), search and more (Outlined.Pending). Removed: the subtitle, the paper-tone button and the Text/Listen/Original tabs.
+- `PlayerPanel` and its page seekbar are replaced in `ReaderScreen` by `ReaderDock` (new `ReaderDockUi.kt`): Play, Read | Listen, orientation and Tt, with a back/forward bar while playing. `PlayerPanel` stays in source, used only by androidTests.
+- The Tt sheet (`ReaderControlsSheet`) and the voice list sheet (`ReaderVoiceListSheet`) are new. The waveform calls `ReaderViewModel.previewVoice`.
+- The more menu (`ReaderMenusAndSearchUi.kt`) loses RSVP, Bookmarks, Document notes, Reader appearance and Page effects; Voice & language stays.
+- New strings are in `reader_dock_strings.xml`, English only. Four extended icons (TextFields, WaterDrop, FormatLineSpacing, Pending) are vendored from material-icons-extended 1.7.8 sources. `DeviceImportFlowTest` now clicks `reader-header-original`.
+- Ran `./gradlew :app:assembleDebug :app:compileDebugAndroidTestKotlin` with Android Studio's JBR: passed. Installed the debug APK on the connected phone (RZGL403LCNW). Not opened or tested on device; no unit or instrumented tests run.
+- Follow-ups, same day:
+  - Tt sheet: a Scrolling switch (`readingLayout`) now sits left of Page effects, and Page effects dims while scrolling. Font is a full-width bar that opens `ReaderFontSheet`. The line-spacing button is an animated three-line glyph.
+  - Speed and pitch use the Material 3 `Slider`, snapped to 0.01, with ±0.01 buttons (vendored `Filled.Remove`).
+  - The voice list is now a single `LazyColumn` sheet (partial, then full, then scroll). It uses Voice settings' voice set, network filter and language order.
+  - The first slider build failed on the missing `Remove` icon. After vendoring it, `assembleDebug` passed and the APK was installed; not checked on device.
+  - Reading font: new `ReaderSettings.readerFontId` (blank means follow `uiFontId`), used by the reader TextViews via `readerTextTypeface`.
+  - `ReaderFonts.kt` downloads fonts into `filesDir/reader-fonts`:
+    - Suggested: OpenDyslexic, Literata, Merriweather, Lora, Source Serif 4 and Inter. All raw.githubusercontent URLs were checked with `curl -I` (200).
+    - Add fonts lists google/fonts (ofl, apache, ufl) through the GitHub trees API, cached for 24 h, and resolves names from METADATA.pb.
+    - `ReaderFontSheet` shows Download with size, or Delete, and sets each name in its own face. Deleting the selected font falls back to the app font.
+  - The voice list header is pinned (`stickyHeader`).
+  - `AppLocalizationResourcesTest` first failed because the new strings had no translations. After adding `reader_dock_strings.xml` for all nine languages, `./gradlew :app:assembleDebug :app:testDebugUnitTest --tests AppLocalizationResourcesTest` passed and the APK was installed. Downloads, GitHub browsing and the new sheets are not checked on device.
+  - Playback bar: chevrons, and "Page X of Y" plus the sleep-timer time left in place of the status message. The bar is now 62% of the dock width.
+  - Fonts:
+    - Names show in their own face through `FontPreviews`: a css2 `text=` subset from fonts.googleapis.com (TTF via an Android user agent), cached in `cacheDir/font-previews`. OpenDyslexic falls back to its full GitHub file.
+    - Add fonts takes its real names from google/fonts `tags/all/families.csv` (1,951 families).
+    - Font rows now have a uniform minimum height of 64 dp.
+  - Dock chrome follows the theme pack, using the same rules as the old PlayerPanel:
+    - Opaque: `playerSurfaceColor`, `navigationBorderBrush` and `chromeElevation`.
+    - Liquid Glass (`veritasPlayerGlassBackdrop`) when `glassChromeEnabled()`, the device is capable and a backdrop exists.
+    - Play and the Read/Listen indicator use `primary`/`onPrimary`.
+  - Smoothness pass:
+    - The Tt and voice sheets animate out (`sheetState.hide()`) before acting or opening the next sheet.
+    - `ReaderFontStore` keeps its index in memory instead of reading disk on every composition, and font families are remembered.
+    - Read/Listen uses a sliding indicator (`ReadListenPill`) on the standard spatial spring.
+    - The playback bar, font trailing states, font checks and voice rows animate through `VeritasMotion`. The line-spacing glyph now uses the standard spring instead of a bouncy one.
+  - Listen page: the top-bar `ReaderModeToggle` is replaced by `ReadListenPill`. Original moves into its more menu when `hasCanvas`.
+  - `assembleDebug` and `compileDebugAndroidTestKotlin` passed (after fixing two compile errors) and the APK was installed. Not measured: no gfxinfo or frame timing was taken. All judgments of lag were made on a debuggable, unminified build.
+  - Voice list now follows the active voice model:
+    - It shows `uiState.ttsVoices` for the active engine, reloaded through `loadVoicesForEngine()` when the sheet opens and when `enginePackage` changes. The hand-merged Vern voice list is removed.
+    - Vern models that aren't downloaded are hidden. The chip names the active model, and selection uses the active-voice test from VoiceStudioUi.
+    - Back buttons on the voice list and font sheets return to the Tt sheet.
+  - Listen top bar: back, Read|Listen pill, Original (`ListenControl`, glass-aware, routes through `ReaderMode.ORIGINAL`), and more (`Outlined.Pending`).
+  - Builds passed, the localization test passed, and the APK was installed. One intermediate build failed on a bad edit in AudioModeScreen, fixed before the final build.
+  - Listen page bottom sheets (`AudioModeScreen`):
+    - Speed opens `ListenSpeedPitchSheet` (the same 0.01 sliders); the old preset dropdown is removed.
+    - Voice opens `ReaderVoiceListSheet`.
+    - The text-size button opens `ListenTextSheet` (A−/A+ and a Font bar leading to `ReaderFontSheet`), replacing the AlertDialog.
+    - Listen font: new `ReaderSettings.listenFontId`, independent of `readerFontId` (blank means the app font), applied to the Listen text through `LocalListenFontFamily`.
+    - More menu: Chapters, Bookmarks, Narration mode and Export audio. Full screen, Sleep timer and Voice & language were removed because they duplicated on-screen buttons.
+  - `assembleDebug`, `compileDebugAndroidTestKotlin` and `AppLocalizationResourcesTest` passed, and the APK was installed; not checked on device.
+  - Pages and type:
+    - Palettes moved to warm book values: Paper #FAF8F3/#1E1C19, Sepia #F5ECD7/#4B3A28, Night #161513/#D9D4CA.
+    - New `PaperToneMode.AGED_PAPER` (#E9DAB8/#34261A) with `PaperTexture.kt`: a cached 256 px grain tile, fixed foxing spots and edge burn. Continuous scroll draws grain only. The PDF views apply a multiplicative tint.
+    - Tone cycle, labels and hints are centralised in `next()`, `labelRes()` and `nextHintRes()`.
+    - Headings: H1 and chapter titles 1.30×, H2 1.15×, H3 1.07×, H4+ 1.0× (all bold), and all-caps lines 0.94×.
+    - Paragraph gap is 0.45–0.95 of a line (default about 0.56), with 1.9× above headings and 0.55× below.
+    - Line height is 1.30–1.65 (default about 1.38).
+    - Reader title is now `titleLarge`, and the Listen menu's Chapters item uses `ic_m3_toc`.
+  - `ActualDocumentViewLogicTest` had a local copy of the cycle that broke the test build; it now uses `next()` and covers Aged paper. `assembleDebug`, `compileDebugAndroidTestKotlin`, `AppLocalizationResourcesTest` and `ActualDocumentViewLogicTest` passed, and the APK was installed. Pages, texture and typography are not checked on device.
+  - `assembleDebug` passed and the APK was installed; not checked on device.
+
 ### Vern 3.0.1 Android release (2026-11-26)
 
 - Set `com.veritas.reader` to 3.0.1 (55). Compared the Android source with the 3.0.0 (54) release commit `a1eaf38` and wrote the public and 417-character en-US Play Store notes under `release/v3.0.1/`. Added the 3.0.1 entry to the in-app release notes.

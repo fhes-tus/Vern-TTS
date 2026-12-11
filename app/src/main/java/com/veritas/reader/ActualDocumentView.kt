@@ -398,6 +398,12 @@ internal fun ActualDocumentView(
                 )))
             }
             PaperToneMode.NATURAL_WHITE -> null
+            PaperToneMode.AGED_PAPER -> ColorFilter.colorMatrix(ColorMatrix(floatArrayOf(
+                233f / 255f, 0f, 0f, 0f, 0f,
+                0f, 218f / 255f, 0f, 0f, 0f,
+                0f, 0f, 184f / 255f, 0f, 0f,
+                0f, 0f, 0f, 1f, 0f
+            )))
         }
     }
 
@@ -721,12 +727,7 @@ internal fun ActualDocumentView(
                 paperToneMode = newMode
                 val curSettings = repository.loadReaderSettings()
                 repository.saveReaderSettings(curSettings.copy(paperToneMode = newMode.name.lowercase()))
-                val toneLabel = resources.getString(when (newMode) {
-                    PaperToneMode.ACTIVE_THEME -> R.string.ui_default
-                    PaperToneMode.DARK -> R.string.ui_dark_slate
-                    PaperToneMode.NATURAL_WHITE -> R.string.ui_bone
-                    PaperToneMode.WARM_SEPIA -> R.string.ui_sepia
-                })
+                val toneLabel = resources.getString(newMode.labelRes())
                 android.widget.Toast.makeText(context, resources.getString(R.string.reader_paper_tone_selected, toneLabel), android.widget.Toast.LENGTH_SHORT).show()
                 onPaperToneModeChange?.invoke(newMode)
             },

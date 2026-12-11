@@ -73,9 +73,11 @@ internal fun getCanvasColors(paperToneMode: PaperToneMode): Pair<androidx.compos
 internal fun readerPaperColors(scheme: ColorScheme, paperToneMode: PaperToneMode): Pair<androidx.compose.ui.graphics.Color, androidx.compose.ui.graphics.Color> {
     return when (paperToneMode) {
         PaperToneMode.ACTIVE_THEME -> scheme.surface to scheme.onSurface
-        PaperToneMode.DARK -> androidx.compose.ui.graphics.Color(0xFF141414) to androidx.compose.ui.graphics.Color(0xFFE8E8E8)
-        PaperToneMode.NATURAL_WHITE -> androidx.compose.ui.graphics.Color(0xFFFFFFFF) to androidx.compose.ui.graphics.Color(0xFF1C1B1F)
-        PaperToneMode.WARM_SEPIA -> androidx.compose.ui.graphics.Color(0xFFFBF0D9) to androidx.compose.ui.graphics.Color(0xFF3C2F2F)
+        // Book-reader palettes: never pure white on black or black on white; warm inks.
+        PaperToneMode.DARK -> androidx.compose.ui.graphics.Color(0xFF161513) to androidx.compose.ui.graphics.Color(0xFFD9D4CA)
+        PaperToneMode.NATURAL_WHITE -> androidx.compose.ui.graphics.Color(0xFFFAF8F3) to androidx.compose.ui.graphics.Color(0xFF1E1C19)
+        PaperToneMode.WARM_SEPIA -> androidx.compose.ui.graphics.Color(0xFFF5ECD7) to androidx.compose.ui.graphics.Color(0xFF4B3A28)
+        PaperToneMode.AGED_PAPER -> androidx.compose.ui.graphics.Color(0xFFE9DAB8) to androidx.compose.ui.graphics.Color(0xFF34261A)
     }
 }
 

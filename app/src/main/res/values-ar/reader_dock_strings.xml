@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="reader_dock_tools">أدوات القراءة والاستماع</string>
+    <string name="reader_dock_text_smaller">نص أصغر</string>
+    <string name="reader_dock_text_larger">نص أكبر</string>
+    <string name="reader_dock_book_notes">ملاحظات الكتاب</string>
+    <string name="reader_dock_page_effects">تأثيرات الصفحة</string>
+    <string name="reader_dock_scrolling">التمرير</string>
+    <string name="reader_dock_voice_list">قائمة الأصوات</string>
+    <string name="reader_dock_advanced_voice_settings">إعدادات الصوت المتقدمة</string>
+    <string name="reader_dock_preview_voice">استمع إلى عينة من هذا الصوت</string>
+    <string name="reader_dock_no_voices">لا توجد أصوات لهذه اللغة بعد.</string>
+    <string name="reader_fonts_download">تنزيل</string>
+    <string name="reader_fonts_delete">حذف</string>
+    <string name="reader_fonts_add">إضافة خطوط</string>
+    <string name="reader_fonts_search">البحث عن خطوط</string>
+    <string name="reader_fonts_source">من Google Fonts على GitHub</string>
+    <string name="reader_fonts_offline">تعذّر الوصول إلى GitHub. تحقّق من اتصالك وحاول مرة أخرى.</string>
+    <string name="reader_fonts_retry">إعادة المحاولة</string>
+    <string name="reader_fonts_download_failed">تعذّر تنزيل هذا الخط.</string>
+    <string name="reader_dock_page">الصفحة %1$s من %2$s</string>
+    <string name="reader_dock_timer_left">متبقٍ %1$s</string>
+    <string name="reader_dock_timer_end_of_section">حتى نهاية القسم</string>
+    <string name="reader_dock_system_voice">صوت النظام</string>
+    <string name="reader_paper_aged">ورق قديم</string>
+    <string name="reader_paper_tap_for_aged">انقر للورق القديم</string>
+</resources>

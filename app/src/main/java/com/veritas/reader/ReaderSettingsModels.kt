@@ -35,6 +35,11 @@ data class ReaderSettings(
     // Typeface for the whole app, chrome and reading text alike. "system" keeps the
     // platform default; see VeritasUiFont.
     val uiFontId: String = "system",
+    // Font for the reading text only. Blank = same as uiFontId. A built-in font id
+    // or "dl:<id>" for a font downloaded in the reader (see ReaderFonts.kt).
+    val readerFontId: String = "",
+    // Font for the Listen page's text, independent of the reader. Blank = app font.
+    val listenFontId: String = "",
     // Accessibility / Focus: bold initial word letters to guide eye fixation
     val bionicReading: Boolean = false,
     // Shake phone in final 60s of sleep timer to extend by 10 minutes
@@ -76,6 +81,8 @@ data class ReaderSettings(
         .put("reduceTransparency", reduceTransparency)
         .put("glassFloatingControls", glassFloatingControls)
         .put("uiFontId", uiFontId)
+        .put("readerFontId", readerFontId)
+        .put("listenFontId", listenFontId)
         .put("bionicReading", bionicReading)
         .put("shakeToExtendSleepTimer", shakeToExtendSleepTimer)
         .put("collapsibleReaderBars", collapsibleReaderBars)
@@ -115,6 +122,8 @@ data class ReaderSettings(
                 reduceTransparency = obj.optBoolean("reduceTransparency", false),
                 glassFloatingControls = obj.optBoolean("glassFloatingControls", false),
                 uiFontId = obj.optString("uiFontId", "system"),
+                readerFontId = obj.optString("readerFontId", ""),
+                listenFontId = obj.optString("listenFontId", ""),
                 bionicReading = obj.optBoolean("bionicReading", false),
                 shakeToExtendSleepTimer = obj.optBoolean("shakeToExtendSleepTimer", true),
                 collapsibleReaderBars = obj.optBoolean("collapsibleReaderBars", true),

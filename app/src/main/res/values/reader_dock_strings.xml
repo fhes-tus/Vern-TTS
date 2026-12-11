@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Reader bottom dock and its Tt tools sheet. -->
+    <string name="reader_dock_tools">Reading and listening tools</string>
+    <string name="reader_dock_text_smaller">Smaller text</string>
+    <string name="reader_dock_text_larger">Larger text</string>
+    <string name="reader_dock_book_notes">Book notes</string>
+    <string name="reader_dock_page_effects">Page effects</string>
+    <string name="reader_dock_scrolling">Scrolling</string>
+    <string name="reader_dock_voice_list">Voice list</string>
+    <string name="reader_dock_advanced_voice_settings">Advanced voice settings</string>
+    <string name="reader_dock_preview_voice">Hear a sample of this voice</string>
+    <string name="reader_dock_no_voices">No voices for this language yet.</string>
+    <string name="reader_fonts_download">Download</string>
+    <string name="reader_fonts_delete">Delete</string>
+    <string name="reader_fonts_add">Add fonts</string>
+    <string name="reader_fonts_search">Search fonts</string>
+    <string name="reader_fonts_source">From Google Fonts on GitHub</string>
+    <string name="reader_fonts_offline">Couldn\'t reach GitHub. Check your connection and try again.</string>
+    <string name="reader_fonts_retry">Try again</string>
+    <string name="reader_fonts_download_failed">That font couldn\'t be downloaded.</string>
+    <string name="reader_dock_page">Page %1$s of %2$s</string>
+    <string name="reader_dock_timer_left">%1$s left</string>
+    <string name="reader_dock_timer_end_of_section">Until end of section</string>
+    <string name="reader_dock_system_voice">System voice</string>
+    <string name="reader_paper_aged">Aged paper</string>
+    <string name="reader_paper_tap_for_aged">Tap for aged paper</string>
+</resources>
