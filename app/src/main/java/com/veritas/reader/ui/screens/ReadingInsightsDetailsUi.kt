@@ -2,11 +2,8 @@ package com.veritas.reader.ui.screens
 
 import androidx.compose.animation.core.*
 import androidx.compose.foundation.Canvas
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.MenuBook
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -14,18 +11,15 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.progressBarRangeInfo
 import androidx.compose.ui.semantics.ProgressBarRangeInfo
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.veritas.reader.*
@@ -33,42 +27,28 @@ import com.veritas.reader.ui.LocalVeritasMotion
 import java.time.Instant
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
-import kotlin.math.PI
-import kotlin.math.sin
+import com.veritas.reader.ui.kit.Card
+import com.veritas.reader.ui.kit.FilledTonalButton
+import com.veritas.reader.ui.kit.TextButton
+import com.veritas.reader.ui.kit.VernMaterial
+import com.veritas.reader.R
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.heading
+import com.veritas.reader.ui.kit.LinearProgressIndicator
 
-/** Fixed card bounds; only artwork and measured progress animate. */
+/** One card of Reading insights: a plain title and what it holds. */
 @Composable
 internal fun InsightsDetailCard(title: String? = null, icon: ImageVector? = null,
     cardKey: String = title ?: "detail",
     content: @Composable ColumnScope.() -> Unit) {
-    val scheme = MaterialTheme.colorScheme
-    Card(Modifier.fillMaxWidth().vernScatteredCard("insights-$cardKey", amount = .4f), shape = VeritasPackStyle.cardShape(), border = VeritasPackStyle.cardBorder(scheme),
-        colors = CardDefaults.cardColors(containerColor = scheme.surfaceContainerLow)) {
-        Column(Modifier.background(Brush.linearGradient(listOf(scheme.primaryContainer.copy(alpha = .22f),
-            scheme.surfaceContainerLow, scheme.tertiaryContainer.copy(alpha = .12f)))).padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp)) {
+    Card(Modifier.fillMaxWidth().vernScatteredCard("insights-$cardKey", amount = .4f)) {
+        Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
             if (title != null) Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                if (icon != null) InsightsDetailEmblem(icon, "insights-detail-$title")
-                Text(title, style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
+                if (icon != null) Icon(icon, null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text(title, style = MaterialTheme.typography.titleMedium.asBookTitle(), modifier = Modifier.weight(1f).semantics { heading() })
             }
             content()
         }
-    }
-}
-
-@Composable
-private fun InsightsDetailEmblem(icon: ImageVector, tag: String) {
-    val phase = rememberInsightsPhase(tag)
-    val scheme = MaterialTheme.colorScheme
-    Box(Modifier.size(36.dp).testTag(tag), contentAlignment = Alignment.Center) {
-        Canvas(Modifier.fillMaxSize()) {
-            val pulse = (sin(phase.value * 2f * PI.toFloat()) + 1f) / 2f
-            drawCircle(scheme.primary.copy(alpha = .09f + pulse * .05f))
-            drawArc(scheme.tertiary.copy(alpha = .4f), phase.value * 360f, 65f, false,
-                Offset(2.dp.toPx(), 2.dp.toPx()), Size(size.width - 4.dp.toPx(), size.height - 4.dp.toPx()),
-                style = Stroke(1.dp.toPx(), cap = StrokeCap.Round))
-        }
-        Icon(icon, null, Modifier.size(21.dp), tint = scheme.primary)
     }
 }
 
@@ -92,47 +72,32 @@ internal fun InsightsBookCard(document: SavedDocument, sessions: List<ReadingSes
     val percent = if (document.chunkCount > 0) ((document.currentIndex + 1) * 100L / document.chunkCount).coerceIn(0, 100).toInt() else 0
     val read = sessions.filter { it.mode == ReadingSessionMode.READING }.sumOf { it.activeMillis }
     val listen = sessions.filter { it.mode == ReadingSessionMode.LISTENING }.sumOf { it.activeMillis }
-    InsightsDetailCard(cardKey = document.id) {
+    Column(Modifier.fillMaxWidth().padding(bottom = 16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-            Box(Modifier.size(76.dp, 110.dp), contentAlignment = Alignment.Center) {
-                DocumentArtwork(document, Modifier.size(68.dp, 100.dp).testTag("insights-book-cover-${document.id}")
-                    .localizedBookCover(document.title)
-                    .bookCoverMotion("insights-${document.id}").graphicsLayer {
-                        alpha = .6f + reveal.value * .4f
-                    }, compact = true)
-            }
+            BookCover(document, Modifier.width(72.dp).testTag("insights-book-cover-${document.id}").bookCoverMotion("insights-${document.id}"))
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                Text(document.title, style = MaterialTheme.typography.titleMedium,
+                Text(document.title, style = MaterialTheme.typography.titleMedium.asBookTitle(), color = scheme.onBackground,
                     maxLines = 3, overflow = TextOverflow.Ellipsis)
-                if (finishedAt != null) Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                    Icon(Icons.Default.CheckCircle, null, Modifier.size(16.dp), tint = scheme.primary)
-                    Text(com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.l10n_dynamic_159, com.veritas.reader.ui.screens.localizedUiValue(insightsDate(finishedAt))), style = MaterialTheme.typography.labelMedium, color = scheme.primary)
-                }
-                Text(com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.l10n_dynamic_160, com.veritas.reader.ui.screens.localizedUiValue(percent), com.veritas.reader.ui.screens.localizedUiValue(document.currentIndex + 1), com.veritas.reader.ui.screens.localizedUiValue(document.chunkCount)),
+                if (finishedAt != null) Text(menuString(R.string.l10n_dynamic_159, localizedUiValue(insightsDate(finishedAt))), style = MaterialTheme.typography.bodySmall, color = VernMaterial.ink())
+                Text(menuString(R.string.l10n_dynamic_160, localizedUiValue(percent), localizedUiValue(document.currentIndex + 1), localizedUiValue(document.chunkCount)),
                     style = MaterialTheme.typography.bodySmall, color = scheme.onSurfaceVariant)
-                Canvas(Modifier.fillMaxWidth().height(7.dp).semantics {
+                LinearProgressIndicator({ percent / 100f * reveal.value }, Modifier.fillMaxWidth().height(4.dp).clearAndSetSemantics {
                     progressBarRangeInfo = ProgressBarRangeInfo(percent / 100f, 0f..1f)
                     contentDescription = "Book position $percent percent"
-                }) {
-                    val stroke = size.height
-                    drawLine(scheme.surfaceContainerHighest, Offset(0f, stroke / 2), Offset(size.width, stroke / 2), stroke, StrokeCap.Round)
-                    val width = size.width * percent / 100f * reveal.value
-                    if (width > 0) drawLine(Brush.horizontalGradient(listOf(scheme.primary, scheme.tertiary)),
-                        Offset(0f, stroke / 2), Offset(width, stroke / 2), stroke, StrokeCap.Round)
-                }
+                })
             }
         }
         InsightsModeBars(read, listen, "book-${document.id}")
         locationSummary?.let { InsightsLocationBars(it) }
-        Text("${sessions.size} " + (if (sessions.size == 1) com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.ui_session) else com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.ui_sessions)) + (sessions.maxByOrNull { it.startedAt }?.let { com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.l10n_dynamic_161, com.veritas.reader.ui.screens.localizedUiValue(insightsDate(it.startedAt))) } ?: ""),
+        Text("${sessions.size} " + (if (sessions.size == 1) menuString(R.string.ui_session) else menuString(R.string.ui_sessions)) + (sessions.maxByOrNull { it.startedAt }?.let { menuString(R.string.l10n_dynamic_161, localizedUiValue(insightsDate(it.startedAt))) } ?: ""),
             style = MaterialTheme.typography.bodySmall, color = scheme.onSurfaceVariant)
         sessions.maxByOrNull { it.startedAt }?.endPage?.let {
-            Text(com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.l10n_dynamic_162, com.veritas.reader.ui.screens.localizedUiValue(it)), style = MaterialTheme.typography.bodySmall, color = scheme.onSurfaceVariant)
+            Text(menuString(R.string.l10n_dynamic_162, localizedUiValue(it)), style = MaterialTheme.typography.bodySmall, color = scheme.onSurfaceVariant)
         }
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            FilledTonalButton(onClick = onContinue) { Text(com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.ui_continue)) }
-            TextButton(onClick = onTimer) { Text(com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.ui_start_timer)) }
-            TextButton(onClick = onFinish) { Text(com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.ui_mark_finished)) }
+            FilledTonalButton(onClick = onContinue) { Text(menuString(R.string.ui_continue)) }
+            TextButton(onClick = onTimer) { Text(menuString(R.string.ui_start_timer)) }
+            TextButton(onClick = onFinish) { Text(menuString(R.string.ui_mark_finished)) }
         }
     }
 }
@@ -143,25 +108,26 @@ internal fun InsightsModeBars(reading: Long, listening: Long, key: String) {
     val scheme = MaterialTheme.colorScheme
     val reveal = rememberInsightsReveal(key)
     val phase = rememberInsightsPhase("mode-$key")
+    val highlight = scheme.onPrimary.copy(alpha = .3f)
     val maximum = maxOf(reading, listening, 1L).toFloat()
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        listOf(Triple("Reading", reading, scheme.primary), Triple("Listening", listening, scheme.tertiary)).forEach { (mode, duration, tint) ->
-            val label = menuString(if (mode == "Reading") com.veritas.reader.R.string.ui_reading else com.veritas.reader.R.string.ui_listening)
+        listOf(Triple("Reading", reading, scheme.primary), Triple("Listening", listening, listeningColor(scheme))).forEach { (mode, duration, tint) ->
+            val label = menuString(if (mode == "Reading") R.string.ui_reading else R.string.ui_listening)
             Column(verticalArrangement = Arrangement.spacedBy(5.dp)) {
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                    Text(label, style = MaterialTheme.typography.labelMedium, color = scheme.onSurfaceVariant)
-                    Text(formatTrackerDuration(duration), style = MaterialTheme.typography.labelMedium)
+                    Text(label, style = MaterialTheme.typography.bodyMedium, color = scheme.onSurfaceVariant)
+                    Text(formatTrackerDuration(duration), style = MaterialTheme.typography.bodyMedium)
                 }
-                Canvas(Modifier.fillMaxWidth().height(9.dp).testTag("insights-mode-$key-$mode").semantics {
+                Canvas(Modifier.fillMaxWidth().height(6.dp).testTag("insights-mode-$key-$mode").semantics {
                     contentDescription = "$label: ${formatTrackerDuration(duration)}"
                 }) {
                     val y = size.height / 2f
-                    drawLine(scheme.surfaceContainerHighest, Offset(0f, y), Offset(size.width, y), size.height, StrokeCap.Round)
+                    drawLine(scheme.outlineVariant.copy(alpha = .5f), Offset(0f, y), Offset(size.width, y), size.height, StrokeCap.Round)
                     val width = size.width * (duration / maximum) * reveal.value
                     if (width > 0f) {
-                        drawLine(Brush.horizontalGradient(listOf(tint, tint.copy(alpha = .6f))), Offset(0f, y), Offset(width, y), size.height, StrokeCap.Round)
+                        drawLine(tint, Offset(0f, y), Offset(width, y), size.height, StrokeCap.Round)
                         val x = width * (.10f + phase.value * .8f)
-                        drawLine(tint.copy(alpha = .35f), Offset(x, y), Offset((x + 12.dp.toPx()).coerceAtMost(width), y),
+                        drawLine(highlight, Offset(x, y), Offset((x + 12.dp.toPx()).coerceAtMost(width), y),
                             size.height * .3f, StrokeCap.Round)
                     }
                 }
@@ -183,23 +149,23 @@ internal fun InsightsGoalRing(totalMillis: Long, goalMinutes: Int) {
         }, contentAlignment = Alignment.Center) {
             Canvas(Modifier.fillMaxSize().padding(6.dp)) {
                 val stroke = Stroke(7.dp.toPx(), cap = StrokeCap.Round)
-                drawArc(scheme.surfaceContainerHighest, -90f, 360f, false, style = stroke)
+                drawArc(scheme.outlineVariant.copy(alpha = .5f), -90f, 360f, false, style = stroke)
                 if (progress > 0) {
-                    drawArc(Brush.sweepGradient(listOf(scheme.primary, scheme.tertiary, scheme.primary)), -90f,
+                    drawArc(scheme.primary, -90f,
                         360f * progress * reveal.value, false, style = stroke)
                     // A small glint travels inside the earned arc; its length always reflects the recorded total.
                     val arc = 360f * progress * reveal.value
-                    drawArc(scheme.onPrimaryContainer.copy(alpha = .24f), -90f + phase.value * (arc - 8f).coerceAtLeast(0f),
+                    drawArc(scheme.onPrimary.copy(alpha = .3f), -90f + phase.value * (arc - 8f).coerceAtLeast(0f),
                         minOf(8f, arc), false, style = Stroke(3.dp.toPx(), cap = StrokeCap.Round))
                 }
             }
             Icon(if (progress >= 1f) Icons.Default.Check else Icons.Default.Flag, null, Modifier.size(26.dp), tint = scheme.primary)
         }
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            Text(com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.l10n_dynamic_163, com.veritas.reader.ui.screens.localizedUiValue(formatTrackerDuration(totalMillis))), style = MaterialTheme.typography.titleMedium)
-            Text(if (goalMinutes > 0) com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.l10n_dynamic_164, com.veritas.reader.ui.screens.localizedUiValue(formatTrackerDuration(totalMillis)), com.veritas.reader.ui.screens.localizedUiValue(goalMinutes)) else com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.ui_choose_your_daily_target),
+            Text(menuString(R.string.l10n_dynamic_163, localizedUiValue(formatTrackerDuration(totalMillis))), style = MaterialTheme.typography.titleMedium)
+            Text(if (goalMinutes > 0) menuString(R.string.l10n_dynamic_164, localizedUiValue(formatTrackerDuration(totalMillis)), localizedUiValue(goalMinutes)) else menuString(R.string.ui_choose_your_daily_target),
                 style = MaterialTheme.typography.bodySmall, color = scheme.onSurfaceVariant)
-            if (progress >= 1f && goalMinutes > 0) Text(com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.ui_goal_reached), style = MaterialTheme.typography.labelMedium, color = scheme.primary)
+            if (progress >= 1f && goalMinutes > 0) Text(menuString(R.string.ui_goal_reached), style = MaterialTheme.typography.bodyMedium, color = VernMaterial.ink())
         }
     }
 }
@@ -208,48 +174,30 @@ internal fun InsightsGoalRing(totalMillis: Long, goalMinutes: Int) {
 internal fun InsightsSessionCard(session: ReadingSession, document: SavedDocument?, onEdit: () -> Unit) {
     val scheme = MaterialTheme.colorScheme
     val reading = session.mode == ReadingSessionMode.READING
-    val tint = if (reading) scheme.primary else scheme.tertiary
-    val mode = menuString(if (reading) com.veritas.reader.R.string.ui_reading else com.veritas.reader.R.string.ui_listening)
-    InsightsDetailCard {
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            if (document != null) DocumentArtwork(document, Modifier.size(44.dp, 62.dp)
-                .localizedBookCover(document.title), compact = true)
-            else Box(Modifier.size(44.dp, 62.dp).background(tint.copy(alpha = .12f), VeritasPackStyle.chipShape()), contentAlignment = Alignment.Center) {
-                Icon(Icons.AutoMirrored.Filled.MenuBook, null, tint = tint)
-            }
-            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                Text(session.title, style = MaterialTheme.typography.titleSmall,
-                    maxLines = 2, overflow = TextOverflow.Ellipsis)
-                Text("$mode · ${formatTrackerDuration(session.activeMillis)}", style = MaterialTheme.typography.bodyMedium, color = tint)
-                if (session.manualDate == null) {
-                    Text(insightsTime(session.startedAt), style = MaterialTheme.typography.labelSmall, color = scheme.onSurfaceVariant)
-                }
-            }
-            InsightsDetailEmblem(if (reading) Icons.AutoMirrored.Filled.MenuBook else Icons.Default.Headphones, "insights-session-${session.id}")
-        }
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Icon(Icons.Default.Route, null, Modifier.size(18.dp), tint = scheme.onSurfaceVariant)
-            Text(if (session.startPage != null && session.endPage != null) com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.l10n_dynamic_165, com.veritas.reader.ui.screens.localizedUiValue(session.startPage), com.veritas.reader.ui.screens.localizedUiValue(session.endPage))
-                else com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.l10n_dynamic_166, com.veritas.reader.ui.screens.localizedUiValue(session.startLocation + 1), com.veritas.reader.ui.screens.localizedUiValue(session.endLocation + 1)), style = MaterialTheme.typography.bodySmall)
+    val mode = menuString(if (reading) R.string.ui_reading else R.string.ui_listening)
+    val place = if (session.startPage != null && session.endPage != null) menuString(R.string.l10n_dynamic_165, localizedUiValue(session.startPage), localizedUiValue(session.endPage))
+        else menuString(R.string.l10n_dynamic_166, localizedUiValue(session.startLocation + 1), localizedUiValue(session.endLocation + 1))
+    Column(Modifier.fillMaxWidth()) {
+        StudyRow(
+            document ?: missingBook(session.documentId, session.title), session.title,
+            listOfNotNull(mode, formatTrackerDuration(session.activeMillis), if (session.manualDate == null) insightsTime(session.startedAt) else null).joinToString(" · "),
+            note = place
+        ) {
+            TextButton(onClick = onEdit) { Text(menuString(R.string.ui_correct_session)) }
         }
         if (session.closedReason == null || session.manual || session.excluded || session.correctedMillis != null) {
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                if (session.closedReason == null) SessionStatus(com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.l10n_in_progress), tint)
-                if (session.manual) SessionStatus(com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.l10n_manual_entry), scheme.onSurfaceVariant)
-                if (session.excluded) SessionStatus(com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.l10n_excluded_from_totals), scheme.error)
-                if (session.correctedMillis != null) SessionStatus("Corrected · original ${formatTrackerDuration(session.measuredMillis)}", scheme.onSurfaceVariant)
+            FlowRow(Modifier.padding(start = 62.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                if (session.closedReason == null) SessionStatus(menuString(R.string.l10n_in_progress), VernMaterial.ink())
+                if (session.manual) SessionStatus(menuString(R.string.l10n_manual_entry))
+                if (session.excluded) SessionStatus(menuString(R.string.l10n_excluded_from_totals), scheme.error)
+                if (session.correctedMillis != null) SessionStatus("Corrected · original ${formatTrackerDuration(session.measuredMillis)}")
             }
         }
-        TextButton(onClick = onEdit) { Text(com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.ui_correct_session)) }
     }
 }
 
 @Composable
-private fun SessionStatus(text: String, color: Color) {
-    Surface(color = color.copy(alpha = .08f), shape = CircleShape) {
-        Text(text, Modifier.padding(horizontal = 10.dp, vertical = 5.dp), style = MaterialTheme.typography.labelSmall, color = color)
-    }
-}
+private fun SessionStatus(text: String, color: Color = MaterialTheme.colorScheme.onSurfaceVariant) = Text(text, style = MaterialTheme.typography.bodySmall, color = color)
 
 @Composable
 internal fun insightsDate(time: Long): String = Instant.ofEpochMilli(time).atZone(ZoneId.systemDefault()).format(DateTimeFormatter.ofLocalizedDate(java.time.format.FormatStyle.MEDIUM).withLocale(androidx.compose.ui.platform.LocalConfiguration.current.locales[0]))
@@ -261,27 +209,24 @@ internal fun InsightsLocationBars(summary: com.veritas.reader.ReadingLocationSum
     val scheme = MaterialTheme.colorScheme
     val total = summary.firstVisitMillis + summary.revisitMillis + summary.unknownMillis
     if (total <= 0) return
-    val phase = rememberInsightsPhase("location-visits")
     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        Text(com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.ui_time_at_reading_locations), style = MaterialTheme.typography.labelLarge)
-        Canvas(Modifier.fillMaxWidth().height(9.dp).semantics {
+        Text(menuString(R.string.ui_time_at_reading_locations), style = MaterialTheme.typography.bodyMedium, color = scheme.onSurfaceVariant)
+        Canvas(Modifier.fillMaxWidth().height(6.dp).semantics {
             contentDescription = "First visits ${formatTrackerDuration(summary.firstVisitMillis)}, revisits ${formatTrackerDuration(summary.revisitMillis)}, unknown ${formatTrackerDuration(summary.unknownMillis)}"
         }) {
             val values = listOf(summary.firstVisitMillis, summary.revisitMillis, summary.unknownMillis)
-            val colors = listOf(scheme.primary, scheme.tertiary, scheme.outlineVariant)
+            val colors = listOf(scheme.primary, listeningColor(scheme), scheme.outlineVariant)
             var x = 0f
             values.forEachIndexed { i, value ->
                 val width = size.width * value.toFloat() / total
                 if (width > 0) drawRoundRect(colors[i], Offset(x, 0f), Size(width, size.height), androidx.compose.ui.geometry.CornerRadius(2.dp.toPx()))
                 x += width
             }
-            val dot = size.width * (.1f + phase.value * .8f)
-            drawCircle(scheme.onPrimary.copy(alpha = .2f), 1.dp.toPx(), Offset(dot, size.height / 2))
         }
         FlowRow(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            Text(com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.l10n_dynamic_167, com.veritas.reader.ui.screens.localizedUiValue(formatTrackerDuration(summary.firstVisitMillis))), style = MaterialTheme.typography.labelSmall, color = scheme.primary)
-            Text(com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.l10n_dynamic_168, com.veritas.reader.ui.screens.localizedUiValue(formatTrackerDuration(summary.revisitMillis))), style = MaterialTheme.typography.labelSmall, color = scheme.tertiary)
-            if (summary.unknownMillis > 0) Text(com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.l10n_dynamic_169, com.veritas.reader.ui.screens.localizedUiValue(formatTrackerDuration(summary.unknownMillis))), style = MaterialTheme.typography.labelSmall)
+            Text(menuString(R.string.l10n_dynamic_167, localizedUiValue(formatTrackerDuration(summary.firstVisitMillis))), style = MaterialTheme.typography.bodySmall)
+            Text(menuString(R.string.l10n_dynamic_168, localizedUiValue(formatTrackerDuration(summary.revisitMillis))), style = MaterialTheme.typography.bodySmall, color = scheme.onSurfaceVariant)
+            if (summary.unknownMillis > 0) Text(menuString(R.string.l10n_dynamic_169, localizedUiValue(formatTrackerDuration(summary.unknownMillis))), style = MaterialTheme.typography.bodySmall, color = scheme.onSurfaceVariant)
         }
     }
 }

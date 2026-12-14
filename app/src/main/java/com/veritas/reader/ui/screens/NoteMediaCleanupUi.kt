@@ -8,6 +8,9 @@ import com.veritas.reader.*
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import com.veritas.reader.ui.kit.OutlinedButton
+import com.veritas.reader.ui.kit.TextButton
+import com.veritas.reader.ui.kit.dangerTextColors
 
 @Composable internal fun NoteMediaCleanupControl(onCleaned: () -> Unit = {}) {
     val context = LocalContext.current
@@ -32,5 +35,5 @@ import kotlinx.coroutines.withContext
                     .onSuccess { freed -> candidates = emptyList(); status = "Freed ${formatVeritasBytes(freed)} from unused attachments"; onCleaned() }
                     .onFailure { status = "Cleanup stopped; attachment references could not be verified" }
             }
-        }) { Text(com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.ui_remove_unused_files)) } }, dismissButton = { TextButton(onClick = { confirmation = false }) { Text(com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.ui_cancel)) } })
+        }, colors = dangerTextColors()) { Text(com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.ui_remove_unused_files)) } }, dismissButton = { TextButton(onClick = { confirmation = false }) { Text(com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.ui_cancel)) } })
 }

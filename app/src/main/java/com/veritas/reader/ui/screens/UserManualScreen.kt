@@ -1,34 +1,25 @@
 package com.veritas.reader.ui.screens
 
-import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.statusBarsPadding
-import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowForward
-import androidx.compose.material.icons.automirrored.outlined.ArrowBack
 import androidx.compose.material.icons.automirrored.outlined.Article
 import androidx.compose.material.icons.automirrored.outlined.MenuBook
 import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.filled.KeyboardArrowDown
-import androidx.compose.material.icons.filled.KeyboardArrowUp
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.outlined.AddCircleOutline
 import androidx.compose.material.icons.outlined.AutoAwesome
@@ -63,36 +54,30 @@ import androidx.compose.material.icons.outlined.Translate
 import androidx.compose.material.icons.outlined.Tune
 import androidx.compose.material.icons.outlined.ViewCarousel
 import androidx.compose.material.icons.outlined.ViewStream
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
-import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
-import com.veritas.reader.VernDialog as Dialog
-import androidx.compose.ui.window.DialogProperties
 import com.veritas.reader.R
 import com.veritas.reader.VeritasPackStyle
+import com.veritas.reader.ui.kit.Button
+import com.veritas.reader.ui.kit.OutlinedTextField
+import com.veritas.reader.ui.kit.VernMaterial
 
 data class ManualChapter(
     val title: String,
@@ -277,19 +262,19 @@ internal fun vernManualSections(): List<ManualSection> {
                         tags = listOf("pdf", "ocr", "extraction", "encoding", "header", "footer", "cleanup", "page numbers", "pdf is blank", "scanned pdf has no text", "garbled characters when importing")
                     ),
                     ManualChapter(
-                        title = "Classics & Book Explorer",
+                        title = "Discover & Book Explorer",
                         icon = Icons.Outlined.Book,
                         subtitle = "Browse the catalog or open a book website",
-                        content = "The Classics tab in My Library shows a featured pick and books by category. Book Explorer opens external book websites. Downloading from those websites requires a connection.",
-                        ctaText = "Browse Classics",
+                        content = "The Discover tab in My Library shows a featured pick and books by category. Book Explorer opens external book websites. Downloading from those websites requires a connection.",
+                        ctaText = "Open Discover",
                         ctaAction = "classics_catalog",
                         flowSteps = listOf(
-                            "Open My Library and select Classics",
+                            "Open My Library and select Discover",
                             "Tap Add to library or open the featured pick to preview it",
                             "Tap Book Explorer to choose an external website"
                         ),
                         imageResId = R.drawable.manual_classics_catalog,
-                        tags = listOf("classics", "public domain", "gutenberg", "standard ebooks", "ocean of pdf", "open library", "manybooks", "download", "free books", "find free books", "public domain books", "project gutenberg")
+                        tags = listOf("discover", "classics", "public domain", "gutenberg", "standard ebooks", "ocean of pdf", "open library", "manybooks", "download", "free books", "find free books", "public domain books", "project gutenberg")
                     )
                 )
             ),
@@ -368,8 +353,8 @@ internal fun vernManualSections(): List<ManualSection> {
                     ManualChapter(
                         title = "Theme Packs & Paired Colours",
                         icon = Icons.Outlined.Palette,
-                        subtitle = "Liquid Glass, One UI, Material You, and Dark palettes",
-                        content = "Open Display & theme to select a theme pack, a colour palette, and System, Light, or Dark appearance. Custom accent changes the colour used for buttons and highlights.",
+                        subtitle = "Neumorphic, Liquid Glass, One UI, Material You, and Dark palettes",
+                        content = "Open Display & theme to select a theme pack, a colour palette, and System, Light, or Dark appearance. Neumorphic gives controls a soft raised look; the other packs use flat filled cards. High contrast themes add outlines in every pack. Custom accent changes the colour used for buttons and highlights.",
                         ctaText = "Configure Appearance",
                         ctaAction = "reader_settings",
                         flowSteps = listOf(
@@ -378,7 +363,7 @@ internal fun vernManualSections(): List<ManualSection> {
                             "Enjoy a cohesive visual style with dedicated card surfaces and container tones"
                         ),
                         imageResId = R.drawable.manual_reader_settings,
-                        tags = listOf("theme", "theme packs", "liquid glass", "one ui", "material you", "dark", "make the screen dark", "night mode", "dracula", "dracula light", "midnight light", "midnight dark", "one light", "github", "neon")
+                        tags = listOf("theme", "theme packs", "neumorphic", "neomorphic", "soft", "liquid glass", "one ui", "material you", "dark", "make the screen dark", "night mode", "dracula", "dracula light", "midnight light", "midnight dark", "one light", "github", "neon")
                     ),
                     ManualChapter(
                         title = "Reading Layout & Accessibility",
@@ -406,16 +391,15 @@ internal fun vernManualSections(): List<ManualSection> {
                         tags = listOf("bookmark", "search text", "export notes", "markdown", "reset progress", "three dot menu", "reader overflow", "find my bookmarks")
                     ),
                     ManualChapter(
-                        title = "Translation Handoff",
+                        title = "Translate",
                         icon = Icons.Outlined.Translate,
-                        subtitle = "Send text to a translator and listen to the result",
-                        content = "Translation handoff opens an external translator or assistant with text from your reading. You can also listen to the original sentence or paste a translation into Vern and have it read aloud.",
+                        subtitle = "Read a page in your own language and listen to it",
+                        content = "Translate a sentence, page, section or page range without leaving your book. Translating on this phone is free and works offline after a one-time language download. With an AI key, the AI inside Vern can translate instead. You can also send the text to Google Translate or an AI app. Whole books go to another app.",
                         flowSteps = listOf(
-                            "Open the reader menu and choose Translation handoff",
-                            "Choose a target language and a translator or assistant",
-                            "Paste the result into Translated Text and tap Read Out Translation to listen"
+                            "Open the reader menu and tap Translate, or select text and choose Translate",
+                            "Choose the text, the language and what to translate with",
+                            "Tap Translate, then listen to the result, copy it or save it to your notes"
                         ),
-                        imageResId = R.drawable.manual_translation_handoff,
                         tags = listOf("translate", "translation", "language", "multilingual", "read aloud", "translator")
                     )
                 )
@@ -473,45 +457,44 @@ internal fun vernManualSections(): List<ManualSection> {
                     ManualChapter(
                         title = "Speech Syntax & Pronunciation Guide",
                         icon = Icons.Outlined.Spellcheck,
-                        subtitle = "Choose what Vern skips or says aloud",
-                        content = "Open Pronunciation rules to control how Vern reads words, abbreviations, and recurring patterns. Start with an example or create a Text, Pattern, or Regex rule.",
+                        subtitle = "Skip or change symbols, references and repeated text",
+                        content = "Open Pronunciation and tap Common fixes for ready-made switches, such as saying symbols as words or leaving out reference marks. For anything else, tap Add a word and open More options to skip text, or to match a pattern or a regular expression instead of one word.",
                         ctaText = "Configure Pronunciation",
                         ctaAction = "pronunciation",
                         flowSteps = listOf(
-                            "Open Settings -> Speech Edits",
-                            "Choose Text, Pattern, or Regex to specify what to match",
-                            "Choose Skip or Say instead and save the rule"
+                            "Open Settings → Pronunciation, or Reader tools → Pronunciation",
+                            "Tap Common fixes and switch on the ones you want",
+                            "For a special case, tap Add a word, then More options"
                         ),
-                        tags = listOf("pronunciation", "phonetics", "acronyms", "syntax", "pause", "cadence", "speech edits", "markup")
+                        tags = listOf("pronunciation", "phonetics", "acronyms", "syntax", "pause", "cadence", "speech edits", "markup", "common fixes", "pattern", "regex", "regular expression", "skip footnotes", "symbols")
                     ),
                     ManualChapter(
                         title = "Full-Cast Narration Studio",
                         icon = Icons.Outlined.Tune,
-                        subtitle = "Multi-voice character speech and pitch control",
-                        content = "Assign distinct TTS voices, pitch multipliers, and speeds to different book characters under Narration Studio. Smart dialogue analysis automatically detects character quotes and speaks them in their assigned voice.",
+                        subtitle = "Give each character their own voice",
+                        content = "Switch on Character voices and Vern finds who speaks in the open book, with how many lines each person has. Tap + to give someone a voice, or Choose voices for everyone to cast the whole book. Tap a person to change their voice, speed or pitch. Every book keeps its own cast.",
                         ctaText = "Narration Controls",
                         ctaAction = "narration_studio",
                         flowSteps = listOf(
-                            "Go to Settings -> Narration Studio",
-                            "Enable Full-cast multi-voice mode",
-                            "Create character profiles and customize pitch/speed"
+                            "Open a book, then Reader tools → Narration",
+                            "Switch on Character voices and tap Choose voices for everyone, or tap + beside a name",
+                            "Tap Listen to this page to hear the current page with your cast"
                         ),
-                        tags = listOf("full-cast", "character", "multi-voice", "pitch", "narration", "dialogue", "speech")
+                        tags = listOf("full-cast", "character", "multi-voice", "pitch", "narration", "dialogue", "speech", "character voices", "cast", "different voices for characters", "who speaks", "narrator")
                     ),
                     ManualChapter(
                         title = "Pronunciation Correction Rules",
                         icon = Icons.Outlined.Spellcheck,
-                        subtitle = "Define phonetics for complex words",
-                        content = "Fix incorrect TTS pronunciations by setting up custom replacement rules. If your device's voice engine mispronounces character names, medical acronyms, or specific technical jargon, add a rule translating the spelling to phonetics.",
+                        subtitle = "Teach Vern to say a name or word correctly",
+                        content = "Pronunciation lists your words, each with a switch to turn it on or off. Tap Add a word, write what the book says and what Vern should say, and play it to check before you save. It works for names, abbreviations and technical terms.",
                         ctaText = "Configure Pronunciation",
                         ctaAction = "pronunciation",
                         flowSteps = listOf(
-                            "Select Speech Edits in Settings",
-                            "Tap '+' to add a word replacement pair",
-                            "Write target word and its phonetic correction"
+                            "Open Settings → Pronunciation and tap Add a word",
+                            "Write what the book says, then what Vern should say",
+                            "Play it, change the spelling until it sounds right, then save"
                         ),
-                        imageResId = R.drawable.manual_pronunciation_rules,
-                        tags = listOf("pronunciation", "phonetics", "acronyms", "mispronounce", "dictionary", "replace word", "speech edits")
+                        tags = listOf("pronunciation", "phonetics", "acronyms", "mispronounce", "dictionary", "replace word", "speech edits", "add a word", "say a name correctly", "wrong name")
                     ),
                     ManualChapter(
                         title = "Background Playback & Battery",
@@ -621,16 +604,15 @@ internal fun vernManualSections(): List<ManualSection> {
                         tags = listOf("flashcards", "anki", "sm2", "spaced repetition", "quiz", "memorize", "card review", "deck")
                     ),
                     ManualChapter(
-                        title = "AI Study Studio & Ask AI",
+                        title = "Study with AI",
                         icon = Icons.Outlined.Info,
                         subtitle = "Study a passage or send it to another app",
-                        content = "Choose a study focus and a prompt for flashcards, a practice quiz, or a summary. In-app generation requires a provider API key. You can also use an external assistant and import supported cards or quizzes from the clipboard.",
+                        content = "Pick the text, pick the AI, then tap what you want: flashcards, a quiz, a summary, a simple explanation or a study guide. The AI inside Vern needs a key from a provider. Any other AI app works without one: Vern sends the request, and you paste the reply back.",
                         flowSteps = listOf(
                             "Open Study Hub → Choose a book to study, or Reader tools → AI Study tools",
-                            "Choose a focus and a prompt or assistant",
-                            "Copy supported cards or a quiz back and tap Check clipboard for cards or a quiz"
+                            "Choose the text and the AI, then tap Flashcards, Quiz, Summary or another task",
+                            "If you used another app, copy its reply and tap Paste in Vern"
                         ),
-                        imageResId = R.drawable.manual_ai_study,
                         tags = listOf("summarize a chapter", "make flashcards from a book", "send a passage to chatgpt")
                     ),
                     ManualChapter(
@@ -764,126 +746,42 @@ internal fun vernManualSections(): List<ManualSection> {
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun UserManualDialog(
     onDismiss: () -> Unit,
     onNavigateToSetting: (String) -> Unit
 ) {
-    var searchQuery by remember { mutableStateOf("") }
-
+    var searchQuery by rememberSaveable { mutableStateOf("") }
+    var openTitle by rememberSaveable { mutableStateOf<String?>(null) }
     val allSections = remember { vernManualSections() }
     val filteredSections = remember(searchQuery, allSections) { searchManual(allSections, searchQuery) }
+    val listState = rememberLazyListState()
+    val openSection = allSections.firstOrNull { section -> section.chapters.any { it.title == openTitle } }
+    val openChapter = openSection?.chapters?.first { it.title == openTitle }
 
-    Dialog(
-        onDismissRequest = onDismiss,
-        properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)
-    ) {
-        Box(
-            modifier = Modifier
-                .fillMaxSize()
-                .background(MaterialTheme.colorScheme.background)
-                .background(VeritasPackStyle.backgroundBrush(MaterialTheme.colorScheme))
-        ) {
-            Column(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .statusBarsPadding()
-                    .navigationBarsPadding()
-                    .padding(horizontal = 16.dp, vertical = 12.dp)
-            ) {
-                // Header
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    IconButton(onClick = onDismiss) {
-                        Icon(
-                            imageVector = Icons.AutoMirrored.Outlined.ArrowBack,
-                            contentDescription = com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.ui_back),
-                            tint = MaterialTheme.colorScheme.onBackground
-                        )
-                    }
-                    Spacer(modifier = Modifier.width(8.dp))
-                    Text(
-                        text = com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.ui_user_manual_ea99fa3),
-                        style = MaterialTheme.typography.titleLarge,
-                        color = MaterialTheme.colorScheme.onBackground,
-                        modifier = Modifier.weight(1f)
-                    )
-                }
-
-                Spacer(modifier = Modifier.height(10.dp))
-
-                // Search Bar with Theme Pack Awareness
-                OutlinedTextField(
-                    value = searchQuery,
-                    onValueChange = { searchQuery = it },
-                    placeholder = {
-                        Text(
-                            com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.ui_search_features_e_g_read_out_loud_dark_mode_pdf),
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f)
-                        )
-                    },
-                    leadingIcon = {
-                        Icon(
-                            imageVector = Icons.Default.Search,
-                            contentDescription = com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.ui_search),
-                            tint = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                    },
-                    trailingIcon = {
-                        if (searchQuery.isNotEmpty()) {
-                            IconButton(onClick = { searchQuery = "" }) {
-                                Icon(
-                                    imageVector = Icons.Default.Close,
-                                    contentDescription = com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.ui_clear_search),
-                                    tint = MaterialTheme.colorScheme.onSurfaceVariant
-                                )
+    SettingsPage(openSection?.title ?: menuString(R.string.ui_user_manual), { if (openTitle != null) openTitle = null else onDismiss() }, scrollable = false) {
+        if (openChapter != null) ManualPage(openChapter, onNavigateToSetting)
+        else {
+            OutlinedTextField(
+                value = searchQuery,
+                onValueChange = { searchQuery = it },
+                placeholder = { Text(menuString(R.string.ui_search_features_e_g_read_out_loud_dark_mode_pdf), maxLines = 1, overflow = TextOverflow.Ellipsis) },
+                leadingIcon = { Icon(Icons.Default.Search, menuString(R.string.ui_search)) },
+                trailingIcon = if (searchQuery.isEmpty()) null else {
+                    { IconButton(onClick = { searchQuery = "" }) { Icon(Icons.Default.Close, menuString(R.string.ui_clear_search)) } }
+                },
+                singleLine = true, modifier = Modifier.fillMaxWidth()
+            )
+            if (filteredSections.isEmpty()) Text(menuString(R.string.ui_no_matching_manual_sections_found_try_searching_for_voice_dark_mo),
+                color = MaterialTheme.colorScheme.onSurfaceVariant)
+            LazyColumn(state = listState, verticalArrangement = Arrangement.spacedBy(24.dp), contentPadding = PaddingValues(top = 12.dp, bottom = 24.dp)) {
+                items(filteredSections, key = { it.title }) { section ->
+                    SettingsSection(section.title) {
+                        SheetGroup {
+                            section.chapters.forEach { chapter ->
+                                SheetItem(chapter.title, leading = { Icon(chapter.icon, null, Modifier.size(22.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant) },
+                                    onClick = { openTitle = chapter.title })
                             }
-                        }
-                    },
-                    modifier = Modifier.fillMaxWidth(),
-                    shape = VeritasPackStyle.cardShape(),
-                    colors = OutlinedTextFieldDefaults.colors(
-                        focusedContainerColor = MaterialTheme.colorScheme.surface.copy(alpha = VeritasPackStyle.surfaceAlpha()),
-                        unfocusedContainerColor = MaterialTheme.colorScheme.surface.copy(alpha = VeritasPackStyle.surfaceAlpha()),
-                        focusedBorderColor = MaterialTheme.colorScheme.primary,
-                        unfocusedBorderColor = MaterialTheme.colorScheme.outline.copy(alpha = 0.35f),
-                        focusedTextColor = MaterialTheme.colorScheme.onSurface,
-                        unfocusedTextColor = MaterialTheme.colorScheme.onSurface
-                    )
-                )
-
-                Spacer(modifier = Modifier.height(14.dp))
-
-                // Sections List
-                if (filteredSections.isEmpty()) {
-                    Box(
-                        modifier = Modifier
-                            .weight(1f)
-                            .fillMaxWidth(),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Text(
-                            text = com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.ui_no_matching_manual_sections_found_try_searching_for_voice_dark_mo),
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            modifier = Modifier.padding(horizontal = 24.dp)
-                        )
-                    }
-                } else {
-                    LazyColumn(
-                        modifier = Modifier.weight(1f),
-                        verticalArrangement = Arrangement.spacedBy(14.dp)
-                    ) {
-                        items(filteredSections, key = { it.title }) { section ->
-                            SectionCard(
-                                section = section,
-                                searchQuery = searchQuery,
-                                onNavigateToSetting = onNavigateToSetting
-                            )
                         }
                     }
                 }
@@ -892,243 +790,27 @@ fun UserManualDialog(
     }
 }
 
+/** One chapter, set like a page of a book: what it is, how to do it, a picture, and a way there. */
 @Composable
-fun SectionCard(
-    section: ManualSection,
-    searchQuery: String,
-    onNavigateToSetting: (String) -> Unit
-) {
-    var isExpanded by remember { mutableStateOf(false) }
-
-    LaunchedEffect(searchQuery) {
-        if (searchQuery.isNotBlank()) {
-            isExpanded = true
+private fun ManualPage(chapter: ManualChapter, onNavigateToSetting: (String) -> Unit) {
+    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(bottom = 24.dp), verticalArrangement = Arrangement.spacedBy(20.dp)) {
+        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            Text(chapter.title, style = MaterialTheme.typography.displaySmall, modifier = Modifier.semantics { heading() })
+            Text(chapter.subtitle, style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
-    }
-
-    Card(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clickable { isExpanded = !isExpanded },
-        shape = VeritasPackStyle.cardShape(),
-        colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.surface.copy(alpha = VeritasPackStyle.surfaceAlpha())
-        ),
-        border = VeritasPackStyle.cardBorder(MaterialTheme.colorScheme)
-    ) {
-        Column(
-            modifier = Modifier.padding(14.dp)
-        ) {
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                val cardBorder = VeritasPackStyle.cardBorder(MaterialTheme.colorScheme)
-                Box(
-                    modifier = Modifier
-                        .size(40.dp)
-                        .background(
-                            color = MaterialTheme.colorScheme.primaryContainer,
-                            shape = VeritasPackStyle.compactShape()
-                        )
-                        .then(Modifier.border(cardBorder, VeritasPackStyle.compactShape())),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Icon(
-                        imageVector = section.icon,
-                        contentDescription = null,
-                        tint = MaterialTheme.colorScheme.onPrimaryContainer,
-                        modifier = Modifier.size(22.dp)
-                    )
-                }
-                Spacer(modifier = Modifier.width(12.dp))
-                Column(modifier = Modifier.weight(1f)) {
-                    Text(
-                        text = section.title,
-                        style = MaterialTheme.typography.titleMedium,
-                        color = MaterialTheme.colorScheme.onSurface
-                    )
-                    Text(
-                        text = section.description,
-                        style = MaterialTheme.typography.labelMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                }
-                Icon(
-                    imageVector = if (isExpanded) Icons.Default.KeyboardArrowUp else Icons.Default.KeyboardArrowDown,
-                    contentDescription = if (isExpanded) com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.ui_collapse) else com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.ui_expand),
-                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.size(24.dp)
-                )
-            }
-
-            AnimatedVisibility(visible = isExpanded) {
-                Column(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(top = 12.dp),
-                    verticalArrangement = Arrangement.spacedBy(10.dp)
-                ) {
-                    section.chapters.forEach { chapter ->
-                        androidx.compose.runtime.key(chapter.title) {
-                            ChapterCard(chapter = chapter, onNavigateToSetting = onNavigateToSetting)
-                        }
-                    }
+        Text(chapter.content, style = MaterialTheme.typography.bodyLarge)
+        if (chapter.flowSteps.isNotEmpty()) SettingsSection(menuString(R.string.manual_steps)) {
+            chapter.flowSteps.forEachIndexed { index, step ->
+                Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Text(localizedUiValue(index + 1), style = MaterialTheme.typography.titleMedium.asBookTitle(), color = VernMaterial.ink())
+                    Text(step, style = MaterialTheme.typography.bodyLarge)
                 }
             }
         }
-    }
-}
-
-@Composable
-fun ChapterCard(
-    chapter: ManualChapter,
-    onNavigateToSetting: (String) -> Unit
-) {
-    var isExpanded by remember { mutableStateOf(false) }
-
-    Card(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clickable { isExpanded = !isExpanded },
-        shape = VeritasPackStyle.cardShape(),
-        colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.35f)
-        ),
-        border = VeritasPackStyle.cardBorder(MaterialTheme.colorScheme)
-    ) {
-        Column(
-            modifier = Modifier.padding(14.dp)
-        ) {
-            // Title block
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                Box(
-                    modifier = Modifier
-                        .size(36.dp)
-                        .background(
-                            color = MaterialTheme.colorScheme.secondaryContainer,
-                            shape = VeritasPackStyle.compactShape()
-                        ),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Icon(
-                        imageVector = chapter.icon,
-                        contentDescription = null,
-                        tint = MaterialTheme.colorScheme.onSecondaryContainer,
-                        modifier = Modifier.size(18.dp)
-                    )
-                }
-                Spacer(modifier = Modifier.width(12.dp))
-                Column(modifier = Modifier.weight(1f)) {
-                    Text(
-                        text = chapter.title,
-                        style = MaterialTheme.typography.titleMedium,
-                        color = MaterialTheme.colorScheme.onSurface
-                    )
-                    Text(
-                        text = chapter.subtitle,
-                        style = MaterialTheme.typography.labelMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                }
-                Icon(
-                    imageVector = if (isExpanded) Icons.Default.KeyboardArrowUp else Icons.Default.KeyboardArrowDown,
-                    contentDescription = if (isExpanded) com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.ui_collapse) else com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.ui_expand),
-                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.size(22.dp)
-                )
-            }
-
-            AnimatedVisibility(visible = isExpanded) {
-                Column {
-                    Spacer(modifier = Modifier.height(12.dp))
-
-                    // Content
-                    Text(
-                        text = chapter.content,
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant)
-
-                    // Workflow steps if present
-                    if (chapter.flowSteps.isNotEmpty()) {
-                        Spacer(modifier = Modifier.height(12.dp))
-                        Column(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .clip(VeritasPackStyle.cardShape())
-                                .background(MaterialTheme.colorScheme.surface.copy(alpha = 0.5f))
-                                .padding(12.dp)
-                        ) {
-                            Text(
-                                text = com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.ui_workflow_steps),
-                                style = MaterialTheme.typography.labelMedium,
-                                color = MaterialTheme.colorScheme.primary
-                            )
-                            Spacer(modifier = Modifier.height(6.dp))
-                            chapter.flowSteps.forEachIndexed { index, step ->
-                                Row(
-                                    verticalAlignment = Alignment.Top,
-                                    modifier = Modifier.padding(vertical = 3.dp)
-                                ) {
-                                    Text(
-                                        text = "${index + 1}. ",
-                                        style = MaterialTheme.typography.bodySmall,
-                                        color = MaterialTheme.colorScheme.primary
-                                    )
-                                    Text(
-                                        text = step,
-                                        style = MaterialTheme.typography.bodySmall,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                                    )
-                                }
-                            }
-                        }
-                    }
-
-                    // Screenshot image if present
-                    if (chapter.imageResId != null) {
-                        Spacer(modifier = Modifier.height(12.dp))
-                        Image(
-                            painter = painterResource(id = chapter.imageResId),
-                            contentDescription = "Screenshot of ${chapter.title}",
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .clip(VeritasPackStyle.cardShape()),
-                            contentScale = ContentScale.FillWidth
-                        )
-                    }
-
-                    // Action button if present
-                    if (chapter.ctaText != null && chapter.ctaAction != null) {
-                        Spacer(modifier = Modifier.height(14.dp))
-                        Button(
-                            onClick = { onNavigateToSetting(chapter.ctaAction) },
-                            modifier = Modifier.align(Alignment.End),
-                            colors = ButtonDefaults.buttonColors(
-                                containerColor = MaterialTheme.colorScheme.primaryContainer,
-                                contentColor = MaterialTheme.colorScheme.onPrimaryContainer
-                            ),
-                            shape = VeritasPackStyle.chipShape(),
-                            contentPadding = PaddingValues(horizontal = 14.dp, vertical = 8.dp)
-                        ) {
-                            Text(
-                                text = chapter.ctaText,
-                                fontSize = 12.sp,
-                                fontWeight = FontWeight.Bold
-                            )
-                            Spacer(modifier = Modifier.width(6.dp))
-                            Icon(
-                                imageVector = Icons.AutoMirrored.Filled.ArrowForward,
-                                contentDescription = null,
-                                modifier = Modifier.size(14.dp)
-                            )
-                        }
-                    }
-                }
-            }
-        }
+        if (chapter.ctaText != null && chapter.ctaAction != null) Button(onClick = { onNavigateToSetting(chapter.ctaAction) }) { Text(chapter.ctaText) }
+        if (chapter.imageResId != null) Image(
+            painterResource(chapter.imageResId), "Screenshot of ${chapter.title}",
+            Modifier.fillMaxWidth().widthIn(max = 420.dp).clip(VeritasPackStyle.compactShape()), contentScale = ContentScale.FillWidth
+        )
     }
 }

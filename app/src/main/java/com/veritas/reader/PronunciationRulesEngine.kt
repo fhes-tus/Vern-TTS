@@ -71,7 +71,7 @@ internal object PronunciationRulesEngine {
         }
         // A fully skipped sentence must not submit a leftover full stop or quotation mark to TTS.
         if (selected.any { it.replacement.isBlank() }) {
-            fun silent(ch: Char) = ch.isWhitespace() || ch in ".,;:!?…—–-()[]{}\"'‘’“”"
+            fun silent(ch: Char) = ch.isWhitespace() || ch in SILENT_MARKS
             var cursor = 0
             var hasContent = false
             for (edit in selected) {
@@ -85,6 +85,8 @@ internal object PronunciationRulesEngine {
         }
         return selected
     }
+
+    private const val SILENT_MARKS = ".,;:!?…—–-()[]{}\"'‘’“”„«»‹›¿¡。，、！？；：（）【】《》〈〉「」『』"
 
     private fun wordPoint(code: Int): Boolean = Character.isLetterOrDigit(code) || code == '_'.code ||
         when (Character.getType(code)) {

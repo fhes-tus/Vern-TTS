@@ -15,8 +15,9 @@ data class ReaderSettings(
     val autoPlayQueue: Boolean = true,
     val themeId: String = VeritasThemeCatalog.DEFAULT_ID,
     val previousThemeId: String? = null,
-    val themePackId: String = "veritas_media",
+    val themePackId: String = VeritasThemePackCatalog.DEFAULT_ID,
     val customAccentColor: String = "",
+    val wallpaperColors: Boolean = false,
     val adaptiveCover: Boolean = false,
     // false = subtle container-tone hero card (theme-matched); true = the original
     // vivid accent-gradient "poster" style. User-selectable — neither is imposed.
@@ -34,7 +35,7 @@ data class ReaderSettings(
     val glassFloatingControls: Boolean = false,
     // Typeface for the whole app, chrome and reading text alike. "system" keeps the
     // platform default; see VeritasUiFont.
-    val uiFontId: String = "system",
+    val uiFontId: String = DEFAULT_UI_FONT_ID,
     // Font for the reading text only. Blank = same as uiFontId. A built-in font id
     // or "dl:<id>" for a font downloaded in the reader (see ReaderFonts.kt).
     val readerFontId: String = "",
@@ -72,6 +73,7 @@ data class ReaderSettings(
         .put("previousThemeId", previousThemeId)
         .put("themePackId", themePackId)
         .put("customAccentColor", normalizeCustomAccent(customAccentColor))
+        .put("wallpaperColors", wallpaperColors)
         .put("adaptiveCover", adaptiveCover)
         .put("vibrantHero", vibrantHero)
         .put("autoBackupWeekly", autoBackupWeekly)
@@ -98,9 +100,15 @@ data class ReaderSettings(
         .put("pdfNavigationMode", pdfNavigationMode)
 
     companion object {
+        /** New installs use Crisp (Outfit); see docs/ui-review-2026-12-07.md, "Decision: identity default". */
+        const val DEFAULT_UI_FONT_ID = "crisp"
+        /** Saved settings that predate a key keep the look they had: Midnight and the system font. */
+        private const val LEGACY_THEME_ID = "midnight_system"
+        private const val LEGACY_UI_FONT_ID = "system"
+
         fun fromJson(obj: JSONObject): ReaderSettings {
-            val rawThemeId = obj.optString("themeId", VeritasThemeCatalog.DEFAULT_ID)
-            val migratedPack = if (rawThemeId == "material_you") "material_you" else obj.optString("themePackId", "veritas_media")
+            val rawThemeId = obj.optString("themeId", LEGACY_THEME_ID)
+            val migratedPack = if (rawThemeId == "material_you") "material_you" else obj.optString("themePackId", VeritasThemePackCatalog.DEFAULT_ID)
             val migratedTheme = if (rawThemeId == "material_you") "default_dark_2026" else rawThemeId
             return ReaderSettings(
                 fontSizeSp = obj.optInt("fontSizeSp", 18).coerceIn(10, 28),
@@ -113,6 +121,7 @@ data class ReaderSettings(
                 previousThemeId = obj.optString("previousThemeId").takeIf { it.isNotBlank() },
                 themePackId = VeritasThemePackCatalog.normalizePackId(migratedPack),
                 customAccentColor = normalizeCustomAccent(obj.optString("customAccentColor", "")),
+                wallpaperColors = obj.optBoolean("wallpaperColors", false),
                 adaptiveCover = obj.optBoolean("adaptiveCover", false),
                 vibrantHero = obj.optBoolean("vibrantHero", false),
                 autoBackupWeekly = obj.optBoolean("autoBackupWeekly", true),
@@ -121,7 +130,7 @@ data class ReaderSettings(
                 reduceMotion = obj.optBoolean("reduceMotion", false),
                 reduceTransparency = obj.optBoolean("reduceTransparency", false),
                 glassFloatingControls = obj.optBoolean("glassFloatingControls", false),
-                uiFontId = obj.optString("uiFontId", "system"),
+                uiFontId = obj.optString("uiFontId", LEGACY_UI_FONT_ID),
                 readerFontId = obj.optString("readerFontId", ""),
                 listenFontId = obj.optString("listenFontId", ""),
                 bionicReading = obj.optBoolean("bionicReading", false),
@@ -197,10 +206,13 @@ data class BookCharacter(
     val pitchMultiplier: Float = 1.0f,
     val rateMultiplier: Float = 1.0f,
     val enginePackage: String? = null,
-    val localeTag: String = ""
+    val localeTag: String = "",
+    /** The book this person belongs to; blank means every book. */
+    val bookId: String = ""
 ) {
     fun toJson(): JSONObject = JSONObject()
         .put("id", id)
+        .put("bookId", bookId)
         .put("name", name)
         .put("genderLabel", genderLabel)
         .put("voiceName", voiceName ?: "")
@@ -217,6 +229,7 @@ data class BookCharacter(
             voiceName = obj.optString("voiceName").takeIf { it.isNotBlank() },
             enginePackage = if (obj.isNull("enginePackage")) null else obj.optString("enginePackage"),
             localeTag = obj.optString("localeTag"),
+            bookId = obj.optString("bookId"),
             pitchMultiplier = SpeechDelivery.userPitch(obj.optDouble("pitchMultiplier", 1.0).toFloat()),
             rateMultiplier = SpeechDelivery.userRate(obj.optDouble("rateMultiplier", 1.0).toFloat())
         )
@@ -239,6 +252,14 @@ data class NarrationSettings(
     val punctuationExpressionEnabled: Boolean = true,
     val punctuationExpressionStrength: Float = 0.5f
 ) {
+    /** The cast for one book: its own characters, plus any that were saved for every book. */
+    internal fun forBook(documentId: String?): NarrationSettings =
+        copy(characterProfiles = characterProfiles.filter { it.bookId.isBlank() || it.bookId == documentId }.sortedBy { it.bookId.isBlank() })
+
+    /** Characters whose voice cannot be used right now speak in the reading voice instead of stopping the book. */
+    internal fun withoutVoices(unavailable: Set<String>): NarrationSettings = if (unavailable.isEmpty()) this else
+        copy(characterProfiles = characterProfiles.map { if (it.voiceName in unavailable) it.copy(voiceName = null, enginePackage = null, localeTag = "") else it })
+
     internal fun normalizedDelivery(): NarrationSettings = copy(
         narratorRateMultiplier = SpeechDelivery.legacyRate(narratorRateMultiplier),
         narratorPitchMultiplier = SpeechDelivery.legacyPitch(narratorPitchMultiplier),
@@ -334,20 +355,12 @@ object NarrationAnalyzer {
                 ?: BookCharacter("narrator", "Narrator", pitchMultiplier = settings.narratorPitchMultiplier, rateMultiplier = settings.narratorRateMultiplier)
         }
         if (settings.fullCastEnabled && resolved.speaker != null) {
-            val profiles = settings.characterProfiles.filter { it.id != "narrator" && it.id != "dialogue" }
-            profiles.firstOrNull { it.name.equals(resolved.speaker, ignoreCase = true) }?.let { return it }
             // "Holmes" can identify "Sherlock Holmes" only when that surname is unambiguous in the cast.
-            profiles.filter { it.name.substringAfterLast(' ').equals(resolved.speaker, ignoreCase = true) }
-                .singleOrNull()?.let { return it }
+            CastNames.find(resolved.speaker, settings.characterProfiles.filter { it.id != "narrator" && it.id != "dialogue" }) { it.name }
+                ?.let { return it }
         }
         return settings.characterProfiles.firstOrNull { it.id == "dialogue" }
             ?: BookCharacter("dialogue", "Dialogue (Default)", pitchMultiplier = settings.dialoguePitchMultiplier, rateMultiplier = settings.dialogueRateMultiplier)
-    }
-
-    fun labelFor(text: String, settings: NarrationSettings): String {
-        if (!settings.enabled) return "Narrator"
-        val char = getActiveCharacter(text, settings)
-        return char.name
     }
 
     fun effectiveRate(baseRate: Float, settings: NarrationSettings, text: String, allowPunctuationExpression: Boolean = true, cue: NarrationCue? = null): Float {
@@ -576,9 +589,19 @@ data class ReaderTrackerSnapshot(
 object ReaderTrackerMath {
     const val COMPLETION_THRESHOLD = 0.90f
 
+    /**
+     * The streak still alive today: it ends today once today has reading, otherwise it ends
+     * yesterday, so a run is not shown as 0 before the day's first reading. It is 0 only
+     * after a full day without reading.
+     */
     fun currentStreak(openDateKeys: Set<String>, todayKey: String): Int {
-        return streakEndingAt(openDateKeys, todayKey)
+        if (todayKey in openDateKeys) return streakEndingAt(openDateKeys, todayKey)
+        val yesterday = calendarFromDateKey(todayKey)?.apply { add(Calendar.DAY_OF_YEAR, -1) } ?: return 0
+        return streakEndingAt(openDateKeys, dateKey(yesterday.timeInMillis))
     }
+
+    /** The run of consecutive days that ends exactly on [endingKey]; 0 if that day has none. */
+    fun streakEndingOn(openDateKeys: Set<String>, endingKey: String): Int = streakEndingAt(openDateKeys, endingKey)
 
     fun longestStreak(openDateKeys: Set<String>): Int {
         if (openDateKeys.isEmpty()) return 0

@@ -221,8 +221,8 @@ object VeritasFeatureRegistry {
         ),
         VeritasFeatureDefinition(
             id = VeritasFeatureId.TRANSLATION_HANDOFF,
-            title = "Translation handoff",
-            description = "Prepare selected text, sections, or documents for installed translation apps.",
+            title = "Translate",
+            description = "Translate selected text, pages or sections in Vern, or send a whole book to another app.",
             category = VeritasFeatureCategory.READER_TOOLS,
             stage = VeritasFeatureStage.EXISTING,
             surfaces = setOf(VeritasFeatureSurface.READER_OVERFLOW, VeritasFeatureSurface.SELECTION_OVERFLOW, VeritasFeatureSurface.SETTINGS_HUB),

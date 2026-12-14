@@ -2,17 +2,15 @@ package com.veritas.reader
 
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
-import androidx.compose.foundation.BorderStroke
+import androidx.annotation.OptIn
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
@@ -24,26 +22,17 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.outlined.Article
+import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.outlined.Book
-import androidx.compose.material.icons.outlined.Delete
 import androidx.compose.material.icons.outlined.Description
 import androidx.compose.material.icons.outlined.Folder
 import androidx.compose.material.icons.outlined.Language
 import androidx.compose.material.icons.outlined.PhotoCamera
 import androidx.compose.material.icons.outlined.PictureAsPdf
 import androidx.compose.material.icons.outlined.Slideshow
-import com.veritas.reader.VernAlertDialog as AlertDialog
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.Checkbox
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -53,58 +42,122 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import com.veritas.reader.VernAlertDialog as AlertDialog
+import com.veritas.reader.ui.kit.Button
+import com.veritas.reader.ui.kit.Card
+import com.veritas.reader.ui.kit.Checkbox
+import com.veritas.reader.ui.kit.FilledTonalButton
+import com.veritas.reader.ui.kit.TextButton
+import com.veritas.reader.ui.kit.VernMaterial
+import com.veritas.reader.ui.kit.VernSegments
+import com.veritas.reader.ui.kit.dangerButtonColors
 import com.veritas.reader.ui.rememberVeritasHaptics
+import com.veritas.reader.ui.screens.ChoiceItem
+import com.veritas.reader.ui.screens.PageMargin
+import com.veritas.reader.ui.screens.SheetChevron
+import com.veritas.reader.ui.screens.SheetGroup
+import com.veritas.reader.ui.screens.localizedCatalogLabel
+import com.veritas.reader.ui.screens.localizedUiValue
+import com.veritas.reader.ui.screens.menuString
+import java.util.Locale
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
-import java.util.Locale
 
 internal const val GO_UP_FILE_NAME = ".. (Go up)"
 
-@Composable
-internal fun getFileColorAndIcon(file: VeritasBrowserFile): Triple<ImageVector, Color, Color> {
-    if (file.isDirectory) {
-        if (file.name == GO_UP_FILE_NAME) {
-            val tint = MaterialTheme.colorScheme.primary
-            val bg = MaterialTheme.colorScheme.primaryContainer
-            return Triple(Icons.AutoMirrored.Filled.ArrowBack, tint, bg)
-        }
-        val tint = Color(0xFFF2994A)
-        val bg = tint.copy(alpha = 0.18f)
-        return Triple(Icons.Outlined.Folder, tint, bg)
-    }
-    val tint = when (file.type) {
-        VeritasBrowserTab.PDF -> Color(0xFFE24B4A)
-        VeritasBrowserTab.DOC -> Color(0xFF7C6FFF)
-        VeritasBrowserTab.BOOKS -> Color(0xFF0288D1)
-        VeritasBrowserTab.SLIDES -> Color(0xFFE65100)
-        VeritasBrowserTab.HTML -> Color(0xFF2F80ED)
-        VeritasBrowserTab.TXT -> MaterialTheme.colorScheme.secondary
-        VeritasBrowserTab.OCR -> Color(0xFF00897B)
-        else -> MaterialTheme.colorScheme.secondary
-    }
-    val bg = tint.copy(alpha = 0.18f)
-    val icon = when (file.type) {
+internal fun fileIcon(file: VeritasBrowserFile): ImageVector = when {
+    file.name == GO_UP_FILE_NAME -> Icons.AutoMirrored.Filled.ArrowBack
+    file.isDirectory -> Icons.Outlined.Folder
+    else -> when (file.type) {
         VeritasBrowserTab.PDF -> Icons.Outlined.PictureAsPdf
         VeritasBrowserTab.DOC -> Icons.Outlined.Description
         VeritasBrowserTab.BOOKS -> Icons.Outlined.Book
         VeritasBrowserTab.SLIDES -> Icons.Outlined.Slideshow
         VeritasBrowserTab.HTML -> Icons.Outlined.Language
-        VeritasBrowserTab.TXT -> Icons.AutoMirrored.Outlined.Article
         VeritasBrowserTab.OCR -> Icons.Outlined.PhotoCamera
         else -> Icons.AutoMirrored.Outlined.Article
     }
-    return Triple(icon, tint, bg)
 }
 
+/** Each kind of file keeps its own colour, so a PDF, a Word file and a slide deck are told apart at a glance. */
+@Composable
+internal fun fileTint(file: VeritasBrowserFile): Color = when {
+    file.name == GO_UP_FILE_NAME -> VernMaterial.ink()
+    file.isDirectory -> Color(0xFFF2994A)
+    else -> when (file.type) {
+        VeritasBrowserTab.PDF -> Color(0xFFE24B4A)
+        VeritasBrowserTab.DOC -> Color(0xFF7C6FFF)
+        VeritasBrowserTab.BOOKS -> Color(0xFF0288D1)
+        VeritasBrowserTab.SLIDES -> Color(0xFFE65100)
+        VeritasBrowserTab.HTML -> Color(0xFF2F80ED)
+        VeritasBrowserTab.OCR -> Color(0xFF00897B)
+        else -> MaterialTheme.colorScheme.secondary
+    }
+}
+
+@Composable
+internal fun FileBadge(file: VeritasBrowserFile, size: Dp) {
+    val tint = fileTint(file)
+    Box(Modifier.size(size).background(tint.copy(alpha = .18f), MaterialTheme.shapes.small), Alignment.Center) {
+        Icon(fileIcon(file), null, Modifier.size(if (size < 40.dp) 20.dp else 24.dp), tint = tint)
+    }
+}
+
+@Composable
+private fun fileDetail(file: VeritasBrowserFile): String = when {
+    file.name == GO_UP_FILE_NAME -> menuString(R.string.ui_go_up_one_folder_level)
+    file.isDirectory && file.targetLocation != null -> formatBrowserModified(file.modifiedAt)
+    file.isDirectory -> menuString(R.string.ui_protected_folder_android_may_block_this_path)
+    file.isSupported -> "${formatBrowserFileSize(file.sizeBytes)} · ${formatBrowserModified(file.modifiedAt)}"
+    else -> menuString(R.string.l10n_dynamic_016, localizedUiValue(formatBrowserFileSize(file.sizeBytes)))
+}
+
+private fun canUse(file: VeritasBrowserFile, importing: Boolean) =
+    if (file.isDirectory) file.targetLocation != null else file.isSupported && !importing
+
+/** Tap opens or imports, or ticks while choosing several; holding a file starts choosing. */
 @OptIn(ExperimentalFoundationApi::class)
+@Composable
+private fun Modifier.fileTouch(
+    file: VeritasBrowserFile, importing: Boolean, onOpenDirectory: () -> Unit, onImport: () -> Unit,
+    isSelected: Boolean?, onSelectedChange: ((Boolean) -> Unit)?, selectionMode: Boolean
+): Modifier {
+    val haptic = rememberVeritasHaptics()
+    return combinedClickable(
+        enabled = canUse(file, importing),
+        onClickLabel = menuString(if (file.isDirectory) R.string.ui_open else R.string.ui_import),
+        onClick = {
+            if (selectionMode && !file.isDirectory) {
+                haptic.toggle(isSelected != true)
+                onSelectedChange?.invoke(isSelected != true)
+            } else if (file.isDirectory) onOpenDirectory() else onImport()
+        },
+        onLongClick = {
+            if (!file.isDirectory && onSelectedChange != null) {
+                haptic.longPress()
+                onSelectedChange(true)
+            }
+        }
+    )
+}
+
+/** What a tap will do: tick, import, or go into the folder. */
+@Composable
+private fun FileMark(file: VeritasBrowserFile, importing: Boolean, isSelected: Boolean?, selectionMode: Boolean) {
+    if (selectionMode && isSelected != null && !file.isDirectory) Checkbox(isSelected, null)
+    else if (file.isDirectory) { if (file.name != GO_UP_FILE_NAME && file.targetLocation != null) SheetChevron() }
+    else if (canUse(file, importing)) Icon(Icons.Filled.Add, null, Modifier.size(22.dp), tint = VernMaterial.ink())
+}
+
 @Composable
 internal fun FileBrowserFileRow(
     file: VeritasBrowserFile,
@@ -116,142 +169,30 @@ internal fun FileBrowserFileRow(
     onSelectedChange: ((Boolean) -> Unit)? = null,
     selectionMode: Boolean = false
 ) {
-    val enabled = if (file.isDirectory) file.targetLocation != null else file.isSupported && !importing
-    val action = if (file.isDirectory) onOpenDirectory else onImport
-    val haptic = rememberVeritasHaptics()
-
-    val padding = when (viewMode) {
-        LibraryViewMode.SMALL -> 6.dp
-        LibraryViewMode.LIST -> 8.dp
-        LibraryViewMode.MEDIUM -> 12.dp
-        LibraryViewMode.DETAILS -> 14.dp
-        else -> 10.dp
-    }
-    val coverSize = when (viewMode) {
-        LibraryViewMode.SMALL -> 36.dp
-        LibraryViewMode.LIST -> 46.dp
-        LibraryViewMode.MEDIUM -> 58.dp
-        LibraryViewMode.DETAILS -> 72.dp
-        else -> 54.dp
-    }
-    val titleStyle = when (viewMode) {
-        LibraryViewMode.SMALL -> MaterialTheme.typography.bodyMedium
-        LibraryViewMode.LIST -> MaterialTheme.typography.bodyLarge
-        LibraryViewMode.MEDIUM -> MaterialTheme.typography.titleSmall
-        LibraryViewMode.DETAILS -> MaterialTheme.typography.titleMedium
-        else -> MaterialTheme.typography.bodyLarge
-    }
-    val showDetails = viewMode == LibraryViewMode.DETAILS || viewMode == LibraryViewMode.LIST
-
-    val (icon, tint, bg) = getFileColorAndIcon(file)
-
-    Card(
-        modifier = Modifier
-            .fillMaxWidth()
-            .combinedClickable(
-                enabled = enabled,
-                onClick = {
-                    if (selectionMode && !file.isDirectory) {
-                        haptic.toggle(isSelected != true)
-                        if (isSelected == true) onSelectedChange?.invoke(false)
-                        else onSelectedChange?.invoke(true)
-                    } else {
-                        action()
-                    }
-                },
-                onLongClick = {
-                    if (!file.isDirectory && onSelectedChange != null) {
-                        haptic.longPress()
-                        onSelectedChange(true)
-                    }
-                }
-            ),
-        shape = VeritasPackStyle.cardShape(),
-        colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.surface.copy(alpha = VeritasPackStyle.surfaceAlpha())
-        ),
-        border = VeritasPackStyle.cardBorder(MaterialTheme.colorScheme)
+    val large = viewMode == LibraryViewMode.DETAILS || viewMode == LibraryViewMode.MEDIUM
+    val showFolder = viewMode == LibraryViewMode.DETAILS || viewMode == LibraryViewMode.LIST
+    Row(
+        Modifier.fillMaxWidth().clip(MaterialTheme.shapes.small)
+            .fileTouch(file, importing, onOpenDirectory, onImport, isSelected, onSelectedChange, selectionMode)
+            .heightIn(min = 48.dp).padding(vertical = if (viewMode == LibraryViewMode.SMALL) 6.dp else 10.dp)
+            .graphicsLayer { alpha = if (canUse(file, importing)) 1f else .5f },
+        Arrangement.spacedBy(16.dp), Alignment.CenterVertically
     ) {
-        Row(
-            modifier = Modifier.padding(padding),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(12.dp)
-        ) {
-            if (selectionMode && isSelected != null && onSelectedChange != null && !file.isDirectory) {
-                Checkbox(
-                    checked = isSelected,
-                    onCheckedChange = { checked ->
-                        haptic.toggle(checked)
-                        onSelectedChange(checked)
-                    },
-                    modifier = Modifier.padding(end = 4.dp)
-                )
-            }
-            Box(
-                modifier = Modifier
-                    .size(coverSize)
-                    .background(bg, MaterialTheme.shapes.small),
-                contentAlignment = Alignment.Center
-            ) {
-                Icon(
-                    imageVector = icon,
-                    contentDescription = null,
-                    modifier = Modifier.size(if (viewMode == LibraryViewMode.SMALL) 20.dp else 24.dp),
-                    tint = tint
-                )
-            }
-            Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                Text(
-                    text = file.name,
-                    maxLines = if (showDetails) 2 else 1,
-                    overflow = TextOverflow.Ellipsis,
-                    fontWeight = FontWeight.SemiBold,
-                    style = titleStyle,
-                    color = MaterialTheme.colorScheme.onSurface
-                )
-                if (showDetails) {
-                    Text(
-                        text = fileBrowserFolderLine(file),
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                }
-                Text(
-                    text = when {
-                        file.name == GO_UP_FILE_NAME -> com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.ui_go_up_one_folder_level)
-                        file.isDirectory && file.targetLocation != null -> com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.l10n_dynamic_015, com.veritas.reader.ui.screens.localizedUiValue(formatBrowserModified(file.modifiedAt)))
-                        file.isDirectory -> com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.ui_protected_folder_android_may_block_this_path)
-                        file.isSupported -> "${formatBrowserFileSize(file.sizeBytes)} • ${formatBrowserModified(file.modifiedAt)}"
-                        else -> com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.l10n_dynamic_016, com.veritas.reader.ui.screens.localizedUiValue(formatBrowserFileSize(file.sizeBytes)))
-                    },
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-            }
-            val buttonEnabled = enabled && (!selectionMode || file.isDirectory)
-            Box(
-                modifier = Modifier
-                    .background(
-                        if (buttonEnabled) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceVariant,
-                        RoundedCornerShape(50)
-                    )
-                    .clickable(enabled = buttonEnabled) {
-                        if (file.isDirectory) onOpenDirectory() else onImport()
-                    }
-                    .padding(horizontal = 14.dp, vertical = 6.dp)
-            ) {
-                Text(
-                    text = if (file.isDirectory) com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.ui_open) else if (file.isSupported) com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.ui_import) else com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.ui_unsupported),
-                    color = if (buttonEnabled) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f),
-                    style = MaterialTheme.typography.labelMedium)
-            }
+        FileBadge(file, if (viewMode == LibraryViewMode.SMALL) 36.dp else if (large) 52.dp else 46.dp)
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            Text(
+                if (file.name == GO_UP_FILE_NAME) menuString(R.string.ui_go_up) else file.name,
+                style = if (viewMode == LibraryViewMode.SMALL) MaterialTheme.typography.bodyMedium else MaterialTheme.typography.bodyLarge,
+                color = MaterialTheme.colorScheme.onBackground, maxLines = if (showFolder) 2 else 1, overflow = TextOverflow.Ellipsis
+            )
+            Text(fileDetail(file), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            if (showFolder && file.name != GO_UP_FILE_NAME) Text(fileBrowserFolderLine(file), style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
+        FileMark(file, importing, isSelected, selectionMode)
     }
 }
 
-@OptIn(ExperimentalFoundationApi::class)
 @Composable
 internal fun FileBrowserFileTileCard(
     file: VeritasBrowserFile,
@@ -263,110 +204,20 @@ internal fun FileBrowserFileTileCard(
     selectionMode: Boolean = false,
     modifier: Modifier = Modifier
 ) {
-    val enabled = if (file.isDirectory) file.targetLocation != null else file.isSupported && !importing
-    val action = if (file.isDirectory) onOpenDirectory else onImport
-    val haptic = rememberVeritasHaptics()
-
-    val (icon, tint, bg) = getFileColorAndIcon(file)
-
-    Card(
-        modifier = modifier
-            .fillMaxWidth()
-            .combinedClickable(
-                enabled = enabled,
-                onClick = {
-                    if (selectionMode && !file.isDirectory) {
-                        haptic.toggle(isSelected != true)
-                        if (isSelected == true) onSelectedChange?.invoke(false)
-                        else onSelectedChange?.invoke(true)
-                    } else {
-                        action()
-                    }
-                },
-                onLongClick = {
-                    if (!file.isDirectory && onSelectedChange != null) {
-                        haptic.longPress()
-                        onSelectedChange(true)
-                    }
-                }
-            ),
-        shape = com.veritas.reader.VeritasPackStyle.compactShape(),
-        elevation = CardDefaults.cardElevation(defaultElevation = 3.dp),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-        border = BorderStroke(
-            width = 1.dp,
-            color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.15f)
-        )
-    ) {
-        Column(modifier = Modifier.padding(10.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            Box(modifier = Modifier.fillMaxWidth()) {
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .aspectRatio(1.2f)
-                        .background(bg, RoundedCornerShape(8.dp)),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Icon(
-                        imageVector = icon,
-                        contentDescription = null,
-                        modifier = Modifier.size(40.dp),
-                        tint = tint
-                    )
-                }
-                if (selectionMode && isSelected != null && onSelectedChange != null && !file.isDirectory) {
-                    Checkbox(
-                        checked = isSelected,
-                        onCheckedChange = { checked ->
-                            haptic.toggle(checked)
-                            onSelectedChange(checked)
-                        },
-                        modifier = Modifier.align(Alignment.TopEnd).padding(4.dp)
-                    )
-                }
+    Card(modifier.fillMaxWidth(), shape = VeritasPackStyle.compactShape()) {
+        Column(
+            Modifier.fillMaxWidth()
+                .fileTouch(file, importing, onOpenDirectory, onImport, isSelected, onSelectedChange, selectionMode)
+                .padding(14.dp).graphicsLayer { alpha = if (canUse(file, importing)) 1f else .5f },
+            Arrangement.spacedBy(4.dp)
+        ) {
+            Row(Modifier.fillMaxWidth().padding(bottom = 8.dp), Arrangement.SpaceBetween, Alignment.CenterVertically) {
+                FileBadge(file, 46.dp)
+                FileMark(file, importing, isSelected, selectionMode)
             }
-            Text(
-                text = file.name,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurface
-            )
-            Text(
-                text = when {
-                    file.name == GO_UP_FILE_NAME -> com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.ui_parent_directory)
-                    file.isDirectory && file.targetLocation != null -> com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.l10n_dynamic_017, com.veritas.reader.ui.screens.localizedUiValue(formatBrowserModified(file.modifiedAt)))
-                    file.isDirectory -> com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.ui_protected_folder)
-                    file.isSupported -> "${formatBrowserFileSize(file.sizeBytes)} • ${formatBrowserModified(file.modifiedAt)}"
-                    else -> com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.ui_unsupported_file)
-                },
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis
-            )
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.End
-            ) {
-                val buttonEnabled = enabled && (!selectionMode || file.isDirectory)
-                Box(
-                    modifier = Modifier
-                        .background(
-                            if (buttonEnabled) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceVariant,
-                            RoundedCornerShape(50)
-                        )
-                        .clickable(enabled = buttonEnabled) {
-                            if (file.isDirectory) onOpenDirectory() else onImport()
-                        }
-                        .padding(horizontal = 14.dp, vertical = 6.dp)
-                ) {
-                    Text(
-                        text = if (file.name == GO_UP_FILE_NAME) com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.ui_go_up) else if (file.isDirectory) com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.ui_open) else if (file.isSupported) com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.ui_import) else com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.ui_unsupported),
-                        color = if (buttonEnabled) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f),
-                        style = MaterialTheme.typography.labelMedium)
-                }
-            }
+            Text(if (file.name == GO_UP_FILE_NAME) menuString(R.string.ui_go_up) else file.name, style = MaterialTheme.typography.bodyLarge,
+                color = MaterialTheme.colorScheme.onSurface, minLines = 2, maxLines = 2, overflow = TextOverflow.Ellipsis)
+            Text(fileDetail(file), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
     }
 }
@@ -381,47 +232,17 @@ internal fun FileBrowserSortDialog(
 ) {
     AlertDialog(
         onDismissRequest = onDismiss,
-        confirmButton = { TextButton(onClick = onDismiss) { Text(com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.ui_ok)) } },
-        title = { Text(com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.ui_sort_files_by)) },
+        confirmButton = { TextButton(onClick = onDismiss) { Text(menuString(R.string.ui_ok)) } },
+        title = { Text(menuString(R.string.ui_sort_files_by)) },
         text = {
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                VeritasBrowserSort.entries.forEach { option ->
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .clickable { onSortModeChange(option) }
-                            .padding(vertical = 4.dp),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        RadioButton(
-                            selected = sortMode == option,
-                            onClick = { onSortModeChange(option) })
-                        Text(com.veritas.reader.ui.screens.localizedCatalogLabel(option.label), modifier = Modifier.weight(1f))
+            Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+                SheetGroup {
+                    VeritasBrowserSort.entries.forEach { option ->
+                        ChoiceItem(localizedCatalogLabel(option.label), selected = sortMode == option) { onSortModeChange(option) }
                     }
                 }
-                HorizontalDivider(modifier = Modifier.padding(vertical = 4.dp))
-                Text(com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.ui_order), color = MaterialTheme.colorScheme.onSurfaceVariant)
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clickable { onSortAscendingChange(true) }
-                        .padding(vertical = 4.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    RadioButton(selected = sortAscending, onClick = { onSortAscendingChange(true) })
-                    Text(com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.ui_ascending), modifier = Modifier.weight(1f))
-                }
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clickable { onSortAscendingChange(false) }
-                        .padding(vertical = 4.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    RadioButton(
-                        selected = !sortAscending,
-                        onClick = { onSortAscendingChange(false) })
-                    Text(com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.ui_descending), modifier = Modifier.weight(1f))
+                VernSegments(listOf(true, false), sortAscending, onSortAscendingChange) {
+                    Text(menuString(if (it) R.string.ui_ascending else R.string.ui_descending))
                 }
             }
         }
@@ -507,8 +328,7 @@ internal fun DeletePreviewRow(file: VeritasBrowserFile) {
                     contentScale = ContentScale.Crop
                 )
             } else {
-                val (icon, tint, _) = getFileColorAndIcon(file)
-                Icon(icon, contentDescription = null, tint = tint, modifier = Modifier.size(24.dp))
+                Icon(fileIcon(file), contentDescription = null, tint = fileTint(file), modifier = Modifier.size(24.dp))
             }
         }
         Column(modifier = Modifier.weight(1f)) {
@@ -538,23 +358,15 @@ internal fun FileBrowserDeleteConfirmationDialog(
     if (doomedFiles.isEmpty()) return
     AlertDialog(
         onDismissRequest = onDismiss,
-        icon = {
-            Icon(
-                Icons.Outlined.Delete,
-                contentDescription = null,
-                tint = MaterialTheme.colorScheme.onSurfaceVariant
-            )
-        },
         title = {
             Text(
-                if (doomedFiles.size == 1) com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.ui_delete_this_file) else com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.l10n_dynamic_018, com.veritas.reader.ui.screens.localizedUiValue(doomedFiles.size)),
-                fontWeight = FontWeight.Bold
+                if (doomedFiles.size == 1) menuString(R.string.ui_delete_this_file) else menuString(R.string.l10n_dynamic_018, localizedUiValue(doomedFiles.size)),
             )
         },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text(
-                    com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.ui_this_removes_the_file_from_your_phone_s_storage_not_just_from_ver),
+                    menuString(R.string.ui_this_removes_the_file_from_your_phone_s_storage_not_just_from_ver),
                     style = MaterialTheme.typography.bodyMedium
                 )
                 Column(
@@ -567,7 +379,7 @@ internal fun FileBrowserDeleteConfirmationDialog(
                 }
                 if (doomedFiles.size > 5) {
                     Text(
-                        com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.l10n_dynamic_019, com.veritas.reader.ui.screens.localizedUiValue(doomedFiles.size - 5)),
+                        menuString(R.string.l10n_dynamic_019, localizedUiValue(doomedFiles.size - 5)),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -577,14 +389,11 @@ internal fun FileBrowserDeleteConfirmationDialog(
         confirmButton = {
             Button(
                 onClick = onConfirmDelete,
-                colors = ButtonDefaults.buttonColors(
-                    containerColor = MaterialTheme.colorScheme.error,
-                    contentColor = MaterialTheme.colorScheme.onError
-                )
-            ) { Text(com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.ui_delete)) }
+                colors = dangerButtonColors()
+            ) { Text(menuString(R.string.ui_delete)) }
         },
         dismissButton = {
-            TextButton(onClick = onDismiss) { Text(com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.ui_cancel)) }
+            TextButton(onClick = onDismiss) { Text(menuString(R.string.ui_cancel)) }
         }
     )
 }
@@ -594,34 +403,10 @@ internal fun FileBrowserEmptyState(
     onPickFolder: () -> Unit,
     onRequestAllFilesAccess: () -> Unit
 ) {
-    Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-        Card(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(24.dp),
-            shape = MaterialTheme.shapes.large,
-            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant)
-        ) {
-            Column(
-                modifier = Modifier.verticalScroll(androidx.compose.foundation.rememberScrollState()).padding(22.dp),
-                verticalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                Text(
-                    com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.ui_no_file_access_yet),
-                    style = MaterialTheme.typography.titleMedium)
-                Text(
-                    com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.ui_grant_all_files_access_for_broad_phone_storage_browsing_or_choose),
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-                Button(
-                    onClick = onRequestAllFilesAccess,
-                    modifier = Modifier.fillMaxWidth()
-                ) { Text(com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.ui_grant_all_files_access)) }
-                Button(
-                    onClick = onPickFolder,
-                    modifier = Modifier.fillMaxWidth()
-                ) { Text(com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.ui_folders_to_scan)) }
-            }
-        }
+    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(PageMargin), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        Text(menuString(R.string.ui_no_file_access_yet), style = MaterialTheme.typography.titleLarge)
+        Text(menuString(R.string.ui_grant_all_files_access_for_broad_phone_storage_browsing_or_choose), color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Button(onClick = onRequestAllFilesAccess, modifier = Modifier.padding(top = 8.dp)) { Text(menuString(R.string.ui_grant_all_files_access)) }
+        FilledTonalButton(onClick = onPickFolder) { Text(menuString(R.string.ui_folders_to_scan)) }
     }
 }

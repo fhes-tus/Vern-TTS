@@ -5,7 +5,6 @@ import android.graphics.BitmapFactory
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.horizontalScroll
@@ -35,21 +34,16 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.NavigateBefore
 import androidx.compose.material.icons.automirrored.filled.NavigateNext
-import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -62,7 +56,11 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
+import com.veritas.reader.ui.kit.Button
+import com.veritas.reader.ui.kit.Card
+import com.veritas.reader.ui.kit.Surface
+import com.veritas.reader.ui.kit.TextButton
+import com.veritas.reader.ui.kit.VernMaterial
 
 @OptIn(ExperimentalFoundationApi::class)
 
@@ -113,10 +111,7 @@ internal fun PresentationSlideCanvas(
         shape = if (isLandscape) RectangleShape else RoundedCornerShape(20.dp),
         colors = CardDefaults.cardColors(
             containerColor = cardBg
-        ),
-        border = if (isLandscape) null else BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.35f)),
-        elevation = CardDefaults.cardElevation(defaultElevation = if (isLandscape) 0.dp else 8.dp)
-    ) {
+        )) {
         Column(
             modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 6.dp),
             verticalArrangement = Arrangement.spacedBy(if (isLandscape) 6.dp else 14.dp)
@@ -303,14 +298,12 @@ internal fun PresentationSlideCanvas(
                                 .fillMaxWidth()
                                 .padding(top = 10.dp),
                             shape = RoundedCornerShape(12.dp),
-                            color = MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.8f),
-                            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.3f))
-                        ) {
+                            color = MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.8f)) {
                             Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                                 Text(
                                     text = com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.ui_speaker_notes),
                                     style = MaterialTheme.typography.labelSmall,
-                                    color = MaterialTheme.colorScheme.secondary
+                                    color = VernMaterial.ink(MaterialTheme.colorScheme.secondary)
                                 )
                                 slide.notesLines.forEach { note ->
                                     Text(
@@ -354,10 +347,7 @@ internal fun EpubBookCanvas(
         shape = if (isLandscape) RectangleShape else RoundedCornerShape(18.dp),
         colors = CardDefaults.cardColors(
             containerColor = cardBg
-        ),
-        border = if (isLandscape) null else BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.35f)),
-        elevation = CardDefaults.cardElevation(defaultElevation = if (isLandscape) 0.dp else 6.dp)
-    ) {
+        )) {
         Column(
             modifier = Modifier.fillMaxSize().padding(horizontal = if (isLandscape) 14.dp else 22.dp, vertical = 12.dp),
             verticalArrangement = Arrangement.spacedBy(if (isLandscape) 6.dp else 14.dp)
@@ -508,10 +498,7 @@ internal fun DocxDocumentCanvas(
         shape = if (isLandscape) RectangleShape else RoundedCornerShape(16.dp),
         colors = CardDefaults.cardColors(
             containerColor = cardBg
-        ),
-        border = if (isLandscape) null else BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.35f)),
-        elevation = CardDefaults.cardElevation(defaultElevation = if (isLandscape) 0.dp else 6.dp)
-    ) {
+        )) {
         Column(
             modifier = Modifier.fillMaxSize().padding(horizontal = if (isLandscape) 14.dp else 20.dp, vertical = 12.dp),
             verticalArrangement = Arrangement.spacedBy(if (isLandscape) 6.dp else 12.dp)
@@ -658,9 +645,7 @@ internal fun DocxDocumentCanvas(
                                         .padding(vertical = 4.dp)
                                         .clickable { onSelectText?.invoke(block.rows.joinToString("\n") { it.joinToString(" | ") }) },
                                     shape = RoundedCornerShape(10.dp),
-                                    color = blendColors(cardBg, contentColor, .06f),
-                                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.3f))
-                                ) {
+                                    color = blendColors(cardBg, contentColor, .06f)) {
                                     Column(modifier = Modifier.horizontalScroll(rememberScrollState()).padding(8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                                         block.rows.forEachIndexed { rowIndex, row ->
                                             Row(
@@ -712,7 +697,6 @@ private fun CanvasControlButton(
             onClick = onClick,
             enabled = enabled,
             interactionSource = interactionSource,
-            shape = CircleShape,
             contentPadding = ButtonDefaults.ContentPadding,
             modifier = Modifier.graphicsLayer(scaleX = scale, scaleY = scale)
         ) {

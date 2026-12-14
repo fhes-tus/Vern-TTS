@@ -205,8 +205,6 @@
     <string name="l10n_dynamic_055">"Du hast %1$s von %2$s %3$s %%"</string>
     <string name="l10n_dynamic_056">"Fertigstellen (%1$s/%2$s)"</string>
     <string name="l10n_dynamic_057">"Seite %1$s von %2$s"</string>
-    <string name="l10n_dynamic_058">"%1$s gefunden"</string>
-    <string name="l10n_dynamic_059">"%1$s Wörter • %2$s Zeichen"</string>
     <string name="l10n_dynamic_060">"Ursprünglicher Sentence %1$s"</string>
     <string name="l10n_dynamic_061">"Dateigröße: %1$s"</string>
     <string name="l10n_dynamic_062">"Seiten insgesamt: %1$s"</string>
@@ -328,7 +326,6 @@
     <string name="l10n_dynamic_178">"%1$s • Fortschritte: %2$s%%"</string>
     <string name="l10n_dynamic_179">"Wo du aufgehört hast (Sentence %1$s):"</string>
     <string name="l10n_dynamic_180" formatted="false">"Verwenden Sie 1 $, $2... für eingefangene Teile; 0 $ für das ganze Spiel und $ $ für ein Dollarzeichen."</string>
-    <string name="l10n_dynamic_181">"Ungültige Regel · Bearbeiten, um zu beheben: %1$s"</string>
     <string name="l10n_dynamic_182">"Neue Aktualisierung verfügbar: %1$s"</string>
     <string name="l10n_dynamic_183">"Aktualisierung herunterladen: %1$s %%"</string>
     <string name="l10n_dynamic_184">"Download fehlgeschlagen: %1$s"</string>
@@ -365,7 +362,6 @@
     <string name="l10n_dynamic_215">"Lesungen: %1$s · zur Nachbestellung halten"</string>
     <string name="l10n_dynamic_216">"%1$s / 500 Wörter . ."</string>
     <string name="l10n_dynamic_217">"Lesungen: %1$s"</string>
-    <string name="l10n_dynamic_218">"Regeln: %1$s · Aktiviert: %2$s"</string>
     <string name="l10n_fragment_slide" formatted="false">"Schieben"</string>
     <string name="l10n_fragment_chapter" formatted="false">"Kapitel"</string>
     <string name="l10n_fragment_page" formatted="false">"Seite"</string>
@@ -411,13 +407,11 @@
     <string name="ui_a_handoff_opens_the_other_app_its_response_is_not_automatically_r" formatted="false">"Ein Übergabe öffnet die andere App; die Antwort wird nicht automatisch gelesen oder importiert durch Vern"</string>
     <string name="ui_a_little_space_for_big_ideas" formatted="false">"Ein bisschen Platz für große Ideen. ? . , ????? ? ."</string>
     <string name="ui_a_new_classic_every_monday" formatted="false">"Jeden Montag ein neuer Klassiker"</string>
-    <string name="ui_a_new_version_of_veritas_reader_is_available_on_google_play_and_g" formatted="false">"Eine neue Version des Veritas Reader ist auf Google Play und GitHub erhältlich"</string>
-    <string name="ui_a_new_version_of_veritas_reader_is_ready_with_latest_enhancements" formatted="false">"Eine neue Version des Veritas Reader ist mit neuesten Verbesserungen bereit"</string>
+    <string name="ui_a_new_version_of_veritas_reader_is_available_on_google_play_and_g" formatted="false">"Eine neue Version von Vern ist auf Google Play und GitHub erhältlich"</string>
+    <string name="ui_a_new_version_of_veritas_reader_is_ready_with_latest_enhancements" formatted="false">"Eine neue Version von Vern ist mit neuesten Verbesserungen bereit"</string>
     <string name="ui_a_notebook_with_this_name_already_exists" formatted="false">"Ein Notizbuch mit diesem Namen existiert bereits"</string>
     <string name="ui_a_place_to_begin" formatted="false">"Ein Ort zum Anfangen"</string>
-    <string name="ui_a_speech_tag_such_as_alice_said_identifies_this_character" formatted="false">"Ein Rede-Tag wie, Alice sagte, identifiziert diesen Charakter."</string>
     <string name="ui_a_thought_worth_keeping" formatted="false">"Ein Gedanke, der es wert ist,"</string>
-    <string name="ui_aa" formatted="false">"AA"</string>
     <string name="ui_aa_2c419ec" formatted="false">"Aa"</string>
     <string name="ui_about" formatted="false">"Über"</string>
     <string name="ui_access_hundreds_of_models_at_openrouter_ai" formatted="false">"Zugriff auf Hunderte von Modellen auf openrouter.ai."</string>
@@ -437,7 +431,6 @@
     <string name="ui_add_api_key" formatted="false">"API-Schlüssel hinzufügen"</string>
     <string name="ui_add_attachments" formatted="false">"Anhänge hinzufügen"</string>
     <string name="ui_add_bookmark" formatted="false">"Lesezeichen hinzufügen"</string>
-    <string name="ui_add_character" formatted="false">"Zeichen hinzufügen"</string>
     <string name="ui_add_content" formatted="false">"Inhalt hinzufügen"</string>
     <string name="ui_add_current" formatted="false">"Aktuell hinzufügen"</string>
     <string name="ui_add_current_reading" formatted="false">"Aktuelle Lesung hinzufügen"</string>
@@ -473,10 +466,8 @@
     <string name="ui_ai_reply" formatted="false">"Antwort der AI"</string>
     <string name="ui_ai_settings" formatted="false">"KI-Einstellungen"</string>
     <string name="ui_ai_study_mode" formatted="false">"Modus AI &amp; Studie"</string>
-    <string name="ui_ai_study_studio" formatted="false">"KI-Studio"</string>
     <string name="ui_ai_study_tools" formatted="false">"KI-Studieninstrumente"</string>
     <string name="ui_all" formatted="false">"Alle"</string>
-    <string name="ui_all_apps" formatted="false">"Alle Apps"</string>
     <string name="ui_all_books" formatted="false">"Alle Bücher"</string>
     <string name="ui_all_caught_up" formatted="false">"Alle aufgeholt"</string>
     <string name="ui_all_documents" formatted="false">"Alle Dokumente"</string>
@@ -500,7 +491,6 @@
     <string name="ui_apply" formatted="false">"Anwenden"</string>
     <string name="ui_apply_narration_settings" formatted="false">"Erzähleinstellungen anwenden"</string>
     <string name="ui_archive" formatted="false">"Archiv"</string>
-    <string name="ui_are_you_sure_you_want_to_close_vern" formatted="false">"Sind Sie sicher, dass Sie schließen wollen Vern ?"</string>
     <string name="ui_are_you_sure_you_want_to_delete_this_card_this_action_cannot_be_u" formatted="false">"Sind Sie sicher, dass Sie diese Karte löschen möchten? Diese Aktion kann nicht rückgängig gemacht werden."</string>
     <string name="ui_article_link" formatted="false">"Artikel Link"</string>
     <string name="ui_ascending" formatted="false">"Aufsteigend"</string>
@@ -566,7 +556,6 @@
     <string name="ui_change_colour" formatted="false">"Farbe ändern"</string>
     <string name="ui_change_what_vern_says_without_changing_the_book" formatted="false">"Ändern Sie, was Vern sagt, ohne das Buch zu ändern."</string>
     <string name="ui_chapters_headings_sections" formatted="false">"Kapitel, Rubriken und Abschnitte"</string>
-    <string name="ui_character_voice" formatted="false">"Charakterstimme"</string>
     <string name="ui_check_for_the_latest_vern_version" formatted="false">"Prüfen Sie die neueste Vern Version"</string>
     <string name="ui_check_for_updates" formatted="false">"Nach Updates suchen"</string>
     <string name="ui_checking_for_updates" formatted="false">"Nach Updates suchen..."</string>
@@ -583,13 +572,12 @@
     <string name="ui_choose_colour" formatted="false">"Farbe wählen"</string>
     <string name="ui_choose_how_to_save_or_open_this_content_in_vern" formatted="false">"Wählen Sie, wie Sie diesen Inhalt speichern oder öffnen in Vern :"</string>
     <string name="ui_choose_photo" formatted="false">"Foto auswählen"</string>
-    <string name="ui_choose_the_assistant_veritas_should_launch_when_you_select_text_i" formatted="false">"Wählen Sie den Assistenten Veritas sollte starten, wenn Sie Text im Lesegerät auswählen. Wenn Ihre gewählte App nicht installiert ist, kann Veritas Sie in den Play Store umleiten."</string>
+    <string name="ui_choose_the_assistant_veritas_should_launch_when_you_select_text_i" formatted="false">"Wählen Sie den Assistenten Vern sollte starten, wenn Sie Text im Lesegerät auswählen. Wenn Ihre gewählte App nicht installiert ist, kann Vern Sie in den Play Store umleiten."</string>
     <string name="ui_choose_voice" formatted="false">"Stimme auswählen"</string>
     <string name="ui_choose_your_daily_target" formatted="false">"Wählen Sie Ihr tägliches Ziel"</string>
     <string name="ui_choose_your_default_assistant_for_instant_study_handoffs_summarie" formatted="false">"Wählen Sie Ihren Standardassistenten für Instant Study-Handoffs, Zusammenfassungen, Quiz und Vokabeln."</string>
     <string name="ui_choose_your_rhythm" formatted="false">"Wählen Sie Ihren Rhythmus"</string>
-    <string name="ui_classics" formatted="false">"Klassiker"</string>
-    <string name="ui_clean_whitespace_formatting" formatted="false">"Leerzeichen &amp; Formatieren reinigen"</string>
+    <string name="ui_classics" formatted="false">"Entdecken"</string>
     <string name="ui_clear" formatted="false">"Löschen"</string>
     <string name="ui_clear_all" formatted="false">"Alles löschen"</string>
     <string name="ui_clear_cache" formatted="false">"Cache löschen"</string>
@@ -619,7 +607,7 @@
     <string name="ui_comfort_comes_first" formatted="false">"Komfort kommt zuerst"</string>
     <string name="ui_completed" formatted="false">"Abgeschlossen"</string>
     <string name="ui_confirm" formatted="false">"Bestätigen"</string>
-    <string name="ui_connect_any_ai_model_to_generate_flashcards_quizzes_and_study_sum" formatted="false">"Verbinden Sie jedes KI-Modell, um Karteikarten, Quiz und Studienzusammenfassungen direkt in Veritas Reader zu generieren."</string>
+    <string name="ui_connect_any_ai_model_to_generate_flashcards_quizzes_and_study_sum" formatted="false">"Verbinden Sie jedes KI-Modell, um Karteikarten, Quiz und Studienzusammenfassungen direkt in Vern zu generieren."</string>
     <string name="ui_content" formatted="false">"Inhalt"</string>
     <string name="ui_contents" formatted="false">"Inhalt"</string>
     <string name="ui_continue" formatted="false">"Weiter"</string>
@@ -645,7 +633,6 @@
     <string name="ui_create_list" formatted="false">"Liste erstellen"</string>
     <string name="ui_create_local_lists_add_saved_readings" formatted="false">"Sammlungen erstellen und gespeicherte Bücher hinzufügen"</string>
     <string name="ui_create_notebooks_to_organise_your_notes_a_note_can_belong_to_more" formatted="false">"Erstellen Sie Notizbücher, um Ihre Notizen zu organisieren. Eine Notiz kann mehr als einer gehören."</string>
-    <string name="ui_create_quizzes_using_ai_study_studio_to_practice_here" formatted="false">"Erstellen Sie Quiz mit AI Study Studio, um hier zu üben. ."</string>
     <string name="ui_create_something_new" formatted="false">"Neues erschaffen"</string>
     <string name="ui_create_with_ai" formatted="false">"Mit AI erstellen"</string>
     <string name="ui_creating_audio_from_this_reading" formatted="false">"Audio aus dieser Lesung erstellen..."</string>
@@ -711,7 +698,6 @@
     <string name="ui_direct_apk" formatted="false">"Direkte APK"</string>
     <string name="ui_discard" formatted="false">"Entschlacken"</string>
     <string name="ui_discard_changes" formatted="false">"Änderungen abwerfen"</string>
-    <string name="ui_discard_narration_changes" formatted="false">"Erzählen Sie nicht mehr?"</string>
     <string name="ui_discard_recording" formatted="false">"Aufzeichnung verwerfen"</string>
     <string name="ui_dismiss" formatted="false">"Wegtreten"</string>
     <string name="ui_dismiss_continue_reading" formatted="false">"Wegtreten weiter lesen"</string>
@@ -738,7 +724,6 @@
     <string name="ui_download" formatted="false">"Herunterladen"</string>
     <string name="ui_download_and_add_this_book" formatted="false">"Dieses Buch herunterladen und hinzufügen?"</string>
     <string name="ui_download_failed_tap_retry" formatted="false">"Download fehlgeschlagen. Tippen Sie auf Retry."</string>
-    <string name="ui_download_in_voice_studio" formatted="false">"· Download im Voice Studio"</string>
     <string name="ui_download_voices_for_offline_reading_update_older_piper_voices_usi" formatted="false">"Download von Stimmen für Offline-Lesung. Aktualisieren Sie ältere Piper-Stimme mit dem Update-Button in der Sprachliste für das leisere Vollpräzisionspaket. Gepufferte Lesungen werden normal fortgesetzt."</string>
     <string name="ui_downloaded" formatted="false">"Gespeichert"</string>
     <string name="ui_easy" formatted="false">"Einfach"</string>
@@ -746,7 +731,6 @@
     <string name="ui_edit_extracted_text" formatted="false">"Extrahierter Text bearbeiten"</string>
     <string name="ui_edit_goal" formatted="false">"Ziel bearbeiten"</string>
     <string name="ui_edit_note" formatted="false">"Anmerkung bearbeiten"</string>
-    <string name="ui_edit_rule" formatted="false">"Regel bearbeiten"</string>
     <string name="ui_edit_selected_text" formatted="false">"Ausgewählten Text bearbeiten"</string>
     <string name="ui_edit_speech_pronunciation" formatted="false">"Sprache / Aussprache bearbeiten"</string>
     <string name="ui_effects_apply_to_text_pages_in_page_swipe_mode_reduce_motion_turn" formatted="false">"Effekte gelten für Textseiten im Seiten-Swipe-Modus. Verringern Sie Bewegung schaltet Seite Animationen aus."</string>
@@ -788,7 +772,6 @@
     <string name="ui_favorite" formatted="false">"Lieblings"</string>
     <string name="ui_favorites" formatted="false">"Favoriten"</string>
     <string name="ui_favourites" formatted="false">"Favoriten"</string>
-    <string name="ui_fewer_examples" formatted="false">"Weniger Beispiele"</string>
     <string name="ui_file" formatted="false">"Datei"</string>
     <string name="ui_file_attachment" formatted="false">"Dateianhang"</string>
     <string name="ui_file_browser" formatted="false">"Datei-Browser"</string>
@@ -797,12 +780,10 @@
     <string name="ui_filter_outline" formatted="false">"Filterumriss"</string>
     <string name="ui_filters" formatted="false">"Filter"</string>
     <string name="ui_find" formatted="false">"Suchen"</string>
-    <string name="ui_find_in_page" formatted="false">"Auf Seite finden"</string>
     <string name="ui_find_meaning" formatted="false">"Bedeutung finden"</string>
     <string name="ui_find_or_create_a_notebook" formatted="false">"Ein Notizbuch finden oder erstellen"</string>
     <string name="ui_find_replace" formatted="false">"&amp; Ersetzen suchen"</string>
     <string name="ui_find_vern_online" formatted="false">"Vern online finden"</string>
-    <string name="ui_find_word_or_phrase" formatted="false">"Wort oder Satz finden"</string>
     <string name="ui_finding_more_files" formatted="false">"Mehr Dateien finden..."</string>
     <string name="ui_finish" formatted="false">"Fertigstellen"</string>
     <string name="ui_finished" formatted="false">"Fertig"</string>
@@ -822,7 +803,6 @@
     <string name="ui_font" formatted="false">"Schrift"</string>
     <string name="ui_font_size" formatted="false">"Schriftgröße"</string>
     <string name="ui_for_example_compare_these_characters_motivations" formatted="false">"Zum Beispiel: Vergleicht diese Zeichen, Motivationen.?"</string>
-    <string name="ui_for_example_sequel_instead_of_sql" formatted="false">"Zum Beispiel Fortsetzung anstelle von SQL.??? ??? ? . ? . , ? ! ?."</string>
     <string name="ui_formatting_tools" formatted="false">"Formatierung von Werkzeugen"</string>
     <string name="ui_forward" formatted="false">"Vorwärts"</string>
     <string name="ui_forward_20_words" formatted="false">"20 Wörter weiterleiten"</string>
@@ -854,13 +834,10 @@
     <string name="ui_grant_all_files_access" formatted="false">"Alle Dateien Zugriff gewähren"</string>
     <string name="ui_grant_all_files_access_for_broad_phone_storage_browsing_or_choose" formatted="false">"Alle Dateien für breite Telefonspeicher-Browsing-Zugang gewähren, oder bestimmte Ordner zum Scannen wählen."</string>
     <string name="ui_guided_tour" formatted="false">"Führung"</string>
-    <string name="ui_h1" formatted="false">"H1"</string>
-    <string name="ui_h2" formatted="false">"H2"</string>
     <string name="ui_hard" formatted="false">"Schwer"</string>
     <string name="ui_help" formatted="false">"Hilfe"</string>
     <string name="ui_here_is_what_makes_reading_in_vern_uniquely_powerful" formatted="false">"Hier ist, was macht das Lesen in Vern einzigartig mächtig."</string>
     <string name="ui_hide_book_archives" formatted="false">"Bücherarchive ausblenden"</string>
-    <string name="ui_hide_matching_details" formatted="false">"Passende Details ausblenden"</string>
     <string name="ui_hide_notes" formatted="false">"Notizen ausblenden"</string>
     <string name="ui_hide_syntax_guide" formatted="false">"Syntax-Anleitung ausblenden"</string>
     <string name="ui_high_contrast" formatted="false">"Hoher Kontrast"</string>
@@ -869,7 +846,6 @@
     <string name="ui_highlight_passage" formatted="false">"Schlachtung von den Kriegsgefangenen"</string>
     <string name="ui_highlights" formatted="false">"Wichtigste Punkte"</string>
     <string name="ui_home" formatted="false">"Start"</string>
-    <string name="ui_how_rules_are_matched" formatted="false">"Wie Regeln aufeinander abgestimmt werden"</string>
     <string name="ui_how_to_enable_uninterrupted_audio" formatted="false">"Wie Sie ununterbrochene Audio-Ermöglichung:"</string>
     <string name="ui_html_with_images" formatted="false">"HTML mit Bildern"</string>
     <string name="ui_icon_colours_startup_motion_funky_cards" formatted="false">"Farben des Icons, Startbewegung &amp; Funky Karten"</string>
@@ -894,7 +870,6 @@
     <string name="ui_in_app_generation_needs_your_provider_s_api_key_external_assistan" formatted="false">"In-App-Generierung braucht den API-Schlüssel Ihres Providers. Externe Assistenten-Apps können hier ohne Hinzufügen verwendet werden."</string>
     <string name="ui_in_your_documents" formatted="false">"In Ihren Dokumenten"</string>
     <string name="ui_include_online_network_voices" formatted="false">"Online/Netzwerk-Stimme miteinschließen"</string>
-    <string name="ui_includes_unsaved_rule" formatted="false">"Einschließlich der Regel des Verwechslungsverhaltens"</string>
     <string name="ui_incomplete" formatted="false">"Unvollständig"</string>
     <string name="ui_indent" formatted="false">"Einrücken"</string>
     <string name="ui_insert" formatted="false">"Einfügen"</string>
@@ -913,7 +888,6 @@
     <string name="ui_keys_are_saved_locally_on_your_device_only" formatted="false">"Die Schlüssel werden nur lokal auf Ihrem Gerät gespeichert."</string>
     <string name="ui_kofi_opened_his_book_and_returned_to_the_sentence_he_had_marked_y" formatted="false">"Kofi öffnete sein Buch und kehrte zu dem Satz zurück, den er gestern markiert hatte."</string>
     <string name="ui_language" formatted="false">"Sprache"</string>
-    <string name="ui_language_name_or_code" formatted="false">"Name oder Code der Sprache"</string>
     <string name="ui_language_voice_library" formatted="false">"Sprach- &amp; Sprachbibliothek"</string>
     <string name="ui_last_7_days" formatted="false">"Letzte 7 Tage"</string>
     <string name="ui_later" formatted="false">"Später"</string>
@@ -931,7 +905,6 @@
     <string name="ui_listen" formatted="false">"Anhören"</string>
     <string name="ui_listen_to_a_sample" formatted="false">"Hören Sie sich ein Beispiel an"</string>
     <string name="ui_listen_to_anything_eyes_free" formatted="false">"Hör auf alles, ohne Augen."</string>
-    <string name="ui_listen_to_preview" formatted="false">"Vorschau abhören"</string>
     <string name="ui_listening" formatted="false">"Zuhören"</string>
     <string name="ui_listening_time" formatted="false">"Zuhören"</string>
     <string name="ui_lite" formatted="false">"Lite"</string>
@@ -967,7 +940,6 @@
     <string name="ui_model_name_id" formatted="false">"Modellname / ID"</string>
     <string name="ui_month" formatted="false">"Monat"</string>
     <string name="ui_more" formatted="false">"Mehr"</string>
-    <string name="ui_more_examples" formatted="false">"Weitere Beispiele"</string>
     <string name="ui_more_options" formatted="false">"Weitere Optionen"</string>
     <string name="ui_more_options_86c0a35" formatted="false">"Weitere Optionen"</string>
     <string name="ui_move" formatted="false">"Beweg dich"</string>
@@ -999,7 +971,6 @@
     <string name="ui_new_notebook" formatted="false">"Neues Notizbuch"</string>
     <string name="ui_new_quiz" formatted="false">"Neue Quiz"</string>
     <string name="ui_new_reading_list" formatted="false">"Neue Sammlung"</string>
-    <string name="ui_new_rule" formatted="false">"Neue Regel"</string>
     <string name="ui_newest_first" formatted="false">"Neueste erste"</string>
     <string name="ui_next" formatted="false">"Nächster"</string>
     <string name="ui_next_2f04eb1" formatted="false">"Nächster →"</string>
@@ -1051,7 +1022,6 @@
     <string name="ui_no_reading_lists_yet" formatted="false">"Noch keine Sammlungen."</string>
     <string name="ui_no_results" formatted="false">"Keine Ergebnisse"</string>
     <string name="ui_no_results_found" formatted="false">"Keine Ergebnisse gefunden"</string>
-    <string name="ui_no_rules_yet" formatted="false">"Noch keine Regeln"</string>
     <string name="ui_no_saved_highlights_yet" formatted="false">"Noch keine gespeicherten Highlights."</string>
     <string name="ui_no_saved_readings_yet" formatted="false">"Noch keine gespeicherten Messwerte"</string>
     <string name="ui_no_sentence_notes_yet" formatted="false">"Noch keine Satznotizen."</string>
@@ -1084,7 +1054,6 @@
     <string name="ui_offline" formatted="false">"INSGESAMT"</string>
     <string name="ui_ok" formatted="false">"- Ich bin nicht mehr da."</string>
     <string name="ui_oldest_first" formatted="false">"Älteste zuerst"</string>
-    <string name="ui_on_device" formatted="false">"· Auf dem Gerät"</string>
     <string name="ui_onboarding_quests" formatted="false">"Aufgaben an Bord"</string>
     <string name="ui_online" formatted="false">"· Online"</string>
     <string name="ui_online_c3e839d" formatted="false">"Online"</string>
@@ -1103,7 +1072,6 @@
     <string name="ui_open_library" formatted="false">"Bibliothek öffnen"</string>
     <string name="ui_open_link" formatted="false">"Link öffnen"</string>
     <string name="ui_open_original" formatted="false">"Original öffnen"</string>
-    <string name="ui_open_quotes_carry_across_sentences_speaker_tags_and_labels_identi" formatted="false">"Offene Anführungszeichen führen über Sätze. Lautsprecher-Tags und -Labels identifizieren benannte Zeichen; unsichere Sprache verwendet das Standard-Dialog-Profil."</string>
     <string name="ui_open_reading" formatted="false">"Offenes Lesen"</string>
     <string name="ui_open_settings" formatted="false">"Einstellungen öffnen"</string>
     <string name="ui_open_source_licenses" formatted="false">"Lizenzen für Open Source"</string>
@@ -1120,7 +1088,7 @@
     <string name="ui_original_passage" formatted="false">"Originalpassage"</string>
     <string name="ui_original_pdf_navigation" formatted="false">"Originale PDF-Navigation"</string>
     <string name="ui_original_view" formatted="false">"Ursprüngliche Ansicht"</string>
-    <string name="ui_others" formatted="false">"SONSTIGE"</string>
+    <string name="ui_others" formatted="false">"Sonstige"</string>
     <string name="ui_outline" formatted="false">"Umriss"</string>
     <string name="ui_overall_learning_metrics" formatted="false">"Allgemeine Lernmetriken"</string>
     <string name="ui_page" formatted="false">"Seite"</string>
@@ -1147,7 +1115,6 @@
     <string name="ui_paste_text_or_url" formatted="false">"Text oder URL einfügen"</string>
     <string name="ui_paste_the_ai_app_s_quiz_reply_below_q_a_b_c_d_answer_format" formatted="false">"Einfügen der Quiz-Antwort der KI-App unten (Q: / A) B) C) D) / Antwort: Format)."</string>
     <string name="ui_paste_the_ai_app_s_reply_below_cards_are_detected_from_q_a_or_fro" formatted="false">"Fügen Sie die Antwort der KI-App unten ein. Karten werden aus Q:/A: (oder Front:/Back:)-Paare erkannt."</string>
-    <string name="ui_paste_translated_result_here" formatted="false">"Hier das übersetzte Ergebnis einfügen..."</string>
     <string name="ui_pause" formatted="false">"7) Die"</string>
     <string name="ui_pause_or_stop_reading_after_chosen_time" formatted="false">"Pause oder das Lesen nach gewählter Zeit einstellen"</string>
     <string name="ui_pause_reading" formatted="false">"Lesezeit von 7 bis 7"</string>
@@ -1165,7 +1132,6 @@
     <string name="ui_pin_note" formatted="false">"Hinweis zum Stift"</string>
     <string name="ui_pin_note_ae126ef" formatted="false">"Hinweis zum Stift"</string>
     <string name="ui_pinned" formatted="false">"Gepinnt"</string>
-    <string name="ui_pinned_1779864" formatted="false">"GEBIETE"</string>
     <string name="ui_pitch" formatted="false">"Stellplatz"</string>
     <string name="ui_play" formatted="false">"Wiedergabe"</string>
     <string name="ui_play_preview" formatted="false">"Vorschau abspielen"</string>
@@ -1176,7 +1142,6 @@
     <string name="ui_play_voice_sample" formatted="false">"Sprachbeispiel abspielen"</string>
     <string name="ui_playback" formatted="false">"Wiedergabe"</string>
     <string name="ui_player" formatted="false">"Spieler"</string>
-    <string name="ui_plays_the_passage_sentence_by_sentence_with_the_same_role_detecti" formatted="false">"Spielt den Satz für Satz mit der gleichen Rollenerkennung, Stimmen und Aussprache Regeln wie Lesen."</string>
     <string name="ui_portable_backup_actions" formatted="false">"Portable Backup-Aktionen"</string>
     <string name="ui_powerpoint_slide_view" formatted="false">"PowerPoint-Folienansicht"</string>
     <string name="ui_ppt" formatted="false">"PPT"</string>
@@ -1184,12 +1149,10 @@
     <string name="ui_preparing_export" formatted="false">"Export vorbereiten..."</string>
     <string name="ui_preparing_image" formatted="false">"Bild vorbereiten..."</string>
     <string name="ui_preparing_page_illustrations" formatted="false">"Seitenabbildungen vorbereiten..."</string>
-    <string name="ui_preparing_preview" formatted="false">"Vorschau vorbereiten..."</string>
     <string name="ui_preview" formatted="false">"Vorschau"</string>
     <string name="ui_preview_book" formatted="false">"Vorschaubuch"</string>
     <string name="ui_preview_finished" formatted="false">"Vorschau beendet"</string>
     <string name="ui_preview_startup_motion" formatted="false">"Startbewegung vorwegnehmen"</string>
-    <string name="ui_preview_text" formatted="false">"Vorschautext"</string>
     <string name="ui_preview_voice" formatted="false">"Vorschau-Stimme"</string>
     <string name="ui_previous" formatted="false">"Zurück"</string>
     <string name="ui_previous_card" formatted="false">"Vorherige Karte"</string>
@@ -1206,7 +1169,6 @@
     <string name="ui_previous_week" formatted="false">"Vorige Woche"</string>
     <string name="ui_primary_study_focus" formatted="false">"Schwerpunkt der Primärstudien"</string>
     <string name="ui_print" formatted="false">"Drucken"</string>
-    <string name="ui_priority_translation_targets" formatted="false">"Vorrangige Übersetzungsziele"</string>
     <string name="ui_progress" formatted="false">"Fortschritte"</string>
     <string name="ui_progress_composition" formatted="false">"Zusammensetzung des Fortschritts"</string>
     <string name="ui_prompt_instructions" formatted="false">"Anweisungen"</string>
@@ -1215,7 +1177,6 @@
     <string name="ui_protected_folder" formatted="false">"Geschützter Ordner"</string>
     <string name="ui_protected_folder_android_may_block_this_path" formatted="false">"Geschützter Ordner • Android kann diesen Pfad blockieren"</string>
     <string name="ui_provider" formatted="false">"Anbieter"</string>
-    <string name="ui_punctuation" formatted="false">"Satz"</string>
     <string name="ui_pure_black_background_for_dark_themes_and_battery_saving" formatted="false">"Pure Black Hintergrund für dunkle Themen und Batterie sparen"</string>
     <string name="ui_question" formatted="false">"Frage"</string>
     <string name="ui_question_image" formatted="false">"Fragebild"</string>
@@ -1241,8 +1202,6 @@
     <string name="ui_read_at_your_own_pace" formatted="false">"Lesen Sie in Ihrem eigenen Tempo"</string>
     <string name="ui_read_from_here" formatted="false">"Lesen Sie von hier"</string>
     <string name="ui_read_listen_make_it_yours" formatted="false">"Lies.\nMach es dir zu dir."</string>
-    <string name="ui_read_original" formatted="false">"Original lesen"</string>
-    <string name="ui_read_out_translation" formatted="false">"Übersetzung lesen"</string>
     <string name="ui_read_presenter_notes_after_each_slide" formatted="false">"Lesen Sie die Moderatorennotizen nach jedem Dia. ."</string>
     <string name="ui_read_text_in_slide_images" formatted="false">"Text in Diabildern lesen"</string>
     <string name="ui_read_with_tts_narration_word_tracking_and_study_tools" formatted="false">"Lesen Sie mit TTS-Erzählung, Wortverfolgung und Lernwerkzeugen"</string>
@@ -1310,11 +1269,8 @@
     <string name="ui_rename_set" formatted="false">"Umbenennensatz"</string>
     <string name="ui_render_current_reading_into_audio_file" formatted="false">"Aktuelle Lesung in Audiodatei abspielen"</string>
     <string name="ui_reorder" formatted="false">"Nachbestellung"</string>
-    <string name="ui_replace_all" formatted="false">"Alle ersetzen"</string>
-    <string name="ui_replace_next" formatted="false">"Nächsten ersetzen"</string>
     <string name="ui_replace_with" formatted="false">"Ersetzen durch"</string>
     <string name="ui_reset" formatted="false">"Zurücksetzen"</string>
-    <string name="ui_reset_delivery" formatted="false">"Lieferrückstellung"</string>
     <string name="ui_reset_notes_preferences" formatted="false">"Einstellungen für die Noten zurücksetzen"</string>
     <string name="ui_reset_notes_preferences_c9adb9e" formatted="false">"Noteneinstellungen zurücksetzen?"</string>
     <string name="ui_reset_preferences" formatted="false">"Einstellungen zurücksetzen"</string>
@@ -1348,23 +1304,19 @@
     <string name="ui_rotate_view_90" formatted="false">"Ansicht drehen (9°)"</string>
     <string name="ui_rsvp_speed_reader" formatted="false">"RSVP Geschwindigkeitsleser"</string>
     <string name="ui_rsvp_speed_reader_8bf1641" formatted="false">". RSVP Geschwindigkeitsleser"</string>
-    <string name="ui_rules_apply_to_all_readings_and_audio_exports_within_each_spoken" formatted="false">"Die Regeln gelten für alle Lesungen und Audio-Exporte innerhalb jeder gesprochenen Passage. Frühester Treffer gewinnt, dann am längsten; die zuletzt gespeicherte Regel bricht eine Krawatte. Der Buchtext bleibt so, wie es ist."</string>
     <string name="ui_sample" formatted="false">"Stichprobe"</string>
     <string name="ui_sample_question_1" formatted="false">"Frage 1"</string>
     <string name="ui_sanctuary_001" formatted="false">"SANKTUM · 001"</string>
     <string name="ui_save" formatted="false">"Speichern"</string>
     <string name="ui_save_ai_settings" formatted="false">"AI-Einstellungen speichern"</string>
-    <string name="ui_save_an_example_or_create_your_own_above" formatted="false">"Speichern Sie ein Beispiel oder erstellen Sie Ihr eigenes oben."</string>
     <string name="ui_save_changes" formatted="false">"Änderungen speichern"</string>
     <string name="ui_save_note" formatted="false">"Notiz speichern"</string>
     <string name="ui_save_reading" formatted="false">"Lesen speichern"</string>
-    <string name="ui_save_rule" formatted="false">"Regel speichern"</string>
     <string name="ui_save_to_lists" formatted="false">"In Listen speichern"</string>
     <string name="ui_save_to_phone" formatted="false">"Auf Telefon speichern"</string>
     <string name="ui_save_to_sentence_note" formatted="false">"In Sentence Note speichern"</string>
     <string name="ui_save_to_your_notebook_as_a_reference_checklist_or_study_note" formatted="false">"Speichern Sie Ihr Notebook als Referenz, Checkliste oder Studienhinweis"</string>
     <string name="ui_saved" formatted="false">"Gespeichert"</string>
-    <string name="ui_saved_rules" formatted="false">"Gespeicherte Regeln"</string>
     <string name="ui_say_instead" formatted="false">"Stattdessen sagen"</string>
     <string name="ui_scan_approved_folders_import_local_files" formatted="false">"Geprüfte Ordner durchsuchen &amp; lokale Dateien importieren"</string>
     <string name="ui_scan_ocr" formatted="false">"Scannen / OCR"</string>
@@ -1403,7 +1355,6 @@
     <string name="ui_selected_color" formatted="false">"Ausgewählte Farbe"</string>
     <string name="ui_selected_colour" formatted="false">"Ausgewählte Farbe"</string>
     <string name="ui_selected_text_actions" formatted="false">"Ausgewählte Textaktionen"</string>
-    <string name="ui_send_structured_translation_prompts_to_priority_translator_ai_app" formatted="false">"Senden Sie strukturierte Übersetzungsanweisungen an bevorzugte Übersetzer- &amp; AI-Apps oder hören Sie Audio-Lese-Out von Original- und übersetzten Text."</string>
     <string name="ui_send_to_ai" formatted="false">"An AI senden"</string>
     <string name="ui_send_to_assistant" formatted="false">"An Assistent senden"</string>
     <string name="ui_send_to_other_apps" formatted="false">"An andere Apps senden"</string>
@@ -1419,7 +1370,6 @@
     <string name="ui_set_options" formatted="false">"Einstellungen festlegen"</string>
     <string name="ui_set_up_later" formatted="false">"Spätere Einrichtung"</string>
     <string name="ui_settings" formatted="false">"Einstellungen"</string>
-    <string name="ui_shape_the_narrator_and_dialogue_voices_then_listen_before_applyin" formatted="false">"Gestalten Sie die Sprecher- und Dialogstimmen, dann hören Sie vor der Anwendung zu. Ihre Lesegeschwindigkeit bleibt der Ausgangspunkt."</string>
     <string name="ui_shape_your_reading_space_around_what_feels_good_to_you" formatted="false">"Gestalten Sie Ihren Leseraum um das, was sich gut für Sie anfühlt."</string>
     <string name="ui_share" formatted="false">"Anteil"</string>
     <string name="ui_share_as_image" formatted="false">"Als Bild teilen"</string>
@@ -1458,7 +1408,6 @@
     <string name="ui_speaker_notes_3d6e76c" formatted="false">"Anmerkungen des Redners"</string>
     <string name="ui_speech_edits" formatted="false">"Sprachbearbeitungen"</string>
     <string name="ui_speed" formatted="false">"Geschwindigkeit"</string>
-    <string name="ui_spoken_audio_read_out" formatted="false">"Spoken Audio-Auslesen"</string>
     <string name="ui_spoken_result" formatted="false">"Gesprochenes Ergebnis"</string>
     <string name="ui_start_a_timer_from_books_it_runs_while_that_book_s_reader_is_visi" formatted="false">"Starten Sie einen Timer von Books. Er läuft, während der Leser des Buches sichtbar ist."</string>
     <string name="ui_start_guided_tour" formatted="false">"Führung starten"</string>
@@ -1468,7 +1417,6 @@
     <string name="ui_start_reading" formatted="false">"Lesen beginnen"</string>
     <string name="ui_start_review" formatted="false">"Bewertung starten"</string>
     <string name="ui_start_timer" formatted="false">"Startzeitpunkt"</string>
-    <string name="ui_start_with_an_example" formatted="false">"Mit einem Beispiel beginnen"</string>
     <string name="ui_start_with_your_own_cards_or_questions_or_build_a_set_from_a_book" formatted="false">"Beginnen Sie mit Ihren eigenen Karten oder Fragen oder bauen Sie ein Set aus einem Buch."</string>
     <string name="ui_startup_animation" formatted="false">"Animation für das Start-up"</string>
     <string name="ui_stop" formatted="false">"Anhalten"</string>
@@ -1521,7 +1469,6 @@
     <string name="ui_tap_to_play" formatted="false">"Tippen Sie auf zum Abspielen"</string>
     <string name="ui_tap_to_view" formatted="false">"Tippen Sie auf Ansicht"</string>
     <string name="ui_tap_turn_on_unrestricted_and_choose_allow_on_the_prompt_or_select" formatted="false">"Tippen Sie auf 'Turn On Unrestricted' und wählen Sie 'Allow' auf der Eingabeaufforderung oder wählen Sie 'Batterie' → 'Unrestricted' in App Info."</string>
-    <string name="ui_target_language" formatted="false">"Zielsprache"</string>
     <string name="ui_target_off" formatted="false">"Ziel aus"</string>
     <string name="ui_temporary_cache_is_clean" formatted="false">"Temporärer Cache ist sauber"</string>
     <string name="ui_text" formatted="false">"Wortlaut"</string>
@@ -1538,7 +1485,6 @@
     <string name="ui_theme_packs" formatted="false">"Themenpakete"</string>
     <string name="ui_theme_packs_colours_page_navigation" formatted="false">"Themenpakete, Farben &amp; Seitennavigation"</string>
     <string name="ui_theme_palette_sets" formatted="false">"ThemePal Sets"</string>
-    <string name="ui_then" formatted="false">"Dann"</string>
     <string name="ui_these_preferences_can_be_changed_at_any_time_in_settings" formatted="false">"Diese Einstellungen können jederzeit in Einstellungen geändert werden."</string>
     <string name="ui_this_is_used_to_personalize_your_home_tab_and_reading_experience" formatted="false">"Dies wird verwendet, um Ihre Home-Tab und Leseerfahrung zu personalisieren."</string>
     <string name="ui_this_list_is_empty" formatted="false">"Diese Liste ist leer."</string>
@@ -1568,13 +1514,9 @@
     <string name="ui_total_since_monday" formatted="false">"Insgesamt seit Montag"</string>
     <string name="ui_transform_your_research_documents_and_reading_materials_into_high" formatted="false">"Verwandeln Sie Ihre Forschung, Dokumente und Lesematerialien in hochwertige, fokussierte Audioerlebnisse."</string>
     <string name="ui_translate" formatted="false">"Übersetzen"</string>
-    <string name="ui_translated_text_type_or_paste_to_listen" formatted="false">"Text (Typ oder Paste zum Hören)"</string>
-    <string name="ui_translation_handoff" formatted="false">"Übersetzungsabgabe"</string>
-    <string name="ui_translation_scope_mode" formatted="false">"Übersetzungsbereich &amp; Modus"</string>
     <string name="ui_translucent_glass_with_curved_edges_for_navigation_player_and_flo" formatted="false">"Durchsichtiges Glas mit gebogenen Kanten für Navigation, Player und schwimmende Add, Note und Import Controls. Flüssiges Glas enthält diesen Look."</string>
     <string name="ui_trash" formatted="false">"Müll"</string>
     <string name="ui_trash_is_empty" formatted="false">"Der Müll ist leer"</string>
-    <string name="ui_try_a_passage" formatted="false">"Versuchen Sie es mit einer Passage"</string>
     <string name="ui_try_again" formatted="false">"Versuch es noch mal."</string>
     <string name="ui_try_another_filter_or_create_a_note" formatted="false">"Versuchen Sie es mit einem anderen Filter oder erstellen Sie eine Notiz. . ."</string>
     <string name="ui_try_another_title_author_or_genre" formatted="false">"Versuchen Sie einen anderen Titel, Autor oder Genre"</string>
@@ -1603,7 +1545,6 @@
     <string name="ui_up" formatted="false">"Hoch"</string>
     <string name="ui_update_now" formatted="false">"Jetzt aktualisieren"</string>
     <string name="ui_update_on_google_play" formatted="false">"Update auf Google Play"</string>
-    <string name="ui_update_rule" formatted="false">"Regel aktualisieren"</string>
     <string name="ui_update_timer" formatted="false">"Zeitschaltuhr aktualisieren"</string>
     <string name="ui_use_a_regular_expression_for_advanced_matching" formatted="false">"Verwenden Sie einen regulären Ausdruck für erweitertes Matching."</string>
     <string name="ui_use_an_explicit_timer_only" formatted="false">"Nur einen expliziten Timer verwenden"</string>
@@ -1619,7 +1560,7 @@
     <string name="ui_use_vern_studio" formatted="false">"Vern Studio verwenden"</string>
     <string name="ui_user_manual" formatted="false">"Bedienungsanleitung"</string>
     <string name="ui_user_manual_ea99fa3" formatted="false">"Benutzerhandbuch"</string>
-    <string name="ui_veritas_studio_pass" formatted="false">"VERITAS STUDIO PASS"</string>
+    <string name="ui_veritas_studio_pass" formatted="false">"VERN STUDIO PASS"</string>
     <string name="ui_vern" formatted="false">"Vern"</string>
     <string name="ui_vern_classic" formatted="false">"Vern Klassischer"</string>
     <string name="ui_vern_does_not_bundle_a_large_offline_model_and_does_not_require_a" formatted="false">"Vern bündelt kein großes Offline-Modell und benötigt keinen API-Schlüssel. Es bereitet die Eingabeaufforderung für die bereits auf diesem Telefon installierten AI-Apps vor."</string>
@@ -1653,7 +1594,6 @@
     <string name="ui_voice_studio" formatted="false">"Stimmenstudio"</string>
     <string name="ui_voice_studio_4758e58" formatted="false">"Sprachstudio ›"</string>
     <string name="ui_voices" formatted="false">"Stimmen"</string>
-    <string name="ui_voices_and_delivery" formatted="false">"Stimmen und Zustellung"</string>
     <string name="ui_volume" formatted="false">"Volumen"</string>
     <string name="ui_waiting_for_pasted_text" formatted="false">"Warten auf eingefügten Text"</string>
     <string name="ui_web_lookup" formatted="false">"Web-Suche"</string>
@@ -1695,7 +1635,6 @@
     <string name="ui_your_reading_superpowers" formatted="false">"Deine Lese-Superkräfte"</string>
     <string name="ui_your_reading_today" formatted="false">"Ihre Lesung heute"</string>
     <string name="ui_your_sanctuary_awaits" formatted="false">"Euer Heiligtum wartet"</string>
-    <string name="ui_your_saved_narration_settings_will_stay_as_they_are" formatted="false">"Ihre gespeicherten Erzähleinstellungen bleiben so, wie sie sind"</string>
     <string name="ui_your_studio_profile_neural_narration_and_reading_rhythms_have_bee" formatted="false">"Ihr Studioprofil, Ihre neuronalen Erzählungen und Ihre Leserhythmen wurden für müheloses Eintauchen kalibriert"</string>
     <string name="ui_your_study_material" formatted="false">"Ihr Lernmaterial"</string>
     <string name="filter_all_notes">"Alle Notizen"</string>
@@ -1719,8 +1658,6 @@
     <string name="filter_count">"%1$s (%2$s)"</string>
     <string name="l10n_rendered_original_document" formatted="false">"Ursprüngliches Dokument"</string>
     <string name="l10n_permissions_review" formatted="false">"Überprüfung der Genehmigungen"</string>
-    <string name="l10n_before_sharing_an_apk" formatted="false">"Vor der Freigabe eines APK"</string>
-    <string name="l10n_current_limits" formatted="false">"Aktuelle Grenzwerte"</string>
     <string name="l10n_switch_to_text_mode" formatted="false">"Zum Textmodus wechseln"</string>
     <string name="l10n_slide_image" formatted="false">"Bild abschieben"</string>
     <string name="l10n_chapter_illustration" formatted="false">"Kapitel-Veranschaulichung"</string>
@@ -1742,11 +1679,8 @@
     <string name="l10n_document_illustration" formatted="false">"Abbildung des Dokuments"</string>
     <string name="l10n_slide_illustration" formatted="false">"Abbildung"</string>
     <string name="l10n_image_for_this_quiz_question" formatted="false">"Bild für diese Quizfrage"</string>
-    <string name="l10n_translate_current_sentence" formatted="false">"Aktuelle Satz übersetzen"</string>
     <string name="l10n_translate_full_document" formatted="false">"Vollständiges Dokument übersetzen"</string>
-    <string name="l10n_bilingual_current_sentence" formatted="false">"Zweisprachiger Satz"</string>
     <string name="l10n_bilingual_full_document" formatted="false">"Zweisprachiges vollständiges Dokument"</string>
-    <string name="l10n_structured_interlinear_lines_for_the_entire_document" formatted="false">"Strukturierte interlineare Linien für das gesamte Dokument."</string>
     <string name="l10n_vern_is_starting" formatted="false">"Vern beginnt"</string>
     <string name="l10n_text_notes" formatted="false">"Texthinweise"</string>
     <string name="l10n_import_documents" formatted="false">"Dokumente importieren"</string>
@@ -1774,7 +1708,7 @@
     <string name="l10n_unread" formatted="false">"Ungelesen"</string>
     <string name="l10n_starred" formatted="false">"Sternchen"</string>
     <string name="l10n_formats" formatted="false">"Formate"</string>
-    <string name="l10n_explore_the_classics" formatted="false">"Entdecken Sie die Klassiker"</string>
+    <string name="l10n_explore_the_classics" formatted="false">"Bücher entdecken"</string>
     <string name="l10n_find_your_next_read" formatted="false">"Finden Sie Ihre nächste gelesen"</string>
     <string name="l10n_browse_and_batch_import_local_files" formatted="false">"Durchsuchen und Batch importieren Sie lokale Dateien"</string>
     <string name="l10n_copy_and_paste_any_content" formatted="false">"Inhalte kopieren und einfügen"</string>
@@ -1957,7 +1891,7 @@
     <string name="settings_keep_decorative_animations_still" formatted="false">"Halten Sie dekorative Animationen still. ? . , ] ♪? ! [ ] ?"</string>
     <string name="settings_reduce_transparency" formatted="false">"Transparenz verringern ./. ,, ?"</string>
     <string name="settings_use_solid_panels_for_clearer_text_and_controls" formatted="false">"Verwenden Sie solide Platten für klarere Text und Kontrollen... . . ? ?? , ? .."</string>
-    <string name="settings_amoled" formatted="false">"ANMERKUNG ."</string>
+    <string name="settings_amoled" formatted="false">"AMOLED"</string>
     <string name="settings_daily_rhythm" formatted="false">"Tagesrhythmus .. ,,"</string>
     <string name="settings_a_small_target_to_help_make_reading_a_habit" formatted="false">"Ein kleines Ziel, um das Lesen zu helfen, eine Gewohnheit. ????? . , ?? ?"</string>
     <string name="settings_streak_reminder" formatted="false">"Erinnerung an Streak .. ??"</string>
@@ -1971,17 +1905,9 @@
     <string name="settings_bloom" formatted="false">"Blüte .."</string>
     <string name="settings_fade" formatted="false">"Nachahmen"</string>
     <string name="settings_rise" formatted="false">"Aufstieg"</string>
-    <string name="settings_narration_studio" formatted="false">"Büro für die Übertragung ι/ () =,."</string>
-    <string name="settings_use_role_specific_pacing_and_pitch" formatted="false">"Rollenspezifisches Tempo und Tonhöhe verwenden ????? , ?? ? . ? ! ? - ?"</string>
-    <string name="settings_detect_dialogue" formatted="false">"Dialog erkennen ./. , ["</string>
-    <string name="settings_recognize_quoted_speech_and_speech_tags" formatted="false">"Anerkannte Sprach- und Redetags erkennen .. ?? , ????? ?"</string>
     <string name="settings_character_voices" formatted="false">"Charakterstimmen .. ,, ?? ]"</string>
-    <string name="settings_mix_installed_system_lite_and_studio_voices_in_one_cast" formatted="false">"Mix installiertes System, Lite und Studio Stimmen in einem Guss ???? ..... ]! ... ! -"</string>
-    <string name="settings_dialogue_badges" formatted="false">"Dialogabzeichen ./. ,"</string>
-    <string name="settings_identify_the_current_role_in_the_reader" formatted="false">"Identifizieren Sie die aktuelle Rolle im Leser .?.... ????? ? ,"</string>
     <string name="settings_express_punctuation" formatted="false">"Express-Skriptuierung .. ?___"</string>
     <string name="settings_neural_voices_already_interpret_punctuation_naturally" formatted="false">"Neuralstimmen interpretieren Satzzeichen schon natürlich ?? .. , ]... ... !!"</string>
-    <string name="settings_gentle_pacing_cues_natural_voice_intonation" formatted="false">"Sanftes Tempo; natürliche Stimmtonation .. ?? , ]_BAR_·"</string>
     <string name="settings_notes_page" formatted="false">"Seite. n/ ("</string>
     <string name="settings_display_rich_link_previews" formatted="false">"Rich Link-Vorschau anzeigen. ????? .? ?? ."</string>
     <string name="settings_show_website_cards_in_notes_and_on_the_notes_page" formatted="false">"Zeige die Karten der Website in Notizen und auf der Seite Notizen. . ?? , ????? . .. ? ?."</string>
@@ -2032,11 +1958,6 @@
     <string name="settings_page_position">"Seite %1$d von %2$d"</string>
     <string name="settings_playing_style">"Spiel %1$s [ [ 1  ]"</string>
     <string name="settings_style_preview">"%1$s Vorschau"</string>
-    <string name="settings_use_reading_voice">"Lesende Stimme verwenden: %1$s . [ [ 1 ?]"</string>
-    <string name="settings_pace_multiplier">"Pace: %1$s × Ihre Lesegeschwindigkeit ????? .? ?"</string>
-    <string name="settings_pitch_multiplier">"Stellplatz: %1$s ×,, ."</string>
-    <string name="settings_strength">"Stärke: %1$d%%"</string>
-    <string name="settings_narration_summary">"%1$s · %2$s× Geschwindigkeit · %3$s× Tonhöhe"</string>
     <string name="settings_voice_details">"%1$s, %2$sQualität . %3$d, Spätherbst %4$d"</string>
     <string name="settings_update_voice_size">"Aktualisierung · %1$d MB ... . .\"..."</string>
     <string name="settings_get_voice_size">"Erhalten Sie · %1$d MB ."</string>
@@ -2045,7 +1966,6 @@
     <string name="settings_installing" formatted="false">"Installieren...?...???"</string>
     <string name="settings_downloading" formatted="false">"Herunterladen"</string>
     <string name="settings_voice_preview_failed" formatted="false">"Die Stimme hat diesen Satz nicht beendet. Prüfen Sie die Installation oder Verbindung. ????? . , ?? ? . ?. .??"</string>
-    <string name="settings_voice_load_error">"Einige Motorstimmen konnten nicht geladen werden: %1$s [1 ] . ?]. ]"</string>
     <string name="settings_colour_state">"%1$d%% Sättigung, %2$d%% Helligkeit n"</string>
     <string name="settings_hue_degrees">"%1$d Grad [1 ]]"</string>
     <string name="settings_storage_summary">"Vern Lagerung: %1$s · Dokumente: %2$d"</string>

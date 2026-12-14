@@ -13,6 +13,7 @@ import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
+import com.veritas.reader.ui.ReaderUi
 import com.veritas.reader.ui.ReaderUiState
 import com.veritas.reader.ui.screens.*
 import org.junit.Assert.assertEquals
@@ -119,7 +120,7 @@ class HomeAndAddedUiTest {
         rule.setContent {
             MaterialTheme {
                 LibraryBooksTab(
-                    documents = listOf(book), queuedDocuments = emptyList(), uiState = ReaderUiState(),
+                    documents = listOf(book), queuedDocuments = emptyList(), uiState = ReaderUi(ReaderUiState()),
                     libraryListState = rememberLazyListState(), libraryQuery = query, onLibraryQueryChange = { query = it },
                     statusFilter = status, onStatusFilterChange = { status = it },
                     sourceFilter = source, onSourceFilterChange = { source = it },

@@ -8,13 +8,15 @@ import java.util.Calendar
 import java.util.Date
 import java.util.Locale
 
-fun DocumentRepository.recordAppOpen(nowMillis: Long = System.currentTimeMillis()): ReaderTrackerSnapshot = synchronized(DocumentRepository.LIBRARY_WRITE_LOCK) {
-    val key = trackerDateKey(nowMillis)
-    val updated = loadTrackerDays().toMutableMap()
-    val current = updated[key] ?: ReaderTrackerDay(dateKey = key)
-    updated[key] = current.copy(appOpenCount = maxOf(current.appOpenCount, 1))
-    saveTrackerDays(updated.values)
-    return@synchronized loadReaderTrackerSnapshot(nowMillis)
+fun DocumentRepository.recordAppOpen(nowMillis: Long = System.currentTimeMillis()): ReaderTrackerSnapshot {
+    synchronized(DocumentRepository.LIBRARY_WRITE_LOCK) {
+        val key = trackerDateKey(nowMillis)
+        val updated = loadTrackerDays().toMutableMap()
+        val current = updated[key] ?: ReaderTrackerDay(dateKey = key)
+        updated[key] = current.copy(appOpenCount = maxOf(current.appOpenCount, 1))
+        saveTrackerDays(updated.values)
+    }
+    return loadReaderTrackerSnapshot(nowMillis) // Only reads, and takes long with years of sessions.
 }
 
 fun DocumentRepository.recordUsageDuration(durationMillis: Long, endMillis: Long = System.currentTimeMillis()): ReaderTrackerSnapshot = synchronized(DocumentRepository.LIBRARY_WRITE_LOCK) {
@@ -56,9 +58,10 @@ fun DocumentRepository.loadReaderTrackerSnapshot(nowMillis: Long = System.curren
     val days = loadTrackerDays().values.sortedBy { it.dateKey }
     val todayKey = trackerDateKey(nowMillis)
     val sessions = loadReadingSessions()
+    val datesOf = sessions.associate { it.id to it.millisByDate() } // Time zone work for every span; do it once.
     fun totals(mode: ReadingSessionMode): Map<String, Long> {
         val totals = mutableMapOf<String, Long>()
-        sessions.filter { it.mode == mode }.forEach { session -> session.millisByDate().forEach { (day, millis) ->
+        sessions.filter { it.mode == mode }.forEach { session -> datesOf.getValue(session.id).forEach { (day, millis) ->
             totals[day] = (totals[day] ?: 0) + millis
         } }
         return totals
@@ -94,7 +97,7 @@ fun DocumentRepository.loadReaderTrackerSnapshot(nowMillis: Long = System.curren
         }
         WeekBars(label = label, values = values, totalMillis = values.sum(), isCurrentWeek = offset == 0)
     }
-    val readThisWeek = (sessions.filter { it.millisByDate().any { (date, duration) -> date in weekKeys && duration > 0 } }
+    val readThisWeek = (sessions.filter { datesOf.getValue(it.id).any { (date, duration) -> date in weekKeys && duration > 0 } }
         .map { it.documentId } + weekKeys.flatMap { key -> daysByKey[key]?.readDocumentIds.orEmpty() }).toSet().size
     val completions = loadTrackerCompletions()
     val completedThisMonth = ReaderTrackerMath.monthCompletionCount(

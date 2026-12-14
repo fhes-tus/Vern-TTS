@@ -8,6 +8,7 @@ import com.veritas.reader.PlaybackStateStore
 import com.veritas.reader.ReaderDocument
 import com.veritas.reader.ReaderTextIndex
 import com.veritas.reader.ReaderTextModelCache
+import com.veritas.reader.R
 import com.veritas.reader.VeritasTextEditTarget
 import com.veritas.reader.buildReaderDocument
 import com.veritas.reader.loadAnnotationCount
@@ -77,21 +78,19 @@ internal fun ReaderViewModel.buildSearchMatches(document: ReaderDocument?, query
     }
 }
 
-fun ReaderViewModel.openCurrentPartTextEditor() {
+/** Opens the page being read. One page at a time keeps typing quick in a long book. */
+fun ReaderViewModel.openCurrentPageTextEditor() {
     val doc = uiState.value.activeDocument ?: return
     val documentId = doc.id ?: return
     val model = ReaderTextModelCache.get(doc.id, doc.rawText, doc.pageCount)
-    val part = model.partForSentence(currentReaderIndex) ?: model.parts.firstOrNull() ?: return
+    val page = (model.sentences.getOrNull(currentReaderIndex) ?: model.sentences.firstOrNull())?.pageNumber ?: return
     _uiState.update {
         it.withVisibility(VeritasScreen.TEXT_EDITOR, true).copy(
-            editorText = part.text,
+            editorText = ReaderTextIndex.editorText(model.sentences.filter { it.pageNumber == page }),
             editorDocumentId = documentId,
             editorSaving = false,
             editorSaveError = null,
-            editorTarget = VeritasTextEditTarget.Part(
-                partIndex = part.index,
-                label = "part ${part.index + 1}"
-            )
+            editorTarget = VeritasTextEditTarget.Page(pageNumber = page, label = "page $page")
         )
     }
 }
@@ -113,7 +112,9 @@ fun ReaderViewModel.openSelectionTextEditor(indexes: List<Int>) {
     }
     _uiState.update {
         it.withVisibility(VeritasScreen.TEXT_EDITOR, true).copy(
-            editorText = doc.chunks.subList(start, endExclusive).joinToString("\n\n"),
+            // Shown with the gaps the book has, so saving a few sentences never splits their paragraph.
+            editorText = ReaderTextIndex.editorText(ReaderTextModelCache.get(doc.id, doc.rawText, doc.pageCount)
+                .sentences.subList(start, endExclusive)),
             editorDocumentId = documentId,
             editorSaving = false,
             editorSaveError = null,
@@ -126,7 +127,8 @@ fun ReaderViewModel.openSelectionTextEditor(indexes: List<Int>) {
     }
 }
 
-fun ReaderViewModel.saveTextEditorChanges(partIndex: Int? = null, text: String? = null) {
+/** [pages] holds every page changed while the editor was open; a sentence edit uses [text]. */
+fun ReaderViewModel.saveTextEditorChanges(pages: Map<Int, String> = emptyMap(), text: String? = null) {
     viewModelScope.launch {
         val state = uiState.value
         val doc = state.activeDocument ?: return@launch
@@ -135,19 +137,18 @@ fun ReaderViewModel.saveTextEditorChanges(partIndex: Int? = null, text: String? 
         if (!state.ownsTextEdit(doc, owner) || state.editorSaving) return@launch
         val replacement = (text ?: state.editorText).trim()
         if (doc.partial) {
-            _uiState.update { it.copy(editorSaveError = "Wait for the import to finish before saving changes to this reading.") }
+            _uiState.update { it.copy(editorSaveError = say(R.string.editor_wait_for_import)) }
             return@launch
         }
-        val target = if (partIndex != null && owner is VeritasTextEditTarget.Part) owner.copy(partIndex = partIndex) else owner
         val previousIndex = currentReaderIndex
         _uiState.update { it.copy(editorSaving = true, editorSaveError = null) }
         try {
             if (PlaybackStateStore.activeDocumentId == docId) stopServicePlayback()
             withContext(Dispatchers.IO) persist@{
-                val updatedText = when (target) {
-                    is VeritasTextEditTarget.Part -> ReaderTextIndex.replacePart(doc.rawText, doc.pageCount, target.partIndex, replacement)
+                val updatedText = when (owner) {
+                    is VeritasTextEditTarget.Page -> ReaderTextIndex.replacePages(doc.rawText, doc.pageCount, pages)
                     is VeritasTextEditTarget.SentenceRange -> ReaderTextIndex.replaceSentenceRange(
-                        doc.rawText, doc.pageCount, target.startSentenceIndex, target.endSentenceIndexExclusive, replacement
+                        doc.rawText, doc.pageCount, owner.startSentenceIndex, owner.endSentenceIndexExclusive, replacement
                     )
                 }.trim()
                 val updated = repository.saveEditedDocumentText(docId, doc.rawText, updatedText)
@@ -155,7 +156,7 @@ fun ReaderViewModel.saveTextEditorChanges(partIndex: Int? = null, text: String? 
                     withContext(Dispatchers.Main) {
                         _uiState.update {
                             if (it.ownsTextEdit(doc, owner)) it.copy(editorSaving = false,
-                                editorSaveError = "This reading changed while the editor was open. Copy or export your draft before reopening it.")
+                                editorSaveError = say(R.string.editor_book_changed))
                             else if (it.editorTarget === owner) it.copy(editorSaving = false) else it
                         }
                     }
@@ -166,10 +167,10 @@ fun ReaderViewModel.saveTextEditorChanges(partIndex: Int? = null, text: String? 
                 val documents = repository.loadDocuments()
                 val annotationCount = repository.loadAnnotationCount()
                 val outline = repository.loadDocumentOutline(updated, updatedDocument.chunks)
-                val startIndex = when (target) {
-                    is VeritasTextEditTarget.Part -> ReaderTextModelCache.get(updatedDocument.id, updatedText, updatedDocument.pageCount)
-                        .parts.getOrNull(target.partIndex)?.sentenceStartIndex ?: previousIndex
-                    is VeritasTextEditTarget.SentenceRange -> target.startSentenceIndex
+                // Stay on the sentence being read, wherever the edit moved it.
+                val startIndex = when (owner) {
+                    is VeritasTextEditTarget.Page -> com.veritas.reader.EditedSentences(doc.chunks, updatedDocument.chunks).position(previousIndex)
+                    is VeritasTextEditTarget.SentenceRange -> owner.startSentenceIndex
                 }.coerceIn(0, (updatedDocument.chunks.size - 1).coerceAtLeast(0))
                 withContext(Dispatchers.Main) publish@{
                     if (!uiState.value.ownsTextEdit(doc, owner)) {
@@ -191,7 +192,7 @@ fun ReaderViewModel.saveTextEditorChanges(partIndex: Int? = null, text: String? 
                             editorSaveError = null,
                             searchMatches = buildSearchMatches(updatedDocument, it.searchQuery),
                             searchCursor = 0,
-                            importMessage = "Extracted text updated."
+                            importMessage = say(R.string.editor_saved)
                         )
                     }
                     syncPlaybackStateForDocument(updatedDocument, startIndex)
@@ -203,12 +204,14 @@ fun ReaderViewModel.saveTextEditorChanges(partIndex: Int? = null, text: String? 
             android.util.Log.w("TextEditor", "Could not finish saving the extracted-text edit.", error)
             _uiState.update {
                 if (it.ownsTextEdit(doc, owner)) it.copy(editorSaving = false,
-                    editorSaveError = "The edit could not be confirmed. Your draft is still here. Try saving again.")
+                    editorSaveError = say(R.string.editor_not_saved))
                 else if (it.editorTarget === owner) it.copy(editorSaving = false) else it
             }
         }
     }
 }
+
+private fun ReaderViewModel.say(message: Int): String = getApplication<Application>().getString(message)
 
 internal fun ReaderUiState.ownsTextEdit(document: ReaderDocument, target: VeritasTextEditTarget): Boolean =
     showTextEditor && !isOpeningDocument && editorDocumentId == document.id && activeDocument === document && editorTarget === target

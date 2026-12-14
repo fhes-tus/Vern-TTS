@@ -34,6 +34,8 @@ internal fun PlaybackService.requestAudioFocus(): Boolean {
                 if (PlaybackStateStore.isPlaying) {
                     pausedDueToTransientFocusLoss = true
                     pauseSpeechTransiently("Paused - interrupted.")
+                } else if (speechParts?.selection == true || pendingSelectionText != null) {
+                    pauseSpeech("Paused - interrupted.")
                 }
             }
             android.media.AudioManager.AUDIOFOCUS_GAIN -> {
@@ -149,7 +151,7 @@ internal fun PlaybackService.createSleepTimerTicker(): Runnable = object : Runna
     override fun run() {
         val snapshot = PlaybackStateStore.armedSleepTimerSnapshot()
         if (snapshot == null) {
-            sleepFadeVolume = 1.0f
+            applySleepVolume(1f)
             return
         }
         if (snapshot.stopAtEndOfSection) {
@@ -157,18 +159,19 @@ internal fun PlaybackService.createSleepTimerTicker(): Runnable = object : Runna
         }
         val remaining = snapshot.remainingMillis()
         if (remaining <= 0) {
-            sleepFadeVolume = 1.0f
             fireSleepTimer()
         } else {
-            if (remaining <= 60_000L) {
-                sleepFadeVolume = (remaining.toFloat() / 60_000f).coerceIn(0.05f, 1.0f)
-            } else {
-                sleepFadeVolume = 1.0f
-            }
+            applySleepVolume(if (remaining <= 60_000L) (remaining.toFloat() / 60_000f).coerceIn(0.05f, 1.0f) else 1f)
             mainHandler.postDelayed(this, 1000L)
         }
-        cloudVoicePlayer.setVolume(sleepFadeVolume)
     }
+}
+
+/** The last minute fades every kind of voice. Android's own engines take the new level from their next sentence. */
+internal fun PlaybackService.applySleepVolume(volume: Float) {
+    sleepFadeVolume = volume
+    cloudVoicePlayer.setVolume(volume)
+    veritasAudioOutput?.setVolume(volume)
 }
 
 internal fun PlaybackService.scheduleSleepTimerFromStore() {
@@ -182,10 +185,14 @@ internal fun PlaybackService.scheduleSleepTimerFromStore() {
 }
 
 internal fun PlaybackService.cancelSleepTimerCallback() {
+    removeSleepTimerCallbacks()
+    applySleepVolume(1f)
+}
+
+private fun PlaybackService.removeSleepTimerCallbacks() {
     mainHandler.removeCallbacks(sleepTimerTicker)
     sleepTimerRunnable?.let(mainHandler::removeCallbacks)
     sleepTimerRunnable = null
-    sleepFadeVolume = 1.0f
     unregisterShakeListener()
 }
 
@@ -201,12 +208,13 @@ internal fun PlaybackService.cancelSleepTimer(message: String) {
 internal fun PlaybackService.fireSleepTimer() {
     val snapshot = PlaybackStateStore.armedSleepTimerSnapshot() ?: return
     val action = snapshot.action
-    cancelSleepTimerCallback()
+    removeSleepTimerCallbacks()
     repository.clearSleepTimerState()
     PlaybackStateStore.clearSleepTimer()
-    sleepFadeVolume = 1.0f
     when (action) {
         VeritasSleepTimerAction.PAUSE -> pauseSpeech("Sleep timer paused playback.")
         VeritasSleepTimerAction.STOP  -> stopSpeechAndService("Sleep timer stopped playback.")
     }
+    // Only now: raising it earlier would end the fade with a burst at full volume.
+    applySleepVolume(1f)
 }

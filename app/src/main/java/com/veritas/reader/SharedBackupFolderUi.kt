@@ -6,20 +6,13 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.material3.Button
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -33,6 +26,13 @@ import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
+import com.veritas.reader.ui.kit.Button
+import com.veritas.reader.ui.kit.TextButton
+import com.veritas.reader.ui.screens.PagedSheet
+import com.veritas.reader.ui.screens.SheetGroup
+import com.veritas.reader.ui.screens.SheetHeader
+import com.veritas.reader.ui.screens.SheetItem
+import com.veritas.reader.ui.screens.SheetNote
 import com.veritas.reader.ui.screens.formatVeritasBytes
 import com.veritas.reader.ui.screens.menuString
 import java.time.ZoneId
@@ -40,57 +40,34 @@ import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
 import kotlinx.coroutines.CancellationException
 
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
-internal fun SharedBackupFolderCard(
+internal fun SharedBackupFolderSheet(
     transferInProgress: Boolean,
     onSend: (Uri) -> Unit,
-    onReview: (SharedBackupFolderEntry) -> Unit
+    onReview: (SharedBackupFolderEntry) -> Unit,
+    onDismiss: () -> Unit
 ) {
     var reviewFolder by rememberSaveable { mutableStateOf<Uri?>(null) }
     var pickerFailed by remember { mutableStateOf(false) }
     val sendLauncher = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocumentTree()) { uri ->
-        if (uri != null && !transferInProgress) onSend(uri)
+        if (uri != null && !transferInProgress) { onSend(uri); onDismiss() }
     }
     val reviewLauncher = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocumentTree()) { uri ->
         if (uri != null && !transferInProgress) reviewFolder = uri
     }
-
-    Card(
-        modifier = Modifier.fillMaxWidth(),
-        shape = VeritasPackStyle.cardShape(),
-        colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.surface.copy(alpha = VeritasPackStyle.surfaceAlpha())
-        ),
-        border = VeritasPackStyle.cardBorder(MaterialTheme.colorScheme)
-    ) {
-        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            Text(menuString(R.string.shared_sync_title), style = MaterialTheme.typography.titleMedium)
-            Text(
-                menuString(R.string.backup_shared_folder_description),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                Button(
-                    onClick = { pickerFailed = runCatching { sendLauncher.launch(null) }.isFailure },
-                    enabled = !transferInProgress,
-                    shape = VeritasPackStyle.chipShape()
-                ) { Text(menuString(R.string.backup_copy_to_folder)) }
-                OutlinedButton(
-                    onClick = { pickerFailed = runCatching { reviewLauncher.launch(null) }.isFailure },
-                    enabled = !transferInProgress,
-                    shape = VeritasPackStyle.chipShape()
-                ) { Text(menuString(R.string.shared_sync_review)) }
-            }
-            if (pickerFailed) Text(menuString(R.string.shared_sync_picker_unavailable), color = MaterialTheme.colorScheme.error)
+    val folder = reviewFolder
+    if (folder == null) PagedSheet("backup-folder-sheet", Unit, null, onDismiss) {
+        SheetHeader(menuString(R.string.shared_sync_title), menuString(R.string.backup_shared_folder_description))
+        SheetGroup {
+            SheetItem(menuString(R.string.bk_folder_send), enabled = !transferInProgress,
+                onClick = { pickerFailed = runCatching { sendLauncher.launch(null) }.isFailure })
+            SheetItem(menuString(R.string.bk_folder_get), enabled = !transferInProgress,
+                onClick = { pickerFailed = runCatching { reviewLauncher.launch(null) }.isFailure })
         }
-    }
-    reviewFolder?.let { folder ->
-        SharedBackupFolderPicker(folder, transferInProgress, onDismiss = { reviewFolder = null }) { entry ->
-            reviewFolder = null
-            onReview(entry)
-        }
+        if (pickerFailed) SheetNote(menuString(R.string.shared_sync_picker_unavailable), error = true)
+    } else SharedBackupFolderPicker(folder, transferInProgress, onDismiss = { reviewFolder = null }) { entry ->
+        onDismiss()
+        onReview(entry)
     }
 }
 

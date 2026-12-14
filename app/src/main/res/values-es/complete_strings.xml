@@ -7,8 +7,8 @@
     <string name="ui_70_99_passing" formatted="false">"70–99% · Aprobado"</string>
     <string name="ui_70_review" formatted="false">"&lt;70% · Repasar"</string>
     <string name="ui_a_handoff_opens_the_other_app_its_response_is_not_automatically_r" formatted="false">"La transferencia abre la otra aplicación; Vern no lee ni importa su respuesta automáticamente."</string>
-    <string name="ui_a_new_version_of_veritas_reader_is_available_on_google_play_and_g" formatted="false">"Hay una nueva versión de Veritas Reader en Google Play y GitHub."</string>
-    <string name="ui_a_new_version_of_veritas_reader_is_ready_with_latest_enhancements" formatted="false">"Está lista una nueva versión de Veritas Reader con mejoras."</string>
+    <string name="ui_a_new_version_of_veritas_reader_is_available_on_google_play_and_g" formatted="false">"Hay una nueva versión de Vern en Google Play y GitHub."</string>
+    <string name="ui_a_new_version_of_veritas_reader_is_ready_with_latest_enhancements" formatted="false">"Está lista una nueva versión de Vern con mejoras."</string>
     <string name="ui_a_notebook_with_this_name_already_exists" formatted="false">"Ya existe un cuaderno con este nombre."</string>
     <string name="ui_a_place_to_begin" formatted="false">"Un lugar para empezar"</string>
     <string name="ui_actions" formatted="false">"Acciones"</string>
@@ -40,9 +40,7 @@
     <string name="ui_ai_output_can_contain_mistakes_keep_the_original_passage_availabl" formatted="false">"La IA puede cometer errores. Conserva el pasaje original al usar material generado."</string>
     <string name="ui_ai_reply" formatted="false">"Respuesta de IA"</string>
     <string name="ui_ai_settings" formatted="false">"Ajustes de IA"</string>
-    <string name="ui_ai_study_studio" formatted="false">"Estudio de aprendizaje con IA"</string>
     <string name="ui_ai_study_tools" formatted="false">"Herramientas de estudio con IA"</string>
-    <string name="ui_all_apps" formatted="false">"Todas las aplicaciones"</string>
     <string name="ui_all_caught_up" formatted="false">"Todo al día"</string>
     <string name="ui_all_files_access_granted" formatted="false">"Acceso a todos los archivos concedido"</string>
     <string name="ui_all_quests_complete" formatted="false">"¡Todas las misiones completadas! 🎉"</string>
@@ -52,7 +50,6 @@
     <string name="ui_app_health" formatted="false">"Estado de la aplicación"</string>
     <string name="ui_app_settings" formatted="false">"Ajustes de la aplicación"</string>
     <string name="ui_archive" formatted="false">"Archivar"</string>
-    <string name="ui_are_you_sure_you_want_to_close_vern" formatted="false">"¿Quieres cerrar Vern?"</string>
     <string name="ui_are_you_sure_you_want_to_delete_this_card_this_action_cannot_be_u" formatted="false">"¿Eliminar esta tarjeta? Esta acción no se puede deshacer."</string>
     <string name="ui_article_link" formatted="false">"Enlace del artículo"</string>
     <string name="ui_ascending" formatted="false">"Ascendente"</string>
@@ -108,7 +105,6 @@
     <string name="ui_choose_your_daily_target" formatted="false">"Elegir tu meta diaria"</string>
     <string name="ui_choose_your_default_assistant_for_instant_study_handoffs_summarie" formatted="false">"Elige el asistente predeterminado para estudiar, resumir, crear cuestionarios y vocabulario."</string>
     <string name="ui_choose_your_rhythm" formatted="false">"Elige tu ritmo"</string>
-    <string name="ui_clean_whitespace_formatting" formatted="false">"Limpiar espacios y formato"</string>
     <string name="ui_clear_all" formatted="false">"Borrar todo"</string>
     <string name="ui_clear_filter" formatted="false">"Borrar filtro"</string>
     <string name="ui_clear_filters" formatted="false">"Borrar filtros"</string>
@@ -142,7 +138,6 @@
     <string name="ui_create_flashcards_quizzes_summaries_and_explanations_review_the_r" formatted="false">"Crea tarjetas, cuestionarios, resúmenes y explicaciones. Revisa los resultados junto al texto original."</string>
     <string name="ui_create_list" formatted="false">"Crear lista"</string>
     <string name="ui_create_notebooks_to_organise_your_notes_a_note_can_belong_to_more" formatted="false">"Crea cuadernos para organizar tus notas. Una nota puede estar en varios."</string>
-    <string name="ui_create_quizzes_using_ai_study_studio_to_practice_here" formatted="false">"Crea cuestionarios en el estudio de IA para practicar aquí."</string>
     <string name="ui_create_something_new" formatted="false">"Crear algo nuevo"</string>
     <string name="ui_create_with_ai" formatted="false">"Crear con IA"</string>
     <string name="ui_creating_audio_from_this_reading" formatted="false">"Creando audio de esta lectura…"</string>
@@ -232,7 +227,6 @@
     <string name="ui_files_documents" formatted="false">"Archivos y documentos"</string>
     <string name="ui_filter_outline" formatted="false">"Filtrar esquema"</string>
     <string name="ui_find" formatted="false">"Buscar"</string>
-    <string name="ui_find_in_page" formatted="false">"Buscar en la página"</string>
     <string name="ui_find_or_create_a_notebook" formatted="false">"Buscar o crear cuaderno"</string>
     <string name="ui_find_replace" formatted="false">"Buscar y reemplazar"</string>
     <string name="ui_finding_more_files" formatted="false">"Buscando más archivos…"</string>
@@ -269,8 +263,6 @@
     <string name="ui_grant_all_files_access" formatted="false">"Permitir acceso a todos los archivos"</string>
     <string name="ui_grant_all_files_access_for_broad_phone_storage_browsing_or_choose" formatted="false">"Permite todos los archivos para explorar el almacenamiento del teléfono o elige carpetas concretas."</string>
     <string name="ui_guided_tour" formatted="false">"Visita guiada"</string>
-    <string name="ui_h1" formatted="false">"Título 1"</string>
-    <string name="ui_h2" formatted="false">"Título 2"</string>
     <string name="ui_here_is_what_makes_reading_in_vern_uniquely_powerful" formatted="false">"Descubre qué hace especial la lectura en Vern."</string>
     <string name="ui_hide_book_archives" formatted="false">"Ocultar archivos de libros"</string>
     <string name="ui_hide_notes" formatted="false">"Ocultar notas"</string>
@@ -299,7 +291,6 @@
     <string name="ui_jump" formatted="false">"Ir a"</string>
     <string name="ui_jump_to_page_c8b54ed" formatted="false">"Ir a la página…"</string>
     <string name="ui_kofi_opened_his_book_and_returned_to_the_sentence_he_had_marked_y" formatted="false">"Kofi abrió su libro y volvió a la frase que había marcado ayer."</string>
-    <string name="ui_language_name_or_code" formatted="false">"Nombre o código de idioma"</string>
     <string name="ui_last_7_days" formatted="false">"Últimos 7 días"</string>
     <string name="ui_later" formatted="false">"Más tarde"</string>
     <string name="ui_later_today_3_hrs" formatted="false">"Más tarde hoy (3 h)"</string>
@@ -409,7 +400,7 @@
     <string name="ui_original_document_view_is_unavailable" formatted="false">"⚠️ Vista original no disponible"</string>
     <string name="ui_original_image_view" formatted="false">"Vista de imagen original"</string>
     <string name="ui_original_view" formatted="false">"Vista original"</string>
-    <string name="ui_others" formatted="false">"OTROS"</string>
+    <string name="ui_others" formatted="false">"Otros"</string>
     <string name="ui_outline" formatted="false">"Esquema"</string>
     <string name="ui_overall_learning_metrics" formatted="false">"Estadísticas generales de aprendizaje"</string>
     <string name="ui_page_not_found" formatted="false">"Página no encontrada"</string>
@@ -430,7 +421,6 @@
     <string name="ui_paste_text_here" formatted="false">"Pega texto aquí…"</string>
     <string name="ui_paste_the_ai_app_s_quiz_reply_below_q_a_b_c_d_answer_format" formatted="false">"Pega el cuestionario de la IA con formato Q: / A) B) C) D) / Answer:."</string>
     <string name="ui_paste_the_ai_app_s_reply_below_cards_are_detected_from_q_a_or_fro" formatted="false">"Pega la respuesta de IA. Las tarjetas se detectan en pares Q:/A: o Front:/Back:."</string>
-    <string name="ui_paste_translated_result_here" formatted="false">"Pega aquí la traducción…"</string>
     <string name="ui_pdf" formatted="false">"PDF"</string>
     <string name="ui_pdf_options" formatted="false">"Opciones de PDF"</string>
     <string name="ui_performance_per_book_document" formatted="false">"Rendimiento por libro o documento"</string>
@@ -440,7 +430,6 @@
     <string name="ui_pin_note" formatted="false">"Fijar nota"</string>
     <string name="ui_pin_note_ae126ef" formatted="false">"Fijar nota"</string>
     <string name="ui_pinned" formatted="false">"Fijado"</string>
-    <string name="ui_pinned_1779864" formatted="false">"FIJADO"</string>
     <string name="ui_play_question_recording" formatted="false">"Reproducir grabación de la pregunta"</string>
     <string name="ui_play_queue" formatted="false">"Reproducir cola"</string>
     <string name="ui_play_video" formatted="false">"Reproducir vídeo"</string>
@@ -463,7 +452,6 @@
     <string name="ui_previous_slide_8e53512" formatted="false">"Diapositiva anterior"</string>
     <string name="ui_previous_week" formatted="false">"Semana anterior"</string>
     <string name="ui_primary_study_focus" formatted="false">"Enfoque principal de estudio"</string>
-    <string name="ui_priority_translation_targets" formatted="false">"Idiomas prioritarios de traducción"</string>
     <string name="ui_progress_composition" formatted="false">"Composición del progreso"</string>
     <string name="ui_prompt_instructions" formatted="false">"Instrucciones del mensaje"</string>
     <string name="ui_protected_folder" formatted="false">"Carpeta protegida"</string>
@@ -484,8 +472,6 @@
     <string name="ui_rate_your_recall_spaced_repetition" formatted="false">"Evalúa tu recuerdo (repetición espaciada)"</string>
     <string name="ui_read_aloud_selection" formatted="false">"Leer selección en voz alta"</string>
     <string name="ui_read_from_here" formatted="false">"Leer desde aquí"</string>
-    <string name="ui_read_original" formatted="false">"Leer original"</string>
-    <string name="ui_read_out_translation" formatted="false">"Leer traducción"</string>
     <string name="ui_read_presenter_notes_after_each_slide" formatted="false">"Leer las notas después de cada diapositiva."</string>
     <string name="ui_read_text_in_slide_images" formatted="false">"Leer texto de imágenes de diapositivas"</string>
     <string name="ui_read_with_tts_narration_word_tracking_and_study_tools" formatted="false">"Lectura con voz, seguimiento de palabras y herramientas de estudio"</string>
@@ -527,8 +513,6 @@
     <string name="ui_rename_reading" formatted="false">"Renombrar lectura"</string>
     <string name="ui_rename_set" formatted="false">"Renombrar conjunto"</string>
     <string name="ui_reorder" formatted="false">"Reordenar"</string>
-    <string name="ui_replace_all" formatted="false">"Reemplazar todo"</string>
-    <string name="ui_replace_next" formatted="false">"Reemplazar siguiente"</string>
     <string name="ui_replace_with" formatted="false">"Reemplazar por"</string>
     <string name="ui_reset_zoom_to_100" formatted="false">"Restablecer zoom al 100%"</string>
     <string name="ui_restart" formatted="false">"Reiniciar"</string>
@@ -581,7 +565,6 @@
     <string name="ui_select_your_reading_discipline" formatted="false">"Elige tu área de lectura:"</string>
     <string name="ui_selected_color" formatted="false">"Color seleccionado"</string>
     <string name="ui_selected_text_actions" formatted="false">"Acciones del texto seleccionado"</string>
-    <string name="ui_send_structured_translation_prompts_to_priority_translator_ai_app" formatted="false">"Envía instrucciones de traducción a las aplicaciones elegidas o escucha el texto original y traducido."</string>
     <string name="ui_send_to_ai" formatted="false">"Enviar a IA"</string>
     <string name="ui_send_to_assistant" formatted="false">"Enviar al asistente"</string>
     <string name="ui_send_to_other_apps" formatted="false">"Enviar a otras aplicaciones"</string>
@@ -619,7 +602,6 @@
     <string name="ui_source_layout" formatted="false">"Diseño original"</string>
     <string name="ui_speaker_notes" formatted="false">"Notas del presentador"</string>
     <string name="ui_speaker_notes_3d6e76c" formatted="false">"Notas del presentador"</string>
-    <string name="ui_spoken_audio_read_out" formatted="false">"Lectura de audio en voz alta"</string>
     <string name="ui_start_a_timer_from_books_it_runs_while_that_book_s_reader_is_visi" formatted="false">"Inicia un temporizador desde Libros. Cuenta mientras el lector de ese libro está visible."</string>
     <string name="ui_start_guided_tour" formatted="false">"Iniciar visita guiada"</string>
     <string name="ui_start_interactive_quiz" formatted="false">"Iniciar cuestionario interactivo"</string>
@@ -654,7 +636,6 @@
     <string name="ui_tap_to_open" formatted="false">"• Toca para abrir"</string>
     <string name="ui_tap_to_play" formatted="false">"Toca para reproducir"</string>
     <string name="ui_tap_to_view" formatted="false">"Toca para ver"</string>
-    <string name="ui_target_language" formatted="false">"Idioma de destino"</string>
     <string name="ui_target_off" formatted="false">"Meta desactivada"</string>
     <string name="ui_text_options" formatted="false">"Opciones de texto"</string>
     <string name="ui_the_city_was_still_quiet" formatted="false">"La ciudad seguía en silencio."</string>
@@ -679,9 +660,6 @@
     <string name="ui_toggle_layout" formatted="false">"Cambiar diseño"</string>
     <string name="ui_tomorrow_morning_9_am" formatted="false">"Mañana por la mañana (9:00)"</string>
     <string name="ui_transform_your_research_documents_and_reading_materials_into_high" formatted="false">"Convierte investigaciones, documentos y lecturas en experiencias de audio enfocadas y de calidad."</string>
-    <string name="ui_translated_text_type_or_paste_to_listen" formatted="false">"Texto traducido (escribe o pega para escuchar)"</string>
-    <string name="ui_translation_handoff" formatted="false">"Envío para traducción"</string>
-    <string name="ui_translation_scope_mode" formatted="false">"Alcance y modo de traducción"</string>
     <string name="ui_trash_is_empty" formatted="false">"La papelera está vacía"</string>
     <string name="ui_try_another_filter_or_create_a_note" formatted="false">"Prueba otro filtro o crea una nota."</string>
     <string name="ui_try_another_title_author_or_genre" formatted="false">"Prueba otro título, autor o género."</string>
@@ -704,7 +682,7 @@
     <string name="ui_use_queue_on_any_document_card_to_add_it_here_queue_order_control" formatted="false">"Usa Cola en cualquier documento para añadirlo aquí. El orden decide qué se reproduce después en segundo plano."</string>
     <string name="ui_use_system_pdf_or_photo_viewer" formatted="false">"Usar visor de PDF o fotos del sistema"</string>
     <string name="ui_user_manual_ea99fa3" formatted="false">"Manual de usuario"</string>
-    <string name="ui_veritas_studio_pass" formatted="false">"PASE VERITAS STUDIO"</string>
+    <string name="ui_veritas_studio_pass" formatted="false">"PASE VERN STUDIO"</string>
     <string name="ui_vern_classic" formatted="false">"Vern Classic"</string>
     <string name="ui_vern_does_not_bundle_a_large_offline_model_and_does_not_require_a" formatted="false">"Vern no incluye un gran modelo sin conexión ni necesita clave API. Prepara instrucciones para las aplicaciones de IA instaladas."</string>
     <string name="ui_vern_has_been_updated_to_the_latest_version_enjoy_the_new_feature" formatted="false">"¡Vern se actualizó! Disfruta de las nuevas funciones y mejoras."</string>

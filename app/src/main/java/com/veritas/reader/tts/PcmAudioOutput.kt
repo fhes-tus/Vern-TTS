@@ -24,6 +24,7 @@ import kotlinx.coroutines.withContext
 /** Service-scoped local PCM output. Same-rate model switches reuse a track; rate changes rebuild it. */
 class PcmAudioOutput {
     @Volatile internal var lastUnderruns: Int = 0; private set
+    @Volatile private var volume = 1f
     private val writers = Mutex()
     private val ownership = PcmOutputOwnership<AudioTrack>(::createTrack, { track ->
         runCatching { track.pause() }
@@ -39,6 +40,11 @@ class PcmAudioOutput {
     internal fun retire(owner: PcmOutputOwnership.Owner) = ownership.retire(owner)
     internal fun snapshot() = ownership.snapshot()
     fun close() = ownership.close()
+
+    fun setVolume(value: Float) {
+        volume = value.coerceIn(0f, 1f)
+        ownership.withTrack { track -> runCatching { track.setVolume(volume) } }
+    }
 
     internal suspend fun play(
         owner: PcmOutputOwnership.Owner,
@@ -57,8 +63,9 @@ class PcmAudioOutput {
         } ?: return@withLock false
         val track = writer.track
         val initialUnderruns = runCatching { track.underrunCount }.getOrDefault(0)
+        var broken = false
         try {
-            coroutineScope {
+            val finished = coroutineScope {
                 var monitor: Job? = null
                 try {
                     runCatching {
@@ -99,10 +106,12 @@ class PcmAudioOutput {
                     false
                 } finally { monitor?.cancel() }
             }
+            broken = !finished && owner.active && isCurrent()
+            finished
         } finally {
             lastUnderruns = runCatching { (track.underrunCount - initialUnderruns).coerceAtLeast(0) }.getOrDefault(0)
             Log.d(TAG, "PCM frames=${pcm.size}, sampleRate=$sampleRate, underruns=$lastUnderruns")
-            ownership.release(writer)
+            ownership.release(writer, broken)
         }
     }
 
@@ -118,6 +127,7 @@ class PcmAudioOutput {
             runCatching { track.release() }
             error("AudioTrack is not initialized")
         }
+        runCatching { track.setVolume(volume) }
         return track
     }
 

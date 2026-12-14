@@ -19,7 +19,7 @@ class TextEditorOwnershipTest {
 
     @Test fun aSaveCannotPublishAfterTheReaderOrEditorChanges() {
         val document = ReaderDocument("book-a", "Reading A", "TXT", "A sentence.", listOf("A sentence."))
-        val target = VeritasTextEditTarget.Part(0, "part 1")
+        val target = VeritasTextEditTarget.Page(1, "page 1")
         val owner = ReaderUiState(activeDocument = document, showTextEditor = true,
             editorTarget = target, editorDocumentId = document.id)
         assertTrue(owner.ownsTextEdit(document, target))

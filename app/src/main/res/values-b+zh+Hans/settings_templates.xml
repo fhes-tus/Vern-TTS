@@ -6,11 +6,6 @@
     <string name="settings_page_position">"第 %1$d 页，共 %2$d 页"</string>
     <string name="settings_playing_style">"正在播放%1$s"</string>
     <string name="settings_style_preview">"%1$s预览"</string>
-    <string name="settings_use_reading_voice">"使用阅读声音：%1$s"</string>
-    <string name="settings_pace_multiplier">"语速：阅读速度的 %1$s 倍"</string>
-    <string name="settings_pitch_multiplier">"音高：%1$s 倍"</string>
-    <string name="settings_strength">"强度：%1$d%%"</string>
-    <string name="settings_narration_summary">"%1$s · 语速 %2$s 倍 · 音高 %3$s 倍"</string>
     <string name="settings_voice_details">"%1$s，%2$s，质量 %3$d，延迟 %4$d"</string>
     <string name="settings_update_voice_size">"更新 · 约 %1$d MB"</string>
     <string name="settings_get_voice_size">"获取 · 约 %1$d MB"</string>
@@ -19,7 +14,6 @@
     <string name="settings_installing" formatted="false">"正在安装…"</string>
     <string name="settings_downloading" formatted="false">"正在下载…"</string>
     <string name="settings_voice_preview_failed" formatted="false">"声音未能读完此句。请检查安装或连接。"</string>
-    <string name="settings_voice_load_error">"部分引擎声音无法加载：%1$s"</string>
     <string name="settings_colour_state">"饱和度 %1$d%%，亮度 %2$d%%"</string>
     <string name="settings_hue_degrees">"%1$d 度"</string>
     <string name="settings_storage_summary">"Vern 存储：%1$s · 文档：%2$d"</string>

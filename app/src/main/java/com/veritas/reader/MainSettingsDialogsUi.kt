@@ -8,7 +8,6 @@ import android.content.Context
 import com.veritas.reader.VernAlertDialog as AlertDialog
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -19,10 +18,8 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalResources
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.unit.sp
 import com.veritas.reader.ui.OnboardingController
-import com.veritas.reader.ui.ReaderUiState
+import com.veritas.reader.ui.ReaderUi
 import com.veritas.reader.ui.ReaderViewModel
 import com.veritas.reader.ui.addPronunciationRule
 import com.veritas.reader.ui.checkForUpdates
@@ -31,7 +28,7 @@ import com.veritas.reader.ui.clearAppCache
 import com.veritas.reader.ui.computeStorage
 import com.veritas.reader.ui.createWelcomeDocumentSilently
 import com.veritas.reader.ui.loadVoicesForEngine
-import com.veritas.reader.ui.openCurrentPartTextEditor
+import com.veritas.reader.ui.openCurrentPageTextEditor
 import com.veritas.reader.ui.openFileBrowser
 import com.veritas.reader.ui.openSystemTtsSettings
 import com.veritas.reader.ui.openTtsDataInstaller
@@ -47,7 +44,7 @@ import com.veritas.reader.ui.saveReaderSettings
 import com.veritas.reader.ui.saveVoiceSettings
 import com.veritas.reader.ui.screens.AboutDialog
 import com.veritas.reader.ui.screens.AccessibilitySettingsDialog
-import com.veritas.reader.ui.screens.PronunciationRulesDialog
+import com.veritas.reader.ui.screens.PronunciationSheet
 import com.veritas.reader.ui.screens.ReaderSettingsDialog
 import com.veritas.reader.ui.screens.SettingsHubDialog
 import com.veritas.reader.ui.screens.StorageDialog
@@ -59,12 +56,13 @@ import com.veritas.reader.ui.screens.menuString
 import com.veritas.reader.ui.startRecordSoundFile
 import com.veritas.reader.ui.togglePronunciationRule
 import kotlinx.coroutines.launch
+import com.veritas.reader.ui.kit.TextButton
 
 
 @Composable
 internal fun MainSettingsDialogsHost(
     viewModel: ReaderViewModel,
-    uiState: ReaderUiState,
+    uiState: ReaderUi,
     showUnrestrictedBatteryDialog: Boolean,
     onDismissUnrestrictedBatteryDialog: () -> Unit
 ) {
@@ -106,7 +104,7 @@ internal fun MainSettingsDialogsHost(
                 onOpenAiCenter = { viewModel.updateState { it.withVisibility(VeritasScreen.AI_CENTER, true) } },
                 onOpenAskAiSettings = { viewModel.updateState { it.withVisibility(VeritasScreen.ASK_AI_SETTINGS, true) } },
                 onStartRecord = { viewModel.startRecordSoundFile() },
-                onOpenTextEditor = { viewModel.openCurrentPartTextEditor() },
+                onOpenTextEditor = { viewModel.openCurrentPageTextEditor() },
                 onOpenTutorial = {
                     viewModel.resetQuestProgress()
                     viewModel.updateState { it.withVisibility(VeritasScreen.SETTINGS_HUB, false) }
@@ -353,7 +351,7 @@ internal fun MainSettingsDialogsHost(
             val activeDoc = uiState.activeDocument
             val textModel = activeDoc?.let { ReaderTextModelCache.get(it.id, it.rawText, it.pageCount) }
             val totalPages = textModel?.pageCount?.coerceAtLeast(1) ?: 1
-            val currentPage = textModel?.sentences?.getOrNull(viewModel.currentReaderIndex)?.pageNumber ?: 1
+            val currentPage = textModel?.sentences?.getOrNull(uiState.currentReaderIndex)?.pageNumber ?: 1
 
             ReaderSettingsDialog(
                 settings = uiState.readerSettings,
@@ -522,7 +520,7 @@ internal fun MainSettingsDialogsHost(
         }
 
         if (uiState.showPronunciationRules) {
-            PronunciationRulesDialog(
+            PronunciationSheet(
                 rules = uiState.pronunciationRules,
                 voiceSettings = uiState.voiceSettings,
                 draft = SpeechRuleDraft(uiState.newRuleFind, uiState.newRuleReplaceWith, uiState.newRuleKind,

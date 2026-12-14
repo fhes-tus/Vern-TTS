@@ -6,7 +6,6 @@ import android.speech.tts.TextToSpeech
 import android.util.Log
 import com.veritas.reader.PlaybackService.Companion.RESUME_SKIP_CHARS
 import com.veritas.reader.PlaybackService.Companion.RESUME_WORD_THRESHOLD
-import com.veritas.reader.tts.KokoroTtsEngine
 import com.veritas.reader.tts.PiperEngine
 import com.veritas.reader.tts.VeritasAudioBuffer
 import com.veritas.reader.tts.VoiceModelManager
@@ -32,7 +31,7 @@ internal fun PlaybackService.veritasBufferFor(voiceSettings: VoiceSettings): Ver
             else if(isKitten) com.veritas.reader.tts.KittenEngine(applicationContext,voiceName,com.veritas.reader.tts.SpeechModelRole.LIVE)
             else requireNotNull(graphPool).voice(voiceName, voiceSettings.voiceShaping)
         }
-        val output = veritasAudioOutput ?: com.veritas.reader.tts.PcmAudioOutput().also { veritasAudioOutput = it }
+        val output = veritasAudioOutput ?: com.veritas.reader.tts.PcmAudioOutput().also { it.setVolume(sleepFadeVolume); veritasAudioOutput = it }
         VeritasAudioBuffer(applicationContext, engine, output = output).also {
             veritasAudioBuffer = it
             veritasAudioVoiceId = voiceName

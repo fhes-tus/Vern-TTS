@@ -40,7 +40,7 @@ class MobileReadingRefinementUiTest {
         var selected = ""
         rule.setContent { MaterialTheme {
             Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp)) {
-                StudyHubOverview(ReaderUiState(flashcards = cards), listOf(FlashcardSet("refine", "Reading ideas", cards)), 7,
+                StudyHubOverview(ReaderUi(ReaderUiState(flashcards = cards)), listOf(FlashcardSet("refine", "Reading ideas", cards)), 7,
                     StudyReviewSummary(cards, 0), { selected = it }, {}, {}, {}, {}, {}, {})
             }
         } }

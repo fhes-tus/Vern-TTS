@@ -2,7 +2,6 @@ package com.veritas.reader
 
 import android.content.Context
 import android.speech.tts.TextToSpeech
-import com.veritas.reader.tts.KokoroTtsEngine
 import com.veritas.reader.tts.PiperEngine
 import com.veritas.reader.tts.TtsEngine
 import com.veritas.reader.tts.VoiceModelManager

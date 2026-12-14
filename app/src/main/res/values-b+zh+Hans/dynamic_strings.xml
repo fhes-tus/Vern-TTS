@@ -58,8 +58,6 @@
     <string name="l10n_dynamic_055">"得分 %1$s / %2$s（%3$s%%）"</string>
     <string name="l10n_dynamic_056">"完成（%1$s/%2$s）"</string>
     <string name="l10n_dynamic_057">"第 %1$s 页，共 %2$s 页"</string>
-    <string name="l10n_dynamic_058">"找到：%1$s"</string>
-    <string name="l10n_dynamic_059">"词数：%1$s · 字符：%2$s"</string>
     <string name="l10n_dynamic_060">"原句 %1$s"</string>
     <string name="l10n_dynamic_061">"文件大小：%1$s"</string>
     <string name="l10n_dynamic_062">" · 总页数：%1$s"</string>
@@ -181,7 +179,6 @@
     <string name="l10n_dynamic_178">"%1$s · 进度：%2$s%%"</string>
     <string name="l10n_dynamic_179">"上次停下处（句子 %1$s）："</string>
     <string name="l10n_dynamic_180" formatted="false">"用 $1、$2… 表示捕获组，$0 表示整个匹配，$$ 表示美元符号。"</string>
-    <string name="l10n_dynamic_181">"规则无效，请编辑修复：%1$s"</string>
     <string name="l10n_dynamic_182">"可用新更新：%1$s"</string>
     <string name="l10n_dynamic_183">"正在下载更新：%1$s%%"</string>
     <string name="l10n_dynamic_184">"下载失败：%1$s"</string>
@@ -218,7 +215,6 @@
     <string name="l10n_dynamic_215">"读物：%1$s · 长按排序"</string>
     <string name="l10n_dynamic_216">"%1$s / 500 词"</string>
     <string name="l10n_dynamic_217">"读物：%1$s"</string>
-    <string name="l10n_dynamic_218">"规则：%1$s · 已启用：%2$s"</string>
     <string name="l10n_fragment_slide" formatted="false">"幻灯片"</string>
     <string name="l10n_fragment_chapter" formatted="false">"章节"</string>
     <string name="l10n_fragment_page" formatted="false">"页面"</string>

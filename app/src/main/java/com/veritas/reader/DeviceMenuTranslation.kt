@@ -20,22 +20,23 @@ import kotlin.coroutines.resumeWithException
 internal object DeviceMenuTranslation {
     const val MODULE = "menu_translation"
     // ML Kit 17.0.3's supported tags; usable before loading the optional SDK.
-    private val supported = ("af ar be bg bn ca cs cy da de el en eo es et fa fi fr ga gl gu he hi hr ht hu " +
-        "id is it ja ka kn ko lt lv mk mr ms mt nl no pl pt ro ru sk sl sq sv sw ta te th tl tr uk ur vi zh").split(' ').toSet()
+    val languages = ("af ar be bg bn ca cs cy da de el en eo es et fa fi fr ga gl gu he hi hr ht hu " +
+        "id is it ja ka kn ko lt lv mk mr ms mt nl no pl pt ro ru sk sl sq sv sw ta te th tl tr uk ur vi zh").split(' ')
 
     fun target(device: Locale, override: String): String? {
         val tag = device.toLanguageTag()
         if (override.isNotEmpty() || AppLanguageCatalog.canonicalTag(tag) != null) return null
         // The SDK advertises one Chinese model and doesn't distinguish Traditional Chinese.
         if (device.language == "zh") return null
-        return device.language.takeIf { it in supported }
+        return device.language.takeIf { it in languages }
     }
 
     private fun engine(): MenuTranslationEngine = Class.forName(
         "com.veritas.reader.menutranslation.MlKitMenuTranslationEngine"
     ).getDeclaredConstructor().newInstance() as MenuTranslationEngine
 
-    fun client(target: String): MenuTranslator = engine().client(target)
+    fun client(target: String): MenuTranslator = bookClient("en", target)
+    fun bookClient(source: String, target: String): MenuTranslator = engine().client(source, target)
     suspend fun isDownloaded(target: String): Boolean = engine().isDownloaded(target)
     suspend fun prepare(client: MenuTranslator, allowMobile: Boolean) = client.prepare(allowMobile)
     suspend fun translate(client: MenuTranslator, source: String): String = client.translate(source)

@@ -7,21 +7,21 @@ import android.net.NetworkCapabilities
 import android.os.Build
 import android.os.PowerManager
 import android.util.LruCache
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.annotation.StringRes
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
-import androidx.compose.material3.Checkbox
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
@@ -39,18 +39,20 @@ import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
-import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.contract.ActivityResultContracts
+import com.google.android.play.core.splitinstall.SplitInstallException
 import com.google.android.play.core.splitinstall.SplitInstallManagerFactory
 import com.google.android.play.core.splitinstall.SplitInstallSessionState
-import com.google.android.play.core.splitinstall.SplitInstallException
 import com.google.android.play.core.splitinstall.model.SplitInstallErrorCode
 import com.google.android.play.core.splitinstall.model.SplitInstallSessionStatus
-import com.veritas.reader.MenuTranslator
 import com.veritas.reader.AppLanguages
 import com.veritas.reader.DeviceMenuTranslation
 import com.veritas.reader.MenuTranslationTemplate
+import com.veritas.reader.MenuTranslator
 import com.veritas.reader.R
+import com.veritas.reader.ui.kit.Checkbox
+import com.veritas.reader.ui.kit.LinearProgressIndicator
+import com.veritas.reader.ui.kit.TextButton
+import java.util.Locale
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
@@ -59,7 +61,6 @@ import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
-import java.util.Locale
 
 internal val LocalSettingsTranslation = staticCompositionLocalOf<SettingsTranslation?> { null }
 private val LocalDeviceTranslationActive = staticCompositionLocalOf { false }
@@ -264,17 +265,17 @@ internal fun menuString(@StringRes id: Int, vararg formatArgs: Any): String {
 }
 
 @Composable
-internal fun SettingsTranslationStatus() {
+internal fun SettingsTranslationStatus(showBadge: Boolean = true) {
     val session = LocalSettingsTranslation.current
     if (!LocalDeviceTranslationActive.current || session?.enabled != true) return
-    SettingsTranslationStatus(session.target, session.status, session.percent, session.hasTranslations)
+    SettingsTranslationStatus(session.target, session.status, session.percent, session.hasTranslations, showBadge)
 }
 
 @Composable
-internal fun SettingsTranslationStatus(target: String, status: SettingsTranslation.Status, percent: Int?, hasTranslations: Boolean) {
+internal fun SettingsTranslationStatus(target: String, status: SettingsTranslation.Status, percent: Int?, hasTranslations: Boolean, showBadge: Boolean = true) {
     val locale = LocalConfiguration.current.locales[0]
     val model = Locale.forLanguageTag(target).getDisplayName(locale)
-    Column {
+    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
         Text(stringResource(R.string.menu_translation_model_name, model), style = MaterialTheme.typography.labelLarge)
         val message = when (status) {
             SettingsTranslation.Status.CHECKING, SettingsTranslation.Status.QUEUED -> R.string.menu_translation_preparing
@@ -296,7 +297,7 @@ internal fun SettingsTranslationStatus(target: String, status: SettingsTranslati
             if (percent == null) LinearProgressIndicator(Modifier.fillMaxWidth())
             else LinearProgressIndicator(progress = { percent / 100f }, modifier = Modifier.fillMaxWidth())
         }
-        if (hasTranslations) {
+        if (hasTranslations && showBadge) {
             MenuTranslationBadge()
         }
     }

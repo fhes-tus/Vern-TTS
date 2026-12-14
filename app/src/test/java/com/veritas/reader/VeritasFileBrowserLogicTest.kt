@@ -8,6 +8,14 @@ import org.junit.Test
 class VeritasFileBrowserLogicTest {
 
     @Test
+    fun `empty page boxes import the whole book`() {
+        assertTrue(importPageRangeFits("", "", 320))
+        assertTrue(importPageRangeFits("5", "", 320))
+        assertTrue(importPageRangeFits("", "10", 320))
+        listOf("0" to "5", "9" to "3", "1" to "321", "321" to "").forEach { (start, end) -> assertFalse("$start-$end", importPageRangeFits(start, end, 320)) }
+    }
+
+    @Test
     fun `only detects formats with a shipped extractor`() {
         listOf("resume.doc", "paper.rtf", "thesis.odt", "novel.mobi", "guide.azw", "story.azw3",
             "folklore.fb2", "open.odp", "app.aab", "app.apk", "archive.zip", "scan.tiff", "vector.svg").forEach {

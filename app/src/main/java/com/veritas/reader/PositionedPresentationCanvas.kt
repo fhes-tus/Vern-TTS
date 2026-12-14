@@ -24,6 +24,9 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import com.veritas.reader.ui.kit.Surface
+import com.veritas.reader.ui.kit.TextButton
+import com.veritas.reader.ui.kit.VernMaterial
 
 @Composable
 internal fun PositionedPresentationCanvas(
@@ -38,7 +41,7 @@ internal fun PositionedPresentationCanvas(
     val notesHeight = if (showNotes && slide.notesLines.isNotEmpty()) minOf(180.dp, maxHeight / 3) else 0.dp
     val slideWidth = minOf((maxWidth - 12.dp).coerceAtLeast(1.dp),
         (maxHeight - headerHeight - notesHeight - 24.dp).coerceAtLeast(48.dp) * layout.aspectRatio)
-    Surface(modifier = Modifier.width(maxOf(slideWidth + 12.dp, minOf(maxWidth, 300.dp))).testTag("positioned_slide_card"), shape = VeritasPackStyle.cardShape(), tonalElevation = 2.dp) {
+    Surface(modifier = Modifier.width(maxOf(slideWidth + 12.dp, minOf(maxWidth, 300.dp))).testTag("positioned_slide_card"), shape = VeritasPackStyle.cardShape()) {
         Column(modifier = Modifier.heightIn(max = maxHeight).verticalScroll(rememberScrollState()).padding(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp), horizontalAlignment = Alignment.CenterHorizontally) {
             Row(modifier = Modifier.fillMaxWidth().onSizeChanged { headerHeight = with(density) { it.height.toDp() } }, verticalAlignment = Alignment.CenterVertically) {
                 Column(modifier = Modifier.weight(1f)) {
@@ -94,7 +97,7 @@ internal fun PositionedPresentationCanvas(
                 }
             }
             if (showNotes && slide.notesLines.isNotEmpty()) Column(modifier = Modifier.fillMaxWidth().heightIn(max = notesHeight).verticalScroll(rememberScrollState())) {
-                Text(com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.ui_speaker_notes_3d6e76c), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
+                Text(com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.ui_speaker_notes_3d6e76c), style = MaterialTheme.typography.labelLarge, color = VernMaterial.ink())
                 Text(slide.notesLines.joinToString("\n\n"), style = MaterialTheme.typography.bodyMedium)
             }
         }

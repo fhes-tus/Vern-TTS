@@ -441,7 +441,8 @@ object VeritasNoteEditing {
 }
 
 sealed class NoteBlock {
-    data class Text(var value: TextFieldValue) : NoteBlock()
+    /** Not a data class: typing changes [value] in place, so two blocks with equal text must never pass for one another. */
+    class Text(var value: TextFieldValue) : NoteBlock()
     data class Image(val path: String) : NoteBlock()
     data class Audio(val path: String) : NoteBlock()
     data class Video(val path: String) : NoteBlock()

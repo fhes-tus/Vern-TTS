@@ -10,12 +10,12 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.*
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.GridView
 import androidx.compose.material.icons.filled.OpenInNew
 import androidx.compose.material.icons.automirrored.filled.List
 import androidx.compose.material3.*
+import com.veritas.reader.ui.kit.DropdownMenuItem
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
@@ -24,12 +24,19 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.layout.onGloballyPositioned
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.veritas.reader.*
 import com.veritas.reader.R
 import kotlinx.coroutines.launch
+import com.veritas.reader.ui.kit.DropdownMenu
+import com.veritas.reader.ui.kit.FilledTonalButton
+import com.veritas.reader.ui.kit.FilterChip
+import com.veritas.reader.ui.kit.LinearProgressIndicator
+import com.veritas.reader.ui.kit.ModalBottomSheet
+import com.veritas.reader.ui.kit.OutlinedButton
+import com.veritas.reader.ui.kit.TextButton
+import com.veritas.reader.ui.kit.VernMaterial
 
 /** Embedded discovery shelves share Library's card and cover treatment, without dialog chrome. */
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
@@ -104,16 +111,15 @@ fun ClassicsCatalogContent(
     LazyColumn(state = listState, modifier = modifier.fillMaxSize().testTag("classics_catalog"),
         contentPadding = PaddingValues(bottom = floatingBottomPadding + 24.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         item("genres") {
-            LazyRow(contentPadding = PaddingValues(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            LazyRow(contentPadding = PaddingValues(horizontal = PageMargin), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 items(genres, key = { it }) { value ->
-                    FilterChip(genre == value, { genre = value }, label = { Text(localizedCatalogLabel(value)) }, shape = VeritasPackStyle.chipShape(),
-                        colors = VeritasPackStyle.filterChipColors(MaterialTheme.colorScheme),
+                    FilterChip(genre == value, { genre = value }, label = { Text(localizedCatalogLabel(value)) },
                         modifier = Modifier.testTag("classic_genre_$value"))
                 }
             }
         }
         if (headerState == null) item("search") {
-            Row(Modifier.padding(horizontal = 16.dp).fillMaxWidth()
+            Row(Modifier.padding(horizontal = PageMargin).fillMaxWidth()
                 .onGloballyPositioned { com.veritas.reader.ui.OnboardingController.updateBounds("classics_shelves", it) },
                 verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 LibrarySearchField(controls.query, { controls.query = it }, menuString(com.veritas.reader.R.string.filter_search_classics), Modifier.weight(1f).testTag("classics_search"))
@@ -126,7 +132,7 @@ fun ClassicsCatalogContent(
             }
         }
         item("sort") {
-            FlowRow(Modifier.fillMaxWidth().padding(horizontal = 16.dp), horizontalArrangement = Arrangement.SpaceBetween) {
+            FlowRow(Modifier.fillMaxWidth().padding(horizontal = PageMargin), horizontalArrangement = Arrangement.SpaceBetween) {
                 TextButton(::openExplorer, Modifier.testTag("book_explorer_open"),
                     contentPadding = PaddingValues(vertical = 8.dp)) {
                     Row(verticalAlignment = Alignment.CenterVertically,
@@ -150,12 +156,12 @@ fun ClassicsCatalogContent(
         if (controls.query.isBlank() && genre == "All" && sort == "Featured") {
             item("featured") {
                 val book = getBookOfTheWeek()
-                LibraryBookSurface(Modifier.padding(horizontal = 16.dp).fillMaxWidth().testTag("classic_featured").clickable { previewId = book.id }) {
-                    Row(Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-                        ClassicBookCover(book, width = 72.dp, height = 108.dp)
+                Box(Modifier.fillMaxWidth().testTag("classic_featured").clickable { previewId = book.id }) {
+                    Row(Modifier.padding(horizontal = PageMargin, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+                        ClassicBookCover(book, width = 88.dp, height = 132.dp)
                         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(5.dp)) {
-                            Text(com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.ui_this_week_s_pick), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary)
-                            Text(book.title, style = MaterialTheme.typography.titleMedium, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                            Text(com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.ui_this_week_s_pick), style = MaterialTheme.typography.labelMedium, color = VernMaterial.ink())
+                            Text(book.title, style = MaterialTheme.typography.titleLarge.asBookTitle(), maxLines = 2, overflow = TextOverflow.Ellipsis)
                             Text(book.author, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                             Text(com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.l10n_dynamic_071, com.veritas.reader.ui.screens.localizedCatalogLabel(book.genre), com.veritas.reader.ui.screens.localizedUiValue(book.estimatedMinutes)), style = MaterialTheme.typography.labelSmall)
                         }
@@ -164,14 +170,14 @@ fun ClassicsCatalogContent(
             }
         }
         if (filtered.isEmpty()) item("empty") {
-            LibraryBookSurface(Modifier.padding(horizontal = 16.dp).fillMaxWidth()) {
+            LibraryBookSurface(Modifier.padding(horizontal = PageMargin).fillMaxWidth()) {
                 Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text(com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.ui_no_books_found), style = MaterialTheme.typography.titleMedium)
                     if (controls.query.isNotBlank()) {
                         Text(menuString(R.string.book_explorer_search, controls.query.trim(), explorerTitle), style = MaterialTheme.typography.bodyMedium)
                         FREE_BOOK_SITES.forEach { site ->
                             OutlinedButton({ onBrowse(site.url, site.name, controls.query.trim()) }, Modifier.fillMaxWidth()
-                                .testTag("classic_archive_${site.name}"), shape = VeritasPackStyle.chipShape()) {
+                                .testTag("classic_archive_${site.name}")) {
                                 Text(com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.l10n_dynamic_073, com.veritas.reader.ui.screens.localizedUiValue(site.icon), com.veritas.reader.ui.screens.localizedUiValue(site.name)))
                             }
                         }
@@ -192,11 +198,11 @@ fun ClassicsCatalogContent(
         shelves.forEach { (name, books) ->
             item("shelf_$name") {
                 Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                    Row(Modifier.padding(horizontal = 16.dp).fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                        Text(localizedCatalogLabel(name), style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
+                    Row(Modifier.padding(horizontal = PageMargin).fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                        Text(localizedCatalogLabel(name), style = MaterialTheme.typography.titleLarge, modifier = Modifier.weight(1f))
                         Text(com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.l10n_dynamic_074, com.veritas.reader.ui.screens.localizedUiValue(books.size)), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
-                    LazyRow(contentPadding = PaddingValues(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    LazyRow(contentPadding = PaddingValues(horizontal = PageMargin), horizontalArrangement = Arrangement.spacedBy(18.dp),
                         modifier = Modifier.testTag("classic_shelf_$name")) {
                         items(books, key = { it.id }) { book ->
                             ClassicShelfCard(book, state(book), { previewId = book.id }, {
@@ -210,7 +216,7 @@ fun ClassicsCatalogContent(
         }
         }
         item("archives") {
-            Column(Modifier.padding(horizontal = 16.dp)) {
+            Column(Modifier.padding(horizontal = PageMargin)) {
                 TextButton(::openExplorer, Modifier.testTag("book_explorer_footer_open")) {
                     Text(menuString(R.string.book_explorer_open, explorerTitle))
                 }
@@ -274,31 +280,23 @@ internal fun BookExplorerSheet(query: String, onDismiss: () -> Unit, onBrowse: (
 private fun ClassicShelfCard(book: ClassicBookEntry, state: ClassicDownloadState, onPreview: () -> Unit, onAction: () -> Unit, onCancel: () -> Unit) {
     val actionLabel = localizedClassicCatalogAction(book, state)
     val previewLabel = menuString(R.string.classic_details_for_book, book.title)
-    LibraryBookSurface(Modifier.width(LibraryShelfWidth).testTag("classic_card_${book.id}")) {
-        Column(Modifier.padding(8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            Column(Modifier.clickable(onClickLabel = previewLabel, onClick = onPreview)) {
-                BookCoverStage(height = LibraryCoverHeight) { ClassicBookCover(book, width = LibraryArtworkWidth, height = LibraryArtworkHeight) }
-                Spacer(Modifier.height(6.dp))
-                Text(book.title, style = MaterialTheme.typography.titleSmall,
-                    minLines = 2, maxLines = 2, overflow = TextOverflow.Ellipsis)
-                Text(com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.l10n_dynamic_075, com.veritas.reader.ui.screens.localizedUiValue(book.author), com.veritas.reader.ui.screens.localizedUiValue(book.estimatedMinutes)), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    maxLines = 1, overflow = TextOverflow.Ellipsis)
-            }
-            if (state.busy) {
-                Text(actionLabel, style = MaterialTheme.typography.labelSmall)
-                if (state.percent != null) LinearProgressIndicator(progress = { state.percent / 100f }, modifier = Modifier.fillMaxWidth())
-                else LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
-                TextButton(onCancel, Modifier.fillMaxWidth().heightIn(min = 40.dp)) { Text(com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.ui_cancel)) }
-            } else {
-                FilledTonalButton(onAction, Modifier.fillMaxWidth().heightIn(min = 40.dp), shape = VeritasPackStyle.chipShape(), contentPadding = PaddingValues(horizontal = 8.dp)) {
-                    Text(
-                        actionLabel,
-                        style = MaterialTheme.typography.labelMedium
-                    )
-                }
-            }
-            if (state.phase == ClassicDownloadPhase.FAILED) Text(com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.ui_download_failed_tap_retry), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.error)
+    Column(Modifier.width(112.dp).testTag("classic_card_${book.id}"), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        Column(Modifier.clickable(onClickLabel = previewLabel, onClick = onPreview)) {
+            ClassicBookCover(book, width = 112.dp, height = 168.dp)
+            Spacer(Modifier.height(10.dp))
+            Text(book.title, style = MaterialTheme.typography.titleSmall.asBookTitle(), minLines = 2, maxLines = 2, overflow = TextOverflow.Ellipsis)
+            Text(book.author, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
+        if (state.busy) {
+            if (state.percent != null) LinearProgressIndicator(progress = { state.percent / 100f }, modifier = Modifier.fillMaxWidth())
+            else LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
+        }
+        // One quiet link under each book: a filled button on every cover would shout over the covers.
+        TextButton(if (state.busy) onCancel else onAction, contentPadding = PaddingValues(horizontal = 0.dp)) {
+            Text(if (state.busy) menuString(R.string.ui_cancel) else actionLabel, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        }
+        if (state.phase == ClassicDownloadPhase.FAILED) Text(menuString(R.string.ui_download_failed_tap_retry),
+            style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error)
     }
 }
 
@@ -307,23 +305,23 @@ private fun ClassicCatalogRow(book: ClassicBookEntry, state: ClassicDownloadStat
     onPreview: () -> Unit, onAction: () -> Unit, onCancel: () -> Unit) {
     val actionLabel = localizedClassicCatalogAction(book, state)
     val previewLabel = menuString(R.string.classic_details_for_book, book.title)
-    LibraryBookSurface(Modifier.padding(horizontal = 16.dp).fillMaxWidth().testTag("classic_row_${book.id}")) {
-        Row(Modifier.padding(12.dp), verticalAlignment = Alignment.CenterVertically,
+    Box(Modifier.padding(horizontal = PageMargin).fillMaxWidth().testTag("classic_row_${book.id}")) {
+        Row(Modifier.padding(vertical = 10.dp), verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             Box(Modifier.clickable(onClickLabel = previewLabel, onClick = onPreview)) {
                 ClassicBookCover(book, width = 64.dp, height = 96.dp)
             }
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 Column(Modifier.clickable(onClick = onPreview)) {
-                    Text(book.title, style = MaterialTheme.typography.titleSmall,
+                    Text(book.title, style = MaterialTheme.typography.titleMedium.asBookTitle(),
                         maxLines = 2, overflow = TextOverflow.Ellipsis)
-                    Text("${book.author} · ${localizedCatalogLabel(book.genre)}", style = MaterialTheme.typography.labelSmall,
+                    Text("${book.author} · ${localizedCatalogLabel(book.genre)}", style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     Text(book.description, style = MaterialTheme.typography.bodySmall, maxLines = 2, overflow = TextOverflow.Ellipsis)
                 }
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.l10n_dynamic_076, com.veritas.reader.ui.screens.localizedUiValue(book.estimatedMinutes)), Modifier.weight(1f), style = MaterialTheme.typography.labelSmall)
-                    FilledTonalButton(if (state.busy) onCancel else onAction, shape = VeritasPackStyle.chipShape(),
+                    FilledTonalButton(if (state.busy) onCancel else onAction,
                         contentPadding = PaddingValues(horizontal = 10.dp, vertical = 4.dp)) {
                         Text(if (state.busy) menuString(R.string.ui_cancel) else actionLabel, style = MaterialTheme.typography.labelSmall)
                     }

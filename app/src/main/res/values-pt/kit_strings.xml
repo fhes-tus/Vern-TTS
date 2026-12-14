@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="kit_field_error">Verifique este campo</string>
+    <string name="kit_exit_message">O seu lugar está guardado.</string>
+    <string name="kit_exit_stay">Ficar</string>
+</resources>

@@ -13,6 +13,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.veritas.reader.VeritasPackStyle
+import com.veritas.reader.ui.kit.Surface
 
 @Composable
 internal fun NoteFilePreview(file: NoteBlock.File) {

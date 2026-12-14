@@ -10,7 +10,6 @@ import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -44,16 +43,12 @@ import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.ArrowForward
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Info
-import androidx.compose.material3.Button
-import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -80,12 +75,15 @@ import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.unit.IntOffset
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.veritas.reader.BrandMark
 import com.veritas.reader.ui.OnboardingController
 import com.veritas.reader.ui.OnboardingStep
+import com.veritas.reader.ui.kit.Button
+import com.veritas.reader.ui.kit.Card
+import com.veritas.reader.ui.kit.OutlinedTextField
+import com.veritas.reader.ui.kit.TextButton
+import com.veritas.reader.ui.kit.VernMaterial
 
 /**
  * Spotlight overlay that highlights UI elements during the guided onboarding tour.
@@ -339,9 +337,7 @@ fun OnboardingInfoCard(
         shape = RoundedCornerShape(24.dp),
         colors = CardDefaults.cardColors(
             containerColor = MaterialTheme.colorScheme.surfaceContainerHigh
-        ),
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
-    ) {
+        )) {
         Column(
             modifier = Modifier
                 .verticalScroll(rememberScrollState())
@@ -368,7 +364,7 @@ fun OnboardingInfoCard(
                     text = menuString(step.titleRes),
                     modifier = Modifier.weight(1f),
                     style = MaterialTheme.typography.titleMedium,
-                    color = MaterialTheme.colorScheme.primary
+                    color = VernMaterial.ink()
                 )
                 IconButton(
                     onClick = onDismiss,
@@ -398,14 +394,6 @@ fun OnboardingInfoCard(
                     label = { Text(com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.ui_your_name)) },
                     placeholder = { Text(com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.ui_enter_your_name)) },
                     singleLine = true,
-                    colors = OutlinedTextFieldDefaults.colors(
-                        focusedBorderColor = MaterialTheme.colorScheme.primary,
-                        unfocusedBorderColor = MaterialTheme.colorScheme.outline,
-                        focusedLabelColor = MaterialTheme.colorScheme.primary,
-                        unfocusedLabelColor = MaterialTheme.colorScheme.onSurfaceVariant,
-                        focusedTextColor = MaterialTheme.colorScheme.onSurface,
-                        unfocusedTextColor = MaterialTheme.colorScheme.onSurface
-                    ),
                     modifier = Modifier.fillMaxWidth()
                 )
             }
@@ -465,9 +453,7 @@ fun OnboardingInfoCard(
                 Button(
                     onClick = onNext,
                     modifier = Modifier.testTag("spotlight-next"),
-                    enabled = !isTransitioning,
-                    shape = RoundedCornerShape(50)
-                ) {
+                    enabled = !isTransitioning) {
                     val label = menuString(if (step == OnboardingStep.CONGRATULATIONS) com.veritas.reader.R.string.ui_finish else com.veritas.reader.R.string.ui_next)
                     Text(label, style = MaterialTheme.typography.labelMedium)
                     if (step != OnboardingStep.CONGRATULATIONS) {

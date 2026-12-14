@@ -35,16 +35,23 @@ class AudioExportManager(private val context: Context) {
     )
 
     suspend fun exportToWav(title: String, chunks: List<String>, rate: Float, pitch: Float,
-        documentId: String = "", pageNumbers: IntArray? = null, curatedLabels: Boolean = false): ExportResult =
-        export(title, chunks, rate, pitch, documentId, pageNumbers, curatedLabels)
+        documentId: String = "", pageNumbers: IntArray? = null, curatedLabels: Boolean = false,
+        sentences: List<ReaderSentence>? = null): ExportResult =
+        export(title, chunks, rate, pitch, documentId, pageNumbers, curatedLabels, sentences = sentences)
 
     internal suspend fun export(title: String, chunks: List<String>, rate: Float, pitch: Float,
-        documentId: String, pageNumbers: IntArray?, curatedLabels: Boolean, format: AudioExportFormat = AudioExportFormat.WAV): ExportResult {
+        documentId: String, pageNumbers: IntArray?, curatedLabels: Boolean, format: AudioExportFormat = AudioExportFormat.WAV,
+        sentences: List<ReaderSentence>? = null): ExportResult {
         val repository = DocumentRepository(context)
         val base = repository.loadVoiceSettings()
-        val narration = repository.loadNarrationSettings()
+        val saved = repository.loadNarrationSettings().forBook(documentId)
+        // A character whose voice has been removed reads in the book's voice, as it does when listening.
+        val narration = saved.withoutVoices(saved.characterProfiles.mapNotNull { it.voiceName }
+            .filter { VoiceManager.isVeritasVoice(it) && !com.veritas.reader.tts.VoiceModelManager.isVoiceInstalled(context, it) }.toSet())
         val revision = SpeechPlan.revision(chunks)
-        val cues = LiteraryDialogue.cues(chunks.mapIndexed { index, text -> ReaderSentence(index, text, pageNumbers?.getOrNull(index) ?: 1) })
+        // The reader's own sentences keep the paragraph breaks that show where one speaker stops and the next starts.
+        val cues = LiteraryDialogue.cues(sentences?.takeIf { it.size == chunks.size }
+            ?: chunks.mapIndexed { index, text -> ReaderSentence(index, text, pageNumbers?.getOrNull(index) ?: 1) })
         val rules = repository.compiledPronunciationRules()
         val segments = chunks.flatMapIndexed { index, original ->
             val label = curatedLabels || (narration.enabled && narration.dialogueDetection)

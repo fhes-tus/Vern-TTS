@@ -81,8 +81,8 @@ object VernCustomization {
 
     fun palette(id: String, theme: String = "", systemInDarkTheme: Boolean = false): VernIconPalette {
         val resolved = if (id != "theme") id else when (VeritasThemeCatalog.resolveConcreteThemeId(VeritasThemeCatalog.normalizeThemeId(theme), systemInDarkTheme)) {
-            "light" -> "copper"
-            "dark" -> "gold"
+            "light" -> "forest"
+            "dark" -> "forest"
             "midnight_light" -> "stellar"
             "midnight_dark" -> "lilac"
             "dracula_light" -> "violet"

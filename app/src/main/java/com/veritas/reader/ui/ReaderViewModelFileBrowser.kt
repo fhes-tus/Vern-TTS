@@ -21,15 +21,17 @@ import java.io.File
 fun ReaderViewModel.approveFileBrowserFolder(uri: Uri?) {
     if (uri == null) return
     val context = getApplication<Application>()
-    val flags = Intent.FLAG_GRANT_READ_URI_PERMISSION
-    runCatching {
-        context.contentResolver.takePersistableUriPermission(uri, flags)
-    }
+    // Deleting a file needs write access. Some providers offer reading only.
+    val read = Intent.FLAG_GRANT_READ_URI_PERMISSION
+    runCatching { context.contentResolver.takePersistableUriPermission(uri, read or Intent.FLAG_GRANT_WRITE_URI_PERMISSION) }
+        .recoverCatching { context.contentResolver.takePersistableUriPermission(uri, read) }
+    // Open the folder that was just chosen, not whichever approved folder comes first.
+    val chosen = VeritasFileBrowserScanner.persistedRoots(context).firstOrNull { it.uri == uri }?.let(VeritasFileBrowserScanner::locationOf)
     _uiState.update {
         it.copy(
-            fileBrowserLocation = null,
+            fileBrowserLocation = chosen,
             fileBrowserFiles = emptyList(),
-            fileBrowserBackStack = emptyList()
+            fileBrowserBackStack = listOfNotNull(it.fileBrowserLocation?.takeIf { open -> chosen != null && open != chosen })
         )
     }
     refreshFileBrowser()
@@ -40,13 +42,11 @@ fun ReaderViewModel.clearFileBrowserAccess() {
     scanJob = null
     fileBrowserCache.evictAll()
     val context = getApplication<Application>()
-    context.contentResolver.persistedUriPermissions.forEach { permission ->
-        runCatching {
-            context.contentResolver.releasePersistableUriPermission(
-                permission.uri,
-                Intent.FLAG_GRANT_READ_URI_PERMISSION
-            )
-        }
+    // Folders only: a batch import may still be reading single files it was given.
+    context.contentResolver.persistedUriPermissions.filter { android.provider.DocumentsContract.isTreeUri(it.uri) }.forEach { permission ->
+        val flags = (if (permission.isReadPermission) Intent.FLAG_GRANT_READ_URI_PERMISSION else 0) or
+            (if (permission.isWritePermission) Intent.FLAG_GRANT_WRITE_URI_PERMISSION else 0)
+        runCatching { context.contentResolver.releasePersistableUriPermission(permission.uri, flags) }
     }
     _uiState.update {
         it.copy(
@@ -101,16 +101,15 @@ fun ReaderViewModel.goUpFileBrowserDirectory() {
 /**
  * Removes files from the device, then re-lists so they stop appearing.
  *
- * Two kinds of entry reach here. The recursive walk yields file:// URIs, which All Files
- * access can unlink directly. The MediaStore index yields content:// URIs, which are
- * deleted through the resolver so the index is updated too - unlinking those by path
- * alone would leave a stale row pointing at nothing.
+ * Phone storage yields file:// URIs, which All Files access can unlink directly. An approved folder yields document
+ * URIs, which only the folder's own provider can delete. Anything else comes from the media index.
  */
 fun ReaderViewModel.deleteBrowserFiles(files: List<VeritasBrowserFile>) {
     if (files.isEmpty()) return
     viewModelScope.launch {
         val context = getApplication<Application>()
         var deleted = 0
+        val removed = mutableSetOf<Uri>()
         val failures = mutableListOf<String>()
         withContext(Dispatchers.IO) {
             files.forEach { entry ->
@@ -118,11 +117,13 @@ fun ReaderViewModel.deleteBrowserFiles(files: List<VeritasBrowserFile>) {
                     if (entry.uri.scheme == "file") {
                         val target = entry.uri.path?.let { File(it) }
                         target != null && target.exists() && target.delete()
+                    } else if (android.provider.DocumentsContract.isDocumentUri(context, entry.uri)) {
+                        android.provider.DocumentsContract.deleteDocument(context.contentResolver, entry.uri)
                     } else {
                         context.contentResolver.delete(entry.uri, null, null) > 0
                     }
                 }.getOrDefault(false)
-                if (ok) deleted++ else failures.add(entry.name)
+                if (ok) { deleted++; removed += entry.uri } else failures.add(entry.name)
             }
         }
         val summary = when {
@@ -131,7 +132,12 @@ fun ReaderViewModel.deleteBrowserFiles(files: List<VeritasBrowserFile>) {
             deleted == 0 -> "Could not delete ${failures.size} file(s). Android may be protecting them."
             else -> "Deleted $deleted, could not delete ${failures.size}."
         }
-        _uiState.update { it.copy(importMessage = summary) }
+        // Other folders' saved listings may still name these files.
+        fileBrowserCache.evictAll()
+        val remaining = uiState.value.fileBrowserFiles.filterNot { it.uri in removed }
+        // Keeping this folder's listing saved leaves it on screen while it is checked again.
+        uiState.value.fileBrowserLocation?.let { fileBrowserCache.put(it, VeritasFileBrowserScanResult(remaining, it)) }
+        _uiState.update { it.copy(importMessage = summary, fileBrowserFiles = remaining) }
         refreshFileBrowser()
     }
 }
@@ -152,7 +158,11 @@ fun ReaderViewModel.refreshFileBrowser() {
                 val allFilesGranted = hasAllFilesAccess()
                 val previousLocation = previous.fileBrowserLocation
                 val location = previousLocation?.takeIf { current ->
-                    if (current.filePath != null) allFilesGranted else roots.any { it.uri == current.rootUri }
+                    when {
+                        current.filePath != null -> allFilesGranted
+                        current == VeritasFileBrowserScanner.APPROVED_FOLDERS -> !allFilesGranted && roots.size > 1
+                        else -> roots.any { it.uri == current.rootUri }
+                    }
                 }
                 val keepPreviousFiles = location != null && previous.fileBrowserFiles.isNotEmpty() &&
                     fileBrowserCache.get(location)?.files === previous.fileBrowserFiles

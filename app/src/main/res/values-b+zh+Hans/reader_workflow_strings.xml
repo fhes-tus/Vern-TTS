@@ -41,7 +41,6 @@
     <string name="settings_reader_and_import">"阅读和导入"</string>
     <string name="settings_restore_defaults">"恢复默认设置"</string>
     <string name="settings_restore_defaults_description">"将此页面上的选项恢复为初始值吗？"</string>
-    <string name="narration_detected_speakers">"在此段落中检测到的说话人"</string>
     <string name="collection_add_selected">"将所选文件添加到合集"</string>
     <string name="reader_show_labels_detail">"在阅读器的正文上方显示页码。"</string>
     <string name="storage_other_app_data">"其他应用数据"</string>

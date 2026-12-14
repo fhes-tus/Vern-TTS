@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="study_ui_due">%1$s pendientes</string>
+    <string name="study_ui_no_quizzes">Aún no hay cuestionarios</string>
+    <string name="study_ui_no_quizzes_detail">Crea un cuestionario a partir de uno de tus libros o pega uno de una app de IA.</string>
+    <string name="study_ui_no_words_detail">Las palabras que buscas al leer se guardan aquí con su significado.</string>
+    <string name="study_ui_no_history">Aún no hay historial de lectura</string>
+    <string name="study_ui_no_history_detail">Aquí aparecen los libros que abres, los más recientes primero.</string>
+    <string name="study_ui_removed_book">Ya no está en tu biblioteca</string>
+    <string name="study_ui_remove_from_history">Quitar del historial</string>
+    <string name="study_ui_level_perfect">Todas las respuestas fueron correctas.</string>
+    <string name="study_ui_level_passing">La mayoría de las respuestas fueron correctas.</string>
+    <string name="study_ui_level_review">Conviene repasarlos.</string>
+    <string name="study_ui_level_unplayed">Aún sin hacer.</string>
+</resources>

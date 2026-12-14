@@ -2,8 +2,6 @@
 <resources>
     <string name="l10n_rendered_original_document" formatted="false">"दिखाया गया मूल दस्तावेज़"</string>
     <string name="l10n_permissions_review" formatted="false">"अनुमतियों की समीक्षा"</string>
-    <string name="l10n_before_sharing_an_apk" formatted="false">"APK साझा करने से पहले"</string>
-    <string name="l10n_current_limits" formatted="false">"मौजूदा सीमाएं"</string>
     <string name="l10n_switch_to_text_mode" formatted="false">"टेक्स्ट मोड में बदलें"</string>
     <string name="l10n_slide_image" formatted="false">"स्लाइड का चित्र"</string>
     <string name="l10n_chapter_illustration" formatted="false">"अध्याय का चित्र"</string>
@@ -25,11 +23,8 @@
     <string name="l10n_document_illustration" formatted="false">"दस्तावेज़ का चित्र"</string>
     <string name="l10n_slide_illustration" formatted="false">"स्लाइड का चित्र"</string>
     <string name="l10n_image_for_this_quiz_question" formatted="false">"इस प्रश्न का चित्र"</string>
-    <string name="l10n_translate_current_sentence" formatted="false">"मौजूदा वाक्य का अनुवाद"</string>
     <string name="l10n_translate_full_document" formatted="false">"पूरे दस्तावेज़ का अनुवाद"</string>
-    <string name="l10n_bilingual_current_sentence" formatted="false">"मौजूदा वाक्य दो भाषाओं में"</string>
     <string name="l10n_bilingual_full_document" formatted="false">"पूरा दस्तावेज़ दो भाषाओं में"</string>
-    <string name="l10n_structured_interlinear_lines_for_the_entire_document" formatted="false">"पूरे दस्तावेज़ के लिए व्यवस्थित अंतरपंक्तीय अनुवाद।"</string>
     <string name="l10n_vern_is_starting" formatted="false">"Vern शुरू हो रहा है"</string>
     <string name="l10n_text_notes" formatted="false">"टेक्स्ट नोट्स"</string>
     <string name="l10n_import_documents" formatted="false">"दस्तावेज़ आयात करें"</string>
@@ -57,7 +52,7 @@
     <string name="l10n_unread" formatted="false">"अपठित"</string>
     <string name="l10n_starred" formatted="false">"तारांकित"</string>
     <string name="l10n_formats" formatted="false">"फ़ॉर्मैट"</string>
-    <string name="l10n_explore_the_classics" formatted="false">"क्लासिक किताबें देखें"</string>
+    <string name="l10n_explore_the_classics" formatted="false">"किताबें खोजें"</string>
     <string name="l10n_find_your_next_read" formatted="false">"अगली किताब खोजें"</string>
     <string name="l10n_browse_and_batch_import_local_files" formatted="false">"स्थानीय फ़ाइलें देखें और एक साथ आयात करें"</string>
     <string name="l10n_copy_and_paste_any_content" formatted="false">"कोई भी सामग्री कॉपी-पेस्ट करें"</string>

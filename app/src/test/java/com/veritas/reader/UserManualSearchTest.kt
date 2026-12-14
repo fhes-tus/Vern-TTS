@@ -19,7 +19,7 @@ class UserManualSearchTest {
             "how do I scroll instead of swiping?" to "Reading Layout & Accessibility",
             "find and replace a word" to "Edit Extracted Text",
             "how do I make the voice slower?" to "Listen & Playback Controls",
-            "send a passage to ChatGPT" to "AI Study Studio & Ask AI"
+            "send a passage to ChatGPT" to "Study with AI"
         )
         for ((query, title) in examples) {
             assertEquals(query, title, searchManual(sections, query).firstOrNull()?.chapters?.firstOrNull()?.title)

@@ -15,6 +15,21 @@ class ReaderTrackerMathTest {
     }
 
     @Test
+    fun currentStreakStaysAliveThroughYesterdayUntilTodayHasReading() {
+        val readDays = setOf("2026-05-20", "2026-05-21", "2026-05-22")
+
+        // Morning of the 23rd, nothing read yet: yesterday's run is still shown.
+        assertEquals(3, ReaderTrackerMath.currentStreak(readDays, "2026-05-23"))
+        // Reading on the 23rd extends it.
+        assertEquals(4, ReaderTrackerMath.currentStreak(readDays + "2026-05-23", "2026-05-23"))
+        // A whole missed day ends it.
+        assertEquals(0, ReaderTrackerMath.currentStreak(readDays, "2026-05-24"))
+        // The exact form used by the reminder is unchanged.
+        assertEquals(0, ReaderTrackerMath.streakEndingOn(readDays, "2026-05-23"))
+        assertEquals(3, ReaderTrackerMath.streakEndingOn(readDays, "2026-05-22"))
+    }
+
+    @Test
     fun longestStreakFindsLongestRunAfterMissedDays() {
         val openDays = setOf("2026-05-16", "2026-05-17", "2026-05-19", "2026-05-20", "2026-05-21")
 

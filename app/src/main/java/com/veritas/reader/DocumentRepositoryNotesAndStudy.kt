@@ -230,7 +230,8 @@ fun DocumentRepository.addPronunciationRule(find: String, replaceWith: String,
     val existing = if (ruleId != null) current.firstOrNull { it.id == ruleId }
         .also { require(it != null) { "This rule was removed. Create a new rule instead." } }
         else current.firstOrNull { SpeechPatternRules.identity(it) == SpeechPatternRules.identity(draft) }
-    val rule = draft.copy(id = existing?.id ?: UUID.randomUUID().toString(), enabled = existing?.enabled ?: true)
+    val rule = draft.copy(id = existing?.id ?: UUID.randomUUID().toString(), 
+        enabled = ruleId == null || existing?.enabled ?: true)
     savePronunciationRules(listOf(rule) + current.filterNot {
         it.id == rule.id || SpeechPatternRules.identity(it) == SpeechPatternRules.identity(rule)
     })

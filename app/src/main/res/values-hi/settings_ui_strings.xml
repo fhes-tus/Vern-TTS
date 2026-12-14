@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="storage_originals">"मूल किताबें और फ़ाइलें"</string>
+    <string name="storage_text">"निकाला गया टेक्स्ट"</string>
+    <string name="storage_covers">"कवर और थंबनेल"</string>
+    <string name="storage_database">"डेटाबेस"</string>
+    <string name="storage_cache">"अस्थायी फ़ाइलें और ऑडियो"</string>
+    <string name="look_home_card">"होम पर रंगीन कार्ड"</string>
+    <string name="look_home_card_detail">"“पढ़ना जारी रखें” कार्ड को आपके एक्सेंट रंग से भरता है।"</string>
+    <string name="look_pure_black">"AMOLED"</string>
+    <string name="look_pure_black_detail">"गहरे थीम असली काले रंग का उपयोग करते हैं, जिससे OLED स्क्रीन पर बिजली बचती है।"</string>
+    <string name="look_glass">"ग्लास नियंत्रण"</string>
+    <string name="look_glass_detail">"पारदर्शी नेविगेशन, प्लेयर और फ़्लोटिंग बटन। Liquid Glass में ये हमेशा होते हैं।"</string>
+    <string name="import_page_cleanup">"पेज की सफ़ाई"</string>
+    <string name="import_reading_text">"टेक्स्ट पढ़ना"</string>
+    <string name="manual_steps">"क्रमवार तरीका"</string>
+</resources>

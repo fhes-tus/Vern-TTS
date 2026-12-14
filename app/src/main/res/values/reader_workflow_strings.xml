@@ -41,7 +41,6 @@
     <string name="settings_reader_and_import">Reader and import</string>
     <string name="settings_restore_defaults">Restore defaults</string>
     <string name="settings_restore_defaults_description">Reset the options on this page to their original values?</string>
-    <string name="narration_detected_speakers">Speakers detected in this passage</string>
     <string name="collection_add_selected">Add selected files to a collection</string>
     <string name="reader_show_labels_detail">Show the page number above the text in the reader.</string>
     <string name="storage_other_app_data">"Other app data"</string>

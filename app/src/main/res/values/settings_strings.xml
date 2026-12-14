@@ -46,17 +46,9 @@
     <string name="settings_bloom" formatted="false">"Bloom"</string>
     <string name="settings_fade" formatted="false">"Fade"</string>
     <string name="settings_rise" formatted="false">"Rise"</string>
-    <string name="settings_narration_studio" formatted="false">"Narration studio"</string>
-    <string name="settings_use_role_specific_pacing_and_pitch" formatted="false">"Use role-specific pacing and pitch"</string>
-    <string name="settings_detect_dialogue" formatted="false">"Detect dialogue"</string>
-    <string name="settings_recognize_quoted_speech_and_speech_tags" formatted="false">"Recognize quoted speech and speech tags"</string>
     <string name="settings_character_voices" formatted="false">"Character voices"</string>
-    <string name="settings_mix_installed_system_lite_and_studio_voices_in_one_cast" formatted="false">"Mix installed system, Lite and Studio voices in one cast"</string>
-    <string name="settings_dialogue_badges" formatted="false">"Dialogue badges"</string>
-    <string name="settings_identify_the_current_role_in_the_reader" formatted="false">"Identify the current role in the reader"</string>
     <string name="settings_express_punctuation" formatted="false">"Express punctuation"</string>
     <string name="settings_neural_voices_already_interpret_punctuation_naturally" formatted="false">"Neural voices already interpret punctuation naturally"</string>
-    <string name="settings_gentle_pacing_cues_natural_voice_intonation" formatted="false">"Gentle pacing cues; natural voice intonation"</string>
     <string name="settings_notes_page" formatted="false">"Notes page"</string>
     <string name="settings_display_rich_link_previews" formatted="false">"Display rich link previews"</string>
     <string name="settings_show_website_cards_in_notes_and_on_the_notes_page" formatted="false">"Show website cards in notes and on the Notes page"</string>

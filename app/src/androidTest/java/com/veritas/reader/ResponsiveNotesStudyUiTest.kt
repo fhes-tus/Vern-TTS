@@ -16,6 +16,7 @@ import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.test.platform.app.InstrumentationRegistry
+import com.veritas.reader.ui.ReaderUi
 import com.veritas.reader.ui.ReaderUiState
 import com.veritas.reader.ui.NotesSettings
 import com.veritas.reader.ui.screens.*
@@ -85,7 +86,7 @@ class ResponsiveNotesStudyUiTest {
         val sets = cards.map { FlashcardSet(it.setId, it.setName, listOf(it)) }
         rule.setContent { Frame(if (narrow) 320.dp else 1040.dp, if (narrow) 568.dp else 800.dp, if (narrow) 2f else 1f) {
             Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
-                StudyHubOverview(ReaderUiState(flashcards = cards), sets, 4, StudyReviewSummary(cards, 0), { selected = it }, {}, {}, {}, {}, {}, {})
+                StudyHubOverview(ReaderUi(ReaderUiState(flashcards = cards)), sets, 4, StudyReviewSummary(cards, 0), { selected = it }, {}, {}, {}, {}, {}, {})
             }
         } }
         val review = rule.onNodeWithTag("study-review-panel").fetchSemanticsNode().boundsInRoot
@@ -247,7 +248,7 @@ class ResponsiveNotesStudyUiTest {
     }
 
     @Composable private fun LibraryFixture(state: ReaderUiState, edit: (GeneralNote) -> Unit) {
-        LibraryScreen(uiState = state, onDraftTextChange = {}, onCreateFromDraft = {}, onImportWebArticle = {}, onImportFile = {},
+        LibraryScreen(uiState = androidx.compose.runtime.remember(state) { ReaderUi(state) }, onDraftTextChange = {}, onCreateFromDraft = {}, onImportWebArticle = {}, onImportFile = {},
             onImportImage = {}, onAdvancedPdfImport = {}, onOpenFileBrowser = {}, onBrowseClassicArchive = { _, _, _ -> },
             onOpenReadingLists = {}, onOpenReadingHistory = {}, onOpenDocument = {}, onOpenDocumentAt = { _, _ -> }, onClearContinueDocument = {},
             onDeleteDocument = {}, onToggleQueue = {}, onToggleFavorite = {}, onRenameDocument = {}, onSetCollection = {}, onShowDetails = {},

@@ -106,6 +106,10 @@ kotlin {
     }
 }
 
+composeCompiler {
+    stabilityConfigurationFiles.add(layout.projectDirectory.file("compose-stability.conf"))
+}
+
 dependencies {
     implementation("io.github.kyant0:backdrop-android:2.0.1") {
         exclude(group = "org.jetbrains.compose.ui")

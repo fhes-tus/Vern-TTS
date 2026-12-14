@@ -13,7 +13,6 @@ import com.veritas.reader.PlaybackStateStore
 import com.veritas.reader.PronunciationRule
 import com.veritas.reader.ReaderSettings
 import com.veritas.reader.TtsVoiceOption
-import com.veritas.reader.VeritasThemeState
 import com.veritas.reader.VoiceManager
 import com.veritas.reader.VoiceSettings
 import com.veritas.reader.VernSettingsProfile
@@ -27,7 +26,6 @@ import com.veritas.reader.loadPronunciationRules
 import com.veritas.reader.removePronunciationRule
 import com.veritas.reader.sendPlaybackIntent
 import com.veritas.reader.togglePronunciationRule
-import com.veritas.reader.updateVeritasWidgets
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
@@ -234,7 +232,6 @@ fun ReaderViewModel.saveNarrationSettings(update: NarrationSettings) {
         withContext(Dispatchers.Main) {
             if (uiState.value.narrationSettings != update) return@withContext
             _uiState.update { it.copy(narrationSettings = saved) }
-            PlaybackStateStore.statusMessage = if (saved.enabled) "Narration mode enabled." else "Narration mode disabled."
             restartCurrentSectionIfPlaying()
         }
     }

@@ -41,7 +41,6 @@
     <string name="settings_reader_and_import">"Чтение и импорт"</string>
     <string name="settings_restore_defaults">"Восстановить настройки по умолчанию"</string>
     <string name="settings_restore_defaults_description">"Восстановить исходные значения параметров на этой странице?"</string>
-    <string name="narration_detected_speakers">"Говорящие, определённые в этом отрывке"</string>
     <string name="collection_add_selected">"Добавить выбранные файлы в коллекцию"</string>
     <string name="reader_show_labels_detail">"Показывать номер страницы над текстом в режиме чтения."</string>
     <string name="storage_other_app_data">"Другие данные приложения"</string>

@@ -121,7 +121,8 @@ internal object SpeechPlan {
             }
             require(end > start) { "A text character sequence exceeds the speech input budget" }
             val part = segment.spoken.slice(start, end)
-            if (part.text.isNotBlank()) result.add(segment.copy(spoken = part,
+            val audible = part.text.isNotBlank() && (segment.family == SpeechEngineFamily.ANDROID || NeuralSpeechText.isSpeakable(part.text))
+            if (audible) result.add(segment.copy(spoken = part,
                 leadingPauseMs = if (result.isEmpty()) segment.leadingPauseMs else 0))
             start = end
         }

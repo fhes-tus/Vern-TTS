@@ -69,7 +69,7 @@
     <string name="ui_choose_a_target_or_track_your_reading_without_one" formatted="false">"लक्ष्य चुनें या बिना लक्ष्य अपना पठन दर्ज करें।"</string>
     <string name="ui_choose_assistant_selected_text_prompt" formatted="false">"सहायक और चुने पाठ का निर्देश चुनें"</string>
     <string name="ui_choose_voice" formatted="false">"आवाज़ चुनें"</string>
-    <string name="ui_classics" formatted="false">"क्लासिक पुस्तकें"</string>
+    <string name="ui_classics" formatted="false">"खोजें"</string>
     <string name="ui_clear" formatted="false">"साफ़ करें"</string>
     <string name="ui_clear_cache" formatted="false">"कैश साफ़ करें"</string>
     <string name="ui_close" formatted="false">"बंद करें"</string>

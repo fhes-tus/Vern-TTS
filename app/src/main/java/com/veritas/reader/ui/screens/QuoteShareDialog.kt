@@ -1,5 +1,6 @@
 package com.veritas.reader.ui.screens
 
+import androidx.compose.material.icons.outlined.Restore
 import android.content.Intent
 import android.graphics.Bitmap
 import androidx.compose.foundation.Image
@@ -33,6 +34,10 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import com.veritas.reader.ui.kit.Button
+import com.veritas.reader.ui.kit.FilterChip
+import com.veritas.reader.ui.kit.OutlinedTextField
+import com.veritas.reader.ui.kit.Surface
 
 private data class QuotePreview(val spec: QuoteCardSpec, val image: Bitmap?, val error: String? = null)
 
@@ -156,21 +161,21 @@ internal fun QuoteShareDialog(visible: Boolean, quote: String, title: String, do
     Dialog(onDismissRequest = { if (!sharing) onDismiss() },
         properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
         Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
-            Column(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing).imePadding().padding(16.dp),
-                verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Column(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing).imePadding().padding(horizontal = PageMargin, vertical = 8.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                     IconButton(onClick = onDismiss, enabled = !sharing) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.ui_back_to_sentence_selection))
+                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = menuString(R.string.ui_back_to_sentence_selection))
                     }
-                    Text(com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.ui_share_quote), style = MaterialTheme.typography.titleLarge, modifier = Modifier.weight(1f))
-                    IconButton(onClick = { undo() }, enabled = historyIndex > 0 && !sharing, modifier = Modifier.size(36.dp).testTag("quote-undo")) {
-                        Icon(Icons.AutoMirrored.Filled.Undo, contentDescription = "Undo", modifier = Modifier.size(20.dp))
+                    Text(menuString(R.string.ui_share_quote), style = MaterialTheme.typography.titleLarge, modifier = Modifier.weight(1f))
+                    IconButton(onClick = { undo() }, enabled = historyIndex > 0 && !sharing, modifier = Modifier.testTag("quote-undo")) {
+                        Icon(Icons.AutoMirrored.Filled.Undo, contentDescription = menuString(R.string.ui_undo))
                     }
-                    IconButton(onClick = { redo() }, enabled = historyIndex < history.size - 1 && !sharing, modifier = Modifier.size(36.dp).testTag("quote-redo")) {
-                        Icon(Icons.AutoMirrored.Filled.Redo, contentDescription = "Redo", modifier = Modifier.size(20.dp))
+                    IconButton(onClick = { redo() }, enabled = historyIndex < history.size - 1 && !sharing, modifier = Modifier.testTag("quote-redo")) {
+                        Icon(Icons.AutoMirrored.Filled.Redo, contentDescription = menuString(R.string.ui_redo))
                     }
-                    IconButton(onClick = { reset() }, enabled = activeQuote != quote && !sharing, modifier = Modifier.size(36.dp).testTag("quote-reset")) {
-                        Icon(Icons.Outlined.ContentCut, contentDescription = "Reset quote", modifier = Modifier.size(20.dp))
+                    IconButton(onClick = { reset() }, enabled = activeQuote != quote && !sharing, modifier = Modifier.testTag("quote-reset")) {
+                        Icon(Icons.Outlined.Restore, contentDescription = menuString(R.string.ui_reset))
                     }
                 }
                 Box(Modifier.weight(1f, fill = false).fillMaxWidth().heightIn(min = 120.dp), contentAlignment = Alignment.Center) {
@@ -186,9 +191,7 @@ internal fun QuoteShareDialog(visible: Boolean, quote: String, title: String, do
                             onClick = { paletteId = option.id; shareError = null },
                             label = { Text(option.name) }, modifier = Modifier.testTag("quote-color-${option.id}"),
                             leadingIcon = if (palette.id == option.id) { { Icon(Icons.Filled.Check, contentDescription = null,
-                                modifier = Modifier.size(18.dp), tint = Color(option.ink)) } } else null,
-                            colors = FilterChipDefaults.filterChipColors(containerColor = Color(option.background),
-                                labelColor = Color(option.ink), selectedContainerColor = Color(option.background), selectedLabelColor = Color(option.ink)))
+                                modifier = Modifier.size(18.dp), tint = Color(option.ink)) } } else null)
                     }
                 }
                 if (initialSentences.size > 1) {
@@ -228,8 +231,8 @@ internal fun QuoteShareDialog(visible: Boolean, quote: String, title: String, do
                 )
                 OutlinedTextField(value = credit, onValueChange = {
                     creditEdited = true; credit = it.replace('\n', ' ').take(140); shareError = null
-                }, label = { Text(com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.ui_quote_source)) }, placeholder = { Text(com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.ui_author_or_character_name)) },
-                    supportingText = { Text(com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.ui_credit_the_author_narrator_or_character_who_said_it)) },
+                }, label = { Text(menuString(R.string.ui_quote_source)) }, placeholder = { Text(menuString(R.string.ui_author_or_character_name)) },
+                    supportingText = { Text(menuString(R.string.ui_credit_the_author_narrator_or_character_who_said_it)) },
                     singleLine = true, enabled = !sharing, modifier = Modifier.fillMaxWidth().testTag("quote-source"))
                 shareError?.let { Text(it, color = MaterialTheme.colorScheme.error) }
                 Button(onClick = {
@@ -249,7 +252,7 @@ internal fun QuoteShareDialog(visible: Boolean, quote: String, title: String, do
                 }, enabled = book != null && current?.image != null && !sharing, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
                     Icon(Icons.Filled.Share, contentDescription = null)
                     Spacer(Modifier.width(8.dp))
-                    Text(if (sharing) com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.ui_preparing_image) else com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.ui_share_image))
+                    Text(if (sharing) menuString(R.string.ui_preparing_image) else menuString(R.string.ui_share_image))
                 }
             }
         }

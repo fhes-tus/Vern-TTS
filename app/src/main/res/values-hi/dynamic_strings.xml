@@ -58,8 +58,6 @@
     <string name="l10n_dynamic_055">"अंक: %1$s / %2$s (%3$s%%)"</string>
     <string name="l10n_dynamic_056">"पूरा करें (%1$s/%2$s)"</string>
     <string name="l10n_dynamic_057">"पेज %1$s / %2$s"</string>
-    <string name="l10n_dynamic_058">"परिणाम: %1$s"</string>
-    <string name="l10n_dynamic_059">"शब्द: %1$s · अक्षर: %2$s"</string>
     <string name="l10n_dynamic_060">"मूल वाक्य %1$s"</string>
     <string name="l10n_dynamic_061">"फ़ाइल का आकार: %1$s"</string>
     <string name="l10n_dynamic_062">" · कुल पेज: %1$s"</string>
@@ -181,7 +179,6 @@
     <string name="l10n_dynamic_178">"%1$s · प्रगति: %2$s%%"</string>
     <string name="l10n_dynamic_179">"जहाँ छोड़ा था (वाक्य %1$s):"</string>
     <string name="l10n_dynamic_180" formatted="false">"कैप्चर किए भागों के लिए $1, $2…; पूरे मिलान के लिए $0 और डॉलर चिह्न के लिए $$ उपयोग करें।"</string>
-    <string name="l10n_dynamic_181">"अमान्य नियम — सुधारने के लिए बदलें: %1$s"</string>
     <string name="l10n_dynamic_182">"नया अपडेट उपलब्ध: %1$s"</string>
     <string name="l10n_dynamic_183">"अपडेट डाउनलोड हो रहा है: %1$s%%"</string>
     <string name="l10n_dynamic_184">"डाउनलोड विफल: %1$s"</string>
@@ -218,7 +215,6 @@
     <string name="l10n_dynamic_215">"पठन: %1$s · क्रम बदलने के लिए दबाए रखें"</string>
     <string name="l10n_dynamic_216">"%1$s / 500 शब्द"</string>
     <string name="l10n_dynamic_217">"पठन: %1$s"</string>
-    <string name="l10n_dynamic_218">"नियम: %1$s · सक्रिय: %2$s"</string>
     <string name="l10n_fragment_slide" formatted="false">"स्लाइड"</string>
     <string name="l10n_fragment_chapter" formatted="false">"अध्याय"</string>
     <string name="l10n_fragment_page" formatted="false">"पेज"</string>

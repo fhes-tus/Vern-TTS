@@ -41,7 +41,6 @@
     <string name="settings_reader_and_import">"القراءة والاستيراد"</string>
     <string name="settings_restore_defaults">"استعادة الإعدادات الافتراضية"</string>
     <string name="settings_restore_defaults_description">"هل تريد إعادة خيارات هذه الصفحة إلى قيمها الأصلية؟"</string>
-    <string name="narration_detected_speakers">"المتحدثون الذين تم التعرف عليهم في هذا المقطع"</string>
     <string name="collection_add_selected">"إضافة الملفات المحددة إلى مجموعة"</string>
     <string name="reader_show_labels_detail">"إظهار رقم الصفحة فوق النص في القارئ."</string>
     <string name="storage_other_app_data">"بيانات التطبيق الأخرى"</string>

@@ -31,8 +31,6 @@ import com.veritas.reader.loadAiPromptHistory
 import com.veritas.reader.loadAiPromptTemplates
 import com.veritas.reader.loadAllAnnotations
 import com.veritas.reader.loadAllDocumentNotes
-import com.veritas.reader.loadAllFlashcards
-import com.veritas.reader.loadAllQuizzes
 import com.veritas.reader.loadAnnotationCount
 import com.veritas.reader.loadAnnotations
 import com.veritas.reader.loadDocumentNote
@@ -88,12 +86,17 @@ private fun mainReadingTarget(state: ReaderUiState, playback: PlaybackReadingVis
 class ReaderViewModel(application: Application) : AndroidViewModel(application) {
 
     internal val repository by lazy { DocumentRepository(application) }
+    internal val translation = com.veritas.reader.TranslationRun()
     internal val delegateUiState = MutableStateFlow(ReaderUiState())
     internal val _uiState = delegateUiState
     val uiState: StateFlow<ReaderUiState> = _uiState.asStateFlow()
 
     fun updateState(block: (ReaderUiState) -> ReaderUiState) {
         _uiState.update(block)
+    }
+
+    internal fun openTranslation(selection: String? = null) = updateState {
+        it.copy(showTranslationTools = true, translationSelection = selection?.trim()?.takeIf(String::isNotEmpty))
     }
 
     internal val notesSettingsSaveMutex = kotlinx.coroutines.sync.Mutex()

@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="kit_field_error">Проверьте это поле</string>
+    <string name="kit_exit_message">Место чтения сохранено.</string>
+    <string name="kit_exit_stay">Остаться</string>
+</resources>

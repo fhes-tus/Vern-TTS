@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="kit_field_error">Vérifiez ce champ</string>
+    <string name="kit_exit_message">Votre position est enregistrée.</string>
+    <string name="kit_exit_stay">Rester</string>
+</resources>

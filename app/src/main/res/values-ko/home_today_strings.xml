@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="home_today_minutes_of_goal">오늘 %2$s분 중 %1$s분</string>
+    <string name="home_today_minutes">오늘 %1$s분</string>
+    <string name="home_day_streak">%1$s일 연속</string>
+</resources>

@@ -58,8 +58,6 @@
     <string name="l10n_dynamic_055">"Résultat : %1$s sur %2$s (%3$s%%)"</string>
     <string name="l10n_dynamic_056">"Terminer (%1$s/%2$s)"</string>
     <string name="l10n_dynamic_057">"Page %1$s sur %2$s"</string>
-    <string name="l10n_dynamic_058">"Résultats : %1$s"</string>
-    <string name="l10n_dynamic_059">"Mots : %1$s · Caractères : %2$s"</string>
     <string name="l10n_dynamic_060">"Phrase originale %1$s"</string>
     <string name="l10n_dynamic_061">"Taille du fichier : %1$s"</string>
     <string name="l10n_dynamic_062">" · Pages totales : %1$s"</string>
@@ -181,7 +179,6 @@
     <string name="l10n_dynamic_178">"%1$s · Progression : %2$s%%"</string>
     <string name="l10n_dynamic_179">"Dernier arrêt (phrase %1$s) :"</string>
     <string name="l10n_dynamic_180" formatted="false">"Utilisez $1, $2… pour les groupes, $0 pour la correspondance entière et $$ pour le signe dollar."</string>
-    <string name="l10n_dynamic_181">"Règle invalide — modifier pour corriger : %1$s"</string>
     <string name="l10n_dynamic_182">"Nouvelle mise à jour : %1$s"</string>
     <string name="l10n_dynamic_183">"Téléchargement de la mise à jour : %1$s%%"</string>
     <string name="l10n_dynamic_184">"Échec du téléchargement : %1$s"</string>
@@ -218,7 +215,6 @@
     <string name="l10n_dynamic_215">"Lectures : %1$s · Maintenir pour réorganiser"</string>
     <string name="l10n_dynamic_216">"%1$s / 500 mots"</string>
     <string name="l10n_dynamic_217">"Lectures : %1$s"</string>
-    <string name="l10n_dynamic_218">"Règles : %1$s · Actives : %2$s"</string>
     <string name="l10n_fragment_slide" formatted="false">"Diapositive"</string>
     <string name="l10n_fragment_chapter" formatted="false">"Chapitre"</string>
     <string name="l10n_fragment_page" formatted="false">"Page"</string>

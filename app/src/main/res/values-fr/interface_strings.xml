@@ -69,7 +69,7 @@
     <string name="ui_choose_a_target_or_track_your_reading_without_one" formatted="false">"Choisissez un objectif ou suivez votre lecture sans objectif."</string>
     <string name="ui_choose_assistant_selected_text_prompt" formatted="false">"Choisir l’assistant et la consigne du texte sélectionné"</string>
     <string name="ui_choose_voice" formatted="false">"Choisir une voix"</string>
-    <string name="ui_classics" formatted="false">"Classiques"</string>
+    <string name="ui_classics" formatted="false">"Découvrir"</string>
     <string name="ui_clear" formatted="false">"Effacer"</string>
     <string name="ui_clear_cache" formatted="false">"Vider le cache"</string>
     <string name="ui_close" formatted="false">"Fermer"</string>

@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Translate sheet. -->
+    <string name="translate_title">Translate</string>
+    <string name="translate_to">Translate to</string>
+    <string name="translate_from">From</string>
+    <string name="translate_detecting">Checking…</string>
+    <string name="translate_choose">Choose</string>
+    <string name="translate_using">Using</string>
+    <string name="translate_phone">On this phone</string>
+    <string name="translate_phone_hint">Free. Works offline after a one-time download</string>
+    <string name="translate_vern_hint">Uses your AI key. Often reads more naturally</string>
+    <string name="translate_selection">Selection</string>
+    <string name="translate_sentence">Sentence</string>
+    <string name="translate_whole_book">Whole books are translated in another app.</string>
+    <string name="translate_google_too_long">Google Translate takes up to 5,000 characters. Choose a smaller part.</string>
+    <string name="translate_same_language">This text is already in %1$s. Choose another language.</string>
+    <string name="translate_not_on_phone">This phone can’t translate from %1$s. Choose something else under Using.</string>
+    <string name="translate_search">Search languages</string>
+    <string name="translate_download_needed">Translating on this phone needs a one-time download of about 30 MB for each language. Your text stays on the phone. Google ML Kit collects usage and performance metrics.</string>
+    <string name="translate_preparing">Downloading the languages…</string>
+    <string name="translate_working">Translating…</string>
+    <string name="translate_show_original">Show original</string>
+    <string name="translate_rest">Translate the rest</string>
+    <string name="translate_no_voice">Your phone has no voice for %1$s. Add one in Android’s text-to-speech settings.</string>
+    <string name="translate_needs_play">Translating on this phone needs Vern from Google Play. Choose something else under Using.</string>
+    <string name="translate_download_failed">The language download didn’t finish. Check your connection and try again.</string>
+    <string name="translate_phone_failed">This phone couldn’t translate the text. Try again, or choose something else under Using.</string>
+    <string name="translate_send">Choose an app</string>
+    <string name="translate_paste">Paste the translation here</string>
+    <string name="translate_paste_empty">Copy the translation in the other app first, then paste it here.</string>
+    <string name="translate_note_title">Translation: %1$s</string>
+</resources>

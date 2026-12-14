@@ -52,9 +52,12 @@ internal object ApiCredentialStore {
         if (name == "credential") removeLegacy(context)
     }
 
+    fun needsMigration(context: Context): Boolean = context.getSharedPreferences("veritas_reader_library", Context.MODE_PRIVATE)
+        .let { it.contains("ai_api_key") || it.contains("gemini_api_key") }
+
     @Synchronized fun migrate(context: Context) {
         val legacy = context.getSharedPreferences("veritas_reader_library", Context.MODE_PRIVATE)
-        if (!legacy.contains("ai_api_key") && !legacy.contains("gemini_api_key")) return
+        if (!needsMigration(context)) return
         val secrets = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
         val value = legacy.getString("ai_api_key", "").orEmpty().ifBlank { legacy.getString("gemini_api_key", "").orEmpty() }
         if (!secrets.contains("credential") && value.isNotBlank()) save(context, value) else removeLegacy(context)

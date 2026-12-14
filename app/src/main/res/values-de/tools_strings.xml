@@ -1,0 +1,69 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="narration_title" formatted="false">Erzählung</string>
+    <string name="narration_switch_detail" formatted="false">Gib dem Erzähler und den Figuren im Buch eigene Stimmen.</string>
+    <string name="narration_voices" formatted="false">Stimmen</string>
+    <string name="narration_status_narrator" formatted="false">Erzähler</string>
+    <string name="narration_status_dialogue" formatted="false">Dialog</string>
+    <string name="narration_dialogue" formatted="false">Übriger Dialog</string>
+    <string name="narration_reading_voice" formatted="false">Vorlesestimme</string>
+    <string name="narration_in_book" formatted="false">Wer in diesem Buch spricht</string>
+    <string name="narration_lines">Gesprochene Sätze: %1$s</string>
+    <string name="narration_give_voice" formatted="false">Stimme geben</string>
+    <string name="narration_finding" formatted="false">Suche, wer in diesem Buch spricht …</string>
+    <string name="narration_none" formatted="false">Keine namentlich genannten Sprecher gefunden. Dialoge behalten eine eigene Stimme.</string>
+    <string name="narration_cast_all" formatted="false">Stimmen für alle wählen</string>
+    <string name="narration_show_all">Alle %1$s anzeigen</string>
+    <string name="narration_add" formatted="false">Figur hinzufügen</string>
+    <string name="narration_open_book" formatted="false">Öffne ein Buch, um zu sehen, wer darin spricht.</string>
+    <string name="narration_cloud" formatted="false">Deine Cloud-Stimme liest alle, daher klingen die Figuren gleich. Wähle eine Telefon- oder Vern-Stimme, um sie zu unterscheiden.</string>
+    <string name="narration_passage" formatted="false">Von deiner Seite</string>
+    <string name="narration_example" formatted="false">Beispiel</string>
+    <string name="narration_sample" formatted="false">Anna öffnete die Tür. „Bist du bereit?“, fragte Anna. „Fast“, antwortete Tom.</string>
+    <string name="narration_listen" formatted="false">Diese Seite anhören</string>
+    <string name="narration_voice" formatted="false">Stimme</string>
+    <string name="narration_voice_for">Stimme für %1$s</string>
+    <string name="narration_more_voices" formatted="false">Weitere Stimmen laden</string>
+    <string name="narration_female" formatted="false">Weiblich</string>
+    <string name="narration_male" formatted="false">Männlich</string>
+    <string name="narration_higher" formatted="false">höher</string>
+    <string name="narration_lower" formatted="false">tiefer</string>
+    <string name="narration_reset" formatted="false">Tempo und Tonhöhe zurücksetzen</string>
+    <string name="narration_strength" formatted="false">Stärke</string>
+    <string name="narration_expression_detail" formatted="false">Fragen und Ausrufe ändern Tempo und Tonhöhe leicht.</string>
+    <string name="pron_title" formatted="false">Aussprache</string>
+    <string name="pron_add" formatted="false">Wort hinzufügen</string>
+    <string name="pron_edit" formatted="false">Dieses Wort ändern</string>
+    <string name="pron_empty" formatted="false">Wenn Vern einen Namen oder ein Wort falsch ausspricht, trage es hier mit der richtigen Aussprache ein.</string>
+    <string name="pron_common" formatted="false">Häufige Korrekturen</string>
+    <string name="pron_common_detail" formatted="false">Abkürzungen, Verweisnummern und Symbole</string>
+    <string name="pron_book_says" formatted="false">Wenn im Buch steht</string>
+    <string name="pron_vern_says" formatted="false">Vern sagt</string>
+    <string name="pron_hint" formatted="false">Schreib es so, wie es klingt, zum Beispiel „Siekwel“ für SQL.</string>
+    <string name="pron_skip" formatted="false">Nicht vorlesen</string>
+    <string name="pron_will_say" formatted="false">Vern wird sagen</string>
+    <string name="pron_not_read" formatted="false">Wird nicht vorgelesen</string>
+    <string name="pron_says">Wird als „%1$s“ gelesen</string>
+    <string name="pron_more" formatted="false">Weitere Optionen</string>
+    <string name="pron_more_detail" formatted="false">Großschreibung, Muster und Testen</string>
+    <string name="pron_try" formatted="false">An eigenem Text ausprobieren</string>
+    <string name="pron_delete" formatted="false">Dieses Wort löschen</string>
+    <string name="editor_title" formatted="false">Text bearbeiten</string>
+    <string name="editor_fix_lines" formatted="false">Zeilenumbrüche reparieren</string>
+    <string name="editor_nothing_to_fix" formatted="false">Auf dieser Seite gibt es nichts zu reparieren.</string>
+    <string name="editor_select_first" formatted="false">Markiere zuerst Text.</string>
+    <string name="editor_pages_changed">Geänderte Seiten: %1$s</string>
+    <string name="editor_replace" formatted="false">Ersetzen</string>
+    <string name="editor_replace_all" formatted="false">Alle</string>
+    <string name="editor_heading" formatted="false">Überschrift</string>
+    <string name="editor_strike" formatted="false">Durchgestrichen</string>
+    <string name="editor_quote" formatted="false">Zitat</string>
+    <string name="editor_capitals" formatted="false">GROSSBUCHSTABEN</string>
+    <string name="editor_title_case" formatted="false">Jedes Wort Groß</string>
+    <string name="editor_wait_for_import" formatted="false">Warte, bis der Import fertig ist, bevor du Änderungen an diesem Buch speicherst.</string>
+    <string name="editor_book_changed" formatted="false">Dieses Buch hat sich während der Bearbeitung geändert. Kopiere oder exportiere deinen Text, bevor du es neu öffnest.</string>
+    <string name="editor_not_saved" formatted="false">Deine Änderungen wurden nicht gespeichert. Sie sind noch hier, versuche es erneut.</string>
+    <string name="editor_saved" formatted="false">Text gespeichert.</string>
+    <string name="shelf_not_started" formatted="false">Noch nicht begonnen</string>
+    <string name="library_my_books" formatted="false">Meine Bücher</string>
+</resources>

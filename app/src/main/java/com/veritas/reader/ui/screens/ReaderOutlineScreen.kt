@@ -48,6 +48,9 @@ import androidx.compose.ui.window.DialogWindowProvider
 import com.veritas.reader.VeritasThemeState
 import kotlin.math.hypot
 import kotlin.math.max
+import com.veritas.reader.ui.kit.OutlinedTextField
+import com.veritas.reader.ui.kit.Surface
+import com.veritas.reader.ui.kit.TextButton
 
 private fun View.windowToScreen(): Offset {
     val screen = IntArray(2)

@@ -14,7 +14,6 @@ import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.scaleIn
 import androidx.compose.animation.scaleOut
-import androidx.compose.ui.graphics.Path
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.rememberCoroutineScope
 import kotlinx.coroutines.launch
@@ -25,7 +24,6 @@ import androidx.compose.animation.shrinkVertically
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.animation.togetherWith
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.border
 import androidx.compose.foundation.ExperimentalFoundationApi
@@ -68,14 +66,12 @@ import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.FormatSize
 import androidx.compose.material.icons.filled.Fullscreen
 import androidx.compose.material.icons.filled.FullscreenExit
-import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.Pause
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Share
 import androidx.compose.material.icons.filled.SkipNext
 import androidx.compose.material.icons.filled.SkipPrevious
 import androidx.compose.material.icons.outlined.BookmarkAdd
-import androidx.compose.material.icons.outlined.ContentCopy
 import androidx.compose.material.icons.outlined.FileDownload
 import androidx.compose.material.icons.outlined.Description
 import androidx.compose.material.icons.outlined.Bookmarks
@@ -87,26 +83,17 @@ import androidx.compose.material.icons.outlined.RecordVoiceOver
 import androidx.compose.material.icons.outlined.Speed
 import androidx.compose.material.icons.outlined.TheaterComedy
 import androidx.compose.material.icons.outlined.Timer
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
-import androidx.compose.material3.FilterChip
-import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.HorizontalDivider
+import com.veritas.reader.ui.kit.DropdownMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
@@ -159,7 +146,6 @@ import com.veritas.reader.PlaybackStateStore
 import com.veritas.reader.QuoteSelection
 import com.veritas.reader.R
 import com.veritas.reader.ReaderMode
-import com.veritas.reader.ReaderModeToggle
 import com.veritas.reader.ReadingSessionTracker
 import com.veritas.reader.VeritasPackStyle
 import com.veritas.reader.VeritasThemeState
@@ -181,6 +167,13 @@ import kotlin.math.roundToInt
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
+import com.veritas.reader.ui.kit.Button
+import com.veritas.reader.ui.kit.Card
+import com.veritas.reader.ui.kit.DropdownMenu
+import com.veritas.reader.ui.kit.Surface
+import com.veritas.reader.ui.kit.TextButton
+import androidx.compose.material3.LocalContentColor
+import com.veritas.reader.ui.kit.VernMaterial
 
 private const val LISTEN_HINTS_PREFS_NAME = "vern_listening_nav_hints"
 private const val PREF_HIDE_COVER_TAP_HINT = "hide_cover_tap_hint_permanently"
@@ -225,12 +218,9 @@ internal fun ListenSelectionActionCard(
             .padding(horizontal = 4.dp, vertical = 4.dp),
         shape = RoundedCornerShape(18.dp),
         colors = CardDefaults.cardColors(
-            containerColor = scheme.surfaceVariant.copy(alpha = 0.96f),
+            containerColor = VernCard.color(scheme.background),
             contentColor = scheme.onSurfaceVariant
-        ),
-        border = BorderStroke(1.dp, scheme.outlineVariant.copy(alpha = 0.40f)),
-        elevation = CardDefaults.cardElevation(defaultElevation = 6.dp)
-    ) {
+        )) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
@@ -354,14 +344,12 @@ internal fun ListenSelectionActionCard(
                     Text(
                         text = com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.ui_read_from_here),
                         style = MaterialTheme.typography.labelMedium,
-                        color = scheme.primary
+                        color = VernMaterial.ink()
                     )
                 }
                 Spacer(Modifier.width(4.dp))
                 Button(
-                    onClick = onPreviewQuote,
-                    shape = RoundedCornerShape(50)
-                ) {
+                    onClick = onPreviewQuote) {
                     Text(
                         text = com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.ui_create_quote_card),
                         style = MaterialTheme.typography.labelMedium
@@ -1257,12 +1245,9 @@ private fun ListenNavigationDiscoveryHint(
             .testTag("$testTagPrefix-banner"),
         shape = RoundedCornerShape(18.dp),
         colors = CardDefaults.cardColors(
-            containerColor = scheme.surfaceVariant.copy(alpha = 0.96f),
+            containerColor = VernCard.color(scheme.background),
             contentColor = scheme.onSurfaceVariant
-        ),
-        border = BorderStroke(1.dp, scheme.outlineVariant.copy(alpha = 0.40f)),
-        elevation = CardDefaults.cardElevation(defaultElevation = 4.dp)
-    ) {
+        )) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
@@ -1339,7 +1324,7 @@ private fun ListenNavigationDiscoveryHint(
                     Text(
                         text = com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.ui_don_t_show_again),
                         style = MaterialTheme.typography.labelMedium,
-                        color = scheme.primary
+                        color = VernMaterial.ink()
                     )
                 }
                 Spacer(modifier = Modifier.width(4.dp))
@@ -1351,7 +1336,7 @@ private fun ListenNavigationDiscoveryHint(
                         text = "Got it",
                         style = MaterialTheme.typography.labelMedium,
                         fontWeight = FontWeight.Bold,
-                        color = scheme.primary
+                        color = VernMaterial.ink()
                     )
                 }
             }
@@ -1824,20 +1809,11 @@ private fun ListenTableRowCard(
     val cardBg = when {
         quoteSelected -> scheme.primaryContainer
         active -> scheme.primary.copy(alpha = 0.14f)
-        isHeaderRow -> scheme.surfaceVariant.copy(alpha = 0.50f)
-        else -> scheme.surfaceVariant.copy(alpha = 0.30f)
+        else -> VernCard.color(scheme.background)
     }
-    val cardBorder = when {
-        quoteSelected -> scheme.primary
-        active -> scheme.primary.copy(alpha = 0.55f)
-        isHeaderRow -> scheme.outlineVariant.copy(alpha = 0.40f)
-        else -> scheme.outlineVariant.copy(alpha = 0.20f)
-    }
-
     Surface(
         shape = RoundedCornerShape(16.dp),
         color = cardBg,
-        border = androidx.compose.foundation.BorderStroke(1.dp, cardBorder),
         modifier = modifier
             .fillMaxWidth()
             .padding(horizontal = 16.dp)
@@ -1870,7 +1846,7 @@ private fun ListenTableRowCard(
                         text = "TABLE HEADER",
                         style = MaterialTheme.typography.labelSmall,
                         fontWeight = FontWeight.Bold,
-                        color = scheme.primary
+                        color = VernMaterial.ink()
                     )
                 }
                 Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
@@ -1882,7 +1858,7 @@ private fun ListenTableRowCard(
                                     fontSize = (fontSizeSp * 0.95f).sp,
                                     fontWeight = FontWeight.Bold
                                 ),
-                                color = scheme.primary
+                                color = VernMaterial.ink()
                             )
                         }
                     }
@@ -1952,9 +1928,8 @@ private fun ListenControl(
             .semantics { if (!playback) contentDescription = description },
         shape = shape,
         interactionSource = interaction,
-        color = if (glass) Color.Transparent else if (emphasized) scheme.primaryContainer else scheme.surfaceContainerHigh,
-        contentColor = scheme.onSurface,
-        border = if (glass) null else BorderStroke(1.dp, scheme.outlineVariant.copy(alpha = .6f))
+        color = if (glass) Color.Transparent else if (emphasized) scheme.primary else VernCard.color(scheme.background),
+        contentColor = if (emphasized && !glass) scheme.onPrimary else scheme.onSurface,
     ) {
         Row(
             Modifier.padding(horizontal = if (label == null) 0.dp else 10.dp),
@@ -1962,7 +1937,7 @@ private fun ListenControl(
             horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally)
         ) {
             if (playback) {
-                PlaybackControlIcon(icon == Icons.Default.Pause, preparing, tint = scheme.onSurface, size = 30.dp)
+                PlaybackControlIcon(icon == Icons.Default.Pause, preparing, tint = LocalContentColor.current, size = 30.dp)
             } else {
                 Icon(icon, null, Modifier.size(if (label == null) 25.dp else 20.dp))
             }

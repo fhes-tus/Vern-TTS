@@ -2,8 +2,6 @@
 <resources>
     <string name="l10n_rendered_original_document" formatted="false">"Rendered original document"</string>
     <string name="l10n_permissions_review" formatted="false">"Permissions review"</string>
-    <string name="l10n_before_sharing_an_apk" formatted="false">"Before sharing an APK"</string>
-    <string name="l10n_current_limits" formatted="false">"Current limits"</string>
     <string name="l10n_switch_to_text_mode" formatted="false">"Switch to Text Mode"</string>
     <string name="l10n_slide_image" formatted="false">"Slide Image"</string>
     <string name="l10n_chapter_illustration" formatted="false">"Chapter illustration"</string>
@@ -25,11 +23,8 @@
     <string name="l10n_document_illustration" formatted="false">"Document illustration"</string>
     <string name="l10n_slide_illustration" formatted="false">"Slide illustration"</string>
     <string name="l10n_image_for_this_quiz_question" formatted="false">"Image for this quiz question"</string>
-    <string name="l10n_translate_current_sentence" formatted="false">"Translate current sentence"</string>
     <string name="l10n_translate_full_document" formatted="false">"Translate full document"</string>
-    <string name="l10n_bilingual_current_sentence" formatted="false">"Bilingual current sentence"</string>
     <string name="l10n_bilingual_full_document" formatted="false">"Bilingual full document"</string>
-    <string name="l10n_structured_interlinear_lines_for_the_entire_document" formatted="false">"Structured interlinear lines for the entire document."</string>
     <string name="l10n_vern_is_starting" formatted="false">"Vern is starting"</string>
     <string name="l10n_text_notes" formatted="false">"Text Notes"</string>
     <string name="l10n_import_documents" formatted="false">"Import Documents"</string>
@@ -57,7 +52,7 @@
     <string name="l10n_unread" formatted="false">"Unread"</string>
     <string name="l10n_starred" formatted="false">"Starred"</string>
     <string name="l10n_formats" formatted="false">"Formats"</string>
-    <string name="l10n_explore_the_classics" formatted="false">"Explore the classics"</string>
+    <string name="l10n_explore_the_classics" formatted="false">"Discover books"</string>
     <string name="l10n_find_your_next_read" formatted="false">"Find your next read"</string>
     <string name="l10n_browse_and_batch_import_local_files" formatted="false">"Browse and batch import local files"</string>
     <string name="l10n_copy_and_paste_any_content" formatted="false">"Copy and paste any content"</string>

@@ -193,7 +193,7 @@ class PlaybackReaderRegressionTest {
                 val menu = PopupMenu(it, tv).menu
                 val mode = TestActionMode(it, menu)
                 assertTrue(tv.customSelectionActionModeCallback!!.onCreateActionMode(mode, menu))
-                val item = (0 until menu.size()).map { index -> menu.getItem(index) }.single { entry -> entry.title == "Search" }
+                val item = (0 until menu.size()).map { index -> menu.getItem(index) }.single { entry -> entry.itemId == ReaderSelectionAction.SEARCH.menuId }
                 assertTrue(tv.customSelectionActionModeCallback!!.onActionItemClicked(mode, item))
                 assertEquals("questions", vm.uiState.value.searchQuery)
             }

@@ -5,9 +5,7 @@ import com.veritas.reader.ui.animateVeritasItem
 import androidx.compose.ui.platform.testTag
 
 import android.content.Context
-import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.spring
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
@@ -29,27 +27,14 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.itemsIndexed
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.List
-import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.filled.GridView
 import androidx.compose.material.icons.filled.MoreVert
-import androidx.compose.material.icons.filled.Search
-import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.HorizontalDivider
+import com.veritas.reader.ui.kit.DropdownMenuItem
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
@@ -61,8 +46,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.pointerInput
@@ -71,7 +54,6 @@ import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
 import androidx.core.content.edit
@@ -83,17 +65,20 @@ import com.veritas.reader.VeritasFeatureContext
 import com.veritas.reader.VeritasFeatureId
 import com.veritas.reader.VeritasFeatureRegistry
 import com.veritas.reader.VeritasFeatureSurface
-import com.veritas.reader.progressFraction
 import com.veritas.reader.ui.OnboardingController
-import com.veritas.reader.ui.ReaderUiState
+import com.veritas.reader.ui.ReaderUi
 import com.veritas.reader.canReorderLibraryDocuments
+import com.veritas.reader.ui.kit.Card
+import com.veritas.reader.ui.kit.DropdownMenu
+import com.veritas.reader.ui.kit.OutlinedButton
+import com.veritas.reader.ui.kit.TextButton
 
 
 @Composable
 internal fun LibraryBooksTab(
     documents: List<SavedDocument>,
     queuedDocuments: List<SavedDocument>,
-    uiState: ReaderUiState,
+    uiState: ReaderUi,
     libraryListState: LazyListState,
     libraryQuery: String,
     onLibraryQueryChange: (String) -> Unit,
@@ -230,7 +215,7 @@ internal fun LibraryBooksTab(
                                                 onSearchLibraryContent(libraryQuery)
 
                                             },
-                                            modifier = Modifier.fillMaxWidth().padding(horizontal = 18.dp)
+                                            modifier = Modifier.fillMaxWidth().padding(horizontal = PageMargin)
                                         ) {
                                             Text(com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.l10n_dynamic_084, com.veritas.reader.ui.screens.localizedUiValue(libraryQuery.trim())))
                                         }
@@ -260,10 +245,10 @@ internal fun LibraryBooksTab(
                                                     onDragCancel = { pullDistance = 0f }
                                                 )
                                             }
-                                            .padding(horizontal = 18.dp),
+                                            .padding(horizontal = PageMargin),
                                         state = libraryListState,
                                         contentPadding = PaddingValues(top = 0.dp, bottom = floatingBottomPadding + 92.dp),
-                                        verticalArrangement = Arrangement.spacedBy(6.dp)
+                                        verticalArrangement = Arrangement.spacedBy(if (libraryViewMode == LibraryViewMode.TILES) 16.dp else 6.dp)
                                     ) {
                                         item("library_filters") { filters() }
         if (!selectionMode && documents.isNotEmpty()) item("library-results-summary") {
@@ -311,7 +296,7 @@ internal fun LibraryBooksTab(
                                 }
                             )
                             DropdownMenuItem(
-                                text = { Text(com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.ui_delete)) },
+                                text = { Text(com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.ui_delete), color = MaterialTheme.colorScheme.error) },
                                 onClick = {
                                     showBatchMenu = false
                                     onConfirmBatchDelete()
@@ -388,12 +373,12 @@ internal fun LibraryBooksTab(
             if (libraryViewMode == LibraryViewMode.TILES) {
                 itemsIndexed(localDocuments.chunked(columnCount), key = { index, _ -> "grid-row-$index" }) { _, rowDocs ->
                     BoxWithConstraints(Modifier.fillMaxWidth()) {
-                    val tileWidth = (maxWidth - 12.dp * (columnCount - 1)) / columnCount
+                    val tileWidth = (maxWidth - 16.dp * (columnCount - 1)) / columnCount
                     Row(
                         modifier = animateVeritasItem()
                             .fillMaxWidth()
                             .zIndex(if (rowDocs.any { it.id == draggingDocId }) 100f else 1f),
-                        horizontalArrangement = Arrangement.spacedBy(12.dp, Alignment.CenterHorizontally)
+                        horizontalArrangement = Arrangement.spacedBy(16.dp, Alignment.CenterHorizontally)
                     ) {
                         rowDocs.forEach { doc ->
                             val isDragging = doc.id == draggingDocId
@@ -402,7 +387,7 @@ internal fun LibraryBooksTab(
                                 animationSpec = com.veritas.reader.ui.VeritasMotion.spatialFast(),
                                 label = "gridDragScale"
                             )
-                            val gridColThresholdPx = with(density) { 130.dp.toPx() }
+                            val gridColThresholdPx = with(density) { 90.dp.toPx() }
                             val gridRowThresholdPx = with(density) { 200.dp.toPx() }
 
                             DocumentTileCard(
@@ -533,7 +518,7 @@ internal fun LibraryBooksTab(
                 }
                 }
             } else {
-                itemsIndexed(localDocuments, key = { _, doc -> doc.id }) { index, doc ->
+                itemsIndexed(localDocuments, key = { _, doc -> doc.id }) { _, doc ->
                     val isDragging = doc.id == draggingDocId
                     val dragScale by animateFloatAsState(
                         targetValue = if (isDragging && !reduceMotion) 1.04f else 1f,
@@ -541,25 +526,6 @@ internal fun LibraryBooksTab(
                         label = "listDragScale"
                     )
                     val listThresholdPx = with(density) { 90.dp.toPx() }
-
-                    if (index > 0) {
-                        Box(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(vertical = 2.dp),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Box(
-                                modifier = Modifier
-                                    .width(36.dp)
-                                    .height(1.dp)
-                                    .background(
-                                        color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.08f),
-                                        shape = CircleShape
-                                    )
-                            )
-                        }
-                    }
 
                     DocumentCard(
                         document = doc,

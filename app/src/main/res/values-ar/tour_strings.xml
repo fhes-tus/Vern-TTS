@@ -8,7 +8,7 @@
     <string name="tour_fab_spotlight_body">اضغط على زر الإضافة لاستيراد ملفات PDF أو EPUB أو Word أو ملفات نصية أو صور أو روابط.</string>
     <string name="tour_checklist_spotlight_title">قائمة المهام</string>
     <string name="tour_checklist_spotlight_body">تعرض هذه القائمة العائمة مهامك الحالية. أكملها للتعرّف على جميع الميزات.</string>
-    <string name="tour_classics_spotlight_title">فهرس الكتب الكلاسيكية</string>
+    <string name="tour_classics_spotlight_title">اكتشف</string>
     <string name="tour_classics_spotlight_body">تصفّح حسب النوع، ومرّر الرفوف، وأضف كتابًا إلى مكتبتك.</string>
     <string name="tour_insights_spotlight_title">إحصاءات القراءة</string>
     <string name="tour_insights_spotlight_body">يفتح زر القائمة لوحة المعلومات. اضغط على التالي لعرض إحصاءات القراءة.</string>

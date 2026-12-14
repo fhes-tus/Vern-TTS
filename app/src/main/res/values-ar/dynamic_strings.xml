@@ -58,8 +58,6 @@
     <string name="l10n_dynamic_055">"النتيجة: %1$s من %2$s (%3$s%%)"</string>
     <string name="l10n_dynamic_056">"إنهاء (%1$s/%2$s)"</string>
     <string name="l10n_dynamic_057">"الصفحة %1$s من %2$s"</string>
-    <string name="l10n_dynamic_058">"النتائج: %1$s"</string>
-    <string name="l10n_dynamic_059">"الكلمات: %1$s · الأحرف: %2$s"</string>
     <string name="l10n_dynamic_060">"الجملة الأصلية %1$s"</string>
     <string name="l10n_dynamic_061">"حجم الملف: %1$s"</string>
     <string name="l10n_dynamic_062">" · إجمالي الصفحات: %1$s"</string>
@@ -181,7 +179,6 @@
     <string name="l10n_dynamic_178">"%1$s · التقدم: %2$s%%"</string>
     <string name="l10n_dynamic_179">"حيث توقفت (الجملة %1$s):"</string>
     <string name="l10n_dynamic_180" formatted="false">"استخدم $1 و$2… للمجموعات الملتقطة، و$0 للمطابقة كاملة و$$ لعلامة الدولار."</string>
-    <string name="l10n_dynamic_181">"قاعدة غير صالحة؛ عدّل للإصلاح: %1$s"</string>
     <string name="l10n_dynamic_182">"تحديث جديد متاح: %1$s"</string>
     <string name="l10n_dynamic_183">"تنزيل التحديث: %1$s%%"</string>
     <string name="l10n_dynamic_184">"فشل التنزيل: %1$s"</string>
@@ -218,7 +215,6 @@
     <string name="l10n_dynamic_215">"القراءات: %1$s · اضغط مطولًا للترتيب"</string>
     <string name="l10n_dynamic_216">"%1$s / 500 كلمة"</string>
     <string name="l10n_dynamic_217">"القراءات: %1$s"</string>
-    <string name="l10n_dynamic_218">"القواعد: %1$s · المفعلة: %2$s"</string>
     <string name="l10n_fragment_slide" formatted="false">"شريحة"</string>
     <string name="l10n_fragment_chapter" formatted="false">"فصل"</string>
     <string name="l10n_fragment_page" formatted="false">"صفحة"</string>

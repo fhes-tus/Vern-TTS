@@ -10,18 +10,15 @@ import androidx.compose.animation.slideOutVertically
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.foundation.Canvas
-import androidx.compose.material3.Slider
-import androidx.compose.material3.Switch
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
@@ -42,10 +39,11 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.ArrowDropDown
 import androidx.compose.material.icons.filled.Check
@@ -60,17 +58,12 @@ import androidx.compose.material.icons.outlined.Palette
 import androidx.compose.material.icons.outlined.RecordVoiceOver
 import androidx.compose.material.icons.outlined.TextFields
 import androidx.compose.material.icons.outlined.WaterDrop
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
+import com.veritas.reader.ui.kit.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -111,7 +104,6 @@ import androidx.compose.material.icons.outlined.AddCircleOutline
 import androidx.compose.material.icons.outlined.FileDownload
 import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateMapOf
@@ -139,6 +131,15 @@ import com.veritas.reader.next
 import androidx.compose.runtime.collectAsState
 import java.util.Locale
 import kotlin.math.roundToInt
+import com.veritas.reader.ui.kit.DropdownMenu
+import com.veritas.reader.ui.kit.ModalBottomSheet
+import com.veritas.reader.ui.kit.OutlinedTextField
+import com.veritas.reader.ui.kit.Slider
+import com.veritas.reader.ui.kit.Surface
+import com.veritas.reader.ui.kit.Switch
+import com.veritas.reader.ui.kit.TextButton
+import com.veritas.reader.ui.kit.vernCard
+import com.veritas.reader.ui.kit.VernMaterial
 
 /*
  * Reader bottom dock (design-refs/reader/02 + 04):
@@ -251,7 +252,7 @@ internal fun ReaderDock(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                // Play carries the theme's accent; everything else sits on the theme's player surface.
+                // Play carries the theme's accent; everything else is a filled card.
                 val playLabel = menuString(if (isPlaying) R.string.ui_pause else R.string.ui_play)
                 Box(
                     modifier = Modifier
@@ -310,41 +311,27 @@ internal fun ReaderDock(
     }
 }
 
-/*
- * Dock chrome follows the theme pack: the pack's player surface, border and
- * elevation, or Liquid Glass (frosted backdrop + outline) when the glass pack or
- * "glass floating controls" is on and the device can draw it. Same rules as the
- * old PlayerPanel.
- */
+/** Dock chrome: frosted glass where the pack and device allow it, otherwise a card in the current pack. */
 internal data class DockChrome(
     val glass: Boolean,
     val fill: androidx.compose.ui.graphics.Color,
-    val border: androidx.compose.ui.graphics.Brush?,
     val elevation: androidx.compose.ui.unit.Dp
 )
 
 @Composable
 internal fun rememberDockChrome(): DockChrome {
-    val scheme = MaterialTheme.colorScheme
-    val packId = VeritasPackStyle.currentPackId()
     val glass = VeritasPackStyle.glassChromeEnabled() && isDeviceGlassCapable() && LocalVeritasBackdrop.current != null
-    val opaqueFallback = packId == "liquid_glass" && !glass
     return DockChrome(
         glass = glass,
-        fill = if (opaqueFallback) scheme.surface else VeritasPackStyle.playerSurfaceColor(scheme),
-        border = if (glass) null else VeritasPackStyle.navigationBorderBrush(scheme),
-        elevation = if (glass) 0.dp else VeritasPackStyle.chromeElevation(packId)
+        fill = VernCard.color(),
+        elevation = if (glass) 0.dp else VeritasPackStyle.chromeElevation(VeritasPackStyle.currentPackId())
     )
 }
 
+@Composable
 private fun Modifier.dockSurface(shape: androidx.compose.ui.graphics.Shape, chrome: DockChrome): Modifier =
-    if (chrome.glass) {
-        this.veritasPlayerGlassBackdrop(shape, true)
-    } else {
-        this.shadow(chrome.elevation, shape)
-            .background(chrome.fill, shape)
-            .then(if (chrome.border != null) Modifier.border(1.dp, chrome.border, shape) else Modifier)
-    }
+    if (chrome.glass) veritasPlayerGlassBackdrop(shape, true, outline = false)
+    else shadow(chrome.elevation, shape).vernCard(shape, chrome.fill, lift = 4.dp)
 
 @Composable
 private fun DockCircle(
@@ -446,13 +433,14 @@ private val pageEffects = listOf("slide" to "Slide", "flip" to "Page curl", "hin
 private val spacingSteps = listOf(8, 10, 14, 18, 22)
 
 /*
- * The Tt sheet (design-refs/reader/02):
+ * The Tt sheet (controls from design-refs/reader/02, filled joined cards from 06):
  *   RSVP · Appearance · Paper · Bookmarks · Book notes
- *   [ A- ] [ A+ ] [ line spacing ]
- *   [ Scrolling  (o) ] [ Page effects ]
- *   [ Font                  Typewriter > ]
- *   Speed ———●———
- *   Pitch ———●———
+ *   [ A-  |  A+ ]  [ line spacing ]
+ *   [ Scrolling  (o) | Page effects > ]
+ *   [ Font               Typewriter > ]
+ *
+ *   [ Speed ———●———                ]
+ *   [ Pitch ———●———                ]
  *          Voice list
  */
 @OptIn(ExperimentalMaterial3Api::class)
@@ -493,10 +481,11 @@ internal fun ReaderControlsSheet(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 20.dp)
+                .verticalScroll(rememberScrollState())
+                .padding(horizontal = 24.dp)
                 .padding(bottom = 20.dp)
                 .testTag("reader-controls-sheet"),
-            verticalArrangement = Arrangement.spacedBy(14.dp)
+            verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -517,16 +506,9 @@ internal fun ReaderControlsSheet(
                 SheetIcon(Icons.Outlined.EditNote, menuString(R.string.reader_dock_book_notes)) { closeThen(onOpenBookNotes) }
             }
 
-            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                SheetTile(Modifier.weight(1f), menuString(R.string.reader_dock_text_smaller),
-                    onClick = { onFontSizeChange((readerSettings.fontSizeSp - 1).coerceIn(10, 28)) }) {
-                    Text("A", fontSize = 14.sp, fontWeight = FontWeight.Medium)
-                }
-                SheetTile(Modifier.weight(1f), menuString(R.string.reader_dock_text_larger),
-                    onClick = { onFontSizeChange((readerSettings.fontSizeSp + 1).coerceIn(10, 28)) }) {
-                    Text("A", fontSize = 24.sp, fontWeight = FontWeight.Medium)
-                }
-                SheetTile(Modifier.weight(1f), menuString(R.string.ui_line_spacing), onClick = {
+            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                TextSizePair(readerSettings.fontSizeSp, onFontSizeChange, Modifier.weight(1f))
+                SheetTile(Modifier.width(72.dp), menuString(R.string.ui_line_spacing), onClick = {
                     val i = spacingSteps.indexOfFirst { it >= readerSettings.sectionSpacingDp }
                     onSectionSpacingChange(spacingSteps[if (i < 0) 0 else (i + 1) % spacingSteps.size])
                 }) {
@@ -534,73 +516,46 @@ internal fun ReaderControlsSheet(
                 }
             }
 
-            // Scrolling on the left, Page effects on the right (design-refs/reader/05).
-            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                val scrolling = readerSettings.readingLayout == "scroll"
-                SheetTile(Modifier.weight(1f), menuString(R.string.reader_dock_scrolling), onClick = {
-                    onReadingSettingsChange(readerSettings.copy(readingLayout = if (scrolling) "pages" else "scroll"))
-                }) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth().padding(start = 14.dp, end = 10.dp),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Text(menuString(R.string.reader_dock_scrolling), style = MaterialTheme.typography.titleSmall)
-                        Spacer(Modifier.weight(1f))
+            SheetGroup {
+                // Scrolling on the left, Page effects on the right, as the owner placed them.
+                Row(Modifier.height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(SheetGroupSeam)) {
+                    val scrolling = readerSettings.readingLayout == "scroll"
+                    SheetRow(menuString(R.string.reader_dock_scrolling), Modifier.weight(1f).fillMaxHeight(), onClick = {
+                        onReadingSettingsChange(readerSettings.copy(readingLayout = if (scrolling) "pages" else "scroll"))
+                    }) {
                         Switch(
                             checked = scrolling,
                             onCheckedChange = { onReadingSettingsChange(readerSettings.copy(readingLayout = if (it) "scroll" else "pages")) },
                             modifier = Modifier.testTag("reader-sheet-scrolling")
                         )
                     }
-                }
-                var effectsOpen by remember { mutableStateOf(false) }
-                Box(Modifier.weight(1f).graphicsLayer { alpha = if (scrolling) .45f else 1f }) {
-                    SheetTile(Modifier.fillMaxWidth(), menuString(R.string.reader_dock_page_effects),
-                        onClick = { if (!scrolling) effectsOpen = true }) {
-                        Text(menuString(R.string.reader_dock_page_effects), style = MaterialTheme.typography.titleSmall)
-                    }
-                    DropdownMenu(expanded = effectsOpen, onDismissRequest = { effectsOpen = false }) {
-                        pageEffects.forEach { (id, title) ->
-                            DropdownMenuItem(
-                                text = { Text(title) },
-                                trailingIcon = if (readerSettings.pageTurnStyle == id) {
-                                    { Icon(Icons.Filled.Check, contentDescription = null) }
-                                } else null,
-                                onClick = {
-                                    effectsOpen = false
-                                    onReadingSettingsChange(readerSettings.copy(pageTurnStyle = id))
+                    // Page effects only apply to paged reading, so the card dims while scrolling.
+                    var effectsOpen by remember { mutableStateOf(false) }
+                    SheetRow(menuString(R.string.reader_dock_page_effects), Modifier.weight(1f).fillMaxHeight(),
+                        enabled = !scrolling, onClick = { effectsOpen = true }) {
+                        Box {
+                            SheetChevron()
+                            DropdownMenu(expanded = effectsOpen, onDismissRequest = { effectsOpen = false }) {
+                                pageEffects.forEach { (id, title) ->
+                                    DropdownMenuItem(
+                                        text = { Text(title) },
+                                        trailingIcon = if (readerSettings.pageTurnStyle == id) {
+                                            { Icon(Icons.Filled.Check, contentDescription = null) }
+                                        } else null,
+                                        onClick = {
+                                            effectsOpen = false
+                                            onReadingSettingsChange(readerSettings.copy(pageTurnStyle = id))
+                                        }
+                                    )
                                 }
-                            )
+                            }
                         }
                     }
                 }
+                FontSheetRow(readerSettings.readerTextFontId()) { closeThen(onOpenFonts) }
             }
 
-            // Font: a full-width bar that opens the font sheet.
-            val readerFontId = readerSettings.readerTextFontId()
-            SheetTile(Modifier.fillMaxWidth(), menuString(R.string.ui_font), onClick = { closeThen(onOpenFonts) }) {
-                Row(
-                    modifier = Modifier.fillMaxWidth().padding(horizontal = 14.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Text(menuString(R.string.ui_font), style = MaterialTheme.typography.titleSmall)
-                    Spacer(Modifier.weight(1f))
-                    Text(
-                        localizedSettingsOption(readerFontName(context, readerFontId)),
-                        fontFamily = readerFontFamily(context, readerFontId),
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = scheme.onSurfaceVariant,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
-                    )
-                    Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = null,
-                        tint = scheme.onSurfaceVariant, modifier = Modifier.size(18.dp))
-                }
-            }
-
-            SheetSlider(menuString(R.string.ui_speed), "${"%.2f".format(rate)}x",
-                rate, onRateChange, 0.5f..2.5f)
-            SheetSlider(menuString(R.string.ui_pitch), "%.2f".format(pitch), pitch, onPitchChange, 0.7f..1.4f)
+            SpeedPitchGroup(rate, pitch, onRateChange, onPitchChange)
 
             TextButton(
                 onClick = { closeThen(onOpenVoiceList) },
@@ -634,13 +589,12 @@ private fun LineSpacingGlyph(spacingDp: Int) {
         label = "lineSpacingGap"
     )
     val color = MaterialTheme.colorScheme.onSurface
-    Canvas(Modifier.size(width = 26.dp, height = 26.dp)) {
+    Canvas(Modifier.size(width = 32.dp, height = 26.dp)) {
         val g = gap.dp.toPx()
         val stroke = 2.dp.toPx()
         val cy = size.height / 2f
-        listOf(-g - stroke, 0f, g + stroke).forEachIndexed { i, dy ->
-            val inset = if (i == 2) size.width * .3f else 0f
-            drawLine(color, Offset(0f, cy + dy), Offset(size.width - inset, cy + dy), stroke, StrokeCap.Round)
+        listOf(-g - stroke, 0f, g + stroke).forEach { dy ->
+            drawLine(color, Offset(0f, cy + dy), Offset(size.width, cy + dy), stroke, StrokeCap.Round)
         }
     }
 }
@@ -902,7 +856,6 @@ private fun GitHubFontBrowser(
                 singleLine = true,
                 placeholder = { Text(menuString(R.string.reader_fonts_search)) },
                 leadingIcon = { Icon(Icons.Outlined.Search, contentDescription = null) },
-                shape = CircleShape,
                 modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 8.dp)
             )
         }
@@ -981,11 +934,9 @@ internal fun ListenSpeedPitchSheet(
         containerColor = MaterialTheme.colorScheme.surface
     ) {
         Column(
-            Modifier.fillMaxWidth().padding(horizontal = 20.dp).padding(bottom = 24.dp).testTag("listen-speed-sheet"),
-            verticalArrangement = Arrangement.spacedBy(14.dp)
+            Modifier.fillMaxWidth().padding(horizontal = 24.dp).padding(bottom = 24.dp).testTag("listen-speed-sheet")
         ) {
-            SheetSlider(menuString(R.string.ui_speed), "${"%.2f".format(rate)}x", rate, onRateChange, 0.5f..2.5f)
-            SheetSlider(menuString(R.string.ui_pitch), "%.2f".format(pitch), pitch, onPitchChange, 0.7f..1.4f)
+            SpeedPitchGroup(rate, pitch, onRateChange, onPitchChange)
         }
     }
 }
@@ -1000,46 +951,23 @@ internal fun ListenTextSheet(
     onOpenFonts: () -> Unit,
     onDismiss: () -> Unit
 ) {
-    val context = LocalContext.current
     val scheme = MaterialTheme.colorScheme
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     val scope = rememberCoroutineScope()
     ModalBottomSheet(onDismissRequest = onDismiss, sheetState = sheetState, containerColor = scheme.surface) {
         Column(
-            Modifier.fillMaxWidth().padding(horizontal = 20.dp).padding(bottom = 24.dp).testTag("listen-text-sheet"),
-            verticalArrangement = Arrangement.spacedBy(14.dp)
+            Modifier.fillMaxWidth().padding(horizontal = 24.dp).padding(bottom = 24.dp).testTag("listen-text-sheet"),
+            verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(menuString(R.string.ui_reading_text_size), style = MaterialTheme.typography.titleSmall)
                 Spacer(Modifier.weight(1f))
                 Text("${fontSizeSp} sp", style = MaterialTheme.typography.labelMedium, color = scheme.onSurfaceVariant)
             }
-            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                SheetTile(Modifier.weight(1f), menuString(R.string.reader_dock_text_smaller),
-                    onClick = { onFontSizeChange((fontSizeSp - 1).coerceIn(10, 28)) }) {
-                    Text("A", fontSize = 14.sp, fontWeight = FontWeight.Medium)
-                }
-                SheetTile(Modifier.weight(1f), menuString(R.string.reader_dock_text_larger),
-                    onClick = { onFontSizeChange((fontSizeSp + 1).coerceIn(10, 28)) }) {
-                    Text("A", fontSize = 24.sp, fontWeight = FontWeight.Medium)
-                }
-            }
-            SheetTile(Modifier.fillMaxWidth(), menuString(R.string.ui_font), onClick = {
-                scope.launch { sheetState.hide() }.invokeOnCompletion { onDismiss(); onOpenFonts() }
-            }) {
-                Row(Modifier.fillMaxWidth().padding(horizontal = 14.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Text(menuString(R.string.ui_font), style = MaterialTheme.typography.titleSmall)
-                    Spacer(Modifier.weight(1f))
-                    Text(
-                        localizedSettingsOption(readerFontName(context, fontId)),
-                        fontFamily = remember(fontId) { readerFontFamily(context, fontId) },
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = scheme.onSurfaceVariant,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
-                    )
-                    Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = null,
-                        tint = scheme.onSurfaceVariant, modifier = Modifier.size(18.dp))
+            TextSizePair(fontSizeSp, onFontSizeChange, Modifier.fillMaxWidth())
+            SheetGroup {
+                FontSheetRow(fontId) {
+                    scope.launch { sheetState.hide() }.invokeOnCompletion { onDismiss(); onOpenFonts() }
                 }
             }
         }
@@ -1053,25 +981,57 @@ private fun SheetIcon(icon: ImageVector, label: String, onClick: () -> Unit) {
     }
 }
 
+/** Small A and large A as one card split down the middle. */
 @Composable
-private fun SheetTile(
-    modifier: Modifier,
-    label: String,
-    onClick: () -> Unit,
-    content: @Composable () -> Unit
+private fun TextSizePair(fontSizeSp: Int, onFontSizeChange: (Int) -> Unit, modifier: Modifier) {
+    Row(modifier, horizontalArrangement = Arrangement.spacedBy(SheetSeam)) {
+        SheetTile(Modifier.weight(1f), menuString(R.string.reader_dock_text_smaller),
+            onClick = { onFontSizeChange((fontSizeSp - 1).coerceIn(10, 28)) },
+            shape = RoundedCornerShape(
+                topStart = SheetTileCorner, bottomStart = SheetTileCorner,
+                topEnd = SheetTileInnerCorner, bottomEnd = SheetTileInnerCorner
+            )) {
+            Text("A", fontSize = 14.sp, fontWeight = FontWeight.Medium)
+        }
+        SheetTile(Modifier.weight(1f), menuString(R.string.reader_dock_text_larger),
+            onClick = { onFontSizeChange((fontSizeSp + 1).coerceIn(10, 28)) },
+            shape = RoundedCornerShape(
+                topStart = SheetTileInnerCorner, bottomStart = SheetTileInnerCorner,
+                topEnd = SheetTileCorner, bottomEnd = SheetTileCorner
+            )) {
+            Text("A", fontSize = 26.sp, fontWeight = FontWeight.Medium)
+        }
+    }
+}
+
+/** Font row: the current font's name set in its own face, opening the font sheet. */
+@Composable
+private fun FontSheetRow(fontId: String, onClick: () -> Unit) {
+    val context = LocalContext.current
+    SheetRow(menuString(R.string.ui_font), onClick = onClick) {
+        Text(
+            localizedSettingsOption(readerFontName(context, fontId)),
+            fontFamily = remember(fontId) { readerFontFamily(context, fontId) },
+            fontSize = 17.sp,
+            color = MaterialTheme.colorScheme.onSurface,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.widthIn(max = 200.dp)
+        )
+        SheetChevron()
+    }
+}
+
+@Composable
+private fun SpeedPitchGroup(
+    rate: Float,
+    pitch: Float,
+    onRateChange: (Float) -> Unit,
+    onPitchChange: (Float) -> Unit
 ) {
-    val shape = RoundedCornerShape(14.dp)
-    Box(
-        modifier = modifier
-            .height(52.dp)
-            .clip(shape)
-            .border(BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant), shape)
-            .clickable(onClickLabel = label, onClick = onClick),
-        contentAlignment = Alignment.Center
-    ) {
-        androidx.compose.runtime.CompositionLocalProvider(
-            androidx.compose.material3.LocalContentColor provides MaterialTheme.colorScheme.onSurface
-        ) { content() }
+    SheetGroup {
+        SheetSlider(menuString(R.string.ui_speed), "${"%.2f".format(rate)}x", rate, onRateChange, 0.5f..2.5f)
+        SheetSlider(menuString(R.string.ui_pitch), "%.2f".format(pitch), pitch, onPitchChange, 0.7f..1.4f)
     }
 }
 
@@ -1083,9 +1043,14 @@ private fun SheetSlider(
     onValueChange: (Float) -> Unit,
     range: ClosedFloatingPointRange<Float>
 ) {
-    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            Text(label, style = MaterialTheme.typography.titleSmall)
+    Column(
+        Modifier
+            .fillMaxWidth()
+            .background(VernCard.color())
+            .padding(start = 8.dp, end = 8.dp, top = 12.dp, bottom = 4.dp)
+    ) {
+        Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+            Text(label, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Normal)
             Spacer(Modifier.weight(1f))
             Text(valueLabel, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
@@ -1176,7 +1141,7 @@ internal fun ReaderVoiceListSheet(
     }
     var pendingDownload by remember { mutableStateOf<com.veritas.reader.tts.OfflineVoiceDescriptor?>(null) }
     pendingDownload?.let { model ->
-        androidx.compose.material3.AlertDialog(
+        com.veritas.reader.VernAlertDialog(
             onDismissRequest = { pendingDownload = null },
             title = { Text(model.name) },
             text = {
@@ -1257,7 +1222,7 @@ internal fun ReaderVoiceListSheet(
                                     Icon(Icons.Filled.ArrowDropDown, contentDescription = null, tint = scheme.onSecondaryContainer)
                                 }
                             }
-                            DropdownMenu(expanded = typesOpen, onDismissRequest = { typesOpen = false }, modifier = Modifier.heightIn(max = 360.dp)) {
+                            DropdownMenu(expanded = typesOpen, onDismissRequest = { typesOpen = false }) {
                                 DropdownMenuItem(
                                     text = { Text(menuString(R.string.reader_dock_system_voice)) },
                                     trailingIcon = if (shownEngine.isBlank()) { { Icon(Icons.Filled.Check, null) } } else null,
@@ -1306,7 +1271,7 @@ internal fun ReaderVoiceListSheet(
                                     Icon(Icons.Filled.ArrowDropDown, contentDescription = null)
                                 }
                             }
-                            DropdownMenu(expanded = open, onDismissRequest = { open = false }, modifier = Modifier.heightIn(max = 360.dp)) {
+                            DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
                                 languages.forEach { tag ->
                                     DropdownMenuItem(
                                         text = { Text(languageName(tag, displayLocale)) },
@@ -1363,7 +1328,7 @@ internal fun ReaderVoiceListSheet(
                         when {
                             progress != null -> Text(
                                 if (progress.queued || progress.installing) progress.label else "${progress.percent}%",
-                                style = MaterialTheme.typography.labelSmall, color = scheme.primary
+                                style = MaterialTheme.typography.labelSmall, color = VernMaterial.ink()
                             )
                             !ready && model != null -> Text(
                                 menuString(R.string.settings_get_voice_size, com.veritas.reader.tts.VoiceModelManager.downloadSizeMb(model).toInt()),

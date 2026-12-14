@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Translate sheet. -->
+    <string name="translate_title">Перевести</string>
+    <string name="translate_to">Перевести на</string>
+    <string name="translate_from">С языка</string>
+    <string name="translate_detecting">Определяется…</string>
+    <string name="translate_choose">Выбрать</string>
+    <string name="translate_using">С помощью</string>
+    <string name="translate_phone">На этом телефоне</string>
+    <string name="translate_phone_hint">Бесплатно. После одной загрузки работает без сети</string>
+    <string name="translate_vern_hint">Использует ваш ключ ИИ. Часто звучит естественнее</string>
+    <string name="translate_selection">Выделение</string>
+    <string name="translate_sentence">Фраза</string>
+    <string name="translate_whole_book">Книги целиком переводятся в другом приложении.</string>
+    <string name="translate_google_too_long">Google Переводчик принимает до 5000 символов. Выберите часть поменьше.</string>
+    <string name="translate_same_language">Текст уже на этом языке (%1$s). Выберите другой.</string>
+    <string name="translate_not_on_phone">Телефон не переводит с этого языка (%1$s). Выберите другой способ.</string>
+    <string name="translate_search">Поиск языка</string>
+    <string name="translate_download_needed">Для перевода на телефоне нужно один раз загрузить около 30 МБ на каждый язык. Текст остаётся на телефоне. Google ML Kit собирает показатели использования и производительности.</string>
+    <string name="translate_preparing">Загрузка языков…</string>
+    <string name="translate_working">Переводится…</string>
+    <string name="translate_show_original">Показать оригинал</string>
+    <string name="translate_rest">Перевести остальное</string>
+    <string name="translate_no_voice">На телефоне нет голоса для этого языка (%1$s). Добавьте его в настройках синтеза речи Android.</string>
+    <string name="translate_needs_play">Для перевода на телефоне нужен Vern из Google Play. Выберите другой способ.</string>
+    <string name="translate_download_failed">Загрузка языка не завершилась. Проверьте соединение и повторите попытку.</string>
+    <string name="translate_phone_failed">Телефон не смог перевести текст. Повторите попытку или выберите другой способ.</string>
+    <string name="translate_send">Выбрать приложение</string>
+    <string name="translate_paste">Вставить перевод сюда</string>
+    <string name="translate_paste_empty">Сначала скопируйте перевод в другом приложении, затем вставьте сюда.</string>
+    <string name="translate_note_title">Перевод: %1$s</string>
+</resources>

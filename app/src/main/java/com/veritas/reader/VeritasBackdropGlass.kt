@@ -114,13 +114,13 @@ internal fun Modifier.veritasGlassBackdrop(
                     cornerShape.bottomStart.toPx(size, density), cornerShape.bottomEnd.toPx(size, density)))
             if (radius > 0f) {
                 runCatching {
-                    lens(radius / 2f, radius, false)
+                    lens(radius * .6f, radius * 1.15f, depthEffect = true)
                 }
             }
         }
     }
     val surface: DrawScope.() -> Unit = {
-        drawRect(material.copy(alpha = (surfaceOpacity * .78f).coerceIn(.18f, .38f)))
+        drawRect(material.copy(alpha = (surfaceOpacity * .9f).coerceIn(.2f, .42f)))
     }
     this.drawBackdrop(
         backdrop = backdrop, shape = { safeBackdropShape }, highlight = { Highlight(width = 1.dp) },
@@ -129,12 +129,12 @@ internal fun Modifier.veritasGlassBackdrop(
 }
 
 /** The tint remains visible while the first reader backdrop frame is being captured. */
-internal fun Modifier.veritasPlayerGlassBackdrop(shape: Shape, enabled: Boolean): Modifier = composed {
+internal fun Modifier.veritasPlayerGlassBackdrop(shape: Shape, enabled: Boolean, outline: Boolean = true): Modifier = composed {
     if (!enabled) return@composed this
     val tint = VeritasPackStyle.playerSurfaceColor(androidx.compose.material3.MaterialTheme.colorScheme)
     this.background(tint.copy(alpha = .66f), shape)
         .veritasGlassBackdrop(shape, true, surfaceOpacity = .36f)
-        .veritasGlassOutline(shape, true)
+        .then(if (outline) Modifier.veritasGlassOutline(shape, true) else Modifier.clip(shape))
 }
 
 /** A uniform outline defines the glass edge without a glossy highlight. */

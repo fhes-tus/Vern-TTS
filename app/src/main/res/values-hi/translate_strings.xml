@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Translate sheet. -->
+    <string name="translate_title">अनुवाद करें</string>
+    <string name="translate_to">इस भाषा में</string>
+    <string name="translate_from">मूल भाषा</string>
+    <string name="translate_detecting">जाँच हो रही है…</string>
+    <string name="translate_choose">चुनें</string>
+    <string name="translate_using">इससे</string>
+    <string name="translate_phone">इस फ़ोन पर</string>
+    <string name="translate_phone_hint">मुफ़्त। एक बार डाउनलोड के बाद ऑफ़लाइन चलता है</string>
+    <string name="translate_vern_hint">आपकी AI कुंजी से। अक्सर ज़्यादा स्वाभाविक</string>
+    <string name="translate_selection">चुना हुआ</string>
+    <string name="translate_sentence">वाक्य</string>
+    <string name="translate_whole_book">पूरी किताब का अनुवाद दूसरे ऐप में होता है।</string>
+    <string name="translate_google_too_long">Google Translate 5,000 अक्षर तक लेता है। छोटा हिस्सा चुनें।</string>
+    <string name="translate_same_language">यह पाठ पहले से %1$s में है। दूसरी भाषा चुनें।</string>
+    <string name="translate_not_on_phone">यह फ़ोन %1$s से अनुवाद नहीं कर सकता। अनुवाद का दूसरा तरीका चुनें।</string>
+    <string name="translate_search">भाषा खोजें</string>
+    <string name="translate_download_needed">इस फ़ोन पर अनुवाद के लिए हर भाषा का लगभग 30 MB एक बार डाउनलोड करना होगा। आपका पाठ फ़ोन पर ही रहता है। Google ML Kit उपयोग और प्रदर्शन के आँकड़े लेता है।</string>
+    <string name="translate_preparing">भाषाएँ डाउनलोड हो रही हैं…</string>
+    <string name="translate_working">अनुवाद हो रहा है…</string>
+    <string name="translate_show_original">मूल पाठ दिखाएँ</string>
+    <string name="translate_rest">बाकी का अनुवाद करें</string>
+    <string name="translate_no_voice">आपके फ़ोन में %1$s की आवाज़ नहीं है। Android की टेक्स्ट-टू-स्पीच सेटिंग में जोड़ें।</string>
+    <string name="translate_needs_play">इस फ़ोन पर अनुवाद के लिए Google Play वाला Vern चाहिए। अनुवाद का दूसरा तरीका चुनें।</string>
+    <string name="translate_download_failed">भाषा का डाउनलोड पूरा नहीं हुआ। कनेक्शन जाँचें और फिर कोशिश करें।</string>
+    <string name="translate_phone_failed">फ़ोन इस पाठ का अनुवाद नहीं कर सका। फिर कोशिश करें या दूसरा तरीका चुनें।</string>
+    <string name="translate_send">ऐप चुनें</string>
+    <string name="translate_paste">अनुवाद यहाँ पेस्ट करें</string>
+    <string name="translate_paste_empty">पहले दूसरे ऐप में अनुवाद कॉपी करें, फिर यहाँ पेस्ट करें।</string>
+    <string name="translate_note_title">अनुवाद: %1$s</string>
+</resources>

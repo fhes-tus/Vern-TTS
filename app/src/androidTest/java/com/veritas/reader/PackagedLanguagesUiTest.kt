@@ -10,6 +10,7 @@ import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.test.platform.app.InstrumentationRegistry
+import com.veritas.reader.ui.ReaderUi
 import com.veritas.reader.ui.ReaderUiState
 import com.veritas.reader.ui.OnboardingStep
 import com.veritas.reader.ui.screens.LibraryDocumentFilters
@@ -61,7 +62,7 @@ class PackagedLanguagesUiTest {
         rule.setContent {
             CompositionLocalProvider(LocalConfiguration provides config, LocalResources provides french.resources) {
                 MaterialTheme {
-                    LibraryDocumentFilters(listOf(document), emptyList(), ReaderUiState(), "All", { filter = it },
+                    LibraryDocumentFilters(listOf(document), emptyList(), ReaderUi(ReaderUiState()), "All", { filter = it },
                         "All", {}, "All", {}, "All", {})
                 }
             }

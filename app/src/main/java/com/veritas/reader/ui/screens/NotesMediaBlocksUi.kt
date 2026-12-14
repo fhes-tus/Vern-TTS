@@ -1,5 +1,6 @@
 package com.veritas.reader.ui.screens
 
+import com.veritas.reader.R
 import com.veritas.reader.ui.NotesPaperTemplate
 
 import android.media.ThumbnailUtils
@@ -10,7 +11,6 @@ import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -28,24 +28,18 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Description
 import androidx.compose.material.icons.filled.Movie
 import androidx.compose.material.icons.filled.PlayArrow
-import androidx.compose.material.icons.filled.PlayCircle
 import androidx.compose.material.icons.filled.Share
-import androidx.compose.material.icons.filled.Visibility
 import androidx.compose.material.icons.outlined.Delete
-import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -60,14 +54,16 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import java.io.File
 import java.util.Locale
+import com.veritas.reader.ui.kit.Button
+import com.veritas.reader.ui.kit.Card
+import com.veritas.reader.ui.kit.Surface
+import com.veritas.reader.ui.kit.VernMaterial
 
 @Composable
 internal fun NoteLiveRecordingBar(
@@ -83,11 +79,8 @@ internal fun NoteLiveRecordingBar(
             .padding(vertical = 4.dp),
         shape = com.veritas.reader.VeritasPackStyle.cardShape(),
         colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.85f)
-        ),
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.35f)),
-        elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
-    ) {
+            containerColor = VernMaterial.card()
+        )) {
         Column(
             modifier = Modifier
                 .padding(horizontal = 16.dp, vertical = 12.dp)
@@ -113,12 +106,12 @@ internal fun NoteLiveRecordingBar(
                     Box(
                         modifier = Modifier
                             .size((16 * pulse).dp)
-                            .background(Color.Red.copy(alpha = 0.35f * pulse), CircleShape)
+                            .background(MaterialTheme.colorScheme.error.copy(alpha = 0.35f * pulse), CircleShape)
                     )
                     Box(
                         modifier = Modifier
                             .size(9.dp)
-                            .background(Color.Red, CircleShape)
+                            .background(MaterialTheme.colorScheme.error, CircleShape)
                     )
                 }
                 val timerFormatted = String.format(
@@ -129,8 +122,8 @@ internal fun NoteLiveRecordingBar(
                 )
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
-                        text = com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.ui_recording_voice_memo),
-                        style = MaterialTheme.typography.labelSmall,
+                        text = menuString(R.string.ui_recording_voice_memo),
+                        style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                     Text(
@@ -141,29 +134,22 @@ internal fun NoteLiveRecordingBar(
                     )
                 }
 
-                IconButton(
-                    onClick = onCancel,
-                    modifier = Modifier
-                        .size(36.dp)
-                        .background(MaterialTheme.colorScheme.surface, CircleShape)
-                ) {
+                IconButton(onClick = onCancel) {
                     Icon(
                         Icons.Outlined.Delete,
-                        contentDescription = com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.ui_discard),
-                        tint = MaterialTheme.colorScheme.error,
-                        modifier = Modifier.size(18.dp)
+                        contentDescription = menuString(R.string.ui_discard),
+                        tint = MaterialTheme.colorScheme.error
                     )
                 }
 
                 Button(
                     onClick = onStop,
                     colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.primary),
-                    shape = com.veritas.reader.VeritasPackStyle.chipShape(),
                     contentPadding = PaddingValues(horizontal = 14.dp, vertical = 6.dp)
                 ) {
                     Icon(Icons.Filled.Check, contentDescription = null, modifier = Modifier.size(16.dp))
                     Spacer(modifier = Modifier.width(4.dp))
-                    Text(com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.ui_insert), style = MaterialTheme.typography.labelMedium)
+                    Text(menuString(R.string.ui_insert), style = MaterialTheme.typography.labelMedium)
                 }
             }
 
@@ -171,12 +157,7 @@ internal fun NoteLiveRecordingBar(
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(32.dp)
-                    .background(
-                        MaterialTheme.colorScheme.surface.copy(alpha = 0.6f),
-                        RoundedCornerShape(10.dp)
-                    )
-                    .padding(horizontal = 8.dp, vertical = 4.dp)
+                    .height(28.dp)
             ) {
                 val primaryColor = MaterialTheme.colorScheme.primary
                 val amps = recordingAmplitudes
@@ -235,7 +216,7 @@ internal fun NoteImageBlockItem(
         modifier = modifier
             .fillMaxWidth()
             .height(220.dp)
-            .clickable { onViewImage(block.path) },
+            .clickable(onClickLabel = menuString(R.string.ui_view_image)) { onViewImage(block.path) },
         shape = com.veritas.reader.VeritasPackStyle.compactShape(),
         colors = CardDefaults.cardColors(containerColor = onCardColor.copy(alpha = 0.05f))
     ) {
@@ -243,51 +224,25 @@ internal fun NoteImageBlockItem(
             if (bitmap != null) {
                 Image(
                     bitmap = bitmap.asImageBitmap(),
-                    contentDescription = com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.l10n_inline_note_image),
+                    contentDescription = menuString(R.string.l10n_inline_note_image),
                     contentScale = ContentScale.Crop,
                     modifier = Modifier.fillMaxSize()
                 )
             } else {
                 Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                    Text(com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.ui_error_loading_image), color = onCardColor)
+                    Text(menuString(R.string.ui_error_loading_image), color = onCardColor)
                 }
             }
-            Surface(
-                color = Color.Black.copy(alpha = 0.55f),
-                shape = com.veritas.reader.VeritasPackStyle.chipShape(),
-                modifier = Modifier
-                    .align(Alignment.BottomStart)
-                    .padding(8.dp)
-            ) {
-                Row(
-                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(4.dp)
-                ) {
-                    Icon(
-                        Icons.Filled.Visibility,
-                        contentDescription = com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.ui_view_image),
-                        tint = Color.White,
-                        modifier = Modifier.size(14.dp)
-                    )
-                    Text(com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.ui_tap_to_view), style = MaterialTheme.typography.labelSmall, color = Color.White)
-                }
-            }
-            Row(
-                modifier = Modifier
-                    .align(Alignment.TopEnd)
-                    .padding(8.dp),
-                horizontalArrangement = Arrangement.spacedBy(4.dp)
-            ) {
-                NoteAttachmentMenu(
-                    onCopy = { onCopyAttachment(block.path) },
-                    canMoveUp = index > 0,
-                    onMoveUp = { onMoveUp(index) },
-                    canMoveDown = index < totalBlocks - 1,
-                    onMoveDown = { onMoveDown(index) },
-                    onDelete = { onRemove(index) }
-                )
-            }
+            NoteAttachmentMenu(
+                onCopy = { onCopyAttachment(block.path) },
+                canMoveUp = index > 0,
+                onMoveUp = { onMoveUp(index) },
+                canMoveDown = index < totalBlocks - 1,
+                onMoveDown = { onMoveDown(index) },
+                onDelete = { onRemove(index) },
+                modifier = Modifier.align(Alignment.TopEnd),
+                overMedia = true
+            )
         }
     }
 }
@@ -378,14 +333,12 @@ internal fun NoteVideoBlockItem(
             .height(190.dp)
             .clickable { onViewVideo(videoPath) },
         shape = com.veritas.reader.VeritasPackStyle.compactShape(),
-        colors = CardDefaults.cardColors(containerColor = onCardColor.copy(alpha = 0.08f)),
-        border = BorderStroke(1.dp, onCardColor.copy(alpha = 0.2f))
-    ) {
+        colors = CardDefaults.cardColors(containerColor = onCardColor.copy(alpha = 0.08f))) {
         Box(modifier = Modifier.fillMaxSize()) {
             if (videoThumbnail != null) {
                 Image(
                     bitmap = videoThumbnail.asImageBitmap(),
-                    contentDescription = com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.l10n_video_thumbnail),
+                    contentDescription = menuString(R.string.l10n_video_thumbnail),
                     contentScale = ContentScale.Crop,
                     modifier = Modifier.fillMaxSize()
                 )
@@ -416,50 +369,23 @@ internal fun NoteVideoBlockItem(
                 Box(contentAlignment = Alignment.Center) {
                     Icon(
                         Icons.Filled.PlayArrow,
-                        contentDescription = com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.ui_play_video),
+                        contentDescription = menuString(R.string.ui_play_video),
                         tint = Color.White,
                         modifier = Modifier.size(30.dp)
                     )
                 }
             }
 
-            Surface(
-                color = Color.Black.copy(alpha = 0.55f),
-                shape = com.veritas.reader.VeritasPackStyle.chipShape(),
-                modifier = Modifier
-                    .align(Alignment.BottomStart)
-                    .padding(8.dp)
-            ) {
-                Row(
-                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(4.dp)
-                ) {
-                    Icon(
-                        Icons.Filled.PlayCircle,
-                        contentDescription = null,
-                        tint = Color.White,
-                        modifier = Modifier.size(14.dp)
-                    )
-                    Text(com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.ui_tap_to_play), style = MaterialTheme.typography.labelSmall, color = Color.White)
-                }
-            }
-
-            Row(
-                modifier = Modifier
-                    .align(Alignment.TopEnd)
-                    .padding(8.dp),
-                horizontalArrangement = Arrangement.spacedBy(4.dp)
-            ) {
-                NoteAttachmentMenu(
-                    onCopy = { onCopyAttachment(videoPath) },
-                    canMoveUp = index > 0,
-                    onMoveUp = { onMoveUp(index) },
-                    canMoveDown = index < totalBlocks - 1,
-                    onMoveDown = { onMoveDown(index) },
-                    onDelete = { onRemove(index) }
-                )
-            }
+            NoteAttachmentMenu(
+                onCopy = { onCopyAttachment(videoPath) },
+                canMoveUp = index > 0,
+                onMoveUp = { onMoveUp(index) },
+                canMoveDown = index < totalBlocks - 1,
+                onMoveDown = { onMoveDown(index) },
+                onDelete = { onRemove(index) },
+                modifier = Modifier.align(Alignment.TopEnd),
+                overMedia = true
+            )
         }
     }
 }
@@ -481,7 +407,7 @@ internal fun NoteFileBlockItem(
     val fileName = block.fileName.ifBlank { File(block.path).name }
     val sizeText = remember(block.sizeBytes, block.path) {
         val size = if (block.sizeBytes > 0L) block.sizeBytes else runCatching { File(block.path).length() }.getOrDefault(0L)
-        if (size <= 0L) "Document"
+        if (size <= 0L) ""
         else {
             val kb = size / 1024.0
             val mb = kb / 1024.0
@@ -499,38 +425,15 @@ internal fun NoteFileBlockItem(
             .fillMaxWidth()
             .clickable { onOpenFile(block.path) },
         shape = com.veritas.reader.VeritasPackStyle.compactShape(),
-        colors = CardDefaults.cardColors(containerColor = onCardColor.copy(alpha = 0.06f)),
-        border = BorderStroke(1.dp, onCardColor.copy(alpha = 0.15f))
-    ) {
+        colors = CardDefaults.cardColors(containerColor = onCardColor.copy(alpha = 0.06f))) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(12.dp),
+                .padding(start = 16.dp, end = 4.dp, top = 8.dp, bottom = 8.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            Surface(
-                shape = com.veritas.reader.VeritasPackStyle.compactShape(),
-                color = MaterialTheme.colorScheme.primaryContainer,
-                contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
-                modifier = Modifier.size(46.dp)
-            ) {
-                Box(contentAlignment = Alignment.Center) {
-                    Column(
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.Center
-                    ) {
-                        Icon(
-                            imageVector = Icons.Default.Description,
-                            contentDescription = null,
-                            modifier = Modifier.size(20.dp)
-                        )
-                        Text(
-                            text = ext.take(4),
-                            style = MaterialTheme.typography.labelSmall,)
-                    }
-                }
-            }
+            Icon(Icons.Default.Description, null, tint = onCardColor.copy(alpha = .7f))
 
             Column(modifier = Modifier.weight(1f)) {
                 Text(
@@ -540,34 +443,20 @@ internal fun NoteFileBlockItem(
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )
-                Spacer(modifier = Modifier.height(2.dp))
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(6.dp)
-                ) {
-                    Text(
-                        text = sizeText,
-                        style = MaterialTheme.typography.labelSmall,
-                        color = onCardColor.copy(alpha = 0.6f)
-                    )
-                    Text(
-                        text = com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.ui_tap_to_open),
-                        style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.primary
-                    )
-                }
+                Text(
+                    text = listOf(ext.take(4), sizeText).filter { it.isNotBlank() }.joinToString(" · "),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = onCardColor.copy(alpha = 0.7f)
+                )
             }
 
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(2.dp)) {
-                IconButton(
-                    onClick = { onShareFile(block.path) },
-                    modifier = Modifier.size(32.dp)
-                ) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                IconButton(onClick = { onShareFile(block.path) }) {
                     Icon(
                         imageVector = Icons.Filled.Share,
-                        contentDescription = com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.ui_share_file),
+                        contentDescription = menuString(R.string.ui_share_file),
                         tint = onCardColor.copy(alpha = 0.7f),
-                        modifier = Modifier.size(16.dp)
+                        modifier = Modifier.size(20.dp)
                     )
                 }
 

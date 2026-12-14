@@ -20,8 +20,6 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Pause
-import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.SkipNext
 import androidx.compose.material.icons.filled.SkipPrevious
 import androidx.compose.ui.platform.LocalContext
@@ -32,10 +30,12 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.veritas.reader.*
+import com.veritas.reader.ui.kit.FilledIconButton
+import com.veritas.reader.ui.kit.LinearProgressIndicator
+import com.veritas.reader.ui.kit.VernBar
 
 @Composable
 internal fun LivePlaybackFloater(document: SavedDocument, onOpen: () -> Unit, onPlayPause: () -> Unit,
@@ -64,15 +64,9 @@ internal fun LivePlaybackFloater(document: SavedDocument, onOpen: () -> Unit, on
     val start = if (compactDock) regularStart * progress else regularStart
     val corner = (collapsedSize.value / 2f + (packCorner.coerceAtMost(collapsedSize.value / 2f) - collapsedSize.value / 2f) * progress).dp
     val playerShape = androidx.compose.foundation.shape.RoundedCornerShape(corner)
-    Surface(Modifier.offset(x = start).width(collapsedSize + (fullWidth - collapsedSize) * progress).height(surfaceHeight)
-        .veritasPlayerGlassBackdrop(playerShape, isLiquidGlass)
-        .testTag("live_playback_floater"),
-        shape = playerShape,
-        color = if (isLiquidGlass) androidx.compose.ui.graphics.Color.Transparent
-            else if (VeritasPackStyle.currentPackId() == "liquid_glass") MaterialTheme.colorScheme.surface
-            else VeritasPackStyle.playerSurfaceColor(MaterialTheme.colorScheme),
-        border = if (isLiquidGlass) null else VeritasPackStyle.cardBorder(MaterialTheme.colorScheme), tonalElevation = 0.dp,
-        shadowElevation = if (isLiquidGlass) 0.dp else VeritasPackStyle.chromeElevation(VeritasPackStyle.currentPackId())) {
+    VernBar(playerShape, isLiquidGlass, Modifier.offset(x = start).width(collapsedSize + (fullWidth - collapsedSize) * progress).height(surfaceHeight)
+        .veritasPlayerGlassBackdrop(playerShape, isLiquidGlass, outline = false)
+        .testTag("live_playback_floater")) {
         Box(Modifier.fillMaxSize().clipToBounds()) {
         if (progress > 0f) Column(Modifier.requiredWidth(fullWidth).align(Alignment.CenterStart)
             .graphicsLayer { alpha = ((progress - .25f) / .75f).coerceIn(0f, 1f) }
@@ -116,9 +110,7 @@ internal fun LivePlaybackFloater(document: SavedDocument, onOpen: () -> Unit, on
                 LinearProgressIndicator(
                     progress = { (index + 1f) / count },
                     modifier = Modifier.fillMaxWidth().height(2.dp),
-                    color = if (isMaterialYou) MaterialTheme.colorScheme.tertiary else MaterialTheme.colorScheme.primary,
-                    trackColor = MaterialTheme.colorScheme.surfaceVariant
-                )
+                    color = if (isMaterialYou) MaterialTheme.colorScheme.tertiary else MaterialTheme.colorScheme.primary)
             }
         }
         if (progress < 1f) Box(Modifier.size(collapsedSize).graphicsLayer { alpha = (1f - progress * 2f).coerceIn(0f, 1f) }

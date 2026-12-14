@@ -1,7 +1,7 @@
 package com.veritas.reader.ui.screens
+
 import com.veritas.reader.VernAlertDialog as AlertDialog
 
-import com.veritas.reader.vernScatteredCard
 
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.toggleable
@@ -11,9 +11,9 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.*
-import androidx.compose.material.icons.automirrored.filled.MenuBook
+import androidx.compose.material.icons.filled.Close
 import androidx.compose.material3.*
+import com.veritas.reader.ui.kit.DropdownMenuItem
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
@@ -27,10 +27,6 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.veritas.reader.VernDialog as Dialog
 import androidx.compose.ui.window.DialogProperties
-import androidx.compose.ui.graphics.luminance
-import androidx.compose.ui.platform.LocalView
-import androidx.compose.ui.window.DialogWindowProvider
-import androidx.core.view.WindowCompat
 import com.veritas.reader.*
 import com.veritas.reader.R
 import com.veritas.reader.ui.VeritasSleekSlider
@@ -42,6 +38,12 @@ import java.time.LocalDate
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.util.UUID
+import com.veritas.reader.ui.kit.DropdownMenu
+import com.veritas.reader.ui.kit.FilterChip
+import com.veritas.reader.ui.kit.OutlinedTextField
+import com.veritas.reader.ui.kit.Surface
+import com.veritas.reader.ui.kit.Switch
+import com.veritas.reader.ui.kit.TextButton
 
 @Composable
 internal fun ReadingSessionsDashboardDialog(snapshot: ReaderTrackerSnapshot, documents: List<SavedDocument>,
@@ -150,21 +152,6 @@ internal fun ReadingSessionsDashboardDialog(snapshot: ReaderTrackerSnapshot, doc
         onDismissRequest = ::dismissDashboard,
         properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)
     ) {
-        val dialogView = LocalView.current
-        val background = MaterialTheme.colorScheme.background
-        val isLight = background.luminance() > 0.45f
-        SideEffect {
-            (dialogView.parent as? DialogWindowProvider)?.window?.let { window ->
-                window.setLayout(
-                    android.view.ViewGroup.LayoutParams.MATCH_PARENT,
-                    android.view.ViewGroup.LayoutParams.MATCH_PARENT
-                )
-                WindowCompat.getInsetsController(window, dialogView).apply {
-                    isAppearanceLightStatusBars = isLight
-                    isAppearanceLightNavigationBars = isLight
-                }
-            }
-        }
         Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
             Box(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
                 Column(
@@ -175,16 +162,15 @@ internal fun ReadingSessionsDashboardDialog(snapshot: ReaderTrackerSnapshot, doc
                         .navigationBarsPadding(),
                     horizontalAlignment = Alignment.CenterHorizontally
                 ) {
-                Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Text(com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.ui_reading_insights), style = MaterialTheme.typography.headlineSmall, modifier = Modifier.weight(1f))
-                    IconButton(onClick = ::dismissDashboard, enabled = !savingSession && !savingTimer) { Icon(Icons.Default.Close, com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.ui_close_insights)) }
+                PageHeader(menuString(R.string.ui_reading_insights)) {
+                    IconButton(onClick = ::dismissDashboard, enabled = !savingSession && !savingTimer) { Icon(Icons.Default.Close, menuString(R.string.ui_close_insights)) }
                 }
-                Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    listOf(com.veritas.reader.R.string.filter_overview, com.veritas.reader.R.string.l10n_books, com.veritas.reader.R.string.filter_history).forEachIndexed { index, label ->
+                Row(Modifier.fillMaxWidth().padding(horizontal = PageMargin), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    listOf(R.string.filter_overview, R.string.l10n_books, R.string.filter_history).forEachIndexed { index, label ->
                         FilterChip(selected = tab == index, onClick = { tab = index }, label = { Text(menuString(label)) })
                     }
                 }
-                LazyColumn(Modifier.weight(1f).testTag("insights-content"), state = when (tab) { 0 -> overviewScroll; 1 -> booksScroll; else -> historyScroll }, contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+                LazyColumn(Modifier.weight(1f).testTag("insights-content"), state = when (tab) { 0 -> overviewScroll; 1 -> booksScroll; else -> historyScroll }, contentPadding = PaddingValues(horizontal = PageMargin, vertical = 16.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
                     if (tab == 0) {
                         item { InsightsStreaksCard(snapshot, weekKeys) }
                         item { InsightsWeeklyAppCard(snapshot, weekStart) }
@@ -196,13 +182,14 @@ internal fun ReadingSessionsDashboardDialog(snapshot: ReaderTrackerSnapshot, doc
                         }
                     } else if (tab == 1) {
                         item(key = "books-summary") {
-                            InsightsDetailCard(com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.l10n_your_reading_shelf), Icons.AutoMirrored.Filled.MenuBook) {
-                                Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                                    CompactStat("${documents.size}", com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.l10n_books), Modifier.weight(1f))
-                                    CompactStat("${documents.count { it.id in snapshot.completionDates }}", com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.ui_finished), Modifier.weight(1f))
-                                    CompactStat("${sessionsByBook.keys.count { it in documentsById }}", com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.l10n_with_activity), Modifier.weight(1f))
+                            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                                SectionHeader(menuString(R.string.l10n_your_reading_shelf))
+                                Row(Modifier.padding(bottom = 8.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                                    CompactStat(localizedUiValue(documents.size), menuString(R.string.l10n_books), Modifier.weight(1f))
+                                    CompactStat(localizedUiValue(documents.count { it.id in snapshot.completionDates }), menuString(R.string.ui_finished), Modifier.weight(1f))
+                                    CompactStat(localizedUiValue(sessionsByBook.keys.count { it in documentsById }), menuString(R.string.l10n_with_activity), Modifier.weight(1f))
                                 }
-                                if (documents.isEmpty()) Text(com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.ui_add_a_book_to_start_reading))
+                                if (documents.isEmpty()) Text(menuString(R.string.ui_add_a_book_to_start_reading))
                             }
                         }
                         items(documents, key = { "book-${it.id}" }) { doc ->
@@ -215,39 +202,39 @@ internal fun ReadingSessionsDashboardDialog(snapshot: ReaderTrackerSnapshot, doc
                         }
                     } else {
                         item {
-                            InsightsDetailCard(com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.ui_today), Icons.Default.AutoGraph) {
+                            InsightsDetailCard(menuString(R.string.ui_today)) {
                                 InsightsModeBars(snapshot.measuredReadingMillisByDate[todayKey] ?: 0,
                                     snapshot.listeningMillisByDate[todayKey] ?: 0, "today")
-                                if ((snapshot.legacyReadingMillisByDate[todayKey] ?: 0) > 0) Text(com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.l10n_dynamic_173, com.veritas.reader.ui.screens.localizedUiValue(formatTrackerDuration(snapshot.legacyReadingMillisByDate.getValue(todayKey)))))
-                                if (sessions.isEmpty()) Text(com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.ui_your_first_measured_session_will_appear_here_reading_stops_after))
+                                if ((snapshot.legacyReadingMillisByDate[todayKey] ?: 0) > 0) Text(menuString(R.string.l10n_dynamic_173, localizedUiValue(formatTrackerDuration(snapshot.legacyReadingMillisByDate.getValue(todayKey)))))
+                                if (sessions.isEmpty()) Text(menuString(R.string.ui_your_first_measured_session_will_appear_here_reading_stops_after))
                             }
                         }
                         item {
-                            InsightsDetailCard(com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.ui_daily_goal), Icons.Default.Flag) {
+                            InsightsDetailCard(menuString(R.string.ui_daily_goal)) {
                                 val todayMillis = snapshot.readingMillisByDate[todayKey] ?: 0
                                 val goal = readerSettings.dailyGoalMinutes
                                 InsightsGoalRing(todayMillis, goal)
                                 androidx.compose.foundation.layout.FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                                     (listOf(0, 15, 30, 45, 60) + listOf(goal).filter { it > 0 }).distinct().sorted().forEach { minutes ->
                                         FilterChip(selected = goal == minutes, onClick = { onGoalMinutesChange(minutes) },
-                                            label = { Text(if (minutes == 0) com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.ui_off) else "${minutes}m") })
+                                            label = { Text(if (minutes == 0) menuString(R.string.ui_off) else "${minutes}m") })
                                     }
                                 }
                             }
                         }
                         item {
-                            InsightsDetailCard(com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.l10n_reading_timer), Icons.Default.Timer) {
-                                Text(com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.ui_automatic_reading_measures_visible_reader_time_after_interaction))
+                            InsightsDetailCard(menuString(R.string.l10n_reading_timer)) {
+                                Text(menuString(R.string.ui_automatic_reading_measures_visible_reader_time_after_interaction), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                                 val explicitOnly = timerSettings?.explicitOnly == true
                                 val timerEnabled = timerSettings != null && !savingTimer
                                 Row(Modifier.fillMaxWidth().heightIn(min = 48.dp).toggleable(
                                     value = explicitOnly, enabled = timerEnabled, role = Role.Switch,
                                     onValueChange = { saveTimerSettings(explicitOnly = it) }
                                 ), verticalAlignment = Alignment.CenterVertically) {
-                                    Text(com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.ui_use_an_explicit_timer_only), modifier = Modifier.weight(1f))
+                                    Text(menuString(R.string.ui_use_an_explicit_timer_only), modifier = Modifier.weight(1f))
                                     Switch(checked = explicitOnly, onCheckedChange = null, enabled = timerEnabled)
                                 }
-                                Text(com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.l10n_dynamic_174, com.veritas.reader.ui.screens.localizedUiValue(idleDraft / 60), com.veritas.reader.ui.screens.localizedUiValue(idleDraft % 60)))
+                                Text(menuString(R.string.l10n_dynamic_174, localizedUiValue(idleDraft / 60), localizedUiValue(idleDraft % 60)))
                                 VeritasSleekSlider(value = idleDraft.toFloat(),
                                     onValueChange = { idleDraft = it.toInt() }, valueRange = 30f..900f,
                                     enabled = timerSettings != null && !savingTimer,
@@ -260,13 +247,13 @@ internal fun ReadingSessionsDashboardDialog(snapshot: ReaderTrackerSnapshot, doc
                                         }
                                     }
                                 }
-                                Text(com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.ui_start_a_timer_from_books_it_runs_while_that_book_s_reader_is_visi), style = MaterialTheme.typography.bodySmall)
-                                TextButton(onClick = { tracker.explicitTimer(null) }) { Text(com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.ui_stop_reading_timer)) }
+                                Text(menuString(R.string.ui_start_a_timer_from_books_it_runs_while_that_book_s_reader_is_visi), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                TextButton(onClick = { tracker.explicitTimer(null) }) { Text(menuString(R.string.ui_stop_reading_timer)) }
                             }
                         }
 
                         item {
-                            TextButton(onClick = { scope.launch {
+                            val exportSessions: () -> Unit = { scope.launch {
                                 try {
                                     val file = kotlinx.coroutines.withContext(Dispatchers.IO) {
                                         val folder = java.io.File(context.cacheDir, "VernExports").apply { mkdirs() }
@@ -281,19 +268,20 @@ internal fun ReadingSessionsDashboardDialog(snapshot: ReaderTrackerSnapshot, doc
                                     intent.clipData = android.content.ClipData.newRawUri("Reading sessions", uri)
                                     context.startActivity(android.content.Intent.createChooser(intent, "Export reading history"))
                                 } catch (error: Exception) { if (error is kotlinx.coroutines.CancellationException) throw error; csvError = error.message }
-                            } }, enabled = snapshot.sessions.isNotEmpty()) { Text(com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.ui_export_sessions_csv)) }
+                            } }
+                            SheetGroup {
+                                SheetItem(menuString(R.string.ui_add_manual_session), enabled = documents.isNotEmpty(), onClick = { manual = true })
+                                SheetItem(menuString(R.string.ui_export_sessions_csv), enabled = snapshot.sessions.isNotEmpty(), onClick = exportSessions)
+                            }
                             csvError?.let { Text(it, color = MaterialTheme.colorScheme.error) }
                         }
-                        item { TextButton(onClick = { manual = true }, enabled = documents.isNotEmpty()) { Text(com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.ui_add_manual_session)) } }
-                        if (sessions.isEmpty()) item { Text(com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.ui_no_measured_sessions_yet_earlier_aggregate_totals_remain_preserve)) }
+                        if (sessions.isEmpty()) item { Text(menuString(R.string.ui_no_measured_sessions_yet_earlier_aggregate_totals_remain_preserve), color = MaterialTheme.colorScheme.onSurfaceVariant) }
                         historyByDay.forEach { (date, entries) ->
                             item(key = "history-date-$date") {
-                                Row(Modifier.fillMaxWidth().padding(top = 4.dp), verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                    Icon(Icons.Default.Timeline, null, Modifier.size(20.dp), tint = MaterialTheme.colorScheme.primary)
-                                    Text(if (date == today) com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.ui_today_s_sessions) else date.format(DateTimeFormatter.ofPattern("EEE, d MMM yyyy", androidx.compose.ui.platform.LocalConfiguration.current.locales[0])),
-                                        style = MaterialTheme.typography.titleSmall, modifier = Modifier.weight(1f))
-                                    Text("${entries.size}", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                Row(Modifier.fillMaxWidth().padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                                    Text(if (date == today) menuString(R.string.ui_today_s_sessions) else date.format(DateTimeFormatter.ofPattern("EEE, d MMM yyyy", androidx.compose.ui.platform.LocalConfiguration.current.locales[0])),
+                                        style = MaterialTheme.typography.titleMedium.asBookTitle(), modifier = Modifier.weight(1f))
+                                    Text(localizedUiValue(entries.size), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                                 }
                             }
                             items(entries, key = { "session-${it.id}" }) { session ->
@@ -303,11 +291,11 @@ internal fun ReadingSessionsDashboardDialog(snapshot: ReaderTrackerSnapshot, doc
                     }
                 }
                 if (com.veritas.reader.ui.OnboardingController.activeStep == com.veritas.reader.ui.OnboardingStep.INSIGHTS_PAGE_SPOTLIGHT) {
-                    InsightsCard(com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.ui_reading_insights)) {
+                    InsightsDetailCard(menuString(R.string.ui_reading_insights)) {
                         Text(menuString(com.veritas.reader.ui.OnboardingStep.INSIGHTS_PAGE_SPOTLIGHT.bodyRes))
                         Row {
-                            TextButton(onClick = { onDismiss(); com.veritas.reader.ui.OnboardingController.activeStep = com.veritas.reader.ui.OnboardingStep.INSIGHTS_SPOTLIGHT }) { Text(com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.ui_back)) }
-                            TextButton(onClick = { onDismiss(); com.veritas.reader.ui.OnboardingController.activeStep = com.veritas.reader.ui.OnboardingStep.NOTES_TAB_SPOTLIGHT }) { Text(com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.ui_next)) }
+                            TextButton(onClick = { onDismiss(); com.veritas.reader.ui.OnboardingController.activeStep = com.veritas.reader.ui.OnboardingStep.INSIGHTS_SPOTLIGHT }) { Text(menuString(R.string.ui_back)) }
+                            TextButton(onClick = { onDismiss(); com.veritas.reader.ui.OnboardingController.activeStep = com.veritas.reader.ui.OnboardingStep.NOTES_TAB_SPOTLIGHT }) { Text(menuString(R.string.ui_next)) }
                         }
                     }
                 }
@@ -327,16 +315,6 @@ internal fun ReadingSessionsDashboardDialog(snapshot: ReaderTrackerSnapshot, doc
                     repository.correctReadingSession(editedSession.id, duration, excluded)
                 }
             })
-    }
-}
-
-@Composable private fun InsightsCard(title: String, content: @Composable ColumnScope.() -> Unit) {
-    Card(Modifier.fillMaxWidth().vernScatteredCard("insights-$title", amount = .4f), shape = VeritasPackStyle.cardShape(), border = VeritasPackStyle.cardBorder(MaterialTheme.colorScheme),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow)) {
-        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            Text(title, style = MaterialTheme.typography.titleMedium)
-            content()
-        }
     }
 }
 
@@ -389,18 +367,18 @@ private fun SessionEditor(
                         }
                     }
                 }
-                Row {
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     ReadingSessionMode.entries.forEach { value ->
                         FilterChip(mode == value, enabled = !saving, onClick = { mode = value }, label = {
-                            Text(menuString(if (value == ReadingSessionMode.READING) com.veritas.reader.R.string.ui_reading
-                                else com.veritas.reader.R.string.ui_listening))
+                            Text(menuString(if (value == ReadingSessionMode.READING) R.string.ui_reading
+                                else R.string.ui_listening))
                         })
                     }
                 }
                 OutlinedTextField(date, onValueChange = { date = it }, enabled = !saving,
                     label = { Text(menuString(R.string.ui_date_yyyy_mm_dd)) }, singleLine = true,
                     isError = dateError != null, supportingText = dateError?.let { id -> { Text(menuString(id)) } })
-            } else Text(com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.ui_the_measured_duration_remains_in_the_record_this_correction_chang))
+            } else Text(menuString(R.string.ui_the_measured_duration_remains_in_the_record_this_correction_chang))
             OutlinedTextField(minutes, onValueChange = { minutes = it }, enabled = !saving,
                 label = { Text(menuString(R.string.ui_active_minutes)) }, singleLine = true)
             if (session != null) {

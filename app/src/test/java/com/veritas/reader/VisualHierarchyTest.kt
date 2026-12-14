@@ -48,8 +48,12 @@ class VisualHierarchyTest {
             assertEquals(FontWeight.SemiBold, base.titleLarge.fontWeight)
             assertEquals(FontWeight.Medium, base.titleMedium.fontWeight)
             assertEquals(FontWeight.Normal, base.bodyMedium.fontWeight)
-            listOf("vern_media", "one_ui", "material_you", "liquid_glass").forEach { pack ->
-                assertEquals(base, veritasPackTypography(base, pack))
+            VeritasThemePackCatalog.packOptions.map { it.first }.forEach { pack ->
+                val type = veritasPackTypography(base, pack)
+                // Material You and One UI bring their own headings; the order of sizes holds in every pack.
+                if (pack != "material_you" && pack != "one_ui") assertEquals(base, type)
+                val sizes = listOf(type.displaySmall, type.headlineMedium, type.titleLarge, type.titleMedium, type.bodyMedium, type.bodySmall).map { it.fontSize.value }
+                assertEquals("$pack $sizes", sizes.sortedDescending().distinct(), sizes)
             }
         }
     }

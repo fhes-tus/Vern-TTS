@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Home "today" line. %1$s = minutes read today, %2$s = daily goal in minutes. -->
+    <string name="home_today_minutes_of_goal">%1$s of %2$s min today</string>
+    <!-- %1$s = minutes read today. -->
+    <string name="home_today_minutes">%1$s min today</string>
+    <!-- %1$s = consecutive reading days (shown from 2). -->
+    <string name="home_day_streak">%1$s-day streak</string>
+</resources>

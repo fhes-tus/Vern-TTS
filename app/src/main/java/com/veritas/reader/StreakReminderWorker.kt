@@ -97,6 +97,6 @@ internal fun streakReminderFor(
     val todayMinutes = (snapshot.readingMillisByDate[todayKey] ?: 0L) / 60_000L
     val remainingMinutes = dailyGoalMinutes - todayMinutes
     if (remainingMinutes <= 0L) return null
-    val streak = ReaderTrackerMath.currentStreak(snapshot.activeDateKeys, today.minusDays(1).toString())
+    val streak = ReaderTrackerMath.streakEndingOn(snapshot.activeDateKeys, today.minusDays(1).toString())
     return if (streak >= 2) StreakReminder(streak, remainingMinutes) else null
 }

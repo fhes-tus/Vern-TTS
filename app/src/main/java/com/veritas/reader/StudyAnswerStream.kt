@@ -1,7 +1,6 @@
 package com.veritas.reader
 
 import java.io.BufferedReader
-import java.io.EOFException
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
 import org.json.JSONException
@@ -21,17 +20,13 @@ internal suspend fun readStudyStream(reader: BufferedReader, provider: AiProvide
         val event = try {
             JSONObject(body)
         } catch (_: JSONException) {
-            error("The provider returned an unreadable answer.")
+            throw AiException(AiProblem.UNUSABLE)
         }
-        check(event.isNull("error") && event.optString("type") != "error") {
-            "The provider interrupted the answer. Try again."
-        }
+        if (!event.isNull("error") || event.optString("type") == "error") throw AiException(AiProblem.PROVIDER_DOWN)
         return when (provider) {
             AiProvider.GEMINI -> {
                 val block = event.optJSONObject("promptFeedback")?.stringOrEmpty("blockReason").orEmpty()
-                require(block.isEmpty() || block == "BLOCK_REASON_UNSPECIFIED") {
-                    "The provider declined this request."
-                }
+                if (block.isNotEmpty() && block != "BLOCK_REASON_UNSPECIFIED") throw AiException(AiProblem.REFUSED)
                 val candidate = event.optJSONArray("candidates")?.optJSONObject(0)
                 candidate?.geminiAnswerParts()?.forEach { onText(it) }
                 checkStreamStop(candidate?.stringOrEmpty("finishReason").orEmpty(), success = "STOP")
@@ -46,9 +41,7 @@ internal suspend fun readStudyStream(reader: BufferedReader, provider: AiProvide
                 }
                 "message_delta" -> {
                     val stop = event.optJSONObject("delta")?.stringOrEmpty("stop_reason").orEmpty()
-                    check(stop.isEmpty() || stop == "end_turn" || stop == "stop_sequence") {
-                        "The provider stopped before completing the answer. Try a shorter passage."
-                    }
+                    if (stop != "stop_sequence") checkStreamStop(stop, success = "end_turn")
                     false
                 }
                 else -> event.optString("type") == "message_stop"
@@ -70,10 +63,10 @@ internal suspend fun readStudyStream(reader: BufferedReader, provider: AiProvide
         } else if (line.startsWith("data:")) {
             if (data.isNotEmpty()) data.append('\n')
             data.append(line.substring(5).removePrefix(" "))
-            check(data.length <= MAX_STUDY_STREAM_EVENT) { "The provider returned an oversized response." }
+            if (data.length > MAX_STUDY_STREAM_EVENT) throw AiException(AiProblem.UNUSABLE)
         }
     }
-    if (!dispatch()) throw EOFException("The provider disconnected before completing the answer. Try again.")
+    if (!dispatch()) throw AiException(AiProblem.DROPPED)
 }
 
 internal fun JSONObject.geminiAnswerParts(): List<String> = buildList {
@@ -88,6 +81,9 @@ private fun JSONObject.stringOrEmpty(name: String): String = if (isNull(name)) "
 
 private fun checkStreamStop(reason: String, success: String): Boolean {
     if (reason.isEmpty()) return false
-    check(reason == success) { "The provider stopped before completing the answer. Try a shorter passage." }
-    return true
+    if (reason == success) return true
+    throw AiException(
+        if (reason.lowercase() in setOf("length", "max_tokens", "model_context_window_exceeded")) AiProblem.CUT_SHORT
+        else AiProblem.REFUSED
+    )
 }

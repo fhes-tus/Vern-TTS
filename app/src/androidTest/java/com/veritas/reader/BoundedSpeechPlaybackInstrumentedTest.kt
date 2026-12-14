@@ -185,6 +185,9 @@ class BoundedSpeechPlaybackInstrumentedTest {
         instrumentation.runOnMainSync {
             for (selection in listOf(false, true)) {
                 val owner = PlaybackService()
+                // Android does this before onCreate; cancelling also stops the cloud player, which needs a context.
+                android.content.ContextWrapper::class.java.getDeclaredMethod("attachBaseContext", android.content.Context::class.java)
+                    .apply { isAccessible = true }.invoke(owner, context)
                 val segment = SpeechPlan.segment("fixture", "revision", 0, "One two three.", VoiceSettings(),
                     NarrationSettings(), 1f, 1f, emptyList())
                 val sequence = SpeechPartSequence(SpeechPlan.split(segment, 5), selection, "fixture:")

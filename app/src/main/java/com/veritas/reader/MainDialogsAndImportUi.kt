@@ -1,6 +1,5 @@
 package com.veritas.reader
 
-import androidx.compose.material3.OutlinedButton
 
 import com.veritas.reader.ui.currentReaderIndex
 
@@ -12,53 +11,27 @@ import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.compose.runtime.collectAsState
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.Image
-import androidx.compose.foundation.background
-import androidx.compose.foundation.horizontalScroll
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.navigationBarsPadding
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import com.veritas.reader.ui.toggleFavorite
-import androidx.compose.animation.animateContentSize
 import androidx.compose.material.icons.automirrored.outlined.MenuBook
 import androidx.compose.material.icons.filled.FavoriteBorder
 import androidx.compose.material.icons.filled.Favorite
-import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Share
 import androidx.compose.material.icons.filled.FileDownload
 import androidx.compose.material.icons.outlined.Book
-import androidx.compose.material.icons.outlined.Description
-import androidx.compose.material.icons.outlined.PictureAsPdf
 import com.veritas.reader.VernAlertDialog as AlertDialog
-import androidx.compose.material3.Button
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilledTonalIconButton
-import androidx.compose.material3.Icon
-import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
-import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -75,21 +48,14 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.shadow
-import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.asImageBitmap
-import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontStyle
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
-import com.veritas.reader.ui.ReaderUiState
+import com.veritas.reader.ui.ReaderUi
 import com.veritas.reader.ui.ReaderViewModel
 import com.veritas.reader.ui.approveFileBrowserFolder
 import com.veritas.reader.ui.beginSentenceNote
@@ -124,22 +90,26 @@ import com.veritas.reader.ui.saveReaderSettings
 import com.veritas.reader.ui.saveSentenceNote
 import com.veritas.reader.ui.saveTextEditorChanges
 import com.veritas.reader.ui.screens.CURATED_CLASSICS
-import com.veritas.reader.ui.screens.bookCoverMotion
 import com.veritas.reader.ui.screens.ClassicBookCover
 import com.veritas.reader.ui.screens.DocumentNotesDialog
-import com.veritas.reader.ui.screens.localizedReadingLength
 import com.veritas.reader.ui.screens.localizedReadTimeEstimate
 import com.veritas.reader.ui.screens.localizedUiPercent
 import com.veritas.reader.ui.setDocumentCollection
 import com.veritas.reader.ui.shareActiveDocumentNotes
 import com.veritas.reader.ui.shareLibrarySyncPack
 import java.util.Locale
+import com.veritas.reader.ui.kit.Button
+import com.veritas.reader.ui.kit.LinearProgressIndicator
+import com.veritas.reader.ui.kit.OutlinedTextField
+import com.veritas.reader.ui.kit.TextButton
+import com.veritas.reader.ui.kit.dangerButtonColors
+import com.veritas.reader.ui.kit.VernMaterial
 
 
 @Composable
 internal fun MainDialogsHost(
     viewModel: ReaderViewModel,
-    uiState: ReaderUiState,
+    uiState: ReaderUi,
     onReviewSettings: (Uri) -> Unit,
     onOpenFilePicker: () -> Unit
 ) {
@@ -290,7 +260,7 @@ internal fun MainDialogsHost(
                     document = document,
                     annotations = uiState.annotations,
                     documentNote = uiState.documentNoteDraft,
-                    currentIndex = viewModel.currentReaderIndex.coerceIn(
+                    currentIndex = uiState.currentReaderIndex.coerceIn(
                         0,
                         document.chunks.lastIndex.coerceAtLeast(0)
                     ),
@@ -363,7 +333,6 @@ internal fun MainDialogsHost(
             if (document != null && target != null) {
                 TextEditorDialog(
                     document = document,
-                    currentIndex = viewModel.currentReaderIndex,
                     text = uiState.editorText,
                     target = target,
                     isSaving = uiState.editorSaving,
@@ -371,7 +340,7 @@ internal fun MainDialogsHost(
                     onTextChange = { text -> viewModel.updateState {
                         if (!it.editorSaving && it.editorTarget === target) it.copy(editorText = text, editorSaveError = null) else it
                     } },
-                    onSave = { partIdx, text -> viewModel.saveTextEditorChanges(partIdx, text) },
+                    onSave = { pages, text -> viewModel.saveTextEditorChanges(pages, text) },
                     onDownloadToPhone = {
                         val fileName = textEditorDownloadName(document, target)
                         viewModel.updateState { it.copy(pendingTextDownload = fileName to uiState.editorText) }
@@ -388,7 +357,7 @@ internal fun MainDialogsHost(
                 title = { Text(com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.ui_delete_reading)) },
                 text = { Text(com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.l10n_dynamic_029, com.veritas.reader.ui.screens.localizedUiValue(target.title))) },
                 confirmButton = {
-                    Button(onClick = { viewModel.deleteDocument(target) }) { Text(com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.ui_delete)) }
+                    Button(onClick = { viewModel.deleteDocument(target) }, colors = dangerButtonColors()) { Text(com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.ui_delete)) }
                 },
                 dismissButton = {
                     TextButton(onClick = { viewModel.updateState { it.copy(deleteTarget = null) } }) {
@@ -495,7 +464,8 @@ internal fun MainDialogsHost(
         uiState.detailsTarget?.let { target ->
             val saveBookToPhone = rememberSaveBookToPhone(target)
             val coverState = produceState<android.graphics.Bitmap?>(null, target.id, target.title, target.catalogId, target.sourceLabel) {
-                value = withContext(Dispatchers.IO) { BookCoverLoader.forDocument(context, target) }
+                // Vern's own jackets have the title at the top, so they are shown whole by the fallback and never cropped.
+                value = withContext(Dispatchers.IO) { BookCoverLoader.document(context, target.id, target.catalogId) }
             }
             val coverBitmap = coverState.value
             val progress = progressFraction(target)
@@ -670,14 +640,12 @@ internal fun MainDialogsHost(
                                 style = MaterialTheme.typography.labelSmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
-                            Text(text = localizedUiPercent(percent), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.primary)
+                            Text(text = localizedUiPercent(percent), style = MaterialTheme.typography.labelSmall, color = VernMaterial.ink())
                         }
                         LinearProgressIndicator(
                             progress = { progress },
                             modifier = Modifier.fillMaxWidth().height(5.dp).clip(RoundedCornerShape(3.dp)),
-                            color = MaterialTheme.colorScheme.primary,
-                            trackColor = MaterialTheme.colorScheme.surfaceVariant
-                        )
+                            color = MaterialTheme.colorScheme.primary)
                     }
                 }
                 Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
@@ -688,14 +656,14 @@ internal fun MainDialogsHost(
                             try {
                                 val profile = withContext(Dispatchers.IO) { GeminiStudyService.requestProfile(context) }
                                 GeminiStudyService.generateDocumentOverview(profile, target.title, overviewSample)
-                                    .onSuccess { result ->
+                                    .let { result ->
                                         withContext(Dispatchers.IO) {
                                             check(context.getSharedPreferences("document_overviews", android.content.Context.MODE_PRIVATE).edit().putString(overviewKey, result).commit()) { "Could not save the overview." }
                                         }
                                         singleParagraphSummary = result; overviewSource = "AI overview"
-                                    }.onFailure { overviewError = it.message ?: "Could not generate the overview." }
+                                    }
                             } catch (cancelled: kotlinx.coroutines.CancellationException) { throw cancelled }
-                            catch (error: Exception) { overviewError = error.message ?: "Could not save the overview." }
+                            catch (error: Exception) { overviewError = aiProblemMessage(context, error) }
                             finally { overviewBusy = false }
                         }
                     }) { Text(if (overviewBusy) com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.ui_summarizing) else com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.ui_summarize_with_ai)) }
@@ -719,11 +687,9 @@ internal fun MainDialogsHost(
             LaunchedEffect(Unit) {
                 fullBackupEstimate = viewModel.estimateFullBackupBytes()
             }
-            BackupRestoreDialog(
+            SyncAndBackupCenterDialog(
                 documentCount = uiState.documents.size,
                 annotationCount = uiState.annotationCount,
-                queueCount = uiState.queuedDocuments.size,
-                pronunciationRuleCount = uiState.pronunciationRules.size,
                 inProgress = uiState.backupInProgress,
                 message = uiState.backupMessage,
                 onRestoreAutomatic = viewModel::restoreAutomaticBackup,
@@ -738,14 +704,14 @@ internal fun MainDialogsHost(
                         uiState.readerSettings.copy(autoBackupWeekly = !uiState.readerSettings.autoBackupWeekly)
                     )
                 },
-                onShare = viewModel::shareLibrarySyncPack,
-                onExport = {
-                    backupExportLauncher.launch(veritasBackupFileName("vern_backup"))
+                onExportSyncPack = {
+                    backupExportLauncher.launch(veritasBackupFileName("vern_sync_pack"))
                 },
                 onExportFull = {
                     fullBackupExportLauncher.launch(veritasBackupZipFileName("vern_full_backup"))
                 },
-                onImport = {
+                onShareSyncPack = viewModel::shareLibrarySyncPack,
+                onImportSyncPack = {
                     backupImportLauncher.launch(veritasBackupMimeTypes())
                 },
                 onDismiss = { viewModel.updateState { it.withVisibility(VeritasScreen.BACKUP_TOOLS, false) } }
@@ -757,11 +723,9 @@ internal fun MainDialogsHost(
             LaunchedEffect(Unit) {
                 fullBackupEstimate = viewModel.estimateFullBackupBytes()
             }
-            SyncCenterDialog(
+            SyncAndBackupCenterDialog(
                 documentCount = uiState.documents.size,
                 annotationCount = uiState.annotationCount,
-                queueCount = uiState.queuedDocuments.size,
-                pronunciationRuleCount = uiState.pronunciationRules.size,
                 inProgress = uiState.backupInProgress,
                 message = uiState.backupMessage,
                 onRestoreAutomatic = viewModel::restoreAutomaticBackup,
@@ -795,6 +759,7 @@ internal fun MainDialogsHost(
                 review = review,
                 checking = uiState.backupInProgress,
                 message = uiState.backupMessage,
+                libraryIsEmpty = uiState.documents.isEmpty(),
                 onConfirm = viewModel::confirmBackupReview,
                 onDismiss = viewModel::dismissBackupReview
             )

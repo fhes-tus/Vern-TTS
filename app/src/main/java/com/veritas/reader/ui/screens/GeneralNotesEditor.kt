@@ -1,14 +1,21 @@
 package com.veritas.reader.ui.screens
 
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.graphics.SolidColor
+import com.veritas.reader.R
+import com.veritas.reader.ui.kit.LocalVernCardBase
+import com.veritas.reader.ui.kit.VernMaterial
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.height
 
 import android.app.DatePickerDialog
 import android.app.TimePickerDialog
-import android.content.Intent
 import android.widget.Toast
 import androidx.activity.compose.BackHandler
-import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -22,14 +29,11 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.NotificationsActive
-import androidx.compose.material3.AssistChip
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextField
-import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -47,10 +51,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.TextRange
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.unit.dp
 import com.veritas.reader.GeneralNote
@@ -61,6 +63,7 @@ import java.text.SimpleDateFormat
 import java.util.Calendar
 import java.util.Date
 import java.util.Locale
+import com.veritas.reader.ui.kit.AssistChip
 
 internal class NoteDraftSubmission(val draft: GeneralNote)
 
@@ -533,8 +536,8 @@ fun GeneralNotesEditor(
         }.show()
     }
 
-    val cardBgColor = noteColor?.let { Color(android.graphics.Color.parseColor(it)) } ?: MaterialTheme.colorScheme.surface
-    val onCardColor = if (noteColor != null) com.veritas.reader.readableInk(cardBgColor) else MaterialTheme.colorScheme.onSurface
+    val cardBgColor = notePaper(noteColor, MaterialTheme.colorScheme.background)
+    val onCardColor = VernMaterial.ink(MaterialTheme.colorScheme.onSurface, cardBgColor)
     val richTextTransformation = remember(onCardColor) { RichTextVisualTransformation(onCardColor) }
 
     fun performSave() {
@@ -568,7 +571,9 @@ fun GeneralNotesEditor(
 
     BackHandler { performSave() }
 
+    CompositionLocalProvider(LocalVernCardBase provides cardBgColor) {
     Scaffold(
+        containerColor = cardBgColor, contentColor = onCardColor,
         topBar = {
             NotesTopAppBar(
                 onOpenSettings = { showNotesSettings = true },
@@ -707,46 +712,63 @@ fun GeneralNotesEditor(
             )
         }
     ) { padding ->
-        androidx.compose.foundation.layout.Box(
-            Modifier.fillMaxSize().padding(padding).background(cardBgColor),
-            contentAlignment = androidx.compose.ui.Alignment.TopCenter
-        ) {
+        Box(Modifier.fillMaxSize().padding(padding), contentAlignment = Alignment.TopCenter) {
         Column(
             modifier = Modifier
                 .widthIn(max = 900.dp)
                 .fillMaxSize()
-                .padding(horizontal = 8.dp, vertical = 16.dp)
-                .verticalScroll(rememberScrollState()),
+                .verticalScroll(rememberScrollState())
+                .padding(horizontal = PageMargin, vertical = 8.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            NoteLabelsRow(notebooks, notebookIds, onLabel = { showNotebooks = true })
-            val displayedSaveStatus = when {
-                mediaManager.isImporting -> com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.ui_adding_attachment)
-                saveState.failed == draft -> saveStatus.takeIf { it.startsWith("Could not") } ?: "Could not save. Tap Save to retry."
-                saveState.pending?.draft == draft -> "Saving…"
-                !saveState.canClose(draft) -> com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.ui_unsaved_changes)
-                else -> com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.ui_saved)
+            val titleStyle = MaterialTheme.typography.headlineSmall.asBookTitle()
+            BasicTextField(
+                value = title,
+                onValueChange = {
+                    if (title != it) pushHistory()
+                    title = it
+                    hasUnsavedChanges = true
+                    editVersion++
+                },
+                textStyle = titleStyle.copy(color = onCardColor),
+                cursorBrush = SolidColor(VernMaterial.ink(on = cardBgColor)),
+                modifier = Modifier.fillMaxWidth()
+            ) { field ->
+                Box(Modifier.heightIn(min = 48.dp), contentAlignment = Alignment.CenterStart) {
+                    if (title.isEmpty()) Text(menuString(R.string.ui_title), style = titleStyle, color = onCardColor.copy(alpha = .45f))
+                    field()
+                }
             }
-            Text(
+            val displayedSaveStatus = when {
+                mediaManager.isImporting -> menuString(R.string.ui_adding_attachment)
+                note == null && !hasContent() -> null
+                saveState.failed == draft -> saveStatus.takeIf { it.startsWith("Could not") } ?: "Could not save. Tap Save to retry."
+                saveState.pending?.draft == draft -> menuString(R.string.insights_saving)
+                !saveState.canClose(draft) -> menuString(R.string.ui_unsaved_changes)
+                else -> menuString(R.string.ui_saved)
+            }
+            if (displayedSaveStatus != null) Text(
                 displayedSaveStatus,
-                style = MaterialTheme.typography.labelSmall,
-                color = if (saveState.failed == draft) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant
+                style = MaterialTheme.typography.bodySmall,
+                color = VernMaterial.ink(if (saveState.failed == draft) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant, cardBgColor)
             )
+            NoteLabelsRow(notebooks, notebookIds, onLabel = { showNotebooks = true })
             if (reminderAt != null) {
                 val label = remember(reminderAt) {
                     SimpleDateFormat("EEE, d MMM • h:mm a", Locale.getDefault()).format(Date(reminderAt!!))
                 }
                 AssistChip(
                     onClick = { showReminderMenu = true },
-                    label = { Text(com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.l10n_dynamic_079, com.veritas.reader.ui.screens.localizedUiValue(label))) },
+                    label = { Text(menuString(R.string.l10n_dynamic_079, localizedUiValue(label))) },
                     leadingIcon = { Icon(Icons.Filled.NotificationsActive, contentDescription = null, modifier = Modifier.size(18.dp)) },
                     trailingIcon = {
                         Icon(
                             Icons.Filled.Close,
-                            contentDescription = com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.ui_remove_reminder),
+                            contentDescription = menuString(R.string.ui_remove_reminder),
                             modifier = Modifier
-                                .size(18.dp)
                                 .clickable { changeReminder(null) }
+                                .padding(8.dp)
+                                .size(18.dp)
                         )
                     }
                 )
@@ -760,36 +782,6 @@ fun GeneralNotesEditor(
                     onStop = { mediaManager.onToggleRecording() }
                 )
             }
-
-            TextField(
-                value = title,
-                onValueChange = {
-                    if (title != it) pushHistory()
-                    title = it
-                    hasUnsavedChanges = true
-                    editVersion++
-                },
-                placeholder = {
-                    Text(
-                        com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.ui_title),
-                        style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold),
-                        color = onCardColor.copy(alpha = 0.4f)
-                    )
-                },
-                textStyle = MaterialTheme.typography.titleLarge.copy(
-                    fontWeight = FontWeight.Bold,
-                    color = onCardColor
-                ),
-                modifier = Modifier.fillMaxWidth(),
-                colors = TextFieldDefaults.colors(
-                    focusedContainerColor = Color.Transparent,
-                    unfocusedContainerColor = Color.Transparent,
-                    disabledContainerColor = Color.Transparent,
-                    focusedIndicatorColor = Color.Transparent,
-                    unfocusedIndicatorColor = Color.Transparent,
-                    focusedTextColor = onCardColor
-                )
-            )
 
             val typography = MaterialTheme.typography
             fun scaled(style: androidx.compose.ui.text.TextStyle) = style.copy(
@@ -882,8 +874,8 @@ fun GeneralNotesEditor(
                 })
             }
         }
+        }
     }
-
     }
 
     if (showNotesSettings) NotesSettingsSheet(notesSettings, onSaveNotesSettings) { showNotesSettings = false }

@@ -8,7 +8,7 @@
     <string name="tour_fab_spotlight_body">This is the Add button. Tap it to import PDFs, EPUBs, Word files, text files, images, or web links.</string>
     <string name="tour_checklist_spotlight_title">Your Quest Checklist</string>
     <string name="tour_checklist_spotlight_body">This floating checklist shows your active missions. Complete all quests to master the app!</string>
-    <string name="tour_classics_spotlight_title">Classic Books Catalog</string>
+    <string name="tour_classics_spotlight_title">Discover</string>
     <string name="tour_classics_spotlight_body">Browse timeless books by genre, swipe through each shelf, and add a favourite to My Library. Your reading and listening stay close at hand.</string>
     <string name="tour_insights_spotlight_title">Reading Insights Dashboard</string>
     <string name="tour_insights_spotlight_body">This menu button opens your personalized dashboard. Tap Next to see your reading analytics.</string>

@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="notes_empty_title">아직 노트가 없습니다</string>
+    <string name="notes_empty_detail">작성한 노트, 체크리스트, 음성 메모가 여기에 보관됩니다.</string>
+    <string name="notes_highlights_empty_title">아직 하이라이트가 없습니다</string>
+    <string name="notes_highlights_empty_detail">읽으면서 하이라이트한 구절이 책별로 여기에 보관됩니다.</string>
+    <string name="notes_menu_hint">노트를 길게 눌러 고정하거나 색을 바꾸거나 공유하세요.</string>
+    <string name="notes_voice_memo_number">음성 메모 %1$s</string>
+</resources>

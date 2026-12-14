@@ -10,10 +10,15 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ColorFilter
+import androidx.compose.ui.graphics.ColorMatrix
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
 import com.veritas.reader.VeritasPackStyle
+
+/** The drawings were scanned from cream paper; this lifts that paper to the app's own page white. */
+private val WhitePaper = ColorFilter.colorMatrix(ColorMatrix().apply { setToScale(248f / 245f, 249f / 236f, 248f / 228f, 1f) })
 
 @Composable
 internal fun OnboardingArtwork(
@@ -27,6 +32,7 @@ internal fun OnboardingArtwork(
         painter = painterResource(image),
         contentDescription = null,
         contentScale = ContentScale.Crop,
+        colorFilter = WhitePaper,
         modifier = modifier
             .fillMaxWidth()
             .aspectRatio(aspectRatio)

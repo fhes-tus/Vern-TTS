@@ -12,7 +12,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
 import com.veritas.reader.ui.OnboardingController
 import com.veritas.reader.ui.OnboardingStep
-import com.veritas.reader.ui.ReaderUiState
+import com.veritas.reader.ui.ReaderUi
 import com.veritas.reader.ui.ReaderViewModel
 import com.veritas.reader.ui.completeQuestTour
 import com.veritas.reader.ui.completeRevampedOnboarding
@@ -31,7 +31,7 @@ import kotlinx.coroutines.launch
 @Composable
 internal fun MainOnboardingAndTourHost(
     viewModel: ReaderViewModel,
-    uiState: ReaderUiState
+    uiState: ReaderUi
 ) {
     val context = LocalContext.current
     val coroutineScope = rememberCoroutineScope()

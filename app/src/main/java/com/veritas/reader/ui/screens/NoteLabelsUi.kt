@@ -16,6 +16,10 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.veritas.reader.NoteNotebook
 import com.veritas.reader.VeritasPackStyle
+import com.veritas.reader.ui.kit.Checkbox
+import com.veritas.reader.ui.kit.OutlinedTextField
+import com.veritas.reader.ui.kit.Surface
+import com.veritas.reader.ui.kit.TextButton
 
 @Composable
 internal fun NoteLabelsDialog(labels: List<NoteNotebook>, assigned: List<String>, onSave: (List<String>) -> Unit,

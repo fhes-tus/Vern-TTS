@@ -1,0 +1,24 @@
+# Baseline profile: code Android prepares when the app is installed, instead of while it is first used.
+# It speeds up the first start and the first scroll of release builds; debug builds ignore it.
+# H = used often, S = used while starting, P = used after starting. Compose and AndroidX bring their own.
+HSPLcom/veritas/reader/MainActivity;->**(**)**
+HSPLcom/veritas/reader/MainActivity$**;->**(**)**
+HSPLcom/veritas/reader/VeritasReaderAppUi**;->**(**)**
+HSPLcom/veritas/reader/VeritasTheme**;->**(**)**
+HSPLcom/veritas/reader/VernAdaptiveUi**;->**(**)**
+HSPLcom/veritas/reader/VernCustomization**;->**(**)**
+HSPLcom/veritas/reader/DocumentRepository**;->**(**)**
+HSPLcom/veritas/reader/ReaderSettings**;->**(**)**
+HSPLcom/veritas/reader/SavedDocument**;->**(**)**
+HSPLcom/veritas/reader/ui/*;->**(**)**
+HSPLcom/veritas/reader/ui/kit/**;->**(**)**
+HSPLcom/veritas/reader/ui/screens/Library**;->**(**)**
+HSPLcom/veritas/reader/ui/screens/Home**;->**(**)**
+HSPLcom/veritas/reader/ui/screens/VernCards**;->**(**)**
+HSPLcom/veritas/reader/ui/screens/BookCover**;->**(**)**
+HPLcom/veritas/reader/ui/screens/Reader**;->**(**)**
+HPLcom/veritas/reader/ui/screens/Reading**;->**(**)**
+HPLcom/veritas/reader/ReaderText**;->**(**)**
+HPLcom/veritas/reader/PlaybackService**;->**(**)**
+HPLcom/veritas/reader/PlaybackStateStore;->**(**)**
+HPLcom/veritas/reader/Speech**;->**(**)**

@@ -172,7 +172,8 @@ internal object VocabularyLookup {
         if (lookupSource != DictionaryLookupSource.AUTOMATIC) return VocabularyDefinition(UNAVAILABLE)
         val profile = GeminiStudyService.requestProfile(context)
         if (profile.apiKey.isNotBlank() && !sentence.isNullOrBlank()) {
-            val contextual = GeminiStudyService.defineInContext(profile, word, sentence, title).getOrNull()
+            val contextual = try { GeminiStudyService.defineInContext(profile, word, sentence, title) }
+                catch (_: AiException) { null }
             if (!contextual.isNullOrBlank()) return VocabularyDefinition(contextual)
         }
         return VocabularyDefinition(UNAVAILABLE)

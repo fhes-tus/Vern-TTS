@@ -108,7 +108,8 @@ object VeritasFileBrowserScanner {
     ): List<VeritasBrowserRoot> {
         val knownLabels = knownRoots.associate { it.uri to it.label }
         return context.contentResolver.persistedUriPermissions
-            .filter { it.isReadPermission }
+            // Single files kept for an import in progress are not folders.
+            .filter { it.isReadPermission && DocumentsContract.isTreeUri(it.uri) }
             .map { permission ->
                 checkCancelled()
                 VeritasBrowserRoot(
@@ -132,13 +133,17 @@ object VeritasFileBrowserScanner {
                 filePath = storageRoot.absolutePath
             )
         }
-        val root = roots.firstOrNull() ?: return null
-        return VeritasBrowserLocation(
-            rootLabel = root.label,
-            rootUri = root.uri,
-            documentId = runCatching { DocumentsContract.getTreeDocumentId(root.uri) }.getOrNull()
-        )
+        return if (roots.size > 1) APPROVED_FOLDERS else roots.firstOrNull()?.let(::locationOf)
     }
+
+    /** The list of folders the reader approved one by one, shown when there is more than one of them. */
+    internal val APPROVED_FOLDERS = VeritasBrowserLocation(rootLabel = "Approved folders")
+
+    internal fun locationOf(root: VeritasBrowserRoot) = VeritasBrowserLocation(
+        rootLabel = root.label,
+        rootUri = root.uri,
+        documentId = runCatching { DocumentsContract.getTreeDocumentId(root.uri) }.getOrNull()
+    )
 
     fun scan(
         context: Context,
@@ -161,6 +166,12 @@ object VeritasFileBrowserScanner {
             { files -> publish(VeritasFileBrowserScanResult(files, activeLocation, diagnostics.toList())) }
         })
         val entries = when {
+            activeLocation == APPROVED_FOLDERS -> roots.map { root ->
+                VeritasBrowserFile(
+                    uri = root.uri, name = root.label, mimeType = DocumentsContract.Document.MIME_TYPE_DIR, sizeBytes = 0L, modifiedAt = 0L,
+                    rootLabel = root.label, relativePath = "", isDirectory = true, targetLocation = locationOf(root)
+                )
+            }
             activeLocation.filePath != null -> listFileDirectory(context, activeLocation, diagnostics,
                 progress, checkCancelled)
             activeLocation.rootUri != null && activeLocation.documentId != null -> {
@@ -440,12 +451,12 @@ object VeritasFileBrowserScanner {
         }
 
         // Publish the current folder and its files before querying or walking the rest of storage.
-        val skipCurrent = shouldSkipRecursiveDirectory(safeCurrent, effectiveVolumeRoot)
+        // A folder passed over by the walk, such as the camera roll, still shows its files once it is opened.
         val subdirectories = mutableSetOf<File>()
         for (child in children) {
             checkCancelled()
             if (!child.isDirectory) {
-                if (!skipCurrent) addFile(child, publish = false)
+                addFile(child, publish = false)
                 continue
             }
             subdirectories.add(child)
@@ -468,6 +479,16 @@ object VeritasFileBrowserScanner {
                 } else null
             ))
         }
+        if (safeCurrent == storageRoot) volumeRoots.filter { it != storageRoot }.forEach { volume ->
+            val label = runCatching {
+                (context.getSystemService(Context.STORAGE_SERVICE) as android.os.storage.StorageManager).getStorageVolume(volume)?.getDescription(context)
+            }.getOrNull() ?: volume.name
+            folders.add(0, VeritasBrowserFile(
+                uri = Uri.fromFile(volume), name = label, mimeType = DocumentsContract.Document.MIME_TYPE_DIR, sizeBytes = 0L,
+                modifiedAt = volume.lastModified(), rootLabel = label, relativePath = "", isDirectory = true, filePath = volume.absolutePath,
+                targetLocation = VeritasBrowserLocation(label, filePath = volume.absolutePath)
+            ))
+        }
         foundDocument = documents.isNotEmpty()
         immediateFiles = (documents + images).associateBy { it.filePath }
         documents.clear()
@@ -476,17 +497,15 @@ object VeritasFileBrowserScanner {
         if (volumeRoots.any { it == safeCurrent }) {
             queryDeviceWideFiles(context, diagnostics, indexedFiles, checkCancelled, progress::canonicalPath, ::reportFile)
         }
-        if (!skipCurrent) {
-            // Keep the established depth-first order for the capped result sets. The
-            // initial folder preview is available independently of that order.
-            for (child in children) {
-                checkCancelled()
-                if (limitsReached()) break
-                if (child in subdirectories) {
-                    walk(child, depth = 1)
-                } else {
-                    addFile(child, publish = true, alreadyRead = immediateFiles[child.absolutePath])
-                }
+        // Keep the established depth-first order for the capped result sets. The
+        // initial folder preview is available independently of that order.
+        for (child in children) {
+            checkCancelled()
+            if (limitsReached()) break
+            if (child in subdirectories) {
+                walk(child, depth = 1)
+            } else {
+                addFile(child, publish = true, alreadyRead = immediateFiles[child.absolutePath])
             }
         }
         checkCancelled()
@@ -747,7 +766,7 @@ object VeritasFileBrowserScanner {
             null -> null
         }
     internal fun mimeTypeForFileName(name: String): String {
-        val lowerName = name.lowercase(Locale.getDefault())
+        val lowerName = name.lowercase(Locale.ROOT)
         return when {
             lowerName.endsWith(".pdf") -> "application/pdf"
             lowerName.endsWith(".docx") -> "application/vnd.openxmlformats-officedocument.wordprocessingml.document"

@@ -8,7 +8,7 @@
     <string name="tour_fab_spotlight_body">Touchez Ajouter pour importer des PDF, EPUB, documents Word, fichiers texte, images ou liens web.</string>
     <string name="tour_checklist_spotlight_title">Liste des missions</string>
     <string name="tour_checklist_spotlight_body">Cette liste flottante affiche vos missions en cours. Terminez-les pour découvrir toutes les fonctions.</string>
-    <string name="tour_classics_spotlight_title">Catalogue des classiques</string>
+    <string name="tour_classics_spotlight_title">Découvrir</string>
     <string name="tour_classics_spotlight_body">Parcourez les genres, faites défiler les rayons et ajoutez un titre à votre bibliothèque.</string>
     <string name="tour_insights_spotlight_title">Statistiques de lecture</string>
     <string name="tour_insights_spotlight_body">Ce bouton ouvre votre tableau de bord. Touchez Suivant pour consulter vos statistiques de lecture.</string>

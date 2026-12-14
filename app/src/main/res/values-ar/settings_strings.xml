@@ -18,8 +18,6 @@
     <string name="settings_collapsible_reader_bars" formatted="false">"أشرطة قارئ قابلة للطي"</string>
     <string name="settings_completed_items_at_the_bottom" formatted="false">"العناصر المكتملة في الأسفل"</string>
     <string name="settings_daily_rhythm" formatted="false">"الإيقاع اليومي"</string>
-    <string name="settings_detect_dialogue" formatted="false">"اكتشاف الحوار"</string>
-    <string name="settings_dialogue_badges" formatted="false">"شارات الحوار"</string>
     <string name="settings_display_rich_link_previews" formatted="false">"عرض معاينات الروابط الغنية"</string>
     <string name="settings_display_theme" formatted="false">"العرض والمظهر"</string>
     <string name="settings_emphasise_the_first_letters_of_each_word" formatted="false">"إبراز الحروف الأولى من كل كلمة."</string>
@@ -28,10 +26,8 @@
     <string name="settings_flashcards_decks_progress" formatted="false">"البطاقات والمجموعات والتقدم"</string>
     <string name="settings_force_fresh_extraction" formatted="false">"فرض استخراج جديد"</string>
     <string name="settings_force_ocr_for_pdf_import" formatted="false">"فرض OCR عند استيراد PDF"</string>
-    <string name="settings_gentle_pacing_cues_natural_voice_intonation" formatted="false">"إشارات وتيرة خفيفة وتنغيم طبيعي"</string>
     <string name="settings_grid" formatted="false">"شبكة"</string>
     <string name="settings_hidden" formatted="false">"مخفي"</string>
-    <string name="settings_identify_the_current_role_in_the_reader" formatted="false">"تحديد الدور الحالي في القارئ"</string>
     <string name="settings_include_page_markers" formatted="false">"تضمين علامات الصفحات"</string>
     <string name="settings_included" formatted="false">"مضمّن"</string>
     <string name="settings_keep_decorative_animations_still" formatted="false">"إبقاء الحركات الزخرفية ثابتة."</string>
@@ -45,10 +41,8 @@
     <string name="settings_long" formatted="false">"طويل"</string>
     <string name="settings_manual_crop_before_extract" formatted="false">"القص يدويًا قبل الاستخراج"</string>
     <string name="settings_match_original_layout_where_possible" formatted="false">"مطابقة التخطيط الأصلي قدر الإمكان"</string>
-    <string name="settings_mix_installed_system_lite_and_studio_voices_in_one_cast" formatted="false">"دمج أصوات النظام وLite وStudio المثبتة في طاقم واحد"</string>
     <string name="settings_motion_clarity" formatted="false">"الحركة والوضوح"</string>
     <string name="settings_move_an_item_down_when_you_check_it" formatted="false">"نقل العنصر للأسفل عند تحديده"</string>
-    <string name="settings_narration_studio" formatted="false">"استوديو السرد"</string>
     <string name="settings_navigation_labels" formatted="false">"تسميات التنقل"</string>
     <string name="settings_neural_voices_already_interpret_punctuation_naturally" formatted="false">"تفسر الأصوات العصبية الترقيم طبيعيًا بالفعل"</string>
     <string name="settings_new_notes" formatted="false">"ملاحظات جديدة"</string>
@@ -118,7 +112,6 @@
     <string name="settings_reading_focus" formatted="false">"القراءة والتركيز"</string>
     <string name="settings_reading_queue" formatted="false">"قائمة انتظار القراءة"</string>
     <string name="settings_reading_streaks_history" formatted="false">"سلاسل القراءة والسجل"</string>
-    <string name="settings_recognize_quoted_speech_and_speech_tags" formatted="false">"التعرف على الكلام المقتبس وعلامات المتحدث"</string>
     <string name="settings_reduce_motion" formatted="false">"تقليل الحركة"</string>
     <string name="settings_reduce_transparency" formatted="false">"تقليل الشفافية"</string>
     <string name="settings_relaxed" formatted="false">"مريح"</string>
@@ -150,7 +143,6 @@
     <string name="settings_swipe" formatted="false">"سحب"</string>
     <string name="settings_tap_the_page_to_hide_or_show_reader_controls" formatted="false">"اضغط الصفحة لإظهار عناصر القراءة أو إخفائها."</string>
     <string name="settings_text_previews" formatted="false">"معاينات النص"</string>
-    <string name="settings_use_role_specific_pacing_and_pitch" formatted="false">"استخدام وتيرة ودرجة صوت خاصة بكل دور"</string>
     <string name="settings_use_solid_panels_for_clearer_text_and_controls" formatted="false">"استخدام لوحات معتمة لنص وعناصر تحكم أوضح."</string>
     <string name="settings_vertical_scroll" formatted="false">"تمرير عمودي"</string>
     <string name="settings_voice_and_language" formatted="false">"الصوت واللغة"</string>
@@ -159,15 +151,12 @@
     <string name="settings_wide" formatted="false">"واسع"</string>
     <string name="settings_writing" formatted="false">"الكتابة"</string>
     <string name="ui_a_little_space_for_big_ideas" formatted="false">"مساحة صغيرة لأفكار كبيرة."</string>
-    <string name="ui_a_speech_tag_such_as_alice_said_identifies_this_character" formatted="false">"تحدد عبارة مثل «قالت أليس» هذه الشخصية."</string>
     <string name="ui_a_thought_worth_keeping" formatted="false">"فكرة تستحق الاحتفاظ بها"</string>
-    <string name="ui_aa" formatted="false">"أب"</string>
     <string name="ui_aa_2c419ec" formatted="false">"أب"</string>
     <string name="ui_access_hundreds_of_models_at_openrouter_ai" formatted="false">"استخدم مئات النماذج على openrouter.ai."</string>
     <string name="ui_active" formatted="false">"نشط"</string>
     <string name="ui_active_voice" formatted="false">"الصوت النشط"</string>
     <string name="ui_add_api_key" formatted="false">"إضافة مفتاح API"</string>
-    <string name="ui_add_character" formatted="false">"إضافة شخصية"</string>
     <string name="ui_add_language_voice" formatted="false">"إضافة لغة أو صوت"</string>
     <string name="ui_ai_assistant_preference" formatted="false">"تفضيل مساعد الذكاء الاصطناعي"</string>
     <string name="ui_ai_provider_key_setup" formatted="false">"إعداد مزود الذكاء الاصطناعي والمفتاح"</string>
@@ -188,20 +177,19 @@
     <string name="ui_books_notes_and_dashboard_cards_drop_into_varied_tilts_and_offset" formatted="false">"تظهر بطاقات الكتب والملاحظات ولوحة المعلومات بميل وإزاحة متنوعة. تبقى كل بطاقة في مكانها."</string>
     <string name="ui_change_colour" formatted="false">"تغيير اللون"</string>
     <string name="ui_change_what_vern_says_without_changing_the_book" formatted="false">"غيّر ما ينطقه Vern دون تغيير الكتاب."</string>
-    <string name="ui_character_voice" formatted="false">"صوت الشخصية"</string>
     <string name="ui_checking_for_updates" formatted="false">"جارٍ البحث عن تحديثات…"</string>
     <string name="ui_choose_a_palette_for_your_launcher_icon_the_launcher_updates_when" formatted="false">"اختر لوحة ألوان لأيقونة التطبيق. تتحدث الأيقونة عند مغادرة Vern لتبقى الإعدادات مفتوحة."</string>
     <string name="ui_choose_accent_colour" formatted="false">"اختيار لون التمييز"</string>
     <string name="ui_choose_any_colour_for_buttons_highlights_and_matching_tints_it_fo" formatted="false">"اختر لونًا للأزرار والتظليل والدرجات المتناسقة. يتبع حزمة المظهر والوضع الفاتح أو الداكن أو النظام."</string>
     <string name="ui_choose_colour" formatted="false">"اختيار لون"</string>
-    <string name="ui_choose_the_assistant_veritas_should_launch_when_you_select_text_i" formatted="false">"اختر المساعد الذي يفتحه Veritas عند تحديد نص في القارئ. إذا لم يكن التطبيق مثبتًا، يمكن فتح صفحته في متجر Play."</string>
+    <string name="ui_choose_the_assistant_veritas_should_launch_when_you_select_text_i" formatted="false">"اختر المساعد الذي يفتحه Vern عند تحديد نص في القارئ. إذا لم يكن التطبيق مثبتًا، يمكن فتح صفحته في متجر Play."</string>
     <string name="ui_close_notes_settings" formatted="false">"إغلاق إعدادات الملاحظات"</string>
     <string name="ui_collapse" formatted="false">"طي"</string>
     <string name="ui_color_palette_and_document_canvas_tone" formatted="false">"لوحة الألوان ودرجة خلفية المستند"</string>
     <string name="ui_colour_themes" formatted="false">"سمات الألوان"</string>
     <string name="ui_colours_card_character_and_page_motion" formatted="false">"الألوان وطابع البطاقات وحركة الصفحات."</string>
     <string name="ui_comfort_comes_first" formatted="false">"الراحة أولًا"</string>
-    <string name="ui_connect_any_ai_model_to_generate_flashcards_quizzes_and_study_sum" formatted="false">"اربط نموذج ذكاء اصطناعي لإنشاء بطاقات واختبارات وملخصات دراسية داخل Veritas Reader."</string>
+    <string name="ui_connect_any_ai_model_to_generate_flashcards_quizzes_and_study_sum" formatted="false">"اربط نموذج ذكاء اصطناعي لإنشاء بطاقات واختبارات وملخصات دراسية داخل Vern."</string>
     <string name="ui_control_how_pdfs_and_text_files_are_imported_before_they_enter_th" formatted="false">"تحكّم في طريقة استيراد ملفات PDF والنصوص قبل فتحها في القارئ."</string>
     <string name="ui_current_voice_model" formatted="false">"نموذج الصوت الحالي"</string>
     <string name="ui_custom_accent" formatted="false">"لون تمييز مخصص"</string>
@@ -211,12 +199,9 @@
     <string name="ui_delete_vocabulary_word" formatted="false">"حذف كلمة المفردات؟"</string>
     <string name="ui_delete_voice_model" formatted="false">"حذف نموذج الصوت"</string>
     <string name="ui_device_animations_are_off_startup_stays_still" formatted="false">"حركات الجهاز معطلة. تبقى شاشة البدء ثابتة."</string>
-    <string name="ui_discard_narration_changes" formatted="false">"تجاهل تغييرات السرد؟"</string>
     <string name="ui_display_preferences" formatted="false">"تفضيلات العرض"</string>
     <string name="ui_don_t_ask_again" formatted="false">"عدم السؤال مجددًا"</string>
-    <string name="ui_download_in_voice_studio" formatted="false">" · التنزيل من استوديو الصوت"</string>
     <string name="ui_download_voices_for_offline_reading_update_older_piper_voices_usi" formatted="false">"نزّل أصواتًا للقراءة دون اتصال. حدّث أصوات Piper القديمة من زر التحديث في القائمة للحصول على الحزمة كاملة الدقة ذات الضوضاء الأقل. تستمر القراءة المخزنة مؤقتًا بصورة طبيعية."</string>
-    <string name="ui_edit_rule" formatted="false">"تعديل القاعدة"</string>
     <string name="ui_effects_apply_to_text_pages_in_page_swipe_mode_reduce_motion_turn" formatted="false">"تطبق التأثيرات على صفحات النص في وضع السحب. يؤدي تقليل الحركة إلى إيقاف حركات الصفحات."</string>
     <string name="ui_end_page" formatted="false">"صفحة النهاية"</string>
     <string name="ui_entry_actions" formatted="false">"إجراءات المدخل"</string>
@@ -224,27 +209,21 @@
     <string name="ui_export_portable_backup_with_media_zip" formatted="false">"تصدير نسخة احتياطية مع الوسائط (.zip)"</string>
     <string name="ui_export_text_settings_json" formatted="false">"تصدير النص والإعدادات (.json)"</string>
     <string name="ui_extraction_mode" formatted="false">"وضع الاستخراج"</string>
-    <string name="ui_fewer_examples" formatted="false">"أمثلة أقل"</string>
     <string name="ui_find_meaning" formatted="false">"البحث عن المعنى"</string>
     <string name="ui_find_vern_online" formatted="false">"اعثر على Vern عبر الإنترنت"</string>
-    <string name="ui_find_word_or_phrase" formatted="false">"البحث عن كلمة أو عبارة"</string>
     <string name="ui_follow_my_colour_theme" formatted="false">"اتباع ألوان المظهر"</string>
-    <string name="ui_for_example_sequel_instead_of_sql" formatted="false">"مثلًا انطق sequel بدلًا من SQL."</string>
     <string name="ui_free_tier_available_at_aistudio_google_com" formatted="false">"تتوفر فئة مجانية على aistudio.google.com."</string>
     <string name="ui_funky_cards" formatted="false">"بطاقات مرحة"</string>
     <string name="ui_glass_in_other_theme_packs" formatted="false">"تأثير الزجاج في حزم المظهر الأخرى"</string>
     <string name="ui_go" formatted="false">"انتقال"</string>
     <string name="ui_got_it" formatted="false">"فهمت"</string>
-    <string name="ui_hide_matching_details" formatted="false">"إخفاء تفاصيل المطابقة"</string>
     <string name="ui_hide_syntax_guide" formatted="false">"إخفاء دليل الصياغة"</string>
     <string name="ui_high_contrast" formatted="false">"تباين عالٍ"</string>
     <string name="ui_high_contrast_keeps_its_accessibility_colours_your_custom_accent" formatted="false">"يحتفظ وضع التباين العالي بألوان تسهيل الاستخدام. يعود لونك المخصص عند الخروج منه."</string>
-    <string name="ui_how_rules_are_matched" formatted="false">"كيفية مطابقة القواعد"</string>
     <string name="ui_how_to_enable_uninterrupted_audio" formatted="false">"لتفعيل الصوت دون انقطاع:"</string>
     <string name="ui_html_with_images" formatted="false">"HTML مع الصور"</string>
     <string name="ui_import_sync_backup_pack" formatted="false">"استيراد حزمة مزامنة أو نسخ احتياطي"</string>
     <string name="ui_include_online_network_voices" formatted="false">"تضمين الأصوات عبر الإنترنت"</string>
-    <string name="ui_includes_unsaved_rule" formatted="false">"يتضمن القاعدة غير المحفوظة"</string>
     <string name="ui_install" formatted="false">"تثبيت"</string>
     <string name="ui_install_from_play_store" formatted="false">"التثبيت من متجر Play"</string>
     <string name="ui_jump_to_page" formatted="false">"الانتقال إلى صفحة"</string>
@@ -254,7 +233,6 @@
     <string name="ui_keys_are_saved_locally_on_your_device_only" formatted="false">" تُحفظ المفاتيح محليًا على جهازك فقط."</string>
     <string name="ui_language_voice_library" formatted="false">"مكتبة اللغات والأصوات"</string>
     <string name="ui_library_sync_backup_engine" formatted="false">"مزامنة المكتبة ونسخها احتياطيًا"</string>
-    <string name="ui_listen_to_preview" formatted="false">"الاستماع إلى المعاينة"</string>
     <string name="ui_lite" formatted="false">"Lite"</string>
     <string name="ui_live_preview" formatted="false">"معاينة مباشرة"</string>
     <string name="ui_loading_voice_models" formatted="false">"جارٍ تحميل نماذج الصوت…"</string>
@@ -269,13 +247,10 @@
     <string name="ui_minimum_word_gap" formatted="false">"الحد الأدنى للمسافة بين الكلمات"</string>
     <string name="ui_model" formatted="false">"النموذج"</string>
     <string name="ui_model_name_id" formatted="false">"اسم النموذج أو معرّفه"</string>
-    <string name="ui_more_examples" formatted="false">"أمثلة أكثر"</string>
     <string name="ui_n_matches_1_12_use_number_word_or_text_for_example_text_matches_a" formatted="false">"يطابق [n] القيم [1] و[12]… استخدم {number} أو {word} أو {text}. مثلًا يطابق _{text}_ عبارة بين شرطتين سفليتين. تبقى الكلمات منفصلة عند استبدال العلامات المحيطة."</string>
     <string name="ui_name_as_it_appears_in_the_book" formatted="false">"الاسم كما يظهر في الكتاب"</string>
     <string name="ui_narration_mode" formatted="false">"وضع السرد"</string>
     <string name="ui_narration_shortcuts" formatted="false">"اختصارات السرد"</string>
-    <string name="ui_new_rule" formatted="false">"قاعدة جديدة"</string>
-    <string name="ui_no_rules_yet" formatted="false">"لا توجد قواعد بعد"</string>
     <string name="ui_no_voices_found_matching_search_filter" formatted="false">"لم تُعثر على أصوات تطابق البحث."</string>
     <string name="ui_not_now" formatted="false">"ليس الآن"</string>
     <string name="ui_notes_save_automatically_as_you_write_the_editor_shows_when_your" formatted="false">"تُحفظ الملاحظات تلقائيًا أثناء الكتابة. يوضح المحرر وقت حفظ تغييراتك."</string>
@@ -286,10 +261,8 @@
     <string name="ui_obtain_keys_from_console_anthropic_com" formatted="false">"احصل على المفاتيح من console.anthropic.com."</string>
     <string name="ui_obtain_keys_from_platform_openai_com" formatted="false">"احصل على المفاتيح من platform.openai.com."</string>
     <string name="ui_off" formatted="false">"معطل"</string>
-    <string name="ui_on_device" formatted="false">" · على الجهاز"</string>
     <string name="ui_online" formatted="false">" · عبر الإنترنت"</string>
     <string name="ui_open_file_browser" formatted="false">"فتح متصفح الملفات"</string>
-    <string name="ui_open_quotes_carry_across_sentences_speaker_tags_and_labels_identi" formatted="false">"قد تمتد الاقتباسات عبر عدة جمل. تحدد علامات المتحدث الشخصيات المسماة، ويستخدم الكلام غير المحدد ملف الحوار الافتراضي."</string>
     <string name="ui_open_source_licenses" formatted="false">"تراخيص المصادر المفتوحة"</string>
     <string name="ui_original_passage" formatted="false">"المقطع الأصلي"</string>
     <string name="ui_original_pdf_navigation" formatted="false">"التنقل في ملف PDF الأصلي"</string>
@@ -298,16 +271,12 @@
     <string name="ui_paper" formatted="false">"الورق"</string>
     <string name="ui_pdf_import_tools" formatted="false">"أدوات PDF والاستيراد"</string>
     <string name="ui_play_sample" formatted="false">"تشغيل عينة"</string>
-    <string name="ui_plays_the_passage_sentence_by_sentence_with_the_same_role_detecti" formatted="false">"يشغّل المقطع جملة بجملة بنفس اكتشاف الأدوار والأصوات وقواعد النطق المستخدمة في القراءة."</string>
     <string name="ui_portable_backup_actions" formatted="false">"إجراءات النسخ الاحتياطي القابل للنقل"</string>
-    <string name="ui_preparing_preview" formatted="false">"جارٍ إعداد المعاينة…"</string>
     <string name="ui_preview_finished" formatted="false">"انتهت المعاينة"</string>
     <string name="ui_preview_startup_motion" formatted="false">"معاينة حركة البدء"</string>
-    <string name="ui_preview_text" formatted="false">"نص المعاينة"</string>
     <string name="ui_preview_voice" formatted="false">"معاينة الصوت"</string>
     <string name="ui_prompt_template" formatted="false">"قالب التعليمات"</string>
     <string name="ui_provider" formatted="false">"المزود"</string>
-    <string name="ui_punctuation" formatted="false">"علامات الترقيم"</string>
     <string name="ui_pure_black_background_for_dark_themes_and_battery_saving" formatted="false">"خلفية سوداء خالصة للمظهر الداكن وتوفير البطارية"</string>
     <string name="ui_quick_colours" formatted="false">"ألوان سريعة"</string>
     <string name="ui_re2_regex_example_0_9_look_around_and_pattern_backreferences_are" formatted="false">"مثال RE2: \[([0-9]+)\]. لا تدعم المطابقة الاستباقية أو المراجع الخلفية في النمط. تُتجاهل المطابقات الفارغة."</string>
@@ -319,24 +288,18 @@
     <string name="ui_reduce_transparency_currently_keeps_controls_opaque" formatted="false">"يبقي تقليل الشفافية عناصر التحكم معتمة حاليًا."</string>
     <string name="ui_refresh_meaning" formatted="false">"تحديث المعنى"</string>
     <string name="ui_remove_character" formatted="false">"إزالة الشخصية"</string>
-    <string name="ui_reset_delivery" formatted="false">"إعادة ضبط الأداء"</string>
     <string name="ui_reset_notes_preferences" formatted="false">"إعادة ضبط تفضيلات الملاحظات"</string>
     <string name="ui_reset_notes_preferences_c9adb9e" formatted="false">"إعادة ضبط تفضيلات الملاحظات؟"</string>
     <string name="ui_reset_preferences" formatted="false">"إعادة ضبط التفضيلات"</string>
     <string name="ui_restore_the_default_layout_and_writing_preferences_your_notes_and" formatted="false">"استعد التخطيط وتفضيلات الكتابة الافتراضية. ستبقى ملاحظاتك ومرفقاتك كما هي."</string>
     <string name="ui_rich_colors_from_your_selected_theme" formatted="false">"ألوان غنية من المظهر المحدد"</string>
-    <string name="ui_rules_apply_to_all_readings_and_audio_exports_within_each_spoken" formatted="false">"تطبق القواعد على كل مقطع في القراءة وتصدير الصوت. تفوز المطابقة الأسبق ثم الأطول، وعند التعادل تُختار القاعدة الأحدث حفظًا. يبقى نص الكتاب كما هو."</string>
     <string name="ui_sample" formatted="false">"عينة"</string>
     <string name="ui_save_ai_settings" formatted="false">"حفظ إعدادات الذكاء الاصطناعي"</string>
-    <string name="ui_save_an_example_or_create_your_own_above" formatted="false">"احفظ مثالًا أو أنشئ قاعدتك أعلاه."</string>
-    <string name="ui_save_rule" formatted="false">"حفظ القاعدة"</string>
-    <string name="ui_saved_rules" formatted="false">"القواعد المحفوظة"</string>
     <string name="ui_say_instead" formatted="false">"النطق بدلًا منه"</string>
     <string name="ui_search_voices" formatted="false">"البحث عن أصوات"</string>
     <string name="ui_search_voices_or_languages" formatted="false">"البحث عن أصوات أو لغات…"</string>
     <string name="ui_select_preferred_ai_app" formatted="false">"اختيار تطبيق الذكاء الاصطناعي المفضل"</string>
     <string name="ui_selected_colour" formatted="false">"اللون المحدد"</string>
-    <string name="ui_shape_the_narrator_and_dialogue_voices_then_listen_before_applyin" formatted="false">"اضبط صوت الراوي والحوار، ثم استمع قبل التطبيق. تبقى سرعة قراءتك هي الأساس."</string>
     <string name="ui_shape_your_reading_space_around_what_feels_good_to_you" formatted="false">"اضبط مساحة القراءة بما يناسب راحتك."</string>
     <string name="ui_share_as_image" formatted="false">"المشاركة كصورة"</string>
     <string name="ui_share_as_text" formatted="false">"المشاركة كنص"</string>
@@ -347,7 +310,6 @@
     <string name="ui_speech_edits" formatted="false">"تعديلات النطق"</string>
     <string name="ui_spoken_result" formatted="false">"النتيجة المنطوقة"</string>
     <string name="ui_start_page" formatted="false">"صفحة البداية"</string>
-    <string name="ui_start_with_an_example" formatted="false">"البدء بمثال"</string>
     <string name="ui_startup_animation" formatted="false">"حركة بدء التشغيل"</string>
     <string name="ui_stop_preview" formatted="false">"إيقاف المعاينة"</string>
     <string name="ui_stop_preview_e984397" formatted="false">"إيقاف المعاينة"</string>
@@ -366,10 +328,8 @@
     <string name="ui_the_quick_brown_fox_jumps_over" formatted="false">"يقفز الثعلب البني السريع"</string>
     <string name="ui_theme_packs" formatted="false">"حزم المظهر"</string>
     <string name="ui_theme_palette_sets" formatted="false">"مجموعات ألوان المظهر"</string>
-    <string name="ui_then" formatted="false">"ثم"</string>
     <string name="ui_this_name_already_has_a_profile" formatted="false">"هذا الاسم له ملف بالفعل."</string>
     <string name="ui_translucent_glass_with_curved_edges_for_navigation_player_and_flo" formatted="false">"زجاج شبه شفاف بحواف منحنية للتنقل والمشغل وأزرار الإضافة والملاحظة والاستيراد العائمة. يتضمن Liquid glass هذا المظهر."</string>
-    <string name="ui_try_a_passage" formatted="false">"تجربة مقطع"</string>
     <string name="ui_try_your_rules" formatted="false">"تجربة قواعدك"</string>
     <string name="ui_turn_off_the_app_s_tone_profile_speed_and_pitch_stay_as_selected" formatted="false">"أوقف ملف نبرة التطبيق. تبقى السرعة ودرجة الصوت كما حددتهما. يختلف دعم معادل Android حسب المحرك والجهاز."</string>
     <string name="ui_turn_on_unrestricted" formatted="false">"تفعيل دون قيود"</string>
@@ -377,7 +337,6 @@
     <string name="ui_ui_styling_shapes_and_surface_finish" formatted="false">"تنسيق الواجهة والأشكال ومظهر الأسطح"</string>
     <string name="ui_ultra_fast_inference_at_console_groq_com" formatted="false">"استدلال فائق السرعة على console.groq.com."</string>
     <string name="ui_unrestricted_battery_playback" formatted="false">"تشغيل دون قيود البطارية"</string>
-    <string name="ui_update_rule" formatted="false">"تحديث القاعدة"</string>
     <string name="ui_use_a_regular_expression_for_advanced_matching" formatted="false">"استخدم تعبيرًا نمطيًا للمطابقة المتقدمة."</string>
     <string name="ui_use_selected_voice" formatted="false">"استخدام الصوت المحدد"</string>
     <string name="ui_use_selection_where_the_selected_text_should_appear" formatted="false">"استخدم {selection} حيث يجب أن يظهر النص المحدد"</string>
@@ -394,9 +353,7 @@
     <string name="ui_vibrant_hero_card" formatted="false">"بطاقة رئيسية زاهية"</string>
     <string name="ui_voice_presets" formatted="false">"إعدادات صوت مسبقة"</string>
     <string name="ui_voice_shaping" formatted="false">"تشكيل الصوت"</string>
-    <string name="ui_voices_and_delivery" formatted="false">"الأصوات والأداء"</string>
     <string name="ui_working_on_backup_file" formatted="false">"جارٍ معالجة ملف النسخ الاحتياطي…"</string>
     <string name="ui_your_books_your_notes_your_pace_a_quieter_place_to_read_listen_an" formatted="false">"كتبك وملاحظاتك ووتيرتك. مكان أهدأ للقراءة والاستماع واتباع فضولك."</string>
     <string name="ui_your_library_stays_on_your_device_online_features_are_optional" formatted="false">"تبقى مكتبتك على جهازك. الميزات المتصلة بالإنترنت اختيارية."</string>
-    <string name="ui_your_saved_narration_settings_will_stay_as_they_are" formatted="false">"ستبقى إعدادات السرد المحفوظة كما هي."</string>
 </resources>

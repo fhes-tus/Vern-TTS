@@ -28,15 +28,11 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.EditNote
 import androidx.compose.material.icons.outlined.Book
 import com.veritas.reader.VernAlertDialog as AlertDialog
-import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -44,28 +40,30 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.luminance
-import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.unit.sp
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.veritas.reader.ui.kit.Button
+import com.veritas.reader.ui.kit.Card
+import com.veritas.reader.ui.kit.Surface
+import com.veritas.reader.ui.kit.TextButton
 
 object VeritasThemeState {
     var themeId by mutableStateOf(VeritasThemeCatalog.DEFAULT_ID)
     var themePackId by mutableStateOf(VeritasThemePackCatalog.DEFAULT_ID)
     var customAccentColor by mutableStateOf("")
+    var wallpaperColors by mutableStateOf(false)
     var activeDocumentId by mutableStateOf<String?>(null)
     var adaptiveCover by mutableStateOf(false)
     // Accessibility: composables consult this to skip decorative animation.
@@ -73,7 +71,7 @@ object VeritasThemeState {
     var reduceTransparency by mutableStateOf(false)
     var glassFloatingControls by mutableStateOf(false)
     // Typeface for the whole app; VeritasTheme builds its Typography from this.
-    var uiFontId by mutableStateOf("system")
+    var uiFontId by mutableStateOf(ReaderSettings.DEFAULT_UI_FONT_ID)
     // AMOLED mode: pure black background for dark themes
     var amoledMode by mutableStateOf(false)
     var launcherPalette by mutableStateOf("indigo")
@@ -160,7 +158,6 @@ fun BouncyFilledButton(
         onClick = onClick,
         enabled = enabled,
         interactionSource = interactionSource,
-        shape = CircleShape,
         contentPadding = if (icon != null) PaddingValues(12.dp) else ButtonDefaults.ContentPadding,
         modifier = modifier.graphicsLayer(scaleX = scale, scaleY = scale)
     ) {
@@ -314,9 +311,7 @@ internal fun ShareTargetChooserDialog(
                     shape = RoundedCornerShape(16.dp),
                     colors = CardDefaults.cardColors(
                         containerColor = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.45f)
-                    ),
-                    elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
-                ) {
+                    )) {
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
@@ -359,9 +354,7 @@ internal fun ShareTargetChooserDialog(
                     shape = RoundedCornerShape(16.dp),
                     colors = CardDefaults.cardColors(
                         containerColor = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.45f)
-                    ),
-                    elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
-                ) {
+                    )) {
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()

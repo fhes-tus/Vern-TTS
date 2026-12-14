@@ -7,21 +7,21 @@
     <color name="widget_border">#1A000000</color>
 
     <!-- Typography -->
-    <color name="widget_text_primary">#FF0F172A</color>
-    <color name="widget_text_muted">#FF64748B</color>
+    <color name="widget_text_primary">#FF17201C</color>
+    <color name="widget_text_muted">#FF59635E</color>
 
     <!-- Surfaces -->
-    <color name="widget_card_background">#E8EFF6</color>
+    <color name="widget_card_background">#EEF2F0</color>
     <color name="widget_card_elevated">#FFFFFFFF</color>
-    <color name="widget_progress_track">#FFCBD5E1</color>
+    <color name="widget_progress_track">#FFD3DAD6</color>
 
     <!-- Accents & Buttons -->
-    <color name="widget_play_button_accent">#FF2563EB</color>
+    <color name="widget_play_button_accent">#FF1F5C47</color>
     <color name="widget_play_icon_color">#FFFFFFFF</color>
-    <color name="widget_primary_accent">#FF2563EB</color>
-    <color name="widget_secondary_accent">#FF7C3AED</color>
-    <color name="widget_streak_accent">#FFEA580C</color>
-    <color name="widget_success_accent">#FF059669</color>
-    <color name="widget_amber_accent">#FFD97706</color>
-    <color name="widget_cyan_accent">#FF0891B2</color>
+    <color name="widget_primary_accent">#FF1F5C47</color>
+    <color name="widget_secondary_accent">#FF9C3F57</color>
+    <color name="widget_streak_accent">#FF9C3F57</color>
+    <color name="widget_success_accent">#FF1F5C47</color>
+    <color name="widget_amber_accent">#FF9C3F57</color>
+    <color name="widget_cyan_accent">#FF2F6F74</color>
 </resources>

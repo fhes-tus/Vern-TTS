@@ -7,8 +7,8 @@
     <string name="ui_70_99_passing" formatted="false">"70–99% · ناجح"</string>
     <string name="ui_70_review" formatted="false">"&lt;70% · راجع"</string>
     <string name="ui_a_handoff_opens_the_other_app_its_response_is_not_automatically_r" formatted="false">"يفتح التسليم التطبيق الآخر؛ لا يقرأ Vern رده أو يستورده تلقائيًا."</string>
-    <string name="ui_a_new_version_of_veritas_reader_is_available_on_google_play_and_g" formatted="false">"يتوفر إصدار جديد من Veritas Reader على Google Play وGitHub."</string>
-    <string name="ui_a_new_version_of_veritas_reader_is_ready_with_latest_enhancements" formatted="false">"يتوفر إصدار جديد من Veritas Reader بأحدث التحسينات."</string>
+    <string name="ui_a_new_version_of_veritas_reader_is_available_on_google_play_and_g" formatted="false">"يتوفر إصدار جديد من Vern على Google Play وGitHub."</string>
+    <string name="ui_a_new_version_of_veritas_reader_is_ready_with_latest_enhancements" formatted="false">"يتوفر إصدار جديد من Vern بأحدث التحسينات."</string>
     <string name="ui_a_notebook_with_this_name_already_exists" formatted="false">"يوجد دفتر بهذا الاسم بالفعل."</string>
     <string name="ui_a_place_to_begin" formatted="false">"مكان للبدء"</string>
     <string name="ui_actions" formatted="false">"الإجراءات"</string>
@@ -40,9 +40,7 @@
     <string name="ui_ai_output_can_contain_mistakes_keep_the_original_passage_availabl" formatted="false">"قد يخطئ الذكاء الاصطناعي. احتفظ بالمقطع الأصلي عند استخدام مواد الدراسة المولدة."</string>
     <string name="ui_ai_reply" formatted="false">"رد الذكاء الاصطناعي"</string>
     <string name="ui_ai_settings" formatted="false">"إعدادات الذكاء الاصطناعي"</string>
-    <string name="ui_ai_study_studio" formatted="false">"استوديو الدراسة بالذكاء الاصطناعي"</string>
     <string name="ui_ai_study_tools" formatted="false">"أدوات الدراسة بالذكاء الاصطناعي"</string>
-    <string name="ui_all_apps" formatted="false">"جميع التطبيقات"</string>
     <string name="ui_all_caught_up" formatted="false">"أنجزت كل شيء"</string>
     <string name="ui_all_files_access_granted" formatted="false">"مُنح الوصول لجميع الملفات"</string>
     <string name="ui_all_quests_complete" formatted="false">"اكتملت جميع المهام! 🎉"</string>
@@ -52,7 +50,6 @@
     <string name="ui_app_health" formatted="false">"حالة التطبيق"</string>
     <string name="ui_app_settings" formatted="false">"إعدادات التطبيق"</string>
     <string name="ui_archive" formatted="false">"أرشفة"</string>
-    <string name="ui_are_you_sure_you_want_to_close_vern" formatted="false">"هل تريد إغلاق Vern؟"</string>
     <string name="ui_are_you_sure_you_want_to_delete_this_card_this_action_cannot_be_u" formatted="false">"هل تريد حذف هذه البطاقة؟ لا يمكن التراجع عن ذلك."</string>
     <string name="ui_article_link" formatted="false">"رابط المقال"</string>
     <string name="ui_ascending" formatted="false">"تصاعدي"</string>
@@ -108,7 +105,6 @@
     <string name="ui_choose_your_daily_target" formatted="false">"اختيار هدفك اليومي"</string>
     <string name="ui_choose_your_default_assistant_for_instant_study_handoffs_summarie" formatted="false">"اختر المساعد الافتراضي لتسليم الدراسة والملخصات والاختبارات والمفردات."</string>
     <string name="ui_choose_your_rhythm" formatted="false">"اختر إيقاعك"</string>
-    <string name="ui_clean_whitespace_formatting" formatted="false">"تنظيف المسافات والتنسيق"</string>
     <string name="ui_clear_all" formatted="false">"مسح الكل"</string>
     <string name="ui_clear_filter" formatted="false">"مسح المرشح"</string>
     <string name="ui_clear_filters" formatted="false">"مسح المرشحات"</string>
@@ -142,7 +138,6 @@
     <string name="ui_create_flashcards_quizzes_summaries_and_explanations_review_the_r" formatted="false">"أنشئ بطاقات واختبارات وملخصات وشروحًا. راجع النتائج بجانب النص الأصلي."</string>
     <string name="ui_create_list" formatted="false">"إنشاء قائمة"</string>
     <string name="ui_create_notebooks_to_organise_your_notes_a_note_can_belong_to_more" formatted="false">"أنشئ دفاتر لتنظيم ملاحظاتك. يمكن للملاحظة الانتماء إلى أكثر من دفتر."</string>
-    <string name="ui_create_quizzes_using_ai_study_studio_to_practice_here" formatted="false">"أنشئ اختبارات في استوديو الدراسة بالذكاء الاصطناعي للتدرب هنا."</string>
     <string name="ui_create_something_new" formatted="false">"إنشاء شيء جديد"</string>
     <string name="ui_create_with_ai" formatted="false">"الإنشاء بالذكاء الاصطناعي"</string>
     <string name="ui_creating_audio_from_this_reading" formatted="false">"جارٍ إنشاء صوت من هذه القراءة…"</string>
@@ -232,7 +227,6 @@
     <string name="ui_files_documents" formatted="false">"الملفات والمستندات"</string>
     <string name="ui_filter_outline" formatted="false">"تصفية المخطط"</string>
     <string name="ui_find" formatted="false">"بحث"</string>
-    <string name="ui_find_in_page" formatted="false">"البحث في الصفحة"</string>
     <string name="ui_find_or_create_a_notebook" formatted="false">"البحث عن دفتر أو إنشاؤه"</string>
     <string name="ui_find_replace" formatted="false">"بحث واستبدال"</string>
     <string name="ui_finding_more_files" formatted="false">"جارٍ البحث عن ملفات أخرى…"</string>
@@ -269,8 +263,6 @@
     <string name="ui_grant_all_files_access" formatted="false">"منح الوصول لجميع الملفات"</string>
     <string name="ui_grant_all_files_access_for_broad_phone_storage_browsing_or_choose" formatted="false">"امنح الوصول لجميع الملفات لتصفح تخزين الهاتف، أو اختر مجلدات محددة للفحص."</string>
     <string name="ui_guided_tour" formatted="false">"جولة إرشادية"</string>
-    <string name="ui_h1" formatted="false">"عنوان 1"</string>
-    <string name="ui_h2" formatted="false">"عنوان 2"</string>
     <string name="ui_here_is_what_makes_reading_in_vern_uniquely_powerful" formatted="false">"اكتشف ما يميز القراءة في Vern."</string>
     <string name="ui_hide_book_archives" formatted="false">"إخفاء أرشيفات الكتب"</string>
     <string name="ui_hide_notes" formatted="false">"إخفاء الملاحظات"</string>
@@ -299,7 +291,6 @@
     <string name="ui_jump" formatted="false">"انتقال"</string>
     <string name="ui_jump_to_page_c8b54ed" formatted="false">"الانتقال إلى صفحة…"</string>
     <string name="ui_kofi_opened_his_book_and_returned_to_the_sentence_he_had_marked_y" formatted="false">"فتح كوفي كتابه وعاد إلى الجملة التي علّمها بالأمس."</string>
-    <string name="ui_language_name_or_code" formatted="false">"اسم اللغة أو رمزها"</string>
     <string name="ui_last_7_days" formatted="false">"آخر 7 أيام"</string>
     <string name="ui_later" formatted="false">"لاحقًا"</string>
     <string name="ui_later_today_3_hrs" formatted="false">"لاحقًا اليوم (3 ساعات)"</string>
@@ -430,7 +421,6 @@
     <string name="ui_paste_text_here" formatted="false">"الصق النص هنا…"</string>
     <string name="ui_paste_the_ai_app_s_quiz_reply_below_q_a_b_c_d_answer_format" formatted="false">"الصق اختبار تطبيق الذكاء الاصطناعي أدناه بتنسيق Q: / A) B) C) D) / Answer:."</string>
     <string name="ui_paste_the_ai_app_s_reply_below_cards_are_detected_from_q_a_or_fro" formatted="false">"الصق رد التطبيق أدناه. تُكتشف البطاقات من أزواج Q:/A: أو Front:/Back:."</string>
-    <string name="ui_paste_translated_result_here" formatted="false">"الصق الترجمة هنا…"</string>
     <string name="ui_pdf" formatted="false">"PDF"</string>
     <string name="ui_pdf_options" formatted="false">"خيارات PDF"</string>
     <string name="ui_performance_per_book_document" formatted="false">"الأداء لكل كتاب أو مستند"</string>
@@ -440,7 +430,6 @@
     <string name="ui_pin_note" formatted="false">"تثبيت الملاحظة"</string>
     <string name="ui_pin_note_ae126ef" formatted="false">"تثبيت الملاحظة"</string>
     <string name="ui_pinned" formatted="false">"مثبت"</string>
-    <string name="ui_pinned_1779864" formatted="false">"مثبت"</string>
     <string name="ui_play_question_recording" formatted="false">"تشغيل تسجيل السؤال"</string>
     <string name="ui_play_queue" formatted="false">"تشغيل القائمة"</string>
     <string name="ui_play_video" formatted="false">"تشغيل الفيديو"</string>
@@ -463,7 +452,6 @@
     <string name="ui_previous_slide_8e53512" formatted="false">"الشريحة السابقة"</string>
     <string name="ui_previous_week" formatted="false">"الأسبوع السابق"</string>
     <string name="ui_primary_study_focus" formatted="false">"محور الدراسة الرئيسي"</string>
-    <string name="ui_priority_translation_targets" formatted="false">"لغات الترجمة ذات الأولوية"</string>
     <string name="ui_progress_composition" formatted="false">"توزيع التقدم"</string>
     <string name="ui_prompt_instructions" formatted="false">"تعليمات الطلب"</string>
     <string name="ui_protected_folder" formatted="false">"مجلد محمي"</string>
@@ -484,8 +472,6 @@
     <string name="ui_rate_your_recall_spaced_repetition" formatted="false">"قيّم تذكرك (التكرار المتباعد)"</string>
     <string name="ui_read_aloud_selection" formatted="false">"قراءة التحديد بصوت عالٍ"</string>
     <string name="ui_read_from_here" formatted="false">"القراءة من هنا"</string>
-    <string name="ui_read_original" formatted="false">"قراءة الأصل"</string>
-    <string name="ui_read_out_translation" formatted="false">"قراءة الترجمة بصوت عالٍ"</string>
     <string name="ui_read_presenter_notes_after_each_slide" formatted="false">"قراءة ملاحظات المقدم بعد كل شريحة."</string>
     <string name="ui_read_text_in_slide_images" formatted="false">"قراءة النص في صور الشرائح"</string>
     <string name="ui_read_with_tts_narration_word_tracking_and_study_tools" formatted="false">"اقرأ بالنطق وتتبع الكلمات وأدوات الدراسة"</string>
@@ -527,8 +513,6 @@
     <string name="ui_rename_reading" formatted="false">"إعادة تسمية القراءة"</string>
     <string name="ui_rename_set" formatted="false">"إعادة تسمية المجموعة"</string>
     <string name="ui_reorder" formatted="false">"إعادة ترتيب"</string>
-    <string name="ui_replace_all" formatted="false">"استبدال الكل"</string>
-    <string name="ui_replace_next" formatted="false">"استبدال التالي"</string>
     <string name="ui_replace_with" formatted="false">"استبدال بـ"</string>
     <string name="ui_reset_zoom_to_100" formatted="false">"إعادة التكبير إلى 100%"</string>
     <string name="ui_restart" formatted="false">"إعادة البدء"</string>
@@ -581,7 +565,6 @@
     <string name="ui_select_your_reading_discipline" formatted="false">"اختر مجال قراءتك:"</string>
     <string name="ui_selected_color" formatted="false">"اللون المحدد"</string>
     <string name="ui_selected_text_actions" formatted="false">"إجراءات النص المحدد"</string>
-    <string name="ui_send_structured_translation_prompts_to_priority_translator_ai_app" formatted="false">"أرسل تعليمات ترجمة منظمة لتطبيقات الترجمة والذكاء الاصطناعي المفضلة، أو استمع للنص الأصلي والمترجم."</string>
     <string name="ui_send_to_ai" formatted="false">"إرسال للذكاء الاصطناعي"</string>
     <string name="ui_send_to_assistant" formatted="false">"إرسال للمساعد"</string>
     <string name="ui_send_to_other_apps" formatted="false">"إرسال لتطبيقات أخرى"</string>
@@ -619,7 +602,6 @@
     <string name="ui_source_layout" formatted="false">"التخطيط الأصلي"</string>
     <string name="ui_speaker_notes" formatted="false">"ملاحظات المقدم"</string>
     <string name="ui_speaker_notes_3d6e76c" formatted="false">"ملاحظات المقدم"</string>
-    <string name="ui_spoken_audio_read_out" formatted="false">"قراءة صوتية منطوقة"</string>
     <string name="ui_start_a_timer_from_books_it_runs_while_that_book_s_reader_is_visi" formatted="false">"ابدأ مؤقتًا من الكتب. يعمل أثناء ظهور قارئ ذلك الكتاب."</string>
     <string name="ui_start_guided_tour" formatted="false">"بدء الجولة الإرشادية"</string>
     <string name="ui_start_interactive_quiz" formatted="false">"بدء اختبار تفاعلي"</string>
@@ -654,7 +636,6 @@
     <string name="ui_tap_to_open" formatted="false">"• اضغط للفتح"</string>
     <string name="ui_tap_to_play" formatted="false">"اضغط للتشغيل"</string>
     <string name="ui_tap_to_view" formatted="false">"اضغط للعرض"</string>
-    <string name="ui_target_language" formatted="false">"اللغة المستهدفة"</string>
     <string name="ui_target_off" formatted="false">"الهدف متوقف"</string>
     <string name="ui_text_options" formatted="false">"خيارات النص"</string>
     <string name="ui_the_city_was_still_quiet" formatted="false">"كانت المدينة لا تزال هادئة."</string>
@@ -679,9 +660,6 @@
     <string name="ui_toggle_layout" formatted="false">"تبديل التخطيط"</string>
     <string name="ui_tomorrow_morning_9_am" formatted="false">"غدًا صباحًا (9)"</string>
     <string name="ui_transform_your_research_documents_and_reading_materials_into_high" formatted="false">"حوّل أبحاثك ومستنداتك ومواد قراءتك إلى تجارب صوتية مركزة عالية الجودة."</string>
-    <string name="ui_translated_text_type_or_paste_to_listen" formatted="false">"النص المترجم (اكتب أو الصق للاستماع)"</string>
-    <string name="ui_translation_handoff" formatted="false">"تسليم الترجمة"</string>
-    <string name="ui_translation_scope_mode" formatted="false">"نطاق الترجمة ووضعها"</string>
     <string name="ui_trash_is_empty" formatted="false">"المهملات فارغة"</string>
     <string name="ui_try_another_filter_or_create_a_note" formatted="false">"جرّب مرشحًا آخر أو أنشئ ملاحظة."</string>
     <string name="ui_try_another_title_author_or_genre" formatted="false">"جرّب عنوانًا أو مؤلفًا أو نوعًا آخر."</string>
@@ -704,7 +682,7 @@
     <string name="ui_use_queue_on_any_document_card_to_add_it_here_queue_order_control" formatted="false">"استخدم خيار القائمة على بطاقة مستند لإضافته هنا. يحدد ترتيبها ما يُشغّل تاليًا في الخلفية."</string>
     <string name="ui_use_system_pdf_or_photo_viewer" formatted="false">"استخدام عارض PDF أو الصور للنظام"</string>
     <string name="ui_user_manual_ea99fa3" formatted="false">"دليل المستخدم"</string>
-    <string name="ui_veritas_studio_pass" formatted="false">"بطاقة VERITAS STUDIO"</string>
+    <string name="ui_veritas_studio_pass" formatted="false">"بطاقة VERN STUDIO"</string>
     <string name="ui_vern_classic" formatted="false">"Vern Classic"</string>
     <string name="ui_vern_does_not_bundle_a_large_offline_model_and_does_not_require_a" formatted="false">"لا يرفق Vern نموذجًا كبيرًا دون اتصال ولا يتطلب مفتاح API. يجهز التعليمات لتطبيقات الذكاء الاصطناعي المثبتة على الهاتف."</string>
     <string name="ui_vern_has_been_updated_to_the_latest_version_enjoy_the_new_feature" formatted="false">"تم تحديث Vern لأحدث إصدار! استمتع بالميزات والتحسينات الجديدة."</string>

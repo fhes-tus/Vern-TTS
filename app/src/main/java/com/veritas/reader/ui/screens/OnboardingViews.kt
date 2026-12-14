@@ -1,8 +1,7 @@
 package com.veritas.reader.ui.screens
 
 import androidx.activity.compose.BackHandler
-import androidx.compose.foundation.gestures.detectHorizontalDragGestures
-import androidx.compose.ui.input.pointer.pointerInput
+import androidx.annotation.OptIn
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateFloatAsState
@@ -11,14 +10,31 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.togetherWith
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
+import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.selection.selectable
-import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
@@ -26,30 +42,41 @@ import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.ArrowForward
 import androidx.compose.material.icons.automirrored.filled.MenuBook
 import androidx.compose.material.icons.filled.Check
-import androidx.compose.material.icons.filled.ExpandMore
 import androidx.compose.material.icons.filled.Language
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Stop
 import androidx.compose.material.icons.outlined.PictureAsPdf
 import androidx.compose.material.icons.outlined.School
 import androidx.compose.material3.*
+import com.veritas.reader.ui.kit.DropdownMenuItem
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
 import androidx.compose.runtime.*
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.RectangleShape
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalLayoutDirection
-import androidx.compose.ui.semantics.ProgressBarRangeInfo
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.LiveRegionMode
-import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.ProgressBarRangeInfo
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
@@ -67,17 +94,24 @@ import com.veritas.reader.VeritasPackStyle
 import com.veritas.reader.ui.LocalVeritasMotion
 import com.veritas.reader.ui.ReadingInterestOptions
 import com.veritas.reader.ui.VeritasMotion
+import com.veritas.reader.ui.kit.Button
+import com.veritas.reader.ui.kit.FilledTonalButton
+import com.veritas.reader.ui.kit.FilledTonalIconButton
+import com.veritas.reader.ui.kit.FilterChip
+import com.veritas.reader.ui.kit.OutlinedTextField
+import com.veritas.reader.ui.kit.Surface
+import com.veritas.reader.ui.kit.TextButton
 import com.veritas.reader.ui.pressScale
 import com.veritas.reader.ui.rememberPlaybackWavePhase
-import kotlinx.coroutines.delay
 import java.util.Locale
 import kotlin.math.sin
+import kotlinx.coroutines.delay
 
 private enum class SetupPage { WELCOME, READING, LISTENING, STUDY, READY }
 
 private val SetupGutter = 20.dp
 private const val SetupArtRatio = 9f / 6f
-internal val OnboardingPaper = androidx.compose.ui.graphics.Color(0xFFF5ECE4)
+internal val OnboardingPaper = androidx.compose.ui.graphics.Color(0xFFF8F9F8)
 
 private val setupAssistants = linkedMapOf(
     "gemini" to "Google Gemini",
@@ -249,9 +283,7 @@ fun RevampedOnboardingFlow(
                                             enabled = active,
                                             label = { Text(menuString(R.string.ui_your_name_optional)) },
                                             singleLine = true,
-                                            modifier = Modifier.fillMaxWidth(),
-                                            shape = VeritasPackStyle.compactShape()
-                                        )
+                                            modifier = Modifier.fillMaxWidth())
                                     }
                                 }
                             }
@@ -265,7 +297,7 @@ fun RevampedOnboardingFlow(
                     horizontalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
                     if (step > 0) {
-                        OutlinedIconButton(
+                        FilledTonalIconButton(
                             onClick = ::previous,
                             enabled = !finishing,
                             modifier = Modifier.size(52.dp)
@@ -285,7 +317,6 @@ fun RevampedOnboardingFlow(
                         },
                         enabled = !finishing,
                         interactionSource = continueInteraction,
-                        shape = VeritasPackStyle.chipShape(),
                         modifier = Modifier.weight(1f).heightIn(min = 52.dp).pressScale(continueInteraction)
                     ) {
                         Text(
@@ -374,53 +405,17 @@ private fun SetupDetails(title: Int, body: Int, content: @Composable ColumnScope
 }
 
 @Composable
-private fun SetupReadingInterests(interest: String, active: Boolean, onInterest: (String) -> Unit) {
-    val colors = MaterialTheme.colorScheme
-    Column(Modifier.selectableGroup(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        ReadingInterestOptions.forEach { option ->
-            val selected = interest == option.label
-            val color by animateColorAsState(
-                if (selected) colors.secondaryContainer else colors.surfaceContainerLow,
-                VeritasMotion.effects(),
-                label = "Reading interest selection"
-            )
-            val shape = VeritasPackStyle.compactShape()
-            Surface(
-                modifier = Modifier.fillMaxWidth().clip(shape).selectable(
-                    selected = selected,
-                    enabled = active,
-                    role = Role.RadioButton,
-                    onClick = { onInterest(option.label) }
-                ),
-                color = color,
-                shape = shape,
-                border = BorderStroke(1.dp, if (selected) colors.secondary else colors.outlineVariant)
-            ) {
-                Row(
-                    Modifier.heightIn(min = 52.dp).padding(horizontal = 14.dp, vertical = 8.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(12.dp)
-                ) {
-                    Icon(
-                        when (option.id) {
-                            "pdf" -> Icons.Outlined.PictureAsPdf
-                            "books" -> Icons.AutoMirrored.Filled.MenuBook
-                            "web" -> Icons.Default.Language
-                            else -> Icons.Outlined.School
-                        },
-                        contentDescription = null,
-                        tint = colors.primary
-                    )
-                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                        Text(option.label, style = MaterialTheme.typography.titleSmall)
-                        Text(option.detail, style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
-                    }
-                    Box(Modifier.size(24.dp), contentAlignment = Alignment.Center) {
-                        if (selected) Icon(Icons.Default.Check, null, tint = colors.primary)
-                    }
-                }
-            }
-        }
+private fun SetupReadingInterests(interest: String, active: Boolean, onInterest: (String) -> Unit) = SheetGroup {
+    ReadingInterestOptions.forEach { option ->
+        ChoiceItem(option.label, option.detail, interest == option.label, leading = {
+            Icon(
+                when (option.id) {
+                    "pdf" -> Icons.Outlined.PictureAsPdf
+                    "books" -> Icons.AutoMirrored.Filled.MenuBook
+                    "web" -> Icons.Default.Language
+                    else -> Icons.Outlined.School
+                }, null, Modifier.size(24.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
+        }) { if (active) onInterest(option.label) }
     }
 }
 
@@ -447,9 +442,7 @@ private fun SetupListening(rate: Float, pitch: Float, active: Boolean, onRate: (
 
     Surface(
         color = MaterialTheme.colorScheme.surfaceContainerLow,
-        shape = VeritasPackStyle.cardShape(),
-        border = VeritasPackStyle.cardBorder(MaterialTheme.colorScheme)
-    ) {
+        shape = VeritasPackStyle.cardShape()) {
         Column(Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             Row(
                 Modifier.fillMaxWidth(),
@@ -486,7 +479,6 @@ private fun SetupListening(rate: Float, pitch: Float, active: Boolean, onRate: (
                     style = MaterialTheme.typography.bodySmall
                 )
             }
-            HorizontalDivider(Modifier.padding(vertical = 5.dp))
             Text(
                 menuString(R.string.l10n_dynamic_128, localizedUiValue(String.format(Locale.ROOT, "%.2f", rate))),
                 style = MaterialTheme.typography.titleSmall
@@ -558,43 +550,24 @@ private fun SetupPreviewWave(playing: Boolean, modifier: Modifier = Modifier) {
 
 @Composable
 private fun SetupAssistant(assistant: String, active: Boolean, onAssistant: (String) -> Unit) {
-    var expanded by remember { mutableStateOf(false) }
     val choose = menuString(R.string.vern_setup_choose_assistant)
-    Surface(color = MaterialTheme.colorScheme.surfaceContainerLow, shape = VeritasPackStyle.compactShape()) {
-        Column(
-            Modifier.fillMaxWidth().padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(4.dp)
-        ) {
-            Text(menuString(R.string.vern_setup_assistant), style = MaterialTheme.typography.titleMedium)
-            Text(
-                menuString(R.string.vern_setup_assistant_body),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
-            Box {
-                TextButton(
-                    onClick = { expanded = true },
-                    enabled = active,
-                    modifier = Modifier.heightIn(min = 48.dp)
-                ) {
-                    Text(setupAssistants[assistant] ?: choose)
-                    Icon(Icons.Default.ExpandMore, null, Modifier.padding(start = 6.dp))
-                }
-                DropdownMenu(expanded && active, onDismissRequest = { expanded = false }) {
-                    (listOf("chooser" to choose) + setupAssistants.toList()).forEach { (id, label) ->
-                        DropdownMenuItem(
-                            text = { Text(label) },
-                            onClick = {
-                                expanded = false
-                                onAssistant(id)
-                            },
-                            trailingIcon = if (id == assistant) {
-                                { Icon(Icons.Default.Check, null) }
-                            } else null
-                        )
-                    }
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        SheetGroup {
+            PickItem(menuString(R.string.vern_setup_assistant), setupAssistants[assistant] ?: choose) { close ->
+                (listOf("chooser" to choose) + setupAssistants.toList()).forEach { (id, label) ->
+                    DropdownMenuItem(
+                        text = { Text(label) },
+                        onClick = {
+                            close()
+                            if (active) onAssistant(id)
+                        },
+                        trailingIcon = if (id == assistant) {
+                            { Icon(Icons.Default.Check, null) }
+                        } else null
+                    )
                 }
             }
         }
+        SettingsNote(menuString(R.string.vern_setup_assistant_body))
     }
 }

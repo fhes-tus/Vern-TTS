@@ -6,11 +6,6 @@
     <string name="settings_page_position">"Página %1$d de %2$d"</string>
     <string name="settings_playing_style">"Reproduciendo %1$s"</string>
     <string name="settings_style_preview">"Vista previa: %1$s"</string>
-    <string name="settings_use_reading_voice">"Usar voz de lectura: %1$s"</string>
-    <string name="settings_pace_multiplier">"Ritmo: %1$s× tu velocidad de lectura"</string>
-    <string name="settings_pitch_multiplier">"Tono: %1$s×"</string>
-    <string name="settings_strength">"Intensidad: %1$d%%"</string>
-    <string name="settings_narration_summary">"%1$s · velocidad %2$s× · tono %3$s×"</string>
     <string name="settings_voice_details">"%1$s, %2$s, calidad %3$d, latencia %4$d"</string>
     <string name="settings_update_voice_size">"Actualizar · ~%1$d MB"</string>
     <string name="settings_get_voice_size">"Obtener · ~%1$d MB"</string>
@@ -19,7 +14,6 @@
     <string name="settings_installing" formatted="false">"Instalando…"</string>
     <string name="settings_downloading" formatted="false">"Descargando…"</string>
     <string name="settings_voice_preview_failed" formatted="false">"La voz no terminó la frase. Comprueba su instalación o conexión."</string>
-    <string name="settings_voice_load_error">"No se pudieron cargar algunas voces: %1$s"</string>
     <string name="settings_colour_state">"Saturación %1$d%%, brillo %2$d%%"</string>
     <string name="settings_hue_degrees">"%1$d grados"</string>
     <string name="settings_storage_summary">"Almacenamiento de Vern: %1$s · Documentos: %2$d"</string>

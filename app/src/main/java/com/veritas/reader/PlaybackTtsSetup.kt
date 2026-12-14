@@ -7,6 +7,14 @@ import kotlinx.coroutines.launch
 internal fun PlaybackService.ensureTtsReadyAndSpeak() = speakCurrent()
 internal fun PlaybackService.ensureTtsReadyAndSpeakSelection(text: String) = speakSelectionText(text)
 
+/** The phone's default engine and that same engine chosen by name are one engine, so a cast can use both without a restart. */
+internal fun PlaybackService.sameSpeechEngine(first: String?, second: String?): Boolean {
+    if (first == second) return true
+    if (first != null && second != null) return false
+    val system = android.provider.Settings.Secure.getString(contentResolver, android.provider.Settings.Secure.TTS_DEFAULT_SYNTH)
+    return !system.isNullOrBlank() && (first ?: second) == system
+}
+
 /** One live output owner; cast changes happen only before the next source segment. */
 internal fun PlaybackService.prepareSpeechEngine(settings: VoiceSettings, selection: String? = null): Boolean {
     if (usesCloudVoice()) {
@@ -16,9 +24,11 @@ internal fun PlaybackService.prepareSpeechEngine(settings: VoiceSettings, select
         pendingSpeak = false; pendingSelectionText = null
         return true
     }
-    val requested = settings.enginePackage.ifBlank { null }
+    val named = settings.enginePackage.ifBlank { null }
+    val requested = if (sameSpeechEngine(named, activeEnginePackage)) activeEnginePackage else named
     val neural = VoiceManager.isVeritasEngine(requested)
     if (neural && !VoiceModelManager.isVoiceInstalled(applicationContext, settings.voiceName)) {
+        if (replaceMissingCastVoice(settings)) return false
         handlePlaybackVoiceNotInstalled()
         return false
     }
@@ -63,16 +73,19 @@ internal fun PlaybackService.prepareSpeechEngine(settings: VoiceSettings, select
         if (settings.voiceShaping) attachVoiceShaping() else releaseVoiceShaping()
         val engine = requireNotNull(tts)
         if (settings.voiceName.isNotBlank() && engine.voices.orEmpty().none { it.name == settings.voiceName }) {
+            if (replaceMissingCastVoice(settings)) return false
             handlePlaybackVoiceNotInstalled()
             return false
         }
         val activation = VoiceConfigurator.activate(engine, settings)
         when (activation.languageStatus) {
             TextToSpeech.LANG_MISSING_DATA -> {
+                if (replaceMissingCastVoice(settings)) return false
                 handlePlaybackVoiceNotInstalled()
                 return false
             }
             TextToSpeech.LANG_NOT_SUPPORTED -> {
+                if (replaceMissingCastVoice(settings)) return false
                 handleTtsFailure(activation.message)
                 return false
             }
@@ -81,6 +94,8 @@ internal fun PlaybackService.prepareSpeechEngine(settings: VoiceSettings, select
         return true
     }
     if (tts == null) {
+        // A new engine starts at its own speed, whatever the last one was told.
+        activeTtsRate = Float.NaN; activeTtsPitch = Float.NaN
         val generation = ++engineSetupGeneration
         val callback = TextToSpeech.OnInitListener { status ->
             // Post also covers engines that invoke OnInit before the constructor returns.
@@ -97,6 +112,7 @@ internal fun PlaybackService.handleTtsInit(status: Int) {
         ++engineSetupGeneration
         tts?.shutdown(); tts = null; ttsReady = false
         releaseVoiceShaping()
+        if (pendingPartStart != null && partVoice?.let(::replaceMissingCastVoice) == true) return
         handleTtsFailure("The selected voice engine could not initialize. Open Voice Studio to choose another engine.")
         return
     }

@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Translate sheet. -->
+    <string name="translate_title">翻译</string>
+    <string name="translate_to">翻译成</string>
+    <string name="translate_from">原文语言</string>
+    <string name="translate_detecting">正在识别…</string>
+    <string name="translate_choose">选择</string>
+    <string name="translate_using">使用</string>
+    <string name="translate_phone">在本机上</string>
+    <string name="translate_phone_hint">免费，下载一次后可离线使用</string>
+    <string name="translate_vern_hint">使用你的 AI 密钥，译文通常更自然</string>
+    <string name="translate_selection">所选内容</string>
+    <string name="translate_sentence">句子</string>
+    <string name="translate_whole_book">整本书需在其他应用中翻译。</string>
+    <string name="translate_google_too_long">Google 翻译最多支持 5,000 个字符，请选择更短的部分。</string>
+    <string name="translate_same_language">这段文本已经是%1$s，请选择其他语言。</string>
+    <string name="translate_not_on_phone">本机无法翻译%1$s，请选择其他翻译方式。</string>
+    <string name="translate_search">搜索语言</string>
+    <string name="translate_download_needed">在本机上翻译需要为每种语言下载一次约 30 MB 的数据。文本保留在手机上。Google ML Kit 会收集使用情况和性能指标。</string>
+    <string name="translate_preparing">正在下载语言…</string>
+    <string name="translate_working">正在翻译…</string>
+    <string name="translate_show_original">显示原文</string>
+    <string name="translate_rest">翻译剩余部分</string>
+    <string name="translate_no_voice">手机上没有%1$s语音。请在 Android 的文字转语音设置中添加。</string>
+    <string name="translate_needs_play">在本机上翻译需要从 Google Play 安装的 Vern，请选择其他翻译方式。</string>
+    <string name="translate_download_failed">语言下载未完成。请检查网络后重试。</string>
+    <string name="translate_phone_failed">本机无法翻译这段文本。请重试或选择其他翻译方式。</string>
+    <string name="translate_send">选择应用</string>
+    <string name="translate_paste">在此粘贴译文</string>
+    <string name="translate_paste_empty">请先在另一个应用中复制译文，再粘贴到这里。</string>
+    <string name="translate_note_title">译文：%1$s</string>
+</resources>

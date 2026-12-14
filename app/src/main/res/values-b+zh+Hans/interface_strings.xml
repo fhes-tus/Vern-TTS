@@ -69,7 +69,7 @@
     <string name="ui_choose_a_target_or_track_your_reading_without_one" formatted="false">"选择一个目标，也可以不设目标，仅记录阅读。"</string>
     <string name="ui_choose_assistant_selected_text_prompt" formatted="false">"选择助手与选中文本提示词"</string>
     <string name="ui_choose_voice" formatted="false">"选择语音"</string>
-    <string name="ui_classics" formatted="false">"经典书籍"</string>
+    <string name="ui_classics" formatted="false">"发现"</string>
     <string name="ui_clear" formatted="false">"清除"</string>
     <string name="ui_clear_cache" formatted="false">"清除缓存"</string>
     <string name="ui_close" formatted="false">"关闭"</string>

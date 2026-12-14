@@ -10,11 +10,10 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
 import com.veritas.reader.VernAlertDialog as AlertDialog
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
-import com.veritas.reader.ui.ReaderUiState
+import com.veritas.reader.ui.ReaderUi
 import com.veritas.reader.ui.ReaderViewModel
 import com.veritas.reader.ui.dismissSentenceNote
 import com.veritas.reader.ui.dismissTextEditor
@@ -23,13 +22,14 @@ import com.veritas.reader.ui.openFileBrowser
 import com.veritas.reader.ui.saveReaderSettings
 import com.veritas.reader.ui.screens.ReadingStatsDashboardDialog
 import com.veritas.reader.ui.screens.VeritasHomeTab
+import com.veritas.reader.ui.kit.TextButton
 
 
 @Composable
 internal fun MainIntentAndRoutingEffects(
     context: Context,
     viewModel: ReaderViewModel,
-    uiState: ReaderUiState,
+    uiState: ReaderUi,
     initialShare: IncomingShare?,
     openVoiceStudioOnStart: Boolean,
     widgetAction: String?,
@@ -236,7 +236,7 @@ internal fun MainIntentAndRoutingEffects(
         AlertDialog(
             onDismissRequest = { viewModel.updateState { it.copy(showExitConfirmationDialog = false) } },
             title = { Text(com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.ui_exit_vern)) },
-            text = { Text(com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.ui_are_you_sure_you_want_to_close_vern)) },
+            text = { Text(com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.kit_exit_message)) },
             confirmButton = {
                 TextButton(
                     onClick = {
@@ -251,7 +251,7 @@ internal fun MainIntentAndRoutingEffects(
                 TextButton(
                     onClick = { viewModel.updateState { it.copy(showExitConfirmationDialog = false) } }
                 ) {
-                    Text(com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.ui_cancel))
+                    Text(com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.kit_exit_stay))
                 }
             }
         )

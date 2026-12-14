@@ -1,5 +1,6 @@
 package com.veritas.reader.ui.screens
 
+import com.veritas.reader.R
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.semantics.selected
@@ -37,13 +38,11 @@ import androidx.compose.material.icons.outlined.ArrowUpward
 import androidx.compose.material.icons.outlined.ContentCopy
 import androidx.compose.material.icons.outlined.Delete
 import com.veritas.reader.VernAlertDialog as AlertDialog
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
+import com.veritas.reader.ui.kit.DropdownMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -82,8 +81,10 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
 import com.veritas.reader.VernDialog as Dialog
 import androidx.compose.ui.window.DialogProperties
-import androidx.core.content.FileProvider
 import java.io.File
+import com.veritas.reader.ui.kit.DropdownMenu
+import com.veritas.reader.ui.kit.TextButton
+import com.veritas.reader.ui.kit.dangerTextColors
 
 @Composable
 internal fun NoteImageViewerDialog(
@@ -101,8 +102,9 @@ internal fun NoteImageViewerDialog(
 
     Dialog(
         onDismissRequest = onDismiss,
-        properties = DialogProperties(usePlatformDefaultWidth = false)
+        properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)
     ) {
+        VernDialogBars(Color.Black)
         Box(
             modifier = Modifier
                 .fillMaxSize()
@@ -111,7 +113,7 @@ internal fun NoteImageViewerDialog(
             if (bitmap != null) {
                 Image(
                     bitmap = bitmap.asImageBitmap(),
-                    contentDescription = com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.l10n_full_view_image),
+                    contentDescription = menuString(R.string.l10n_full_view_image),
                     contentScale = ContentScale.Fit,
                     modifier = Modifier
                         .fillMaxSize()
@@ -136,7 +138,7 @@ internal fun NoteImageViewerDialog(
                 )
             } else {
                 Text(
-                    com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.ui_cannot_load_image),
+                    menuString(R.string.ui_cannot_load_image),
                     color = Color.White,
                     modifier = Modifier.align(Alignment.Center)
                 )
@@ -157,7 +159,7 @@ internal fun NoteImageViewerDialog(
                         .background(Color.Black.copy(alpha = 0.5f), CircleShape)
                         .size(40.dp)
                 ) {
-                    Icon(Icons.Filled.Close, contentDescription = com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.ui_close), tint = Color.White)
+                    Icon(Icons.Filled.Close, contentDescription = menuString(R.string.ui_close), tint = Color.White)
                 }
 
                 IconButton(
@@ -166,7 +168,7 @@ internal fun NoteImageViewerDialog(
                         .background(Color.Black.copy(alpha = 0.5f), CircleShape)
                         .size(40.dp)
                 ) {
-                    Icon(Icons.Filled.Share, contentDescription = com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.ui_share), tint = Color.White)
+                    Icon(Icons.Filled.Share, contentDescription = menuString(R.string.ui_share), tint = Color.White)
                 }
             }
         }
@@ -182,8 +184,9 @@ internal fun NoteVideoViewerDialog(
 ) {
     Dialog(
         onDismissRequest = onDismiss,
-        properties = DialogProperties(usePlatformDefaultWidth = false)
+        properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)
     ) {
+        VernDialogBars(Color.Black)
         Box(
             modifier = Modifier
                 .fillMaxSize()
@@ -221,7 +224,7 @@ internal fun NoteVideoViewerDialog(
                         .background(Color.Black.copy(alpha = 0.5f), CircleShape)
                         .size(40.dp)
                 ) {
-                    Icon(Icons.Filled.Close, contentDescription = com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.ui_close), tint = Color.White)
+                    Icon(Icons.Filled.Close, contentDescription = menuString(R.string.ui_close), tint = Color.White)
                 }
 
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -231,7 +234,7 @@ internal fun NoteVideoViewerDialog(
                             .background(Color.Black.copy(alpha = 0.5f), CircleShape)
                             .size(40.dp)
                     ) {
-                        Icon(Icons.AutoMirrored.Filled.Launch, contentDescription = com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.ui_open_in_player), tint = Color.White)
+                        Icon(Icons.AutoMirrored.Filled.Launch, contentDescription = menuString(R.string.ui_open_in_player), tint = Color.White)
                     }
                     IconButton(
                         onClick = { onShare(path) },
@@ -239,7 +242,7 @@ internal fun NoteVideoViewerDialog(
                             .background(Color.Black.copy(alpha = 0.5f), CircleShape)
                             .size(40.dp)
                     ) {
-                        Icon(Icons.Filled.Share, contentDescription = com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.ui_share), tint = Color.White)
+                        Icon(Icons.Filled.Share, contentDescription = menuString(R.string.ui_share), tint = Color.White)
                     }
                 }
             }
@@ -253,16 +256,18 @@ internal fun FormatToolbarButton(
     description: String,
     tint: Color,
     active: Boolean? = null,
+    enabled: Boolean = true,
     onClick: () -> Unit
 ) {
     IconButton(
         onClick = onClick,
-        modifier = Modifier.size(40.dp).semantics { active?.let { selected = it } },
+        enabled = enabled,
+        modifier = Modifier.semantics { active?.let { selected = it } },
         colors = androidx.compose.material3.IconButtonDefaults.iconButtonColors(
             containerColor = if (active == true) tint.copy(alpha = .10f) else Color.Transparent
         )
     ) {
-        Icon(icon, contentDescription = description, tint = tint.copy(alpha = 0.85f), modifier = Modifier.size(22.dp))
+        Icon(icon, contentDescription = description, tint = tint.copy(alpha = if (enabled) .85f else .3f), modifier = Modifier.size(22.dp))
     }
 }
 
@@ -305,14 +310,13 @@ internal fun NoteTextBlockItem(
             Box(Modifier.fillMaxWidth().defaultMinSize(minHeight = if (isOnlyBlock) 200.dp else 24.dp)
                 .notesTextPaper(paperTemplate, onCardColor.copy(alpha = .10f), layout)) {
                 if (isOnlyBlock && textValue.text.isEmpty()) {
-                    Text(com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.ui_note), style = MaterialTheme.typography.bodyLarge, color = onCardColor.copy(alpha = .4f))
+                    Text(menuString(R.string.ui_note), style = MaterialTheme.typography.bodyLarge, color = onCardColor.copy(alpha = .4f))
                 }
                 innerTextField()
             }
         },
         modifier = modifier
             .fillMaxWidth()
-            .padding(16.dp)
             .onFocusChanged { fState ->
                 if (fState.isFocused) {
                     onFocus()
@@ -508,21 +512,17 @@ internal fun NoteAttachmentMenu(
     canMoveDown: Boolean,
     onMoveDown: () -> Unit,
     onDelete: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    overMedia: Boolean = false
 ) {
     var expanded by remember { mutableStateOf(false) }
     Box(modifier = modifier) {
-        IconButton(
-            onClick = { expanded = true },
-            modifier = Modifier
-                .background(Color.Black.copy(alpha = 0.55f), CircleShape)
-                .size(32.dp)
-        ) {
+        IconButton(onClick = { expanded = true }) {
             Icon(
                 Icons.Filled.MoreVert,
-                contentDescription = com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.ui_attachment_options),
-                tint = Color.White,
-                modifier = Modifier.size(18.dp)
+                contentDescription = menuString(R.string.ui_attachment_options),
+                tint = if (overMedia) Color.White else androidx.compose.material3.LocalContentColor.current,
+                modifier = if (overMedia) Modifier.background(Color.Black.copy(alpha = 0.55f), CircleShape).padding(7.dp).size(18.dp) else Modifier
             )
         }
         DropdownMenu(
@@ -530,7 +530,7 @@ internal fun NoteAttachmentMenu(
             onDismissRequest = { expanded = false }
         ) {
             DropdownMenuItem(
-                text = { Text(com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.ui_copy_path)) },
+                text = { Text(menuString(R.string.ui_copy_path)) },
                 leadingIcon = { Icon(Icons.Outlined.ContentCopy, contentDescription = null) },
                 onClick = {
                     expanded = false
@@ -539,7 +539,7 @@ internal fun NoteAttachmentMenu(
             )
             if (canMoveUp) {
                 DropdownMenuItem(
-                    text = { Text(com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.ui_move_up)) },
+                    text = { Text(menuString(R.string.ui_move_up)) },
                     leadingIcon = { Icon(Icons.Outlined.ArrowUpward, contentDescription = null) },
                     onClick = {
                         expanded = false
@@ -549,7 +549,7 @@ internal fun NoteAttachmentMenu(
             }
             if (canMoveDown) {
                 DropdownMenuItem(
-                    text = { Text(com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.ui_move_down)) },
+                    text = { Text(menuString(R.string.ui_move_down)) },
                     leadingIcon = { Icon(Icons.Outlined.ArrowDownward, contentDescription = null) },
                     onClick = {
                         expanded = false
@@ -558,7 +558,7 @@ internal fun NoteAttachmentMenu(
                 )
             }
             DropdownMenuItem(
-                text = { Text(com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.ui_delete), color = MaterialTheme.colorScheme.error) },
+                text = { Text(menuString(R.string.ui_delete), color = MaterialTheme.colorScheme.error) },
                 leadingIcon = { Icon(Icons.Outlined.Delete, contentDescription = null, tint = MaterialTheme.colorScheme.error) },
                 onClick = {
                     expanded = false
@@ -576,8 +576,8 @@ internal fun ExactAlarmPermissionDialog(
     val context = LocalContext.current
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text(com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.reminder_exact_title)) },
-        text = { Text(com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.reminder_exact_message)) },
+        title = { Text(menuString(R.string.reminder_exact_title)) },
+        text = { Text(menuString(R.string.reminder_exact_message)) },
         confirmButton = {
             TextButton(onClick = {
                 onDismiss()
@@ -590,11 +590,11 @@ internal fun ExactAlarmPermissionDialog(
                         )
                     }
                 }
-            }) { Text(com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.reminder_exact_allow)) }
+            }) { Text(menuString(R.string.reminder_exact_allow)) }
         },
         dismissButton = {
             TextButton(onClick = onDismiss) {
-                Text(com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.reminder_exact_later))
+                Text(menuString(R.string.reminder_exact_later))
             }
         }
     )
@@ -607,19 +607,19 @@ internal fun DeleteNoteConfirmDialog(
 ) {
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text(com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.delete_note_title)) },
-        text = { Text(com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.delete_note_message)) },
+        title = { Text(menuString(R.string.delete_note_title)) },
+        text = { Text(menuString(R.string.delete_note_message)) },
         confirmButton = {
-            TextButton(onClick = onConfirmDelete) {
+            TextButton(onClick = onConfirmDelete, colors = dangerTextColors()) {
                 Text(
-                    com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.action_delete),
+                    menuString(R.string.action_delete),
                     color = MaterialTheme.colorScheme.error
                 )
             }
         },
         dismissButton = {
             TextButton(onClick = onDismiss) {
-                Text(com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.action_cancel))
+                Text(menuString(R.string.action_cancel))
             }
         }
     )

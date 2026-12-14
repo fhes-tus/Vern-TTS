@@ -33,8 +33,6 @@ import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -58,9 +56,7 @@ import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.veritas.reader.DocumentRepository
-import com.veritas.reader.PlaybackActions
 import com.veritas.reader.ReaderDocument
-import com.veritas.reader.sendPlaybackIntent
 import com.veritas.reader.PlaybackStateStore
 import com.veritas.reader.RsvpPlaybackSession
 import com.veritas.reader.RsvpTransport
@@ -70,6 +66,10 @@ import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.veritas.reader.ui.VeritasSleekSlider
 import kotlinx.coroutines.delay
+import com.veritas.reader.ui.kit.Surface
+import com.veritas.reader.ui.kit.Switch
+import com.veritas.reader.ui.kit.vernCard
+import com.veritas.reader.ui.kit.VernMaterial
 
 /**
  * Data structure for a single word token in RSVP mode.
@@ -203,7 +203,7 @@ internal fun RsvpSpeedReaderContent(document: ReaderDocument, initialSentenceInd
                         onClick = { onClose(activeSentenceIndex) },
                         modifier = Modifier
                             .size(44.dp)
-                            .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.7f), CircleShape)
+                            .vernCard(CircleShape, lift = 3.dp)
                     ) {
                         Icon(
                             Icons.AutoMirrored.Filled.ArrowBack,
@@ -216,7 +216,7 @@ internal fun RsvpSpeedReaderContent(document: ReaderDocument, initialSentenceInd
                         Text(
                             text = com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.ui_rsvp_speed_reader_8bf1641),
                             style = MaterialTheme.typography.titleMedium,
-                            color = MaterialTheme.colorScheme.primary
+                            color = VernMaterial.ink()
                         )
                         Text(
                             text = com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.l10n_dynamic_176, com.veritas.reader.ui.screens.localizedUiValue(currentWordIndex + 1), com.veritas.reader.ui.screens.localizedUiValue(tokens.size.coerceAtLeast(1))),
@@ -229,7 +229,7 @@ internal fun RsvpSpeedReaderContent(document: ReaderDocument, initialSentenceInd
                         onClick = { currentWordIndex = 0; seekRevision++; isPlaying = true },
                         modifier = Modifier
                             .size(44.dp)
-                            .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.7f), CircleShape)
+                            .vernCard(CircleShape, lift = 3.dp)
                     ) {
                         Icon(
                             Icons.Filled.Refresh,
@@ -336,9 +336,7 @@ internal fun RsvpSpeedReaderContent(document: ReaderDocument, initialSentenceInd
                         .fillMaxWidth()
                         .padding(16.dp),
                     shape = RoundedCornerShape(20.dp),
-                    color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.92f),
-                    tonalElevation = 6.dp
-                ) {
+                    color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.92f)) {
                     Column(
                         modifier = Modifier.padding(16.dp),
                         verticalArrangement = Arrangement.spacedBy(12.dp)
@@ -411,7 +409,7 @@ internal fun RsvpSpeedReaderContent(document: ReaderDocument, initialSentenceInd
                             Text(
                                 text = if (audioNarration) "${String.format(java.util.Locale.ROOT, "%.2f", audioRate)}×" else com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.l10n_dynamic_177, com.veritas.reader.ui.screens.localizedUiValue(wordsPerMinute.toInt())),
                                 style = MaterialTheme.typography.labelLarge,
-                                color = MaterialTheme.colorScheme.primary,
+                                color = VernMaterial.ink(),
                                 modifier = Modifier.width(68.dp),
                                 textAlign = TextAlign.End
                             )

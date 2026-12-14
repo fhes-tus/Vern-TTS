@@ -28,9 +28,7 @@ import com.veritas.reader.restoreNoteRevision
 import com.veritas.reader.renameNoteNotebook
 import com.veritas.reader.setGeneralNoteLabels
 import com.veritas.reader.createNoteNotebook
-import com.veritas.reader.saveNoteNotebooks
 import com.veritas.reader.NoteReminderScheduler
-import com.veritas.reader.PlaybackStateStore
 import com.veritas.reader.ReaderAnnotation
 import com.veritas.reader.ReaderTextIndex
 import com.veritas.reader.VoiceNoteRecorder
@@ -41,14 +39,11 @@ import com.veritas.reader.loadAllAnnotations
 import com.veritas.reader.loadAllDocumentNotes
 import com.veritas.reader.loadAnnotations
 import com.veritas.reader.loadDocumentNote
-import com.veritas.reader.loadGeneralNotes
 import com.veritas.reader.loadGeneralNotesSnapshot
 import com.veritas.reader.parseVocabularyNoteContent
 import com.veritas.reader.removeAnnotation
 import com.veritas.reader.removeAnnotations
-import com.veritas.reader.saveAllAnnotations
 import com.veritas.reader.saveDocumentNote
-import com.veritas.reader.saveGeneralNotes
 import com.veritas.reader.upsertAnnotation
 import com.veritas.reader.withManagedAttachments
 import com.veritas.reader.ManagedMediaLeases

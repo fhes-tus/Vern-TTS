@@ -351,7 +351,7 @@ class ClassicLibraryInstrumentedTest {
             scenario.onActivity { vm.updateState { it.copy(showTutorial = false, hasCompletedOnboarding = true) } }
             tab("Library").performClick()
             compose.onNodeWithText("My Library").assertExists()
-            compose.onNodeWithText("Classics").assertExists()
+            compose.onNodeWithText("Discover").assertExists()
         }
     }
 
@@ -378,7 +378,7 @@ class ClassicLibraryInstrumentedTest {
                     }
                 }
                 for (theme in listOf("dracula_light", "midnight_light", "one_light")) {
-                    for (pack in listOf("vern_media", "liquid_glass", "one_ui", "material_you")) {
+                    for (pack in listOf("neumorphic", "liquid_glass", "one_ui", "material_you")) {
                         compose.runOnIdle {
                             VeritasThemeState.themeId = theme
                             VeritasThemeState.themePackId = pack
@@ -400,12 +400,12 @@ class ClassicLibraryInstrumentedTest {
                         val contrast = (after.surface.luminance() + 0.05f) / (after.onSurface.luminance() + 0.05f)
                         assertTrue("$theme / $pack text contrast", contrast >= 4.5f)
                         compose.onNodeWithTag("classics_search").assertIsDisplayed()
-                        if (pack == "vern_media") screenshot("$theme-amoled")
+                        if (pack == "neumorphic") screenshot("$theme-amoled")
                     }
                 }
                 compose.runOnIdle {
                     VeritasThemeState.themeId = "dark"
-                    VeritasThemeState.themePackId = "vern_media"
+                    VeritasThemeState.themePackId = "neumorphic"
                     VeritasThemeState.amoledMode = true
                 }
                 compose.waitForIdle()
@@ -523,7 +523,7 @@ class ClassicLibraryInstrumentedTest {
             compose.onNodeWithTag("classics_sort").performClick()
             compose.onNodeWithText("Title", useUnmergedTree = true).performClick()
             compose.onNodeWithText("My Library").performClick()
-            compose.onNodeWithText("Classics", useUnmergedTree = true).performClick()
+            compose.onNodeWithText("Discover", useUnmergedTree = true).performClick()
             compose.onNodeWithTag("classics_search").assertTextContains("Alice")
             scenario.recreate()
             compose.onNodeWithTag("classics_search").assertTextContains("Alice")

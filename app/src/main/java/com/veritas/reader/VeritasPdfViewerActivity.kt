@@ -130,6 +130,7 @@ class VeritasPdfViewerActivity : AppCompatActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         WindowCompat.enableEdgeToEdge(window)
+        preferFastestRefreshRate()
         repository = DocumentRepository(applicationContext)
 
         val settings = repository.loadReaderSettings()

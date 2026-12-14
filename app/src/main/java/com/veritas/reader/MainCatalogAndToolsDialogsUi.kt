@@ -1,5 +1,6 @@
 package com.veritas.reader
 
+import androidx.lifecycle.viewModelScope
 import com.veritas.reader.ui.saveNotesSettings
 import com.veritas.reader.ui.currentReaderIndex
 
@@ -9,7 +10,6 @@ import android.content.Intent
 import android.net.Uri
 import com.veritas.reader.VernAlertDialog as AlertDialog
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -18,7 +18,7 @@ import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
-import com.veritas.reader.ui.ReaderUiState
+import com.veritas.reader.ui.ReaderUi
 import com.veritas.reader.ui.ReaderViewModel
 import com.veritas.reader.ui.addDocumentToReadingList
 import com.veritas.reader.ui.archiveReadingList
@@ -27,16 +27,13 @@ import com.veritas.reader.ui.cancelAudioExport
 import com.veritas.reader.ui.cancelPendingImport
 import com.veritas.reader.ui.cancelSleepTimer
 import com.veritas.reader.ui.cancelUpdateDownload
-import com.veritas.reader.ui.clearAiPromptHistory
 import com.veritas.reader.ui.createReadingList
 import com.veritas.reader.ui.renameReadingList
 import com.veritas.reader.ui.queueFromCollection
 import com.veritas.reader.ui.transferCollectionDocument
-import com.veritas.reader.ui.deleteAiPromptTemplate
 import com.veritas.reader.ui.deleteGeneralNote
 import com.veritas.reader.ui.deleteReadingList
 import com.veritas.reader.ui.dismissReleaseNotes
-import com.veritas.reader.ui.downloadClassicBook
 import com.veritas.reader.ui.duplicateGeneralNote
 import com.veritas.reader.ui.executePendingImport
 import com.veritas.reader.ui.exportAudioToDevice
@@ -52,21 +49,18 @@ import com.veritas.reader.ui.openGooglePlayStore
 import com.veritas.reader.ui.recordAiPrompt
 import com.veritas.reader.ui.recordQuizScore
 import com.veritas.reader.ui.removeDocumentFromReadingList
-import com.veritas.reader.ui.saveAiPromptTemplate
 import com.veritas.reader.ui.saveAskAiSettings
 import com.veritas.reader.ui.createNoteLabel
 import com.veritas.reader.ui.saveGeneralNote
 import com.veritas.reader.ui.saveNarrationSettings
 import com.veritas.reader.ui.saveQuiz
 import com.veritas.reader.ui.saveAiStudyNote
-import com.veritas.reader.ui.screens.AskAiSettingsDialog
 import com.veritas.reader.ui.screens.BookCatalogBrowserDialog
-import com.veritas.reader.ui.screens.ClassicsCatalogDialog
 import com.veritas.reader.ui.screens.GeneralNotesEditor
-import com.veritas.reader.ui.screens.NarrationStudioDialog
+import com.veritas.reader.ui.screens.NarrationSheet
 import com.veritas.reader.ui.screens.ReadingListsDialog
 import com.veritas.reader.ui.screens.ReleaseNotesDialog
-import com.veritas.reader.ui.screens.SleepTimerDialog
+import com.veritas.reader.ui.screens.SleepTimerSheet
 import com.veritas.reader.ui.screens.StudyBookPickerDialog
 import com.veritas.reader.ui.screens.UpdateAvailableDialog
 import com.veritas.reader.ui.screens.VeritasHomeTab
@@ -74,12 +68,13 @@ import com.veritas.reader.ui.setReadingListSortMode
 import com.veritas.reader.ui.setSleepTimer
 import com.veritas.reader.ui.shareExportedAudio
 import com.veritas.reader.ui.startUpdateDownload
+import com.veritas.reader.ui.kit.TextButton
 
 
 @Composable
 internal fun MainCatalogAndToolsDialogsHost(
     viewModel: ReaderViewModel,
-    uiState: ReaderUiState,
+    uiState: ReaderUi,
     pendingShareChooser: IncomingShare?,
     onDismissShareChooser: () -> Unit,
     onOpenInNotes: (IncomingShare) -> Unit,
@@ -113,50 +108,32 @@ internal fun MainCatalogAndToolsDialogsHost(
     }
 
     if (uiState.showNarrationStudio) {
-        NarrationStudioDialog(
+        NarrationSheet(
             settings = uiState.narrationSettings,
-            sampleText = uiState.activeDocument?.chunks?.getOrNull(viewModel.currentReaderIndex)
-                .orEmpty(),
+            document = uiState.activeDocument,
+            currentIndex = uiState.currentReaderIndex,
             availableVoices = uiState.ttsVoices,
             voiceSettings = uiState.voiceSettings,
             pronunciationRules = uiState.pronunciationRules,
             onSettingsChange = { settings -> viewModel.saveNarrationSettings(settings) },
+            onGetVoices = { viewModel.updateState { it.withVisibility(VeritasScreen.VOICE_STUDIO, true) } },
             onDismiss = { viewModel.updateState { it.withVisibility(VeritasScreen.NARRATION_STUDIO, false) } }
         )
     }
 
-    if (uiState.showAskAiSettings) {
-        AskAiSettingsDialog(
+    if (uiState.showAskAiSettings || uiState.showAiCenter) {
+        fun closed(state: com.veritas.reader.ui.ReaderUiState) =
+            state.withVisibility(VeritasScreen.AI_CENTER, false).withVisibility(VeritasScreen.ASK_AI_SETTINGS, false)
+        com.veritas.reader.ui.screens.AiSettingsDialog(
             settings = uiState.askAiSettings,
             onSettingsChange = { settings -> viewModel.saveAskAiSettings(settings) },
-            onInstallAssistant = { packageName ->
-                openPlayStoreForPackage(
-                    context,
-                    packageName
-                )
-            },
-            onDismiss = { viewModel.updateState { it.withVisibility(VeritasScreen.ASK_AI_SETTINGS, false) } }
-        )
-    }
-
-    if (uiState.showAiCenter) {
-        AiCenterDialog(
-            askAiSettings = uiState.askAiSettings,
-            installedAiCount = installedAiOptions(context).size,
-            documentCount = uiState.documents.size,
-            onOpenAskAiSettings = {
-                viewModel.updateState {
-                    it.withVisibility(VeritasScreen.AI_CENTER, false).withVisibility(VeritasScreen.ASK_AI_SETTINGS, true)
-                }
-            },
+            onInstallAssistant = { packageName -> openPlayStoreForPackage(context, packageName) },
             onOpenStudyTools = {
                 studySource = null
                 openedFromAiHub = true
-                viewModel.updateState {
-                    it.withVisibility(VeritasScreen.AI_CENTER, false).withVisibility(VeritasScreen.AI_STUDY_TOOLS, true)
-                }
+                viewModel.updateState { closed(it).withVisibility(VeritasScreen.AI_STUDY_TOOLS, true) }
             },
-            onDismiss = { viewModel.updateState { it.withVisibility(VeritasScreen.AI_CENTER, false) } }
+            onDismiss = { viewModel.updateState(::closed) }
         )
     }
 
@@ -194,16 +171,13 @@ internal fun MainCatalogAndToolsDialogsHost(
 
     studyDocument?.let { document ->
         if (uiState.showAiStudyTools) {
-            val studyIndex = if (uiState.activeDocument != null) viewModel.currentReaderIndex else studySource?.currentIndex ?: 0
-            AiAppStudyDialog(
+            val studyIndex = if (uiState.activeDocument != null) uiState.currentReaderIndex else studySource?.currentIndex ?: 0
+            com.veritas.reader.ui.screens.StudyWithAiScreen(
                 document = document,
                 currentIndex = studyIndex,
-                templates = uiState.aiPromptTemplates,
-                history = uiState.aiPromptHistory,
                 askAiSettings = uiState.askAiSettings,
-                onUpdateAskAiSettings = { viewModel.saveAskAiSettings(it) },
                 onDismiss = { closeStudyTools() },
-                onSendToAiApp = { type, customInstruction, scope, range ->
+                onSendToAiApp = { type, customInstruction, scope, range, assistant ->
                     val prompt = AiPromptLauncher.buildPrompt(
                         title = document.title,
                         chunks = document.chunks,
@@ -220,22 +194,16 @@ internal fun MainCatalogAndToolsDialogsHost(
                         customInstruction = customInstruction,
                         scope = scope,
                         customPageRange = range,
-                        settings = uiState.askAiSettings,
+                        settings = assistant,
+                        wholeBook = if (scope == AiPromptScope.WHOLE_DOCUMENT) bookAttachment(context, document.id) else null,
                         // false: the study-tool prompt must be copied to the clipboard
                         // and prepended to the share body — noPrompt=true silently
                         // dropped the user's edited instructions entirely.
                         noPrompt = false
                     )
                     if (launched) viewModel.recordAiPrompt(document.title, type.label, scope.label, prompt)
+                    launched
                 },
-                onSaveTemplate = { title, instruction ->
-                    viewModel.saveAiPromptTemplate(
-                        title,
-                        instruction
-                    )
-                },
-                onDeleteTemplate = { id -> viewModel.deleteAiPromptTemplate(id) },
-                onClearHistory = { viewModel.clearAiPromptHistory() },
                 onCopyText = { label, text -> copyTextToClipboard(context, label, text) },
                 onSaveAiResultAsNote = { result, onComplete ->
                     viewModel.saveAiStudyNote(context.getString(R.string.study_ai_note_title, document.title), result, onComplete)
@@ -244,26 +212,14 @@ internal fun MainCatalogAndToolsDialogsHost(
                     viewModel.importFlashcards(document.id ?: "pasted", name, cards)
                 },
                 onCancelGeneration = { viewModel.cancelAiStudyGeneration() },
-                onGenerateInAppFlashcards = { scopeText, count, onComplete ->
-                    viewModel.generateInAppFlashcards(
-                        document = document,
-                        count = count,
-                        scopeText = scopeText,
-                        setName = "${document.title} Flashcards",
-                        onComplete = onComplete
-                    )
+                onGenerateInAppFlashcards = { source, count, onFailure, onCards ->
+                    viewModel.generateInAppFlashcards(document, count, source, onFailure, onCards)
                 },
-                onGenerateInAppQuiz = { scopeText, count, onComplete ->
-                    viewModel.generateInAppQuiz(
-                        document = document,
-                        count = count,
-                        scopeText = scopeText,
-                        quizTitle = "${document.title} Quiz",
-                        onComplete = onComplete
-                    )
+                onGenerateInAppQuiz = { source, count, title, onFailure, onQuiz ->
+                    viewModel.generateInAppQuiz(document, count, source, title, onFailure, onQuiz)
                 },
-                onGenerateInAppText = { type, scopeText, question, onPartial, onComplete ->
-                    viewModel.generateInAppStudyAnswer(document, type, scopeText, question, onPartial, onComplete)
+                onGenerateInAppText = { type, source, question, writtenSoFar, onPartial, onEnd ->
+                    viewModel.generateInAppStudyAnswer(document, type, source, question, writtenSoFar, onPartial, onEnd)
                 },
                 onSaveQuiz = { quiz ->
                     viewModel.saveQuiz(quiz)
@@ -317,7 +273,7 @@ internal fun MainCatalogAndToolsDialogsHost(
     }
 
     if (uiState.showSleepTimerDialog) {
-        SleepTimerDialog(
+        SleepTimerSheet(
             activeTimer = PlaybackStateStore.activeSleepTimerSnapshot(),
             onSetTimer = viewModel::setSleepTimer,
             onCancelTimer = viewModel::cancelSleepTimer,
@@ -456,20 +412,18 @@ internal fun MainCatalogAndToolsDialogsHost(
 
     uiState.activeDocument?.let { document ->
         if (uiState.showTranslationTools) {
-            TranslationToolsDialog(
+            com.veritas.reader.ui.screens.TranslateSheet(
                 document = document,
-                currentIndex = viewModel.currentReaderIndex,
-                onDismiss = { viewModel.updateState { it.withVisibility(VeritasScreen.TRANSLATION_TOOLS, false) } },
-                onSend = { targetLanguage, mode ->
-                    TranslationLauncher.launch(
-                        context = context,
-                        title = document.title,
-                        chunks = document.chunks,
-                        currentIndex = viewModel.currentReaderIndex,
-                        targetLanguage = targetLanguage,
-                        mode = mode
-                    )
-                    viewModel.updateState { it.withVisibility(VeritasScreen.TRANSLATION_TOOLS, false) }
+                currentIndex = uiState.currentReaderIndex,
+                selection = uiState.translationSelection,
+                run = viewModel.translation,
+                runScope = viewModel.viewModelScope,
+                onSaveNote = { title, text, onComplete -> viewModel.saveAiStudyNote(title, text, onComplete) },
+                onCopyText = { label, text -> copyTextToClipboard(context, label, text) },
+                onDismiss = {
+                    viewModel.updateState {
+                        it.withVisibility(VeritasScreen.TRANSLATION_TOOLS, false).copy(translationSelection = null)
+                    }
                 }
             )
         }

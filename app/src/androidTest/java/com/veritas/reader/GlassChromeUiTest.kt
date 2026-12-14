@@ -136,7 +136,7 @@ class GlassChromeUiTest {
                     }
                 }
             }
-            listOf("liquid_glass", "material_you").forEach { mode ->
+            listOf("liquid_glass", "neumorphic").forEach { mode ->
                 listOf(false, true).forEach { actual ->
                     rule.runOnIdle {
                         pack = mode
@@ -197,7 +197,7 @@ class GlassChromeUiTest {
                     }
                 }
             }
-            listOf("liquid_glass", "material_you").forEach { mode ->
+            listOf("liquid_glass", "neumorphic").forEach { mode ->
                 rule.runOnIdle {
                     pack = mode
                     VeritasThemeState.glassFloatingControls = mode != "liquid_glass"

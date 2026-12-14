@@ -8,13 +8,18 @@ import org.junit.Test
 
 class VeritasThemeCatalogTest {
 
-    @Test fun newInstallDefaultsToSystemFollowingMidnightWithoutChangingExplicitChoice() {
-        assertEquals("midnight_system", VeritasThemeCatalog.DEFAULT_ID)
-        assertEquals("midnight", VeritasThemeCatalog.DEFAULT_FAMILY)
+    @Test fun newInstallDefaultsToSystemFollowingAmberAndPaperWithoutChangingExplicitChoice() {
+        assertEquals("system", VeritasThemeCatalog.DEFAULT_ID)
+        assertEquals("sage", VeritasThemeCatalog.DEFAULT_FAMILY)
         assertEquals("system", VeritasThemeCatalog.DEFAULT_MODE)
-        assertEquals("midnight_system", VeritasThemeCatalog.normalizeThemeId(""))
-        assertEquals("midnight_light", VeritasThemeCatalog.resolveConcreteThemeId(VeritasThemeCatalog.DEFAULT_ID, false))
-        assertEquals("midnight_dark", VeritasThemeCatalog.resolveConcreteThemeId(VeritasThemeCatalog.DEFAULT_ID, true))
+        assertEquals("system", VeritasThemeCatalog.normalizeThemeId(""))
+        assertEquals("midnight_system", VeritasThemeCatalog.normalizeThemeId("midnight_system"))
+        assertEquals("crisp", ReaderSettings().uiFontId)
+        // Saved settings without these keys keep the previous look.
+        assertEquals("midnight_system", ReaderSettings.fromJson(org.json.JSONObject()).themeId)
+        assertEquals("system", ReaderSettings.fromJson(org.json.JSONObject()).uiFontId)
+        assertEquals("light", VeritasThemeCatalog.resolveConcreteThemeId(VeritasThemeCatalog.DEFAULT_ID, false))
+        assertEquals("dark", VeritasThemeCatalog.resolveConcreteThemeId(VeritasThemeCatalog.DEFAULT_ID, true))
         assertEquals("light", VeritasThemeCatalog.resolveConcreteThemeId("system", false))
         assertEquals("dark", VeritasThemeCatalog.resolveConcreteThemeId("system", true))
     }
@@ -28,7 +33,7 @@ class VeritasThemeCatalogTest {
         assertTrue(VeritasThemeCatalog.isDark("dark_high_contrast"))
         assertEquals("White High Contrast", VeritasThemeCatalog.displayName("white_high_contrast"))
         assertEquals("github_light", VeritasThemeCatalog.normalizeThemeId("one_light"))
-        assertEquals("midnight_system", VeritasThemeCatalog.resolveThemeIdForStorage("unknown", "system"))
+        assertEquals("system", VeritasThemeCatalog.resolveThemeIdForStorage("unknown", "system"))
     }
 
     @Test

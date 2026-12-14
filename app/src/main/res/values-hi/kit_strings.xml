@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="kit_field_error">इस फ़ील्ड को जाँचें</string>
+    <string name="kit_exit_message">आपकी जगह सहेज ली गई है।</string>
+    <string name="kit_exit_stay">रुकें</string>
+</resources>

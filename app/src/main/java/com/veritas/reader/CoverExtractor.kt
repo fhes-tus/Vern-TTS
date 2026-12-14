@@ -9,11 +9,10 @@ import android.graphics.pdf.PdfRenderer
 import android.net.Uri
 import android.util.Log
 import androidx.core.graphics.createBitmap
-import java.io.ByteArrayInputStream
 import java.io.File
 import java.net.URLDecoder
+import java.nio.ByteBuffer
 import java.util.Locale
-import java.util.zip.ZipInputStream
 import kotlin.math.roundToInt
 import android.graphics.Color as AndroidColor
 
@@ -211,7 +210,7 @@ object CoverExtractor {
 
             if (isZip) {
                 runCatching {
-                    ZipInputStream(originalFile.inputStream()).use { zip ->
+                    BoundedZipInputStream(originalFile.inputStream().buffered()).use { zip ->
                         while (true) {
                             val entry = zip.nextEntry ?: break
                             val name = entry.name.trimStart('/').lowercase(Locale.getDefault())
@@ -297,11 +296,11 @@ object CoverExtractor {
     fun extractEpubCover(context: Context, documentId: String, uri: Uri): String? {
         return try {
             val stream = context.contentResolver.openInputStream(uri) ?: return null
-            val bytes = stream.use { it.readBytes() }
-            if (bytes.isEmpty()) return null
 
+            // Same archive budget as EpubDocumentParser, so a book that imports also gets
+            // its cover, and a compressed bomb is refused instead of filling the heap.
             val zipEntries = mutableMapOf<String, ByteArray>()
-            ZipInputStream(ByteArrayInputStream(bytes)).use { zip ->
+            BoundedZipInputStream(stream.buffered()).use { zip ->
                 while (true) {
                     val entry = zip.nextEntry ?: break
                     if (!entry.isDirectory) {
@@ -413,23 +412,9 @@ object CoverExtractor {
             }
 
             if (imageBytes != null && imageBytes.isNotEmpty()) {
-                val bitmap = BitmapFactory.decodeByteArray(imageBytes, 0, imageBytes.size)
-                if (bitmap != null) {
-                    val format = if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.R) {
-                        Bitmap.CompressFormat.WEBP_LOSSY
-                    } else {
-                        @Suppress("DEPRECATION")
-                        Bitmap.CompressFormat.WEBP
-                    }
-                    val fileName = "$documentId.cover.webp"
-                    val coverFile = File(coversDir(context), fileName)
-                    coverFile.outputStream().use { out ->
-                        bitmap.compress(format, COVER_QUALITY, out)
-                    }
-                    bitmap.recycle()
-                    Log.i(TAG, "Successfully extracted EPUB cover for $documentId")
-                    return fileName
-                }
+                val fileName = saveCover(context, documentId, decodeCover(ImageDecoder.createSource(ByteBuffer.wrap(imageBytes))))
+                Log.i(TAG, "Successfully extracted EPUB cover for $documentId")
+                return fileName
             }
             null
         } catch (e: Exception) {
@@ -445,7 +430,7 @@ object CoverExtractor {
     private fun extractDocxCover(context: Context, documentId: String, originalFile: File): String? {
         return try {
             var imageBytes: ByteArray? = null
-            ZipInputStream(originalFile.inputStream()).use { zip ->
+            BoundedZipInputStream(originalFile.inputStream().buffered()).use { zip ->
                 val entries = mutableMapOf<String, ByteArray>()
                 while (true) {
                     val entry = zip.nextEntry ?: break
@@ -458,19 +443,7 @@ object CoverExtractor {
                     ?: entries.entries.firstOrNull { it.key.startsWith("word/media/image1") }?.value
             }
             val bytes = imageBytes ?: return null
-            val bitmap = BitmapFactory.decodeByteArray(bytes, 0, bytes.size) ?: return null
-            val format = if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.R) {
-                Bitmap.CompressFormat.WEBP_LOSSY
-            } else {
-                @Suppress("DEPRECATION")
-                Bitmap.CompressFormat.WEBP
-            }
-            val fileName = "$documentId.cover.webp"
-            val coverFile = File(coversDir(context), fileName)
-            coverFile.outputStream().use { out ->
-                bitmap.compress(format, COVER_QUALITY, out)
-            }
-            bitmap.recycle()
+            val fileName = saveCover(context, documentId, decodeCover(ImageDecoder.createSource(ByteBuffer.wrap(bytes))))
             Log.i(TAG, "Successfully extracted DOCX cover for $documentId")
             fileName
         } catch (e: Exception) {
@@ -486,7 +459,7 @@ object CoverExtractor {
     private fun extractPptxCover(context: Context, documentId: String, originalFile: File): String? {
         return try {
             var imageBytes: ByteArray? = null
-            ZipInputStream(originalFile.inputStream()).use { zip ->
+            BoundedZipInputStream(originalFile.inputStream().buffered()).use { zip ->
                 while (true) {
                     val entry = zip.nextEntry ?: break
                     val name = normalizeZipPath(entry.name.trimStart('/')).lowercase(Locale.getDefault())
@@ -497,19 +470,7 @@ object CoverExtractor {
                 }
             }
             val bytes = imageBytes ?: return null
-            val bitmap = BitmapFactory.decodeByteArray(bytes, 0, bytes.size) ?: return null
-            val format = if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.R) {
-                Bitmap.CompressFormat.WEBP_LOSSY
-            } else {
-                @Suppress("DEPRECATION")
-                Bitmap.CompressFormat.WEBP
-            }
-            val fileName = "$documentId.cover.webp"
-            val coverFile = File(coversDir(context), fileName)
-            coverFile.outputStream().use { out ->
-                bitmap.compress(format, COVER_QUALITY, out)
-            }
-            bitmap.recycle()
+            val fileName = saveCover(context, documentId, decodeCover(ImageDecoder.createSource(ByteBuffer.wrap(bytes))))
             Log.i(TAG, "Successfully extracted PPTX cover for $documentId")
             fileName
         } catch (e: Exception) {
@@ -524,38 +485,48 @@ object CoverExtractor {
      */
     fun extractImageCover(context: Context, documentId: String, uri: Uri): String? {
         return try {
-            // Set the decode size from the header, before allocating pixels. ImageDecoder
-            // owns the source descriptor and also respects the image's EXIF orientation.
-            val source = ImageDecoder.createSource(context.contentResolver, uri)
-            val bitmap = ImageDecoder.decodeBitmap(source) { decoder, info, _ ->
-                val scale = minOf(1.0, COVER_WIDTH.toDouble() / info.size.width,
-                    (COVER_WIDTH * 2).toDouble() / info.size.height)
-                decoder.setTargetSize(
-                    (info.size.width * scale).toInt().coerceAtLeast(1),
-                    (info.size.height * scale).toInt().coerceAtLeast(1)
-                )
-                decoder.allocator = ImageDecoder.ALLOCATOR_SOFTWARE
-            }
-            try {
-                val format = if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.R) {
-                    Bitmap.CompressFormat.WEBP_LOSSY
-                } else {
-                    @Suppress("DEPRECATION")
-                    Bitmap.CompressFormat.WEBP
-                }
-                val fileName = "$documentId.cover.webp"
-                val coverFile = File(coversDir(context), fileName)
-                coverFile.outputStream().use { out ->
-                    check(bitmap.compress(format, COVER_QUALITY, out)) { "Could not encode image cover" }
-                }
-                Log.i(TAG, "Successfully extracted image cover for $documentId")
-                fileName
-            } finally {
-                bitmap.recycle()
-            }
+            val fileName = saveCover(context, documentId, decodeCover(ImageDecoder.createSource(context.contentResolver, uri)))
+            Log.i(TAG, "Successfully extracted image cover for $documentId")
+            fileName
         } catch (e: Exception) {
             Log.w(TAG, "Failed to extract image cover for $documentId", e)
             null
+        }
+    }
+
+    /**
+     * Sets the decode size from the header, before allocating pixels: at most
+     * COVER_WIDTH wide and twice that tall, never upscaled. ImageDecoder also respects
+     * EXIF orientation. Embedded document images take the same path as photo imports,
+     * so a huge thumbnail inside a DOCX, PPTX or EPUB cannot allocate a full-size bitmap.
+     */
+    private fun decodeCover(source: ImageDecoder.Source): Bitmap =
+        ImageDecoder.decodeBitmap(source) { decoder, info, _ ->
+            val scale = minOf(1.0, COVER_WIDTH.toDouble() / info.size.width,
+                (COVER_WIDTH * 2).toDouble() / info.size.height)
+            decoder.setTargetSize(
+                (info.size.width * scale).toInt().coerceAtLeast(1),
+                (info.size.height * scale).toInt().coerceAtLeast(1)
+            )
+            decoder.allocator = ImageDecoder.ALLOCATOR_SOFTWARE
+        }
+
+    /** Writes [bitmap] as the document's WEBP cover and always recycles it. */
+    private fun saveCover(context: Context, documentId: String, bitmap: Bitmap): String {
+        try {
+            val format = if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.R) {
+                Bitmap.CompressFormat.WEBP_LOSSY
+            } else {
+                @Suppress("DEPRECATION")
+                Bitmap.CompressFormat.WEBP
+            }
+            val fileName = "$documentId.cover.webp"
+            File(coversDir(context), fileName).outputStream().use { out ->
+                check(bitmap.compress(format, COVER_QUALITY, out)) { "Could not encode cover" }
+            }
+            return fileName
+        } finally {
+            bitmap.recycle()
         }
     }
 

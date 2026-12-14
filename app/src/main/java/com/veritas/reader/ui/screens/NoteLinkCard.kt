@@ -11,6 +11,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.Link
 import androidx.compose.material3.*
+import com.veritas.reader.ui.kit.DropdownMenuItem
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -32,6 +33,8 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.io.File
 import java.security.MessageDigest
+import com.veritas.reader.ui.kit.DropdownMenu
+import com.veritas.reader.ui.kit.Surface
 
 private const val MAX_LINK_IMAGE_BYTES = 1024 * 1024
 private val linkImages = NotePreviewCache<Bitmap>(12)

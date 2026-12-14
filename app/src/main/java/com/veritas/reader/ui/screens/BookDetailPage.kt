@@ -1,6 +1,7 @@
 package com.veritas.reader.ui.screens
 
 import android.graphics.Bitmap
+import android.os.Build
 import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -15,10 +16,9 @@ import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
@@ -31,9 +31,9 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -42,8 +42,10 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontFamily
@@ -53,7 +55,11 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
+import androidx.compose.ui.window.DialogWindowProvider
+import androidx.core.view.WindowCompat
 import com.veritas.reader.R
+import com.veritas.reader.ui.kit.Surface
+import com.veritas.reader.ui.kit.VernMaterial
 
 /** One of the stacked actions on the right of the title (download, read, favourite). */
 internal class BookDetailAction(
@@ -93,15 +99,30 @@ internal fun BookDetailPage(
     actions: List<BookDetailAction>,
     extra: @Composable ColumnScope.() -> Unit = {}
 ) {
-    Dialog(onDismissRequest = onClose, properties = DialogProperties(usePlatformDefaultWidth = false)) {
+    Dialog(
+        onDismissRequest = onClose,
+        properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)
+    ) {
         val scheme = MaterialTheme.colorScheme
+        val view = LocalView.current
+        val lightBars = scheme.surface.luminance() > 0.45f
+        SideEffect {
+            (view.parent as? DialogWindowProvider)?.window?.let { window ->
+                WindowCompat.getInsetsController(window, view).apply {
+                    isAppearanceLightStatusBars = lightBars
+                    isAppearanceLightNavigationBars = lightBars
+                }
+                // Otherwise Android tints the three-button bar and it stops matching the page.
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) window.isNavigationBarContrastEnforced = false
+            }
+        }
         Surface(Modifier.fillMaxSize(), color = scheme.surface) {
             Column(
                 Modifier
                     .fillMaxSize()
+                    // Outside the scroll, so text never slides under the clock or the navigation buttons.
+                    .safeDrawingPadding()
                     .verticalScroll(rememberScrollState())
-                    .statusBarsPadding()
-                    .navigationBarsPadding()
                     .padding(horizontal = 28.dp)
                     .padding(top = 12.dp, bottom = 28.dp)
                     .testTag("book-detail-page")
@@ -148,7 +169,7 @@ internal fun BookDetailPage(
                         Text(
                             meta,
                             style = MaterialTheme.typography.labelLarge.copy(letterSpacing = 0.6.sp),
-                            color = scheme.primary.copy(alpha = .75f),
+                            color = VernMaterial.ink(),
                             modifier = Modifier.testTag("book-detail-meta")
                         )
                         Spacer(Modifier.height(12.dp))

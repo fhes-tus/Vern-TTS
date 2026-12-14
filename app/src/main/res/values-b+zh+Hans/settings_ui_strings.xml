@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="storage_originals">"原始图书与文件"</string>
+    <string name="storage_text">"提取的文本"</string>
+    <string name="storage_covers">"封面与缩略图"</string>
+    <string name="storage_database">"数据库"</string>
+    <string name="storage_cache">"临时文件与音频"</string>
+    <string name="look_home_card">"主页彩色卡片"</string>
+    <string name="look_home_card_detail">"用强调色填充“继续阅读”卡片。"</string>
+    <string name="look_pure_black">"AMOLED"</string>
+    <string name="look_pure_black_detail">"深色主题使用纯黑色，在 OLED 屏幕上更省电。"</string>
+    <string name="look_glass">"玻璃控件"</string>
+    <string name="look_glass_detail">"半透明的导航栏、播放器和悬浮按钮。Liquid Glass 始终带有此效果。"</string>
+    <string name="import_page_cleanup">"页面清理"</string>
+    <string name="import_reading_text">"读取文本"</string>
+    <string name="manual_steps">"分步说明"</string>
+</resources>

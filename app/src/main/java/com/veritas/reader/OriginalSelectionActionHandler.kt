@@ -3,7 +3,6 @@ package com.veritas.reader
 import android.content.Context
 import android.widget.Toast
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.*
@@ -16,6 +15,8 @@ import com.veritas.reader.ui.*
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import com.veritas.reader.ui.kit.ModalBottomSheet
+import com.veritas.reader.ui.kit.TextButton
 
 internal data class OriginalSelectionRequest(val documentId: String, val action: ReaderSelectionAction,
     val text: String, val pageNumber: Int, val pageIsExact: Boolean = true)
@@ -35,7 +36,7 @@ internal fun ReaderViewModel.handleOriginalSelection(context: Context, request: 
         ReaderSelectionAction.READ_ALOUD -> { sendSelectionSpeechIntent(context, text); return }
         ReaderSelectionAction.EDIT_SPEECH -> {
             updateState { it.copy(showPronunciationRules = true,
-                newRuleFind = text.replace(Regex("\\s+"), " ").take(120), newRuleReplaceWith = "", editingRuleId = null,
+                newRuleFind = pronunciationFindText(text), newRuleReplaceWith = "", editingRuleId = null,
                 newRuleKind = SpeechRuleKind.LITERAL, newRuleCaseSensitive = false, newRuleSkip = false, newRuleError = null) }
             return
         }
@@ -56,7 +57,7 @@ internal fun ReaderViewModel.handleOriginalSelection(context: Context, request: 
     }
     if (action == ReaderSelectionAction.TRANSLATE) {
         saveOriginalSelectionVocabulary(context, request.documentId, text, "Looked up translation.", match)
-        openGoogleTranslate(context, text)
+        openTranslation(text)
         return
     }
     if (action == ReaderSelectionAction.ASK_AI) {

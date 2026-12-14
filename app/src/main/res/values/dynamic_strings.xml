@@ -58,11 +58,9 @@
     <string name="l10n_dynamic_055">"You scored %1$s out of %2$s (%3$s%%)"</string>
     <string name="l10n_dynamic_056">"Finish (%1$s/%2$s)"</string>
     <string name="l10n_dynamic_057">"Page %1$s of %2$s"</string>
-    <string name="l10n_dynamic_058">"%1$s found"</string>
-    <string name="l10n_dynamic_059">"%1$s words • %2$s characters"</string>
     <string name="l10n_dynamic_060">"Original Sentence %1$s"</string>
     <string name="l10n_dynamic_061">"File size: %1$s"</string>
-    <string name="l10n_dynamic_062">" â€¢ Total pages: %1$s"</string>
+    <string name="l10n_dynamic_062">" · Total pages: %1$s"</string>
     <string name="l10n_dynamic_063">"Warning: Page range must be between 1 and %1$s."</string>
     <string name="l10n_dynamic_064">"%1$s of 5 selected"</string>
     <string name="l10n_dynamic_065">"Sentence %1$s of %2$s"</string>
@@ -181,7 +179,6 @@
     <string name="l10n_dynamic_178">"%1$s • Progress: %2$s%%"</string>
     <string name="l10n_dynamic_179">"Where you left off (Sentence %1$s):"</string>
     <string name="l10n_dynamic_180" formatted="false">"Use $1, $2… for captured parts; $0 for the whole match and $$ for a dollar sign."</string>
-    <string name="l10n_dynamic_181">"Invalid rule · edit to fix: %1$s"</string>
     <string name="l10n_dynamic_182">"New Update Available: %1$s"</string>
     <string name="l10n_dynamic_183">"Downloading update: %1$s%%"</string>
     <string name="l10n_dynamic_184">"Download failed: %1$s"</string>
@@ -218,7 +215,6 @@
     <string name="l10n_dynamic_215">"Readings: %1$s · hold to reorder"</string>
     <string name="l10n_dynamic_216">"%1$s / 500 words"</string>
     <string name="l10n_dynamic_217">"Readings: %1$s"</string>
-    <string name="l10n_dynamic_218">"Rules: %1$s · Enabled: %2$s"</string>
     <string name="l10n_fragment_slide" formatted="false">"Slide"</string>
     <string name="l10n_fragment_chapter" formatted="false">"Chapter"</string>
     <string name="l10n_fragment_page" formatted="false">"Page"</string>

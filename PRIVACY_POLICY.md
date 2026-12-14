@@ -43,6 +43,9 @@ Google ML Kit is also used for language identification. Google documents collect
 ### Optional interface translation
 When you enable **Translate with Google**, Vern uses Google Translate through ML Kit to translate built-in interface labels on your device. Values such as book titles are inserted on the device after translating the label. The translation model is downloaded from Google and Wi-Fi is required by default. You can allow mobile data for model downloads in the same settings. The SDK can send configuration, usage and performance metrics to Google. See [Google Translate](https://cloud.google.com/translate) and [ML Kit terms and privacy](https://developers.google.com/ml-kit/terms).
 
+### Translating book text
+When you use **Translate** and choose **On this phone**, the text you pick is translated on your device with the same Google ML Kit translator. The language models are downloaded from Google after you agree, including on mobile data, and the SDK can send the same configuration, usage and performance metrics. If you choose the AI inside Vern, the text you pick is sent to the AI provider whose key you added. If you choose another app, the text, or the book file when you choose the whole book, is handed to that app.
+
 ### Text-to-Speech (TTS) engine
 Playback is synthesized via your Android device's active Text-to-Speech (TTS) engine (such as Google Speech Services).
 *   **Synthesis Context:** The active sentence text is passed to the system TTS engine API to read the content aloud.

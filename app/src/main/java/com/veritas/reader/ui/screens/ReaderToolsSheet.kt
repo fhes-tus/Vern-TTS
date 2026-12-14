@@ -14,10 +14,8 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.PlaylistPlay
-import androidx.compose.material.icons.automirrored.outlined.MenuBook
 import androidx.compose.material.icons.outlined.AutoAwesome
 import androidx.compose.material.icons.outlined.Bookmark
-import androidx.compose.material.icons.outlined.CollectionsBookmark
 import androidx.compose.material.icons.outlined.EditNote
 import androidx.compose.material.icons.outlined.FileDownload
 import androidx.compose.material.icons.outlined.History
@@ -35,8 +33,6 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
@@ -49,7 +45,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.veritas.reader.AiAssistantOption
@@ -59,6 +54,9 @@ import com.veritas.reader.VeritasFeatureContext
 import com.veritas.reader.VeritasFeatureId
 import com.veritas.reader.VeritasFeatureRegistry
 import com.veritas.reader.VeritasFeatureSurface
+import com.veritas.reader.ui.kit.ModalBottomSheet
+import com.veritas.reader.ui.kit.Surface
+import com.veritas.reader.ui.kit.VernMaterial
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -215,7 +213,7 @@ fun ReaderToolsSheet(
                     text = com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.ui_read),
                     modifier = Modifier.padding(horizontal = 24.dp, vertical = 8.dp),
                     style = MaterialTheme.typography.labelLarge,
-                    color = MaterialTheme.colorScheme.primary
+                    color = VernMaterial.ink()
                 )
 
                 SettingsItem(
@@ -250,7 +248,7 @@ fun ReaderToolsSheet(
                     text = com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.ui_notes_and_bookmarks),
                     modifier = Modifier.padding(horizontal = 24.dp, vertical = 8.dp),
                     style = MaterialTheme.typography.labelLarge,
-                    color = MaterialTheme.colorScheme.primary
+                    color = VernMaterial.ink()
                 )
 
                 SettingsItem(
@@ -276,7 +274,7 @@ fun ReaderToolsSheet(
                     text = com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.ui_study),
                     modifier = Modifier.padding(horizontal = 24.dp, vertical = 8.dp),
                     style = MaterialTheme.typography.labelLarge,
-                    color = MaterialTheme.colorScheme.primary
+                    color = VernMaterial.ink()
                 )
 
 
@@ -291,7 +289,7 @@ fun ReaderToolsSheet(
 
                 val translationFeature = readerFeature(VeritasFeatureId.TRANSLATION_HANDOFF)
                 SettingsItem(
-                    title = com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.ui_translation_handoff),
+                    title = com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.translate_title),
                     leadingIcon = Icons.Outlined.Translate,
                     enabled = translationFeature.enabled,
                     subtitle = if (!translationFeature.enabled) translationFeature.disabledReason else null,
@@ -314,7 +312,7 @@ fun ReaderToolsSheet(
                     text = com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.ui_voice_and_settings),
                     modifier = Modifier.padding(horizontal = 24.dp, vertical = 8.dp),
                     style = MaterialTheme.typography.labelLarge,
-                    color = MaterialTheme.colorScheme.primary
+                    color = VernMaterial.ink()
                 )
 
                 val pronunciationFeature = readerFeature(VeritasFeatureId.PRONUNCIATION_RULES)

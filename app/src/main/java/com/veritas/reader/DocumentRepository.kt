@@ -12,8 +12,6 @@ import com.tom_roush.pdfbox.pdmodel.interactive.action.PDActionGoTo
 import com.tom_roush.pdfbox.pdmodel.interactive.documentnavigation.destination.PDNamedDestination
 import com.tom_roush.pdfbox.pdmodel.interactive.documentnavigation.destination.PDPageDestination
 import com.tom_roush.pdfbox.pdmodel.interactive.documentnavigation.outline.PDOutlineItem
-import com.veritas.reader.ui.screens.cleanTocTitle
-import com.veritas.reader.ui.screens.isSelfReferentialTocHeading
 import org.json.JSONArray
 import org.json.JSONObject
 import java.io.File
@@ -35,9 +33,13 @@ class DocumentRepository(context: Context, internal val dbHelper: VeritasDatabas
     internal val originalsDir: File = File(appContext.filesDir, "original_documents").apply { mkdirs() }
 
     init {
-        synchronized(LIBRARY_WRITE_LOCK) {
-            RestoreRecoveryJournal.recover(appContext.filesDir, prefs, dbHelper.writableDatabase)
-            ApiCredentialStore.migrate(appContext)
+        // Screens create this on the main thread, and background work can hold the lock for seconds. Wait only when
+        // there is something to repair.
+        if (RestoreRecoveryJournal.isPending(appContext.filesDir) || ApiCredentialStore.needsMigration(appContext)) {
+            synchronized(LIBRARY_WRITE_LOCK) {
+                RestoreRecoveryJournal.recover(appContext.filesDir, prefs, dbHelper.writableDatabase)
+                ApiCredentialStore.migrate(appContext)
+            }
         }
         dbHelper.ensureMigratedFromPrefs(
             context = appContext,
@@ -355,7 +357,7 @@ class DocumentRepository(context: Context, internal val dbHelper: VeritasDatabas
             if (!fileContainsNeedle(file, needle)) continue
             val text = runCatching { readText(document) }.getOrDefault("")
             if (text.isBlank() || !text.contains(needle, ignoreCase = true)) continue
-            val sentences = TextChunker.chunk(text)
+            val sentences = TextChunker.chunk(text, document.pageCount)
             var found = 0
             for ((index, sentence) in sentences.withIndex()) {
                 if (found >= maxPerDocument || hits.size >= maxTotal) break
@@ -476,7 +478,7 @@ class DocumentRepository(context: Context, internal val dbHelper: VeritasDatabas
             "Note: Original file could not be saved (${it.message}). PDF/image viewer may not be available."
         }
 
-        val chunks = TextChunker.chunk(text)
+        val chunks = TextChunker.chunk(text, pageCount)
         val now = System.currentTimeMillis()
         val doc = SavedDocument(
             id = id,
@@ -526,11 +528,11 @@ class DocumentRepository(context: Context, internal val dbHelper: VeritasDatabas
         val oldChunks = runCatching {
             File(docsDir, target.fileName).takeIf { it.exists() }
                 ?.readText(Charsets.UTF_8)
-                ?.let { TextChunker.chunk(it) }
+                ?.let { TextChunker.chunk(it, target.pageCount) }
         }.getOrNull().orEmpty()
         ReaderTextModelCache.invalidate(documentId)
         File(docsDir, target.fileName).writeText(cleanText, Charsets.UTF_8)
-        val chunks = TextChunker.chunk(cleanText)
+        val chunks = TextChunker.chunk(cleanText, target.pageCount)
         remapAnnotationsAfterEdit(documentId, oldChunks, chunks)
         val now = System.currentTimeMillis()
         val updatedTarget = target.copy(
@@ -557,14 +559,15 @@ class DocumentRepository(context: Context, internal val dbHelper: VeritasDatabas
             if (current.partial || previousText != expectedText) return@synchronized null
             if (previousText == cleanText) return@synchronized current
 
-            val chunks = TextChunker.chunk(cleanText)
+            val chunks = TextChunker.chunk(cleanText, current.pageCount)
             val annotations = loadAllAnnotations()
+            val previousChunks = TextChunker.chunk(previousText, current.pageCount)
             val updatedAnchors = remapEditedAnnotations(annotations.filter { it.documentId == documentId },
-                documentId, TextChunker.chunk(previousText), chunks)
+                documentId, previousChunks, chunks)
             val updated = current.copy(
                 fileName = "${UUID.randomUUID()}.txt",
                 updatedAt = System.currentTimeMillis(),
-                currentIndex = current.currentIndex.coerceIn(0, (chunks.size - 1).coerceAtLeast(0)),
+                currentIndex = EditedSentences(previousChunks, chunks).position(current.currentIndex),
                 chunkCount = chunks.size,
                 charCount = cleanText.length,
                 preview = previewText(cleanText),
@@ -592,6 +595,9 @@ class DocumentRepository(context: Context, internal val dbHelper: VeritasDatabas
             } finally {
                 runCatching { temporary.delete() }
             }
+
+            // A saved place inside a sentence counts letters of the old text.
+            if (loadPersistedResumePoint()?.documentId == documentId) clearPersistedResumePoint()
 
             val mirrored = runCatching {
                 val previousDocuments = readResilientJsonArray(KEY_DOCUMENTS)
@@ -642,6 +648,7 @@ class DocumentRepository(context: Context, internal val dbHelper: VeritasDatabas
         newChunks: List<String>
     ): List<ReaderAnnotation> {
         if (oldChunks.isEmpty() || newChunks.isEmpty()) return annotations
+        val moved = EditedSentences(oldChunks, newChunks)
         val newIndexByText = HashMap<String, MutableList<Int>>()
         newChunks.forEachIndexed { idx, chunk ->
             newIndexByText.getOrPut(normalizeChunkForRemap(chunk)) { mutableListOf() }.add(idx)
@@ -650,12 +657,9 @@ class DocumentRepository(context: Context, internal val dbHelper: VeritasDatabas
             if (ann.documentId != documentId) return@map ann
             val oldText = oldChunks.getOrNull(ann.chunkIndex) ?: return@map ann
             val candidates = newIndexByText[normalizeChunkForRemap(oldText)]
-            val newIndex = if (candidates.isNullOrEmpty()) {
-                // Sentence no longer exists verbatim; keep the position but stay in bounds.
-                ann.chunkIndex.coerceIn(0, newChunks.lastIndex)
-            } else {
-                candidates.minByOrNull { kotlin.math.abs(it - ann.chunkIndex) } ?: ann.chunkIndex
-            }
+            // An edited sentence keeps its notes at the place it moved to; a repeated one takes the nearest copy.
+            val place = moved.position(ann.chunkIndex)
+            val newIndex = candidates?.minByOrNull { kotlin.math.abs(it - place) } ?: place
             if (newIndex != ann.chunkIndex) ann.copy(chunkIndex = newIndex) else ann
         }.distinctBy { it.stableKey }
     }
@@ -677,7 +681,7 @@ class DocumentRepository(context: Context, internal val dbHelper: VeritasDatabas
         }
 
         val combinedText = file.readText(Charsets.UTF_8)
-        val newChunks = TextChunker.chunk(combinedText)
+        val newChunks = TextChunker.chunk(combinedText, target.pageCount)
         val now = System.currentTimeMillis()
 
         val updatedTarget = target.copy(

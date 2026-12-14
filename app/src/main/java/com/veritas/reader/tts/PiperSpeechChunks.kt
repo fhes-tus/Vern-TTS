@@ -22,6 +22,7 @@ internal object PiperSpeechChunks {
             parts += text.substring(start,end)
             start = end
         }
-        return parts
+        // A stretch of blanks to fill in has no sound of its own.
+        return parts.filter(NeuralSpeechText::isSpeakable).ifEmpty { parts }
     }
 }

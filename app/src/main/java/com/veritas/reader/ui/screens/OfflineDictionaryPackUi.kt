@@ -11,8 +11,10 @@ import androidx.compose.ui.unit.dp
 import androidx.work.WorkInfo
 import com.veritas.reader.DictionaryPackInfo
 import com.veritas.reader.R
-import com.veritas.reader.VeritasPackStyle
 import com.veritas.reader.VernAlertDialog
+import com.veritas.reader.ui.kit.Button
+import com.veritas.reader.ui.kit.LinearProgressIndicator
+import com.veritas.reader.ui.kit.TextButton
 
 @Composable
 internal fun OfflineDictionaryDownloadControls(work: WorkInfo?, onDownload: () -> Unit, onCancel: () -> Unit) {
@@ -24,7 +26,7 @@ internal fun OfflineDictionaryDownloadControls(work: WorkInfo?, onDownload: () -
             LinearProgressIndicator(progress = { percent / 100f }, modifier = Modifier.fillMaxWidth())
             TextButton(onClick = onCancel) { Text(menuString(R.string.dict_cancel)) }
         } else {
-            Button(onClick = onDownload, modifier = Modifier.testTag("dictionary-download"), shape = VeritasPackStyle.chipShape()) { Text(menuString(R.string.dict_download_pack)) }
+            Button(onClick = onDownload, modifier = Modifier.testTag("dictionary-download")) { Text(menuString(R.string.dict_download_pack)) }
             work?.outputData?.getString("error")?.let { Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall) }
         }
     }

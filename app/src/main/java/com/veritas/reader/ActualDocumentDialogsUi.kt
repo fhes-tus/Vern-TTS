@@ -12,7 +12,6 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.progressBarRangeInfo
 import androidx.compose.ui.semantics.ProgressBarRangeInfo
 import androidx.compose.ui.semantics.setProgress
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.gestures.detectDragGestures
@@ -21,9 +20,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
@@ -32,23 +29,13 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.filled.ContentCopy
-import androidx.compose.material.icons.filled.FormatQuote
-import androidx.compose.material.icons.filled.PlayArrow
-import androidx.compose.material.icons.filled.Search
 import com.veritas.reader.VernAlertDialog as AlertDialog
-import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -65,6 +52,10 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import kotlin.math.roundToInt
+import com.veritas.reader.ui.kit.Button
+import com.veritas.reader.ui.kit.OutlinedTextField
+import com.veritas.reader.ui.kit.Surface
+import com.veritas.reader.ui.kit.TextButton
 
 /**
  * Dialog to jump directly to a page or slide number.
@@ -186,8 +177,7 @@ internal fun SelectedTextActionCard(
     Surface(
         modifier = modifier.padding(bottom = if (bottomBarVisible && !isLandscape) 96.dp else 16.dp, start = 16.dp, end = 16.dp)
             .fillMaxWidth().navigationBarsPadding(),
-        shape = VeritasPackStyle.compactShape(), color = MaterialTheme.colorScheme.surfaceContainerHigh,
-        tonalElevation = 8.dp, shadowElevation = 6.dp
+        shape = VeritasPackStyle.compactShape(), color = MaterialTheme.colorScheme.surfaceContainerHigh, shadowElevation = 6.dp
     ) {
         Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
@@ -201,9 +191,9 @@ internal fun SelectedTextActionCard(
                 }
                 Box {
                     TextButton(onClick = { showMore = true }) { Text(com.veritas.reader.ui.screens.menuString(R.string.ui_more)) }
-                    androidx.compose.material3.DropdownMenu(showMore, { showMore = false }) {
+                    com.veritas.reader.ui.kit.DropdownMenu(showMore, { showMore = false }) {
                         ReaderSelectionAction.entries.filterNot { it.primary }.forEach { action ->
-                            androidx.compose.material3.DropdownMenuItem(text = { Text(action.title(context)) }, onClick = {
+                            com.veritas.reader.ui.kit.DropdownMenuItem(text = { Text(action.title(context)) }, onClick = {
                                 showMore = false
                                 if (action == ReaderSelectionAction.READ_FROM_HERE && onReadFromSentence != null)
                                     onReadFromSentence(selectedText, pageIndex + 1)

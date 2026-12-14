@@ -7,10 +7,27 @@ import java.util.UUID
 
 internal const val READING_SESSIONS_KEY = "reading_sessions_v1"
 
-fun DocumentRepository.loadReadingSessions(): List<ReadingSession> {
-    val array = runCatching { JSONArray(prefs.getString(READING_SESSIONS_KEY, "[]")) }.getOrDefault(JSONArray())
-    return (0 until array.length()).mapNotNull { array.optJSONObject(it)?.let(ReadingSession::fromJson) }
-        .distinctBy { it.id }.sortedByDescending { it.startedAt }
+fun DocumentRepository.loadReadingSessions(): List<ReadingSession> =
+    ReadingSessionCache.sessions(prefs.getString(READING_SESSIONS_KEY, null))
+
+/**
+ * Years of sessions take seconds to parse, and a launch asks for them from several threads at once.
+ * The stored text is the key, so any change to it is read again. Never take another lock in here.
+ */
+internal object ReadingSessionCache {
+    private var raw: String? = null
+    private var parsed: List<ReadingSession> = emptyList()
+
+    @Synchronized fun sessions(stored: String?): List<ReadingSession> {
+        if (stored == null) return emptyList()
+        if (stored != raw) {
+            val array = runCatching { JSONArray(stored) }.getOrDefault(JSONArray())
+            parsed = (0 until array.length()).mapNotNull { array.optJSONObject(it)?.let(ReadingSession::fromJson) }
+                .distinctBy { it.id }.sortedByDescending { it.startedAt }
+            raw = stored
+        }
+        return parsed
+    }
 }
 
 internal fun DocumentRepository.saveReadingSessions(sessions: List<ReadingSession>) = synchronized(DocumentRepository.LIBRARY_WRITE_LOCK) {

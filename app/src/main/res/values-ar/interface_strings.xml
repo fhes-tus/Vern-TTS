@@ -69,7 +69,7 @@
     <string name="ui_choose_a_target_or_track_your_reading_without_one" formatted="false">"اختر هدفًا أو تابع قراءتك دون هدف."</string>
     <string name="ui_choose_assistant_selected_text_prompt" formatted="false">"اختيار المساعد وتعليمات النص المحدد"</string>
     <string name="ui_choose_voice" formatted="false">"اختيار صوت"</string>
-    <string name="ui_classics" formatted="false">"الكتب الكلاسيكية"</string>
+    <string name="ui_classics" formatted="false">"اكتشف"</string>
     <string name="ui_clear" formatted="false">"مسح"</string>
     <string name="ui_clear_cache" formatted="false">"مسح ذاكرة التخزين المؤقت"</string>
     <string name="ui_close" formatted="false">"إغلاق"</string>

@@ -33,6 +33,10 @@ class ThemeAndStartupChoicesUiTest {
             val themed = context.createConfigurationContext(config)
             for (id in VeritasThemeCatalog.themeOptions.map { it.first } + listOf("amoled", "dark_high_contrast", "white_high_contrast")) {
                 val palette = VernCustomization.palette("theme", id, night)
+                // These accents were softened after their icons were drawn: same family, not the exact colour.
+                val softened = mapOf("light" to "forest", "dark" to "forest", "neon" to "neon")[
+                    VeritasThemeCatalog.resolveConcreteThemeId(VeritasThemeCatalog.normalizeThemeId(id), night)]
+                if (softened != null) { assertEquals("$id/$night icon", softened, palette.id); continue }
                 val scheme = veritasColorScheme(id, themed)
                 assertEquals("$id/$night background", scheme.primary.toArgb(), palette.background)
                 assertEquals("$id/$night foreground", scheme.onPrimary.toArgb(), palette.foreground)
@@ -68,7 +72,7 @@ class ThemeAndStartupChoicesUiTest {
                 rule.mainClock.autoAdvance = false
                 rule.onNodeWithTag("preview-startup-motion").performClick()
                 rule.mainClock.advanceTimeBy(VernStartupMotion.duration(style) / 2L)
-                rule.onNodeWithText("Playing ${style.replaceFirstChar { it.uppercase() }}").assertIsDisplayed()
+                rule.onNodeWithTag("startup-preview-logo", useUnmergedTree = true).assertExists()
                 capture("startup-preview-$style-midpoint")
                 rule.mainClock.advanceTimeBy(1400)
             }

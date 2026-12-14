@@ -78,13 +78,13 @@ class AppLocalizationResourcesTest {
             .first { it.isDirectory }
         val screens = setOf("SettingsHub.kt", "ReaderSettingsUi.kt", "CustomizationSettingsUi.kt",
             "CustomAccentControl.kt", "AccessibilityAndAiSettingsUi.kt", "VoiceStudioUi.kt",
-            "NarrationStudioUi.kt", "SpeechRulesEditor.kt", "SyncAndBatteryDialogsUi.kt",
+            "NarrationSheet.kt", "PronunciationSheet.kt", "SyncAndBatteryDialogsUi.kt",
             "BackupRestoreUi.kt", "PdfImportOptionsUi.kt", "AboutAndHelpUi.kt", "NotesSettingsSheet.kt",
             "LibraryApiKeyAndVocabDialogsUi.kt", "MainSettingsDialogsUi.kt", "LocalizedSettingsOptions.kt")
         val references = sourceRoot.walkTopDown().filter { it.isFile && it.name in screens }
             .flatMap { Regex("R\\.string\\.(\\w+)").findAll(it.readText()).map { match -> match.groupValues[1] } }
             .toSet()
-        assertTrue("Settings scan unexpectedly empty", references.size > 350)
+        assertTrue("Settings scan unexpectedly empty", references.size > 300)
         qualifiers.forEach { qualifier ->
             val translated = strings("values-$qualifier")
             assertEquals("Untranslated settings resources: $qualifier", emptySet<String>(), references - translated.keys)

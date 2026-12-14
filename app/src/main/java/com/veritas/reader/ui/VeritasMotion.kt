@@ -13,7 +13,6 @@ import androidx.compose.animation.core.tween
 import androidx.compose.foundation.lazy.LazyItemScope
 import androidx.compose.foundation.interaction.InteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
-import androidx.compose.material3.Switch
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.LaunchedEffect
@@ -70,6 +69,9 @@ class VeritasMotionScheme internal constructor(val reduceMotion: Boolean) {
 
     fun <T> slowSpatial(): FiniteAnimationSpec<T> = spatial(SlowSpatial)
 
+    /** For a page sliding over another. No overshoot: it would uncover the page behind at the edge. */
+    fun <T> page(): FiniteAnimationSpec<T> = spatial(Page)
+
     fun <T> defaultEffects(): FiniteAnimationSpec<T> = cast(DefaultEffects)
 
     fun <T> fastEffects(): FiniteAnimationSpec<T> = cast(FastEffects)
@@ -89,6 +91,7 @@ class VeritasMotionScheme internal constructor(val reduceMotion: Boolean) {
         val DefaultSpatial: SpringSpec<Any> = spring(dampingRatio = 0.9f, stiffness = 700f)
         val FastSpatial: SpringSpec<Any> = spring(dampingRatio = 0.9f, stiffness = 1400f)
         val SlowSpatial: SpringSpec<Any> = spring(dampingRatio = 0.9f, stiffness = 300f)
+        val Page: SpringSpec<Any> = spring(dampingRatio = 1f, stiffness = 500f)
         val DefaultEffects: SpringSpec<Any> = spring(dampingRatio = 1f, stiffness = 1600f)
         val FastEffects: SpringSpec<Any> = spring(dampingRatio = 1f, stiffness = 3800f)
         val SlowEffects: SpringSpec<Any> = spring(dampingRatio = 1f, stiffness = 800f)
@@ -149,8 +152,9 @@ private val PlaybackWaveCycle = (40 * Math.PI).toFloat()
 @Composable
 internal fun rememberPlaybackWavePhase(running: Boolean): State<Float> {
     val phase = remember { Animatable(0f) }
-    LaunchedEffect(running) {
-        if (running) {
+    val active = running && rememberPageOnTop()
+    LaunchedEffect(active) {
+        if (active) {
             val start = phase.value % PlaybackWaveCycle
             phase.snapTo(start)
             phase.animateTo(
@@ -367,7 +371,7 @@ fun VeritasSwitch(
     enabled: Boolean = true
 ) {
     val haptics = rememberVeritasHaptics()
-    Switch(
+    com.veritas.reader.ui.kit.Switch(
         checked = checked,
         onCheckedChange = onCheckedChange?.let { callback ->
             { newValue: Boolean ->

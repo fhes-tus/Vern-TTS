@@ -8,32 +8,22 @@ import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.windowInsetsPadding
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.ui.platform.LocalDensity
 
 
 import android.widget.Toast
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.statusBarsPadding
-import androidx.compose.foundation.layout.width
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Description
-import androidx.compose.material.icons.filled.InvertColors
-import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.outlined.Description
 import androidx.compose.material.icons.outlined.Pending
 import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -44,11 +34,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.layout.onGloballyPositioned
-import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.painterResource
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.veritas.reader.AiAssistantOption
@@ -58,11 +44,10 @@ import com.veritas.reader.PaperToneMode
 import com.veritas.reader.R
 import com.veritas.reader.ReaderDocument
 import com.veritas.reader.ReaderMode
-import com.veritas.reader.ReaderModeToggle
 import com.veritas.reader.VeritasSleepTimerSnapshot
-import com.veritas.reader.ui.OnboardingController
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
+import com.veritas.reader.ui.kit.Surface
 
 @Composable
 internal fun ReaderTopAppBar(
@@ -135,7 +120,6 @@ internal fun ReaderTopAppBar(
                 .graphicsLayer { translationY = topBarOffset }
                 .testTag("reader-top-controls"),
             color = com.veritas.reader.VeritasPackStyle.headerColor(MaterialTheme.colorScheme),
-            tonalElevation = 0.dp,
             shadowElevation = if (topBarVisible) 3.dp else 0.dp
         ) {
             Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.TopCenter) {

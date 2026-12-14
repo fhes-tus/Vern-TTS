@@ -45,8 +45,8 @@ class SharedVoicePackageUiTest {
                 .apply { maximumFractionDigits = 1 }.format(VoiceModelManager.downloadSizeMb(voices.first()))
             ui.onNodeWithTag("voice-package-summary-${engine(selected)}", useUnmergedTree = true)
                 .performScrollTo().assertTextEquals(context.getString(R.string.voice_shared_package_size, size, voices.size))
-            ui.onNodeWithTag("voice-group-${engine(selected)}").performScrollTo().performClick()
-            ui.onAllNodesWithText(context.getString(R.string.voice_download_package))[0].performScrollTo().assertIsDisplayed()
+            // Voices that come together are one row with one price.
+            ui.onNodeWithTag("voice-get-${engine(selected)}").performScrollTo().assertIsDisplayed()
         }
     }
 }

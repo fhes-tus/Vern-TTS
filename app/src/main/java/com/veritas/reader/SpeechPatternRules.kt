@@ -5,7 +5,7 @@ import java.util.Locale
 
 enum class SpeechRuleKind(val label: String) { LITERAL("Text"), PATTERN("Pattern"), REGEX("Regex") }
 
-/** User expressions use RE2/J; legacy literal rules keep their existing Unicode word boundaries. */
+/** User expressions use RE2/J; Text rules go through [LiteralRuleMatcher]. */
 internal object SpeechPatternRules {
     const val MAX_PATTERN = 512
     const val MAX_REPLACEMENT = 512
@@ -115,14 +115,16 @@ internal object SpeechPatternRules {
         val find = rule.find.trim()
         require(find.isNotBlank()) { "Enter text or a pattern to match." }
         if (rule.matchKind == SpeechRuleKind.LITERAL) {
-            val body = find.split(Regex("[\\p{Zs}\\t]+")) .joinToString("[\\p{Zs}\\t]+") { Regex.escape(it) }
-            val word = "[\\p{L}\\p{M}\\p{N}_'’]"
-            val start = if (find.first().isLetterOrDigit() || find.first() == '_') "(?<!$word)" else ""
-            val end = if (find.last().isLetterOrDigit() || find.last() == '_') "(?!$word)" else ""
-            val options = if (rule.caseSensitive) emptySet() else setOf(RegexOption.IGNORE_CASE)
-            val regex = Regex(start + body + end, options)
+            val matcher = LiteralRuleMatcher(find, rule.caseSensitive)
+            // "/" → "or" needs spaces in yes/no; skipping a hyphen or apostrophe joins the word instead.
+            val keepsGap = rule.replaceWith.isNotEmpty() || find.any { it !in "-‐‑'’‘ʼ\u00AD" }
+            val abbreviation = find.length > 1 && find.endsWith('.') && rule.replaceWith.lastOrNull()?.isLetterOrDigit() == true
             return DocumentRepository.CompiledPronunciationRule { source ->
-                regex.findAll(source).map { PronunciationRulesEngine.Edit(it.range, rule.replaceWith) }
+                matcher.matches(source).map { range ->
+                    val endsSentence = abbreviation && (range.last + 1 until source.length).all { source[it].isClosing() }
+                    PronunciationRulesEngine.Edit(range, if (endsSentence) rule.replaceWith + "." else rule.replaceWith,
+                        preserveWordGap = keepsGap)
+                }
             }
         }
         require(find.length <= MAX_PATTERN) { "Patterns can contain up to $MAX_PATTERN characters." }
@@ -151,6 +153,8 @@ internal object SpeechPatternRules {
             }
         } }
     }
+
+    private fun Char.isClosing(): Boolean = isWhitespace() || this in "\"'’”»›)]}_*"
 
     private fun Char?.isEmbeddedPair(): Boolean = this != null && (isLetterOrDigit() || this == '_' || this == '/')
 

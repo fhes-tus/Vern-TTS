@@ -14,6 +14,7 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
 import androidx.compose.animation.togetherWith
+import com.veritas.reader.ui.LocalScreenCovered
 import com.veritas.reader.ui.VeritasMotion
 import com.veritas.reader.veritasGlassBackdrop
 import androidx.compose.foundation.layout.statusBarsPadding
@@ -22,12 +23,9 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.interaction.DragInteraction
-import androidx.compose.foundation.border
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -45,15 +43,9 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.EditNote
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.ExtendedFloatingActionButton
-import androidx.compose.material3.FloatingActionButtonDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
@@ -65,7 +57,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
-import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -85,9 +76,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.zIndex
 import com.veritas.reader.ui.NotesSettings
@@ -113,7 +102,7 @@ import com.veritas.reader.parseVocabularyNoteContent
 import com.veritas.reader.VocabularyEntry
 import com.veritas.reader.ui.OnboardingController
 import com.veritas.reader.ui.OnboardingStep
-import com.veritas.reader.ui.ReaderUiState
+import com.veritas.reader.ui.ReaderUi
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.Dispatchers
@@ -121,6 +110,11 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withContext
 import kotlin.math.abs
+import com.veritas.reader.ui.kit.ExtendedFloatingActionButton
+import com.veritas.reader.R
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.width
+import androidx.compose.material.icons.filled.Add
 
 internal data class MarkedDocument(
     val document: SavedDocument,
@@ -154,7 +148,7 @@ internal enum class ImportOption {
 @Suppress("UNUSED_VALUE", "ASSIGNED_VALUE_IS_NEVER_READ")
 @Composable
 fun LibraryScreen(
-    uiState: ReaderUiState,
+    uiState: ReaderUi,
     onDraftTextChange: (String) -> Unit,
     onCreateFromDraft: () -> Unit,
     widgetAction: String? = null,
@@ -220,7 +214,6 @@ fun LibraryScreen(
     onSaveQuiz: (QuizSet) -> Unit = {},
     onDeleteQuiz: (String) -> Unit = {},
     onRecordQuizScore: (String, Int) -> Unit = { _, _ -> },
-    onGenerateInAppQuiz: (SavedDocument, String?) -> Unit = { _, _ -> },
     onOpenAiStudyTools: () -> Unit = {},
     onExportStudyGuidePdf: (SavedDocument) -> Unit = {},
     onCancelAiStudyGeneration: () -> Unit = {},
@@ -236,6 +229,7 @@ fun LibraryScreen(
     animatedVisibilityScope: androidx.compose.animation.AnimatedVisibilityScope? = null
 ) {
 
+    val covered = LocalScreenCovered.current
     val documents = uiState.documents
     val queuedDocuments = uiState.queuedDocuments
     val draftText = uiState.draftText
@@ -299,7 +293,6 @@ fun LibraryScreen(
     var batchCollectionDraft by rememberSaveable { mutableStateOf("") }
     val context = LocalContext.current
     val libraryPrefs = remember { context.getSharedPreferences("veritas_library_settings", Context.MODE_PRIVATE) }
-    var isHomeGridView by rememberSaveable { mutableStateOf(libraryPrefs.getBoolean("is_home_grid_view", true)) }
     var libraryViewMode by rememberSaveable {
         mutableStateOf(
             runCatching {
@@ -456,7 +449,9 @@ fun LibraryScreen(
     val currentDestination = libraryPagerPages[pagerState.currentPage]
     val backNavTab = currentDestination.tab
     val isNotHomeTab = backNavTab != VeritasHomeTab.HOME
-    BackHandler(enabled = selectionMode || selectedAnnotationKeys.isNotEmpty() || showHomeSidebar || showImportSheet || isNotHomeTab) {
+    // The side menu closes itself with an animation, which cannot run under another screen.
+    LaunchedEffect(covered) { if (covered) showHomeSidebar = false }
+    BackHandler(enabled = !covered && (selectionMode || selectedAnnotationKeys.isNotEmpty() || showHomeSidebar || showImportSheet || isNotHomeTab)) {
         when {
             selectionMode -> selectedDocumentIds = emptySet()
             selectedAnnotationKeys.isNotEmpty() -> selectedAnnotationKeys = emptySet()
@@ -510,12 +505,12 @@ fun LibraryScreen(
     // Card entrances belong to the initial screen, not every crossing of a page midpoint.
     val entrancePage = remember(pagerState) { pagerState.settledPage }
     val cardEntrance = remember(pagerState) { android.os.SystemClock.uptimeMillis() }
-    BackHandler(enabled = (activeNavTab == VeritasHomeTab.LIBRARY || activeNavTab == VeritasHomeTab.NOTES) && searchExpanded) {
+    BackHandler(enabled = !covered && (activeNavTab == VeritasHomeTab.LIBRARY || activeNavTab == VeritasHomeTab.NOTES) && searchExpanded) {
         searchExpanded = false
         headerFocus.clearFocus()
     }
-    LaunchedEffect(pagerState) {
-        snapshotFlow { pagerState.settledPage }.collect { page ->
+    LaunchedEffect(pagerState, covered) {
+        if (!covered) snapshotFlow { pagerState.settledPage }.collect { page ->
             val destination = libraryPagerPages[page]
             destination.section?.let { librarySection = it }
             if (selectedHomeTab != destination.tab) {
@@ -531,8 +526,8 @@ fun LibraryScreen(
     // repository while speaking, so the uiState document list goes stale during playback.
     // Refresh on entering this screen (initial false) and every time playback pauses/stops,
     // so the hero card and library rows show real progress without reopening the app.
-    LaunchedEffect(PlaybackStateStore.isPlaying) {
-        if (!PlaybackStateStore.isPlaying) {
+    LaunchedEffect(PlaybackStateStore.isPlaying, covered) {
+        if (!PlaybackStateStore.isPlaying && !covered) {
             onRefreshMainPage()
         }
     }
@@ -717,22 +712,15 @@ fun LibraryScreen(
                     val actionSemantics = if (currentTab == actionTab) Modifier else Modifier.clearAndSetSemantics {}
                     if (currentTab == VeritasHomeTab.NOTES) {
                         ExtendedFloatingActionButton(
-                            text = { Text(com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.ui_note)) },
-                            icon = {
-                                Icon(
-                                    imageVector = Icons.Outlined.EditNote,
-                                    contentDescription = com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.ui_write_note_96dcbf1),
-                                    modifier = Modifier.size(22.dp)
-                                )
-                            },
                             onClick = { if (actionTab == currentTab) onWriteGeneralNote() },
-                            shape = VeritasPackStyle.chipShape(),
-                            elevation = if (glassEnabled) FloatingActionButtonDefaults.elevation(0.dp, 0.dp, 0.dp, 0.dp) else FloatingActionButtonDefaults.elevation(),
                             containerColor = if (glassEnabled) Color.Transparent else MaterialTheme.colorScheme.primary,
                             contentColor = if (glassEnabled) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onPrimary,
-                            modifier = actionSemantics.veritasGlassBackdrop(VeritasPackStyle.chipShape(), glassEnabled, surfaceOpacity = .36f)
-                                .then(if (glassEnabled) Modifier else Modifier.border(VeritasPackStyle.cardBorder(MaterialTheme.colorScheme), VeritasPackStyle.chipShape()))
-                        )
+                            modifier = actionSemantics.veritasGlassBackdrop(VeritasPackStyle.compactShape(), glassEnabled, surfaceOpacity = .36f)
+                        ) {
+                            Icon(Icons.Outlined.EditNote, contentDescription = menuString(R.string.ui_write_note_96dcbf1), modifier = Modifier.size(22.dp))
+                            Spacer(Modifier.width(10.dp))
+                            Text(menuString(R.string.ui_note))
+                        }
                     } else if (currentTab == VeritasHomeTab.LIBRARY) {
                         val fabPlusRotation by animateFloatAsState(
                             targetValue = if (showImportSheet) 45f else 0f,
@@ -740,26 +728,18 @@ fun LibraryScreen(
                             label = "fabPlusRotation"
                         )
                         ExtendedFloatingActionButton(
-                            text = { Text(com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.ui_add)) },
-                            icon = {
-                                Text(
-                                    "+",
-                                    fontSize = 20.sp,
-                                    fontWeight = FontWeight.Bold,
-                                    modifier = Modifier.graphicsLayer { rotationZ = fabPlusRotation }
-                                )
-                            },
                             onClick = { if (actionTab == currentTab) showImportSheet = true },
-                            shape = VeritasPackStyle.chipShape(),
-                            elevation = if (glassEnabled) FloatingActionButtonDefaults.elevation(0.dp, 0.dp, 0.dp, 0.dp) else FloatingActionButtonDefaults.elevation(),
                             containerColor = if (glassEnabled) Color.Transparent else MaterialTheme.colorScheme.primary,
                             contentColor = if (glassEnabled) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onPrimary,
                             modifier = actionSemantics
                                 .padding(bottom = playerClearance * playerExpansion)
-                                .veritasGlassBackdrop(VeritasPackStyle.chipShape(), glassEnabled, surfaceOpacity = .36f)
+                                .veritasGlassBackdrop(VeritasPackStyle.compactShape(), glassEnabled, surfaceOpacity = .36f)
                                 .onGloballyPositioned { OnboardingController.updateBounds("add_fab", it) }
-                                .then(if (glassEnabled) Modifier else Modifier.border(VeritasPackStyle.cardBorder(MaterialTheme.colorScheme), VeritasPackStyle.chipShape()))
-                        )
+                        ) {
+                            Icon(Icons.Filled.Add, contentDescription = null, modifier = Modifier.size(22.dp).graphicsLayer { rotationZ = fabPlusRotation })
+                            Spacer(Modifier.width(8.dp))
+                            Text(menuString(R.string.ui_add))
+                        }
                     }
                 }
             },
@@ -793,8 +773,8 @@ fun LibraryScreen(
                 val contentWidth = 760.dp
                 BoxWithConstraints(Modifier.widthIn(max = contentWidth).fillMaxSize().statusBarsPadding().testTag("library-content")) {
                 // Use the capped content column, including after a live window resize.
-                // Add columns when 160 dp tiles and 12 dp gaps fit within the 36 dp list gutters.
-                val columnCount = ((maxWidth - 24.dp) / 172.dp).toInt().coerceIn(2, 4)
+                // Three books across a phone: a cover needs about 100 dp to be recognised.
+                val columnCount = ((maxWidth - PageMargin * 2 + 16.dp) / 116.dp).toInt().coerceIn(2, 6)
                 Column(
                     modifier = Modifier
                         .fillMaxSize(),
@@ -820,11 +800,16 @@ fun LibraryScreen(
                         modifier = Modifier.fillMaxSize().testTag("home_pager").nestedScroll(searchScroll)
                     ) { page ->
                         val destination = libraryPagerPages[page]
+                        // Everything on this page reads its own copy of the state, see rememberPageUi.
+                        val uiState = com.veritas.reader.ui.rememberPageUi(uiState, page,
+                            inSight = page == pagerState.currentPage || pagerState.isScrollInProgress || tapTransition != null)
+                        val documents = uiState.documents
+                        val queuedDocuments = uiState.queuedDocuments
                         val pageVisible by remember(pagerState, page) { derivedStateOf {
                             pagerState.settledPage == page
                         } }
                         CompositionLocalProvider(
-                            LocalLibraryPageVisible provides pageVisible,
+                            LocalLibraryPageVisible provides (pageVisible && !covered),
                             LocalHomeBottomPadding provides navigationClearance + (if (destination.tab == VeritasHomeTab.NOTES) 0.dp else playerClearance),
                             com.veritas.reader.LocalVernCardEntrance provides if (page == entrancePage) cardEntrance else -1L
                         ) {
@@ -924,7 +909,7 @@ fun LibraryScreen(
                             { if (pageLibrarySection == LibrarySection.CLASSICS) classicsHeaderState.query = it else libraryQuery = it },
                             menuString(if (pageLibrarySection == LibrarySection.CLASSICS) com.veritas.reader.R.string.filter_search_classics
                                 else com.veritas.reader.R.string.ui_search_library),
-                            Modifier.fillMaxWidth().padding(horizontal = 18.dp, vertical = 8.dp)
+                            Modifier.fillMaxWidth().padding(horizontal = PageMargin, vertical = 8.dp)
                                 .testTag(if (pageLibrarySection == LibrarySection.CLASSICS) "classics_search" else "library_search"),
                             onDone = { searchExpanded = false; headerFocus.clearFocus() })
                     }
@@ -938,11 +923,6 @@ fun LibraryScreen(
                                     uiState = uiState,
                                     continueDocument = continueDocument,
                                     homeListState = homeListState,
-                                    isHomeGridView = isHomeGridView,
-                                    onToggleHomeGridView = {
-                                        isHomeGridView = !isHomeGridView
-                                        libraryPrefs.edit().putBoolean("is_home_grid_view", isHomeGridView).apply()
-                                    },
                                     onRefreshMainPage = onRefreshMainPage,
                                     onOpenDocument = onOpenDocument,
                                     onClearContinueDocument = onClearContinueDocument,
@@ -1132,7 +1112,8 @@ fun LibraryScreen(
                         .consumeWindowInsets(homePadding)
                         .windowInsetsPadding(WindowInsets.safeDrawing)
                 )
-                if (playingDocument != null && activeNavTab != VeritasHomeTab.NOTES) {
+                // It follows the voice word by word, so it has no place under an open book.
+                if (playingDocument != null && activeNavTab != VeritasHomeTab.NOTES && !covered) {
                     Box(
                         Modifier.align(Alignment.BottomCenter)
                             .padding(bottom = navigationClearance)

@@ -3,7 +3,6 @@ package com.veritas.reader.ui.screens
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.Image
@@ -51,15 +50,11 @@ import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material.icons.filled.KeyboardArrowUp
 import androidx.compose.material.icons.filled.StayCurrentLandscape
 import androidx.compose.material.icons.filled.StayCurrentPortrait
-import androidx.compose.material3.Button
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Outline
@@ -106,6 +101,13 @@ import com.veritas.reader.ui.VeritasSleekSlider
 import com.veritas.reader.veritasPlayerGlassBackdrop
 import kotlin.math.roundToInt
 import kotlinx.coroutines.launch
+import com.veritas.reader.ui.kit.Button
+import com.veritas.reader.ui.kit.OutlinedButton
+import com.veritas.reader.ui.kit.Surface
+import com.veritas.reader.ui.kit.TextButton
+import com.veritas.reader.ui.kit.vernCard
+import com.veritas.reader.ui.kit.VernMaterial
+import com.veritas.reader.ui.kit.VernBar
 
 internal enum class DragValue { Collapsed, Expanded }
 
@@ -195,8 +197,6 @@ internal fun PlayerPanel(
     val isGlass = VeritasPackStyle.glassChromeEnabled() && isDeviceGlassCapable() && LocalVeritasBackdrop.current != null
     val packId = VeritasPackStyle.currentPackId()
     val opaqueGlassFallback = packId == "liquid_glass" && !isGlass
-    val playerBrush = androidx.compose.ui.graphics.SolidColor(VeritasPackStyle.playerSurfaceColor(scheme))
-    val borderBrush = VeritasPackStyle.navigationBorderBrush(scheme)
 
     val packCorner = VeritasPackStyle.readerPlayerCornerRadius(packId)
     val cornerRadius = androidx.compose.ui.unit.lerp(packCorner, packCorner * .78f, progress)
@@ -230,7 +230,6 @@ internal fun PlayerPanel(
                         .veritasPlayerGlassBackdrop(sliderGlassShape, isGlass),
                     shape = sliderShape,
                     color = if (opaqueGlassFallback) scheme.surface.copy(alpha = 0.85f) else if (isGlass) androidx.compose.ui.graphics.Color.Transparent else scheme.surface.copy(alpha = 0.75f),
-                    border = BorderStroke(1.dp, scheme.outlineVariant.copy(alpha = 0.35f)),
                     shadowElevation = 0.dp
                 ) {
                     SleekPlayerPageSlider(
@@ -245,33 +244,22 @@ internal fun PlayerPanel(
                 }
             }
 
-            Surface(
+            VernBar(
+                shape = capsuleShape,
+                glass = isGlass,
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(heightDp)
-                    .veritasPlayerGlassBackdrop(capsuleShape, isGlass)
+                    .veritasPlayerGlassBackdrop(capsuleShape, isGlass, outline = false)
                     .anchoredDraggable(
                         state = draggableState,
                         orientation = Orientation.Vertical
                     )
-                    .onGloballyPositioned { OnboardingController.updateBounds("player_panel_header", it) },
-                shape = capsuleShape,
-                color = if (opaqueGlassFallback) scheme.surface else androidx.compose.ui.graphics.Color.Transparent,
-                shadowElevation = if (isGlass) 0.dp else VeritasPackStyle.chromeElevation(packId),
-                tonalElevation = 0.dp
+                    .onGloballyPositioned { OnboardingController.updateBounds("player_panel_header", it) }
             ) {
                 Box(
                     modifier = Modifier
                         .fillMaxSize()
-                        .then(
-                            if (isGlass || opaqueGlassFallback) {
-                                Modifier
-                            } else {
-                                Modifier
-                                    .background(brush = playerBrush, shape = capsuleShape)
-                                    .border(width = 1.dp, brush = borderBrush, shape = capsuleShape)
-                            }
-                        )
                 ) {
                     Column(
                         modifier = Modifier
@@ -313,9 +301,8 @@ internal fun PlayerPanel(
                             // Speed cycle chip
                             Box(
                                 modifier = Modifier
+                                    .vernCard(RoundedCornerShape(8.dp), lift = 2.dp)
                                     .clip(RoundedCornerShape(8.dp))
-                                    .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.7f))
-                                    .border(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.3f), RoundedCornerShape(8.dp))
                                     .clickable {
                                         val nextRate = when {
                                             rate < 0.95f -> 1.0f
@@ -332,7 +319,7 @@ internal fun PlayerPanel(
                                 Text(
                                     text = "${"%.2f".format(rate).trimEnd('0').trimEnd('.')}x",
                                     style = MaterialTheme.typography.labelSmall,
-                                    color = MaterialTheme.colorScheme.primary
+                                    color = VernMaterial.ink()
                                 )
                             }
                         }
@@ -487,8 +474,8 @@ internal fun PlayerPanel(
                                         Box(
                                             modifier = Modifier
                                                 .size(24.dp)
+                                                .vernCard(CircleShape, lift = 2.dp)
                                                 .clip(CircleShape)
-                                                .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.7f))
                                                 .clickable {
                                                     val next = (((rate - 0.05f) * 20f).roundToInt().toFloat() / 20f).coerceIn(0.5f, 2.5f)
                                                     onRateChange(next)
@@ -500,8 +487,8 @@ internal fun PlayerPanel(
                                         Box(
                                             modifier = Modifier
                                                 .size(24.dp)
+                                                .vernCard(CircleShape, lift = 2.dp)
                                                 .clip(CircleShape)
-                                                .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.7f))
                                                 .clickable {
                                                     val next = (((rate + 0.05f) * 20f).roundToInt().toFloat() / 20f).coerceIn(0.5f, 2.5f)
                                                     onRateChange(next)
@@ -573,8 +560,8 @@ internal fun PlayerPanel(
                                             Box(
                                                 modifier = Modifier
                                                     .size(24.dp)
+                                                    .vernCard(CircleShape, lift = 2.dp)
                                                     .clip(CircleShape)
-                                                    .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.7f))
                                                 .clickable {
                                                     val next = (((pitch - 0.05f) * 20f).roundToInt().toFloat() / 20f).coerceIn(0.7f, 1.4f)
                                                     onPitchChange(next)
@@ -586,8 +573,8 @@ internal fun PlayerPanel(
                                         Box(
                                             modifier = Modifier
                                                 .size(24.dp)
+                                                .vernCard(CircleShape, lift = 2.dp)
                                                 .clip(CircleShape)
-                                                .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.7f))
                                                 .clickable {
                                                     val next = (((pitch + 0.05f) * 20f).roundToInt().toFloat() / 20f).coerceIn(0.7f, 1.4f)
                                                     onPitchChange(next)
@@ -627,8 +614,8 @@ internal fun PlayerPanel(
                                         Box(
                                             modifier = Modifier
                                                 .size(24.dp)
+                                                .vernCard(CircleShape, lift = 2.dp)
                                                 .clip(CircleShape)
-                                                .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.7f))
                                                 .clickable { onFontSizeChange((fontSizeSp - 1).coerceIn(10, 28)) },
                                             contentAlignment = Alignment.Center
                                         ) {
@@ -637,8 +624,8 @@ internal fun PlayerPanel(
                                         Box(
                                             modifier = Modifier
                                                 .size(24.dp)
+                                                .vernCard(CircleShape, lift = 2.dp)
                                                 .clip(CircleShape)
-                                                .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.7f))
                                                 .clickable { onFontSizeChange((fontSizeSp + 1).coerceIn(10, 28)) },
                                             contentAlignment = Alignment.Center
                                         ) {
@@ -684,8 +671,8 @@ internal fun PlayerPanel(
                                     Box(
                                         modifier = Modifier
                                             .size(24.dp)
+                                            .vernCard(CircleShape, lift = 2.dp)
                                             .clip(CircleShape)
-                                            .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.7f))
                                             .clickable { onSectionSpacingChange((sectionSpacingDp - 1).coerceIn(6, 24)) },
                                         contentAlignment = Alignment.Center
                                     ) {
@@ -694,8 +681,8 @@ internal fun PlayerPanel(
                                     Box(
                                         modifier = Modifier
                                             .size(24.dp)
+                                            .vernCard(CircleShape, lift = 2.dp)
                                             .clip(CircleShape)
-                                            .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.7f))
                                             .clickable { onSectionSpacingChange((sectionSpacingDp + 1).coerceIn(6, 24)) },
                                         contentAlignment = Alignment.Center
                                     ) {
@@ -760,7 +747,6 @@ internal fun PlayerPanel(
                                         Button(
                                             onClick = { onVoiceSelected(voice) },
                                             contentPadding = PaddingValues(horizontal = 8.dp, vertical = 2.dp),
-                                            shape = VeritasPackStyle.chipShape(),
                                             modifier = Modifier.height(28.dp)
                                         ) {
                                             Text(voice.name, style = MaterialTheme.typography.labelMedium.copy(fontSize = 13.sp))
@@ -769,7 +755,6 @@ internal fun PlayerPanel(
                                         OutlinedButton(
                                             onClick = { onVoiceSelected(voice) },
                                             contentPadding = PaddingValues(horizontal = 8.dp, vertical = 2.dp),
-                                            shape = VeritasPackStyle.chipShape(),
                                             modifier = Modifier.height(28.dp)
                                         ) {
                                             Text(voice.name, style = MaterialTheme.typography.labelMedium.copy(fontSize = 13.sp))

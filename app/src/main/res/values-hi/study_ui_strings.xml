@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="study_ui_due">%1$s बाकी</string>
+    <string name="study_ui_no_quizzes">अभी कोई क्विज़ नहीं</string>
+    <string name="study_ui_no_quizzes_detail">अपनी किसी किताब से क्विज़ बनाएँ, या किसी AI ऐप से क्विज़ पेस्ट करें।</string>
+    <string name="study_ui_no_words_detail">पढ़ते समय खोजे गए शब्द अपने अर्थ के साथ यहाँ रहते हैं।</string>
+    <string name="study_ui_no_history">अभी कोई पठन इतिहास नहीं</string>
+    <string name="study_ui_no_history_detail">आप जो किताबें खोलते हैं वे यहाँ दिखती हैं, सबसे नई पहले।</string>
+    <string name="study_ui_removed_book">अब आपकी लाइब्रेरी में नहीं है</string>
+    <string name="study_ui_remove_from_history">इतिहास से हटाएँ</string>
+    <string name="study_ui_level_perfect">सभी उत्तर सही थे।</string>
+    <string name="study_ui_level_passing">ज़्यादातर उत्तर सही थे।</string>
+    <string name="study_ui_level_review">एक बार फिर दोहराना अच्छा रहेगा।</string>
+    <string name="study_ui_level_unplayed">अभी तक नहीं किए।</string>
+</resources>

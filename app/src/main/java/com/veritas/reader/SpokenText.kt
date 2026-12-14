@@ -213,7 +213,8 @@ object ReadingSymbols {
             else if (match.value.contains('–') || rangeContext || (before.length == 4 && after.length == 4 && !match.value.contains(' '))) " to " else " minus "
         }
         spoken = spoken.replace(Regex("(?<![\\p{L}\\p{N}])-(?=\\d)")) { "minus " }
-        val mathematical = Regex("[=+×÷≤≥≠√∑∫]|\\b\\d+\\s*-\\s*\\d+\\b").containsMatchIn(input.text)
+        val mathematical = Regex("[=+×÷≤≥≠√∑∫]|\\b\\d+\\s*-\\s*\\d+\\b").containsMatchIn(input.text) &&
+            input.text.any(Char::isLetterOrDigit) // "= = =" between scenes is not a sum
         spoken = spoken.replace(Regex("[α-ωΑ-Ωϑϕς]|[−×÷±∓≤≥≠≈≡∞√∑∏∫∂∇∝∈∉∪∩⊂⊆∀∃∠⊥∥°‰⁄µΩℏ]")) { match ->
             val char = match.value[0]
             val greekWord = char.code in 0x0370..0x03ff &&

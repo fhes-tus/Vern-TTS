@@ -224,8 +224,9 @@ fun buildReaderDocument(metadata: SavedDocument, rawText: String): ReaderDocumen
 }
 
 object TextChunker {
-    fun chunk(text: String): List<String> {
-        return ReaderTextIndex.sentences(text)
+    /** Pass the book's [pageCount]: text without page markers is divided by it, and that can move a sentence break. */
+    fun chunk(text: String, pageCount: Int = 0): List<String> {
+        return ReaderTextIndex.build(text, pageCount).sentences.map { it.text }
     }
 }
 

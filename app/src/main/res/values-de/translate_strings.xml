@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Translate sheet. -->
+    <string name="translate_title">Übersetzen</string>
+    <string name="translate_to">Übersetzen in</string>
+    <string name="translate_from">Aus</string>
+    <string name="translate_detecting">Wird geprüft…</string>
+    <string name="translate_choose">Auswählen</string>
+    <string name="translate_using">Mit</string>
+    <string name="translate_phone">Auf diesem Handy</string>
+    <string name="translate_phone_hint">Kostenlos. Nach einmaligem Download auch offline</string>
+    <string name="translate_vern_hint">Nutzt deinen KI-Schlüssel. Klingt oft natürlicher</string>
+    <string name="translate_selection">Auswahl</string>
+    <string name="translate_sentence">Satz</string>
+    <string name="translate_whole_book">Ganze Bücher werden in einer anderen App übersetzt.</string>
+    <string name="translate_google_too_long">Google Übersetzer nimmt bis zu 5.000 Zeichen an. Wähle einen kleineren Teil.</string>
+    <string name="translate_same_language">Dieser Text ist bereits auf %1$s. Wähle eine andere Sprache.</string>
+    <string name="translate_not_on_phone">Dieses Handy kann nicht aus %1$s übersetzen. Wähle eine andere Übersetzungsart.</string>
+    <string name="translate_search">Sprachen suchen</string>
+    <string name="translate_download_needed">Das Übersetzen auf diesem Handy braucht einmalig etwa 30 MB pro Sprache. Dein Text bleibt auf dem Handy. Google ML Kit erfasst Nutzungs- und Leistungsdaten.</string>
+    <string name="translate_preparing">Sprachen werden geladen…</string>
+    <string name="translate_working">Wird übersetzt…</string>
+    <string name="translate_show_original">Original anzeigen</string>
+    <string name="translate_rest">Rest übersetzen</string>
+    <string name="translate_no_voice">Dein Handy hat keine Stimme für %1$s. Füge sie in den Sprachausgabe-Einstellungen von Android hinzu.</string>
+    <string name="translate_needs_play">Das Übersetzen auf diesem Handy braucht Vern aus Google Play. Wähle eine andere Übersetzungsart.</string>
+    <string name="translate_download_failed">Der Sprachdownload wurde nicht fertig. Prüfe deine Verbindung und versuche es erneut.</string>
+    <string name="translate_phone_failed">Dieses Handy konnte den Text nicht übersetzen. Versuche es erneut oder wähle eine andere Übersetzungsart.</string>
+    <string name="translate_send">App auswählen</string>
+    <string name="translate_paste">Übersetzung hier einfügen</string>
+    <string name="translate_paste_empty">Kopiere zuerst die Übersetzung in der anderen App und füge sie dann hier ein.</string>
+    <string name="translate_note_title">Übersetzung: %1$s</string>
+</resources>

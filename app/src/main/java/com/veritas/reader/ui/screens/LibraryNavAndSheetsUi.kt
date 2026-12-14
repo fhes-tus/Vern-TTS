@@ -3,9 +3,7 @@ package com.veritas.reader.ui.screens
 
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.LinearOutSlowInEasing
 import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -28,10 +26,8 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.automirrored.filled.LibraryBooks
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.ContentPaste
 import androidx.compose.material.icons.filled.Description
@@ -39,18 +35,11 @@ import androidx.compose.material.icons.filled.EditNote
 import androidx.compose.material.icons.filled.FolderOpen
 import androidx.compose.material.icons.filled.Language
 import androidx.compose.material.icons.filled.PhotoCamera
-import androidx.compose.material3.Button
-import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -84,6 +73,13 @@ import com.veritas.reader.progressPercent
 import com.veritas.reader.ui.VeritasMotion
 import com.veritas.reader.ui.pressScale
 import kotlinx.coroutines.delay
+import com.veritas.reader.ui.kit.Button
+import com.veritas.reader.ui.kit.Card
+import com.veritas.reader.ui.kit.FilledTonalButton
+import com.veritas.reader.ui.kit.LinearProgressIndicator
+import com.veritas.reader.ui.kit.OutlinedButton
+import com.veritas.reader.ui.kit.OutlinedTextField
+import com.veritas.reader.ui.kit.TextButton
 
 
 @Composable
@@ -231,16 +227,12 @@ internal fun EmbeddedOnboardingBlock(
             ) {
                 Button(
                     onClick = onOpenFileBrowser,
-                    modifier = Modifier.weight(1f),
-                    shape = MaterialTheme.shapes.medium
-                ) {
+                    modifier = Modifier.weight(1f)) {
                     Text(com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.ui_browse_files))
                 }
                 FilledTonalButton(
                     onClick = onPasteText,
-                    modifier = Modifier.weight(1f),
-                    shape = MaterialTheme.shapes.medium
-                ) {
+                    modifier = Modifier.weight(1f)) {
                     Text(com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.ui_paste_text))
                 }
             }
@@ -280,6 +272,7 @@ internal fun RowScope.BottomNavItem(
     label: String,
     showLabel: Boolean = true,
     showSelectionPill: Boolean = true,
+    selectedColor: Color = MaterialTheme.colorScheme.primary,
     modifier: Modifier = Modifier
 ) {
     val scheme = MaterialTheme.colorScheme
@@ -288,7 +281,7 @@ internal fun RowScope.BottomNavItem(
 
     val contentColor by animateColorAsState(
         targetValue = if (selected) {
-            scheme.primary
+            selectedColor
         } else {
             if (glassLabels) scheme.onSurfaceVariant else scheme.onSurfaceVariant.copy(alpha = 0.72f)
         },
@@ -435,36 +428,28 @@ internal fun ImportSheetMenu(
                     Icon(Icons.Filled.Close, com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.ui_close))
                 }
             }
-            androidx.compose.foundation.layout.FlowRow(
-                Modifier.fillMaxWidth().weight(1f, fill = false)
-                    .verticalScroll(rememberScrollState()).testTag("add-options-$columns"),
-                horizontalArrangement = Arrangement.spacedBy(12.dp),
-                verticalArrangement = Arrangement.spacedBy(8.dp), maxItemsInEachRow = columns
-            ) {
-                ImportSheetOptionCard(Icons.Filled.FolderOpen,
-                    com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.ui_file_browser),
-                    com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.l10n_browse_and_batch_import_local_files),
-                    { onSelectOption(ImportOption.BROWSE) }, Modifier.width(tileWidth), enabled = enabled, compact = compact)
-                ImportSheetOptionCard(Icons.Filled.ContentPaste,
-                    com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.ui_paste_text_e6f8612),
-                    com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.l10n_copy_and_paste_any_content),
-                    { onSelectOption(ImportOption.PASTE) }, Modifier.width(tileWidth), enabled = enabled, compact = compact)
-                ImportSheetOptionCard(Icons.Filled.Language,
-                    com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.l10n_from_web),
-                    com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.l10n_paste_a_link_to_an_article),
-                    { onSelectOption(ImportOption.WEB) }, Modifier.width(tileWidth), enabled = enabled, compact = compact)
-                ImportSheetOptionCard(Icons.Filled.PhotoCamera,
-                    com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.ui_scan_ocr),
-                    com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.l10n_capture_or_choose_a_photo_to_extract_text),
-                    { onSelectOption(ImportOption.SCAN) }, Modifier.width(tileWidth), enabled = enabled, compact = compact)
-                ImportSheetOptionCard(Icons.Filled.Description,
-                    com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.l10n_browse_phone_folders),
-                    com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.l10n_open_system_file_chooser),
-                    { onSelectOption(ImportOption.FILE) }, Modifier.width(tileWidth), enabled = enabled, compact = compact)
-                ImportSheetOptionCard(Icons.Filled.EditNote,
-                    com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.ui_write_note_96dcbf1),
-                    com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.l10n_create_a_freeform_reading_note),
-                    { onSelectOption(ImportOption.WRITE_NOTE) }, Modifier.width(tileWidth), enabled = enabled, compact = compact)
+            val options = listOf(
+                Triple(Icons.Filled.FolderOpen, com.veritas.reader.R.string.ui_file_browser to com.veritas.reader.R.string.l10n_browse_and_batch_import_local_files, ImportOption.BROWSE),
+                Triple(Icons.Filled.Description, com.veritas.reader.R.string.l10n_browse_phone_folders to com.veritas.reader.R.string.l10n_open_system_file_chooser, ImportOption.FILE),
+                Triple(Icons.Filled.Language, com.veritas.reader.R.string.l10n_from_web to com.veritas.reader.R.string.l10n_paste_a_link_to_an_article, ImportOption.WEB),
+                Triple(Icons.Filled.ContentPaste, com.veritas.reader.R.string.ui_paste_text_e6f8612 to com.veritas.reader.R.string.l10n_copy_and_paste_any_content, ImportOption.PASTE),
+                Triple(Icons.Filled.PhotoCamera, com.veritas.reader.R.string.ui_scan_ocr to com.veritas.reader.R.string.l10n_capture_or_choose_a_photo_to_extract_text, ImportOption.SCAN),
+                Triple(Icons.Filled.EditNote, com.veritas.reader.R.string.ui_write_note_96dcbf1 to com.veritas.reader.R.string.l10n_create_a_freeform_reading_note, ImportOption.WRITE_NOTE)
+            )
+            val list = Modifier.fillMaxWidth().weight(1f, fill = false).verticalScroll(rememberScrollState()).testTag("add-options-$columns")
+            if (columns == 1) Column(list) {
+                SheetGroup {
+                    options.forEach { (icon, text, option) ->
+                        SheetItem(menuString(text.first), menuString(text.second), enabled = enabled,
+                            leading = { Icon(icon, null, tint = inkOnCard(MaterialTheme.colorScheme.primary)) }, onClick = { onSelectOption(option) })
+                    }
+                }
+            } else androidx.compose.foundation.layout.FlowRow(list, horizontalArrangement = Arrangement.spacedBy(12.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp), maxItemsInEachRow = columns) {
+                options.forEach { (icon, text, option) ->
+                    ImportSheetOptionCard(icon, menuString(text.first), menuString(text.second), { onSelectOption(option) },
+                        Modifier.width(tileWidth), enabled = enabled, compact = compact)
+                }
             }
         }
     }

@@ -2,12 +2,9 @@ package com.veritas.reader
 
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.spring
-import androidx.compose.animation.core.tween
-import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.AnchoredDraggableState
 import androidx.compose.foundation.gestures.DraggableAnchors
@@ -34,18 +31,11 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.FastForward
 import androidx.compose.material.icons.filled.FastRewind
-import androidx.compose.material.icons.filled.Pause
-import androidx.compose.material.icons.filled.PlayArrow
-import androidx.compose.material3.Button
-import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.remember
@@ -65,6 +55,12 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.veritas.reader.ui.VeritasSleekSlider
 import kotlin.math.roundToInt
+import com.veritas.reader.ui.kit.Button
+import com.veritas.reader.ui.kit.FilledTonalIconButton
+import com.veritas.reader.ui.kit.OutlinedButton
+import com.veritas.reader.ui.kit.TextButton
+import com.veritas.reader.ui.kit.vernCard
+import com.veritas.reader.ui.kit.VernBar
 
 @OptIn(ExperimentalFoundationApi::class)
 
@@ -133,9 +129,6 @@ internal fun DocPlayerPanel(
     val packId = VeritasPackStyle.currentPackId()
     val opaqueGlassFallback = packId == "liquid_glass" && !isGlass
     val isDark = scheme.surface.luminance() < 0.5f
-    val playerColor = VeritasPackStyle.playerSurfaceColor(scheme)
-    val gradientBrush = androidx.compose.ui.graphics.SolidColor(playerColor)
-    val borderBrush = VeritasPackStyle.navigationBorderBrush(scheme)
 
     val packCorner = VeritasPackStyle.readerPlayerCornerRadius(packId)
     val cornerRadius = androidx.compose.ui.unit.lerp(packCorner, packCorner * .78f, progress)
@@ -148,27 +141,22 @@ internal fun DocPlayerPanel(
             .padding(horizontal = 16.dp, vertical = 6.dp),
         contentAlignment = Alignment.Center
     ) {
-        Surface(
+        VernBar(
+            shape = capsuleShape,
+            glass = isGlass,
             modifier = Modifier
                 .widthIn(max = 480.dp)
                 .fillMaxWidth()
                 .height(heightDp)
-                .veritasPlayerGlassBackdrop(capsuleShape, isGlass)
+                .veritasPlayerGlassBackdrop(capsuleShape, isGlass, outline = false)
                 .anchoredDraggable(
                     state = draggableState,
                     orientation = Orientation.Vertical
-                ),
-            shape = capsuleShape,
-            color = if (opaqueGlassFallback) scheme.surface else androidx.compose.ui.graphics.Color.Transparent,
-            shadowElevation = if (isGlass) 0.dp else VeritasPackStyle.chromeElevation(packId),
-            tonalElevation = 0.dp
+                )
         ) {
             Box(
                 modifier = Modifier
                     .fillMaxSize()
-                    .then(if (isGlass || opaqueGlassFallback) Modifier else Modifier
-                        .background(brush = gradientBrush, shape = capsuleShape)
-                        .border(width = 1.dp, brush = borderBrush, shape = capsuleShape))
             ) {
                 Column(
                     modifier = Modifier
@@ -293,8 +281,8 @@ internal fun DocPlayerPanel(
                             Box(
                                 modifier = Modifier
                                     .size(24.dp)
+                                    .vernCard(CircleShape, lift = 2.dp)
                                     .clip(CircleShape)
-                                    .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.7f))
                                     .clickable {
                                         val next = (((rate - 0.05f) * 20f).roundToInt().toFloat() / 20f).coerceIn(0.5f, 2.5f)
                                         onRateChange(next)
@@ -306,8 +294,8 @@ internal fun DocPlayerPanel(
                             Box(
                                 modifier = Modifier
                                     .size(24.dp)
+                                    .vernCard(CircleShape, lift = 2.dp)
                                     .clip(CircleShape)
-                                    .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.7f))
                                     .clickable {
                                         val next = (((rate + 0.05f) * 20f).roundToInt().toFloat() / 20f).coerceIn(0.5f, 2.5f)
                                         onRateChange(next)
@@ -351,8 +339,8 @@ internal fun DocPlayerPanel(
                                     Box(
                                         modifier = Modifier
                                             .size(24.dp)
+                                            .vernCard(CircleShape, lift = 2.dp)
                                             .clip(CircleShape)
-                                            .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.7f))
                                             .clickable {
                                                 val next = (((pitch - 0.05f) * 20f).roundToInt().toFloat() / 20f).coerceIn(0.7f, 1.4f)
                                                 onPitchChange(next)
@@ -364,8 +352,8 @@ internal fun DocPlayerPanel(
                                     Box(
                                         modifier = Modifier
                                             .size(24.dp)
+                                            .vernCard(CircleShape, lift = 2.dp)
                                             .clip(CircleShape)
-                                            .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.7f))
                                             .clickable {
                                                 val next = (((pitch + 0.05f) * 20f).roundToInt().toFloat() / 20f).coerceIn(0.7f, 1.4f)
                                                 onPitchChange(next)
@@ -401,8 +389,8 @@ internal fun DocPlayerPanel(
                                     Box(
                                         modifier = Modifier
                                             .size(24.dp)
+                                            .vernCard(CircleShape, lift = 2.dp)
                                             .clip(CircleShape)
-                                            .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.7f))
                                             .clickable { onFontSizeChange((fontSizeSp - 1).coerceIn(10, 28)) },
                                         contentAlignment = Alignment.Center
                                     ) {
@@ -411,8 +399,8 @@ internal fun DocPlayerPanel(
                                     Box(
                                         modifier = Modifier
                                             .size(24.dp)
+                                            .vernCard(CircleShape, lift = 2.dp)
                                             .clip(CircleShape)
-                                            .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.7f))
                                             .clickable { onFontSizeChange((fontSizeSp + 1).coerceIn(10, 28)) },
                                         contentAlignment = Alignment.Center
                                     ) {
@@ -455,8 +443,8 @@ internal fun DocPlayerPanel(
                                 Box(
                                     modifier = Modifier
                                         .size(24.dp)
+                                        .vernCard(CircleShape, lift = 2.dp)
                                         .clip(CircleShape)
-                                        .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.7f))
                                         .clickable { onSectionSpacingChange((sectionSpacingDp - 1).coerceIn(6, 24)) },
                                     contentAlignment = Alignment.Center
                                 ) {
@@ -465,8 +453,8 @@ internal fun DocPlayerPanel(
                                 Box(
                                     modifier = Modifier
                                         .size(24.dp)
+                                        .vernCard(CircleShape, lift = 2.dp)
                                         .clip(CircleShape)
-                                        .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.7f))
                                         .clickable { onSectionSpacingChange((sectionSpacingDp + 1).coerceIn(6, 24)) },
                                     contentAlignment = Alignment.Center
                                 ) {
@@ -530,7 +518,6 @@ internal fun DocPlayerPanel(
                                     Button(
                                         onClick = { onVoiceSelected(voice) },
                                         contentPadding = PaddingValues(horizontal = 8.dp, vertical = 2.dp),
-                                        shape = RoundedCornerShape(50),
                                         modifier = Modifier.height(28.dp)
                                     ) {
                                         Text(voice.name, style = MaterialTheme.typography.labelMedium.copy(fontSize = 13.sp))
@@ -539,7 +526,6 @@ internal fun DocPlayerPanel(
                                     OutlinedButton(
                                         onClick = { onVoiceSelected(voice) },
                                         contentPadding = PaddingValues(horizontal = 8.dp, vertical = 2.dp),
-                                        shape = RoundedCornerShape(50),
                                         modifier = Modifier.height(28.dp)
                                     ) {
                                         Text(voice.name, style = MaterialTheme.typography.labelMedium.copy(fontSize = 13.sp))

@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="storage_originals">"원본 도서 및 파일"</string>
+    <string name="storage_text">"추출한 텍스트"</string>
+    <string name="storage_covers">"표지 및 미리보기 이미지"</string>
+    <string name="storage_database">"데이터베이스"</string>
+    <string name="storage_cache">"임시 파일 및 오디오"</string>
+    <string name="look_home_card">"홈의 컬러 카드"</string>
+    <string name="look_home_card_detail">"이어서 읽기 카드를 강조 색상으로 채웁니다."</string>
+    <string name="look_pure_black">"AMOLED"</string>
+    <string name="look_pure_black_detail">"어두운 테마에 완전한 검정을 사용해 OLED 화면에서 전력을 아낍니다."</string>
+    <string name="look_glass">"유리 컨트롤"</string>
+    <string name="look_glass_detail">"내비게이션, 플레이어, 플로팅 버튼이 비쳐 보입니다. Liquid Glass에서는 항상 적용됩니다."</string>
+    <string name="import_page_cleanup">"페이지 정리"</string>
+    <string name="import_reading_text">"텍스트 읽기"</string>
+    <string name="manual_steps">"단계별 안내"</string>
+</resources>

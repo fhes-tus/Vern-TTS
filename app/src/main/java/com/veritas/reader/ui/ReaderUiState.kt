@@ -119,6 +119,8 @@ data class ReaderUiState(
     val showNarrationStudio: Boolean = false,
     val showAiStudyTools: Boolean = false,
     val showTranslationTools: Boolean = false,
+    /** Selected text to translate, when Translate was opened from a selection. */
+    val translationSelection: String? = null,
     val showSleepTimerDialog: Boolean = false,
     val showBackupTools: Boolean = false,
     val showPdfImportTools: Boolean = false,

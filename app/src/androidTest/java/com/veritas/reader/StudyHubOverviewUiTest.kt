@@ -9,6 +9,7 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.createComposeRule
+import com.veritas.reader.ui.ReaderUi
 import com.veritas.reader.ui.ReaderUiState
 import com.veritas.reader.ui.screens.StudyBookPickerDialog
 import com.veritas.reader.ui.screens.StudyHubOverview
@@ -26,7 +27,7 @@ class StudyHubOverviewUiTest {
             MaterialTheme {
                 Column(Modifier.verticalScroll(rememberScrollState())) {
                     StudyHubOverview(
-                        state = ReaderUiState(flashcards = cards), sets = emptyList(), vocabularyCount = 5,
+                        state = ReaderUi(ReaderUiState(flashcards = cards)), sets = emptyList(), vocabularyCount = 5,
                         review = StudyReviewSummary.from(cards, 100), onSelectSection = { selected = it },
                         onStartReview = {}, onOpenDeck = {}, onImportFlashcards = {}, onImportQuiz = {},
                         onCreateWithAi = {}, onSetupAi = {}
@@ -62,7 +63,7 @@ class StudyHubOverviewUiTest {
         var selected: SavedDocument? = null
         rule.setContent { MaterialTheme {
             Column(Modifier.verticalScroll(rememberScrollState())) {
-                StudyHubOverview(ReaderUiState(), emptyList(), 0, StudyReviewSummary.from(emptyList(), 100),
+                StudyHubOverview(ReaderUi(ReaderUiState()), emptyList(), 0, StudyReviewSummary.from(emptyList(), 100),
                     {}, {}, {}, {}, {}, {}, {}, onExportStudyGuide = { showPicker = true })
             }
             if (showPicker) StudyBookPickerDialog(listOf(book), { selected = it; showPicker = false }, {}, { showPicker = false },

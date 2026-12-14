@@ -18,7 +18,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.List
@@ -36,15 +35,12 @@ import androidx.compose.material.icons.filled.Numbers
 import androidx.compose.material.icons.filled.Share
 import androidx.compose.material.icons.filled.StayCurrentLandscape
 import androidx.compose.material.icons.filled.StayCurrentPortrait
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
+import com.veritas.reader.ui.kit.DropdownMenuItem
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -55,6 +51,11 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlin.math.roundToInt
+import com.veritas.reader.ui.kit.DropdownMenu
+import com.veritas.reader.ui.kit.Surface
+import com.veritas.reader.ui.kit.TextButton
+import com.veritas.reader.ui.kit.vernCard
+import com.veritas.reader.ui.kit.VernMaterial
 
 /**
  * Universal zoom control pill rendered at the bottom-right of the document viewport.
@@ -73,7 +74,6 @@ internal fun ActualDocumentZoomPill(
         modifier = modifier
             .padding(end = 12.dp, bottom = if (bottomBarVisible && !isLandscape) 96.dp else 16.dp),
         shape = com.veritas.reader.VeritasPackStyle.compactShape(),
-        tonalElevation = 4.dp,
         color = com.veritas.reader.VeritasPackStyle.panelColor(MaterialTheme.colorScheme)
     ) {
         Row(
@@ -89,7 +89,7 @@ internal fun ActualDocumentZoomPill(
                 Text(
                     "${(zoomScale * 100).roundToInt()}%",
                     style = MaterialTheme.typography.labelMedium,
-                    color = MaterialTheme.colorScheme.primary
+                    color = VernMaterial.ink()
                 )
             }
             TextButton(
@@ -145,8 +145,6 @@ internal fun ActualDocumentTopBar(
             .padding(horizontal = 12.dp, vertical = 6.dp),
         shape = VeritasPackStyle.cardShape(),
         color = VeritasPackStyle.headerColor(MaterialTheme.colorScheme),
-        border = VeritasPackStyle.cardBorder(MaterialTheme.colorScheme),
-        tonalElevation = 0.dp,
         shadowElevation = 3.dp
     ) {
         Row(
@@ -161,7 +159,7 @@ internal fun ActualDocumentTopBar(
                 onClick = onClose,
                 modifier = Modifier
                     .size(38.dp)
-                    .background(MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.7f), CircleShape)
+                    .vernCard(CircleShape, lift = 3.dp)
             ) {
                 Icon(
                     imageVector = Icons.AutoMirrored.Filled.ArrowBack,
@@ -187,7 +185,7 @@ internal fun ActualDocumentTopBar(
                         Text(
                             text = if (isPdf) com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.ui_pdf) else if (isPresentation) com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.ui_ppt) else if (isEpub) com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.ui_epub) else if (isDocx) com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.ui_docx) else if (isImage) com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.ui_img) else com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.ui_doc),
                             style = MaterialTheme.typography.labelSmall,
-                            color = MaterialTheme.colorScheme.primary,
+                            color = VernMaterial.ink(),
                             modifier = Modifier.padding(horizontal = 5.dp, vertical = 2.dp)
                         )
                     }
@@ -214,13 +212,13 @@ internal fun ActualDocumentTopBar(
                             Text(
                                 text = "• ${(zoomScale * 100).toInt()}%",
                                 style = MaterialTheme.typography.labelSmall,
-                                color = MaterialTheme.colorScheme.primary)
+                                color = VernMaterial.ink())
                         }
                         if (rotationDegrees != 0) {
                             Text(
                                 text = "• ${rotationDegrees}°",
                                 style = MaterialTheme.typography.labelSmall,
-                                color = MaterialTheme.colorScheme.secondary)
+                                color = VernMaterial.ink(MaterialTheme.colorScheme.secondary))
                         }
                     }
                     SlimPageSlider(
@@ -245,7 +243,7 @@ internal fun ActualDocumentTopBar(
                 onClick = onOpenOutline,
                 modifier = Modifier.outlineRevealAnchor(onOutlinePositioned)
                     .size(38.dp)
-                    .background(MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.7f), CircleShape)
+                    .vernCard(CircleShape, lift = 3.dp)
             ) {
                 Icon(
                     imageVector = Icons.AutoMirrored.Filled.List,
@@ -263,7 +261,7 @@ internal fun ActualDocumentTopBar(
                 },
                 modifier = Modifier
                     .size(38.dp)
-                    .background(MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.7f), CircleShape)
+                    .vernCard(CircleShape, lift = 3.dp)
             ) {
                 Icon(
                     imageVector = Icons.Filled.InvertColors,
@@ -278,7 +276,7 @@ internal fun ActualDocumentTopBar(
                 onClick = onToggleOrientation,
                 modifier = Modifier
                     .size(38.dp)
-                    .background(MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.7f), CircleShape)
+                    .vernCard(CircleShape, lift = 3.dp)
             ) {
                 Icon(
                     imageVector = if (isLandscape) Icons.Filled.StayCurrentPortrait else Icons.Filled.StayCurrentLandscape,
@@ -294,7 +292,7 @@ internal fun ActualDocumentTopBar(
                     onClick = { onMenuVisibilityChange(true) },
                     modifier = Modifier
                         .size(38.dp)
-                        .background(MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.7f), CircleShape)
+                        .vernCard(CircleShape, lift = 3.dp)
                 ) {
                     Icon(
                         imageVector = Icons.Default.MoreVert,
@@ -392,7 +390,7 @@ internal fun ActualDocumentOverflowMenu(
         Text(
             text = com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.ui_display),
             style = MaterialTheme.typography.labelSmall,
-            color = MaterialTheme.colorScheme.primary,
+            color = VernMaterial.ink(),
             modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp)
         )
 
@@ -457,7 +455,7 @@ internal fun ActualDocumentOverflowMenu(
             Text(
                 text = com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.ui_navigation),
                 style = MaterialTheme.typography.labelSmall,
-                color = MaterialTheme.colorScheme.primary,
+                color = VernMaterial.ink(),
                 modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp)
             )
             DropdownMenuItem(
@@ -519,7 +517,7 @@ internal fun ActualDocumentOverflowMenu(
         Text(
             text = com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.ui_reading_audio),
             style = MaterialTheme.typography.labelSmall,
-            color = MaterialTheme.colorScheme.primary,
+            color = VernMaterial.ink(),
             modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp)
         )
         DropdownMenuItem(

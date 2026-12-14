@@ -2,8 +2,6 @@
 <resources>
     <string name="l10n_rendered_original_document" formatted="false">"已渲染原始文档"</string>
     <string name="l10n_permissions_review" formatted="false">"权限检查"</string>
-    <string name="l10n_before_sharing_an_apk" formatted="false">"分享 APK 前"</string>
-    <string name="l10n_current_limits" formatted="false">"当前限制"</string>
     <string name="l10n_switch_to_text_mode" formatted="false">"切换为文本模式"</string>
     <string name="l10n_slide_image" formatted="false">"幻灯片图片"</string>
     <string name="l10n_chapter_illustration" formatted="false">"章节插图"</string>
@@ -25,11 +23,8 @@
     <string name="l10n_document_illustration" formatted="false">"文档插图"</string>
     <string name="l10n_slide_illustration" formatted="false">"幻灯片插图"</string>
     <string name="l10n_image_for_this_quiz_question" formatted="false">"此题图片"</string>
-    <string name="l10n_translate_current_sentence" formatted="false">"翻译当前句子"</string>
     <string name="l10n_translate_full_document" formatted="false">"翻译整篇文档"</string>
-    <string name="l10n_bilingual_current_sentence" formatted="false">"当前句子双语显示"</string>
     <string name="l10n_bilingual_full_document" formatted="false">"整篇文档双语显示"</string>
-    <string name="l10n_structured_interlinear_lines_for_the_entire_document" formatted="false">"为整篇文档提供结构化逐行对照。"</string>
     <string name="l10n_vern_is_starting" formatted="false">"Vern 正在启动"</string>
     <string name="l10n_text_notes" formatted="false">"文本笔记"</string>
     <string name="l10n_import_documents" formatted="false">"导入文档"</string>
@@ -57,7 +52,7 @@
     <string name="l10n_unread" formatted="false">"未读"</string>
     <string name="l10n_starred" formatted="false">"已加星标"</string>
     <string name="l10n_formats" formatted="false">"格式"</string>
-    <string name="l10n_explore_the_classics" formatted="false">"探索经典"</string>
+    <string name="l10n_explore_the_classics" formatted="false">"发现好书"</string>
     <string name="l10n_find_your_next_read" formatted="false">"寻找下一本书"</string>
     <string name="l10n_browse_and_batch_import_local_files" formatted="false">"浏览并批量导入本地文件"</string>
     <string name="l10n_copy_and_paste_any_content" formatted="false">"复制粘贴任何内容"</string>

@@ -17,10 +17,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.PlaylistPlay
-import androidx.compose.material.icons.automirrored.outlined.MenuBook
-import androidx.compose.material.icons.filled.Bookmark
 import androidx.compose.material.icons.filled.BookmarkAdd
-import androidx.compose.material.icons.filled.CollectionsBookmark
 import androidx.compose.material.icons.filled.ContentCopy
 import androidx.compose.material.icons.filled.EditNote
 import androidx.compose.material.icons.filled.History
@@ -32,33 +29,25 @@ import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.SelectAll
 import androidx.compose.material.icons.filled.Timer
 import androidx.compose.material.icons.outlined.AutoAwesome
-import androidx.compose.material.icons.outlined.Bolt
 import androidx.compose.material.icons.outlined.Close
 import androidx.compose.material.icons.outlined.EditNote
 import androidx.compose.material.icons.outlined.FileDownload
 import androidx.compose.material.icons.outlined.Info
-import androidx.compose.material.icons.outlined.Palette
 import androidx.compose.material.icons.outlined.RecordVoiceOver
 import androidx.compose.material.icons.outlined.School
 import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material.icons.outlined.Spellcheck
 import androidx.compose.material.icons.outlined.TheaterComedy
 import androidx.compose.material.icons.outlined.Translate
-import androidx.compose.material.icons.outlined.Swipe
 import androidx.compose.material.icons.outlined.ViewCarousel
-import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
+import com.veritas.reader.ui.kit.DropdownMenuItem
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -87,6 +76,12 @@ import com.veritas.reader.aiAssistantIcon
 import com.veritas.reader.aiAssistantOptions
 import com.veritas.reader.installedPackageForOption
 import com.veritas.reader.openPlayStoreForPackage
+import com.veritas.reader.ui.kit.Card
+import com.veritas.reader.ui.kit.DropdownMenu
+import com.veritas.reader.ui.kit.OutlinedTextField
+import com.veritas.reader.ui.kit.Surface
+import com.veritas.reader.ui.kit.TextButton
+import com.veritas.reader.ui.kit.VernMaterial
 
 
 @Composable
@@ -241,11 +236,7 @@ internal fun ReaderToolsMenu(
         if (showAiChooser) {
             Surface(
                 shape = RoundedCornerShape(12.dp),
-                color = MaterialTheme.colorScheme.surfaceContainerLow,
-                border = androidx.compose.foundation.BorderStroke(
-                    1.dp,
-                    MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)
-                ),
+                color = VernCard.color(androidx.compose.material3.MenuDefaults.containerColor),
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(horizontal = 12.dp, vertical = 4.dp)
@@ -254,7 +245,7 @@ internal fun ReaderToolsMenu(
                     Text(
                         text = com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.ui_default_assistant_app),
                         style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.primary,
+                        color = VernMaterial.ink(),
                         modifier = Modifier.padding(horizontal = 14.dp, vertical = 4.dp)
                     )
                     aiAssistantOptions.filter { it.packageName.isNotBlank() }.forEach { option ->
@@ -304,7 +295,7 @@ internal fun ReaderToolsMenu(
         )
         FeatureDropdownMenuItem(
             feature = readerFeature(VeritasFeatureId.TRANSLATION_HANDOFF),
-            label = com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.ui_translation_handoff),
+            label = com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.translate_title),
             leadingIcon = Icons.Outlined.Translate,
             onClick = { choose(onOpenTranslationTools) }
         )
@@ -350,14 +341,14 @@ internal fun ReaderNavigationOverflowItems(settings: com.veritas.reader.ReaderSe
     onSave: (com.veritas.reader.ReaderSettings) -> Unit) {
     var layoutsOpen by remember { mutableStateOf(false) }
     val layouts = listOf("pages" to "Page swipe", "scroll" to "Vertical scroll")
-    androidx.compose.material3.DropdownMenuItem(
+    com.veritas.reader.ui.kit.DropdownMenuItem(
         text = { Text(com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.l10n_dynamic_135, com.veritas.reader.ui.screens.localizedUiValue(layouts.firstOrNull { it.first == settings.readingLayout }?.second.orEmpty()))) },
         leadingIcon = { Icon(Icons.Outlined.ViewCarousel, contentDescription = null) },
         trailingIcon = { Icon(if (layoutsOpen) Icons.Filled.KeyboardArrowUp else Icons.Filled.KeyboardArrowDown, contentDescription = null) },
         onClick = { layoutsOpen = !layoutsOpen })
     if (layoutsOpen) layouts.forEach { (id, title) ->
-        androidx.compose.material3.DropdownMenuItem(text = { Text(title) },
-            leadingIcon = { androidx.compose.material3.RadioButton(settings.readingLayout == id, onClick = null) },
+        com.veritas.reader.ui.kit.DropdownMenuItem(text = { Text(title) },
+            leadingIcon = { com.veritas.reader.ui.kit.RadioButton(settings.readingLayout == id, onClick = null) },
             onClick = { onSave(settings.copy(readingLayout = id)); layoutsOpen = false })
     }
 }
@@ -582,13 +573,7 @@ internal fun SearchPanel(
             .navigationBarsPadding()
             .imePadding(),
         shape = RoundedCornerShape(28.dp),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHighest),
-        border = androidx.compose.foundation.BorderStroke(
-            width = 1.dp,
-            color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f)
-        ),
-        elevation = CardDefaults.cardElevation(defaultElevation = 8.dp)
-    ) {
+        colors = CardDefaults.cardColors(containerColor = VernCard.color())) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
@@ -643,17 +628,7 @@ internal fun SearchPanel(
                     }
                 },
                 singleLine = true,
-                textStyle = MaterialTheme.typography.bodyMedium,
-                colors = OutlinedTextFieldDefaults.colors(
-                    focusedBorderColor = Color.Transparent,
-                    unfocusedBorderColor = Color.Transparent,
-                    disabledBorderColor = Color.Transparent,
-                    errorBorderColor = Color.Transparent,
-                    focusedContainerColor = MaterialTheme.colorScheme.surface.copy(alpha = 0.7f),
-                    unfocusedContainerColor = MaterialTheme.colorScheme.surface.copy(alpha = 0.5f)
-                ),
-                shape = RoundedCornerShape(24.dp)
-            )
+                textStyle = MaterialTheme.typography.bodyMedium)
 
             if (matchCount > 0) {
                 Surface(

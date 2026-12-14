@@ -67,6 +67,15 @@ fun VeritasUiFont.fontFamily(): FontFamily? = when (this) {
     )
 }
 
+/**
+ * The face for titles and the names of books. Literata was drawn for reading books; someone who has
+ * chosen another app font, such as Atkinson for legibility, keeps that choice everywhere.
+ */
+fun VeritasUiFont.bookFace(): FontFamily? = when (this) {
+    VeritasUiFont.CRISP, VeritasUiFont.SYSTEM -> variableFamily(R.font.literata)
+    else -> fontFamily()
+}
+
 private data class TypefaceCacheKey(val fontId: String, val weight: Int, val isItalic: Boolean)
 private val typefaceCache = ConcurrentHashMap<TypefaceCacheKey, Typeface>()
 
@@ -118,21 +127,21 @@ fun VeritasUiFont.asTypeface(
 private data class Step(val size: Int, val lineHeight: Int, val weight: FontWeight)
 
 private val RAMP = mapOf(
-    "displayLarge" to Step(32, 40, FontWeight.SemiBold),
-    "displayMedium" to Step(28, 36, FontWeight.SemiBold),
-    "displaySmall" to Step(24, 32, FontWeight.SemiBold),
-    "headlineLarge" to Step(23, 30, FontWeight.SemiBold),
-    "headlineMedium" to Step(21, 28, FontWeight.SemiBold),
-    "headlineSmall" to Step(19, 26, FontWeight.SemiBold),
+    "displayLarge" to Step(34, 42, FontWeight.SemiBold),
+    "displayMedium" to Step(30, 38, FontWeight.SemiBold),
+    "displaySmall" to Step(27, 34, FontWeight.SemiBold),
+    "headlineLarge" to Step(26, 32, FontWeight.SemiBold),
+    "headlineMedium" to Step(23, 30, FontWeight.SemiBold),
+    "headlineSmall" to Step(21, 28, FontWeight.SemiBold),
     "titleLarge" to Step(19, 26, FontWeight.SemiBold),
     "titleMedium" to Step(16, 22, FontWeight.Medium),
     "titleSmall" to Step(14, 20, FontWeight.Medium),
-    "bodyLarge" to Step(15, 22, FontWeight.Normal),
-    "bodyMedium" to Step(13, 19, FontWeight.Normal),
-    "bodySmall" to Step(11, 16, FontWeight.Normal),
-    "labelLarge" to Step(13, 18, FontWeight.Medium),
-    "labelMedium" to Step(11, 15, FontWeight.Medium),
-    "labelSmall" to Step(10, 14, FontWeight.Medium)
+    "bodyLarge" to Step(16, 24, FontWeight.Normal),
+    "bodyMedium" to Step(14, 20, FontWeight.Normal),
+    "bodySmall" to Step(12, 17, FontWeight.Normal),
+    "labelLarge" to Step(14, 20, FontWeight.Medium),
+    "labelMedium" to Step(12, 16, FontWeight.Medium),
+    "labelSmall" to Step(11, 15, FontWeight.Medium)
 )
 
 private fun TextStyle.step(role: String, family: FontFamily?): TextStyle {
@@ -149,14 +158,15 @@ private fun TextStyle.step(role: String, family: FontFamily?): TextStyle {
 fun veritasTypography(font: VeritasUiFont): Typography {
     val base = Typography()
     val family = font.fontFamily()
+    val book = font.bookFace()
     return Typography(
-        displayLarge = base.displayLarge.step("displayLarge", family),
-        displayMedium = base.displayMedium.step("displayMedium", family),
-        displaySmall = base.displaySmall.step("displaySmall", family),
-        headlineLarge = base.headlineLarge.step("headlineLarge", family),
-        headlineMedium = base.headlineMedium.step("headlineMedium", family),
-        headlineSmall = base.headlineSmall.step("headlineSmall", family),
-        titleLarge = base.titleLarge.step("titleLarge", family),
+        displayLarge = base.displayLarge.step("displayLarge", book),
+        displayMedium = base.displayMedium.step("displayMedium", book),
+        displaySmall = base.displaySmall.step("displaySmall", book),
+        headlineLarge = base.headlineLarge.step("headlineLarge", book),
+        headlineMedium = base.headlineMedium.step("headlineMedium", book),
+        headlineSmall = base.headlineSmall.step("headlineSmall", book),
+        titleLarge = base.titleLarge.step("titleLarge", book),
         titleMedium = base.titleMedium.step("titleMedium", family),
         titleSmall = base.titleSmall.step("titleSmall", family),
         bodyLarge = base.bodyLarge.step("bodyLarge", family),

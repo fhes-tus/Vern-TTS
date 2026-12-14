@@ -41,7 +41,6 @@
     <string name="settings_reader_and_import">"Lesen und Importieren"</string>
     <string name="settings_restore_defaults">"Standardeinstellungen wiederherstellen"</string>
     <string name="settings_restore_defaults_description">"Die Optionen auf dieser Seite auf ihre ursprünglichen Werte zurücksetzen?"</string>
-    <string name="narration_detected_speakers">"Erkannte Sprecher in diesem Abschnitt"</string>
     <string name="collection_add_selected">"Ausgewählte Dateien zu einer Sammlung hinzufügen"</string>
     <string name="reader_show_labels_detail">"Die Seitenzahl über dem Text im Lesemodus anzeigen."</string>
     <string name="storage_other_app_data">"Weitere App-Daten"</string>

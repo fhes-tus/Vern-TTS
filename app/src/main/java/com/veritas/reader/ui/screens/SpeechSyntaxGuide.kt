@@ -6,9 +6,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
@@ -19,6 +17,8 @@ import com.veritas.reader.R
 import com.veritas.reader.SpeechRuleDraft
 import com.veritas.reader.SpeechRuleKind
 import com.veritas.reader.VeritasPackStyle
+import com.veritas.reader.ui.kit.Surface
+import com.veritas.reader.ui.kit.TextButton
 
 @Composable
 internal fun SpeechSyntaxExample(kind: SpeechRuleKind, onUseExample: (SpeechRuleDraft, String) -> Unit) {

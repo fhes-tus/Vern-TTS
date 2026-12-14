@@ -7,8 +7,8 @@
     <string name="ui_70_99_passing" formatted="false">"70–99% · उत्तीर्ण"</string>
     <string name="ui_70_review" formatted="false">"&lt;70% · दोहराएं"</string>
     <string name="ui_a_handoff_opens_the_other_app_its_response_is_not_automatically_r" formatted="false">"हैंडऑफ़ दूसरा ऐप खोलता है; Vern उसके उत्तर को अपने आप पढ़ता या आयात नहीं करता।"</string>
-    <string name="ui_a_new_version_of_veritas_reader_is_available_on_google_play_and_g" formatted="false">"Veritas Reader का नया संस्करण Google Play और GitHub पर उपलब्ध है।"</string>
-    <string name="ui_a_new_version_of_veritas_reader_is_ready_with_latest_enhancements" formatted="false">"नए सुधारों के साथ Veritas Reader का नया संस्करण तैयार है।"</string>
+    <string name="ui_a_new_version_of_veritas_reader_is_available_on_google_play_and_g" formatted="false">"Vern का नया संस्करण Google Play और GitHub पर उपलब्ध है।"</string>
+    <string name="ui_a_new_version_of_veritas_reader_is_ready_with_latest_enhancements" formatted="false">"नए सुधारों के साथ Vern का नया संस्करण तैयार है।"</string>
     <string name="ui_a_notebook_with_this_name_already_exists" formatted="false">"इस नाम की नोटबुक पहले से है।"</string>
     <string name="ui_a_place_to_begin" formatted="false">"शुरू करने की जगह"</string>
     <string name="ui_actions" formatted="false">"विकल्प"</string>
@@ -40,9 +40,7 @@
     <string name="ui_ai_output_can_contain_mistakes_keep_the_original_passage_availabl" formatted="false">"AI से गलतियाँ हो सकती हैं। बनाई गई अध्ययन सामग्री का उपयोग करते समय मूल अंश पास रखें।"</string>
     <string name="ui_ai_reply" formatted="false">"AI का उत्तर"</string>
     <string name="ui_ai_settings" formatted="false">"AI सेटिंग"</string>
-    <string name="ui_ai_study_studio" formatted="false">"AI अध्ययन स्टूडियो"</string>
     <string name="ui_ai_study_tools" formatted="false">"AI अध्ययन उपकरण"</string>
-    <string name="ui_all_apps" formatted="false">"सभी ऐप्स"</string>
     <string name="ui_all_caught_up" formatted="false">"सब पूरा हो गया"</string>
     <string name="ui_all_files_access_granted" formatted="false">"सभी फ़ाइलों की अनुमति मिली"</string>
     <string name="ui_all_quests_complete" formatted="false">"सभी मिशन पूरे हुए! 🎉"</string>
@@ -52,7 +50,6 @@
     <string name="ui_app_health" formatted="false">"ऐप की स्थिति"</string>
     <string name="ui_app_settings" formatted="false">"ऐप सेटिंग"</string>
     <string name="ui_archive" formatted="false">"संग्रहित करें"</string>
-    <string name="ui_are_you_sure_you_want_to_close_vern" formatted="false">"क्या आप Vern बंद करना चाहते हैं?"</string>
     <string name="ui_are_you_sure_you_want_to_delete_this_card_this_action_cannot_be_u" formatted="false">"क्या यह कार्ड हटाना है? यह वापस नहीं लाया जा सकता।"</string>
     <string name="ui_article_link" formatted="false">"लेख का लिंक"</string>
     <string name="ui_ascending" formatted="false">"आरोही"</string>
@@ -108,7 +105,6 @@
     <string name="ui_choose_your_daily_target" formatted="false">"रोज़ का लक्ष्य चुनें"</string>
     <string name="ui_choose_your_default_assistant_for_instant_study_handoffs_summarie" formatted="false">"अध्ययन हैंडऑफ़, सारांश, क्विज़ और शब्दावली के लिए डिफ़ॉल्ट सहायक चुनें।"</string>
     <string name="ui_choose_your_rhythm" formatted="false">"अपनी लय चुनें"</string>
-    <string name="ui_clean_whitespace_formatting" formatted="false">"खाली जगह और फ़ॉर्मैटिंग साफ़ करें"</string>
     <string name="ui_clear_all" formatted="false">"सब साफ़ करें"</string>
     <string name="ui_clear_filter" formatted="false">"फ़िल्टर साफ़ करें"</string>
     <string name="ui_clear_filters" formatted="false">"फ़िल्टर साफ़ करें"</string>
@@ -142,7 +138,6 @@
     <string name="ui_create_flashcards_quizzes_summaries_and_explanations_review_the_r" formatted="false">"फ़्लैशकार्ड, क्विज़, सारांश और व्याख्या बनाएं। परिणाम मूल टेक्स्ट के साथ जाँचें।"</string>
     <string name="ui_create_list" formatted="false">"सूची बनाएं"</string>
     <string name="ui_create_notebooks_to_organise_your_notes_a_note_can_belong_to_more" formatted="false">"नोट्स व्यवस्थित करने के लिए नोटबुक बनाएं। एक नोट कई नोटबुक में हो सकता है।"</string>
-    <string name="ui_create_quizzes_using_ai_study_studio_to_practice_here" formatted="false">"यहाँ अभ्यास के लिए AI अध्ययन स्टूडियो में क्विज़ बनाएं।"</string>
     <string name="ui_create_something_new" formatted="false">"कुछ नया बनाएं"</string>
     <string name="ui_create_with_ai" formatted="false">"AI से बनाएं"</string>
     <string name="ui_creating_audio_from_this_reading" formatted="false">"इस पठन से ऑडियो बनाया जा रहा है…"</string>
@@ -232,7 +227,6 @@
     <string name="ui_files_documents" formatted="false">"फ़ाइलें और दस्तावेज़"</string>
     <string name="ui_filter_outline" formatted="false">"रूपरेखा फ़िल्टर करें"</string>
     <string name="ui_find" formatted="false">"खोजें"</string>
-    <string name="ui_find_in_page" formatted="false">"पेज में खोजें"</string>
     <string name="ui_find_or_create_a_notebook" formatted="false">"नोटबुक खोजें या बनाएं"</string>
     <string name="ui_find_replace" formatted="false">"खोजें और बदलें"</string>
     <string name="ui_finding_more_files" formatted="false">"और फ़ाइलें खोजी जा रही हैं…"</string>
@@ -269,8 +263,6 @@
     <string name="ui_grant_all_files_access" formatted="false">"सभी फ़ाइलों की अनुमति दें"</string>
     <string name="ui_grant_all_files_access_for_broad_phone_storage_browsing_or_choose" formatted="false">"फ़ोन का संग्रहण देखने के लिए सभी फ़ाइलों की अनुमति दें, या स्कैन करने के लिए खास फ़ोल्डर चुनें।"</string>
     <string name="ui_guided_tour" formatted="false">"गाइडेड परिचय"</string>
-    <string name="ui_h1" formatted="false">"शीर्षक 1"</string>
-    <string name="ui_h2" formatted="false">"शीर्षक 2"</string>
     <string name="ui_here_is_what_makes_reading_in_vern_uniquely_powerful" formatted="false">"जानें कि Vern में पढ़ने की खास सुविधाएं क्या हैं।"</string>
     <string name="ui_hide_book_archives" formatted="false">"किताब संग्रह छिपाएं"</string>
     <string name="ui_hide_notes" formatted="false">"नोट्स छिपाएं"</string>
@@ -299,7 +291,6 @@
     <string name="ui_jump" formatted="false">"जाएं"</string>
     <string name="ui_jump_to_page_c8b54ed" formatted="false">"पेज पर जाएं…"</string>
     <string name="ui_kofi_opened_his_book_and_returned_to_the_sentence_he_had_marked_y" formatted="false">"कोफ़ी ने किताब खोली और कल चिह्नित किए वाक्य पर लौट आया।"</string>
-    <string name="ui_language_name_or_code" formatted="false">"भाषा का नाम या कोड"</string>
     <string name="ui_last_7_days" formatted="false">"पिछले 7 दिन"</string>
     <string name="ui_later" formatted="false">"बाद में"</string>
     <string name="ui_later_today_3_hrs" formatted="false">"आज बाद में (3 घंटे)"</string>
@@ -430,7 +421,6 @@
     <string name="ui_paste_text_here" formatted="false">"टेक्स्ट यहाँ पेस्ट करें…"</string>
     <string name="ui_paste_the_ai_app_s_quiz_reply_below_q_a_b_c_d_answer_format" formatted="false">"AI ऐप का क्विज़ उत्तर पेस्ट करें (Q: / A) B) C) D) / Answer: फ़ॉर्मैट)।"</string>
     <string name="ui_paste_the_ai_app_s_reply_below_cards_are_detected_from_q_a_or_fro" formatted="false">"AI ऐप का उत्तर नीचे पेस्ट करें। कार्ड Q:/A: या Front:/Back: जोड़ों से पहचाने जाते हैं।"</string>
-    <string name="ui_paste_translated_result_here" formatted="false">"अनुवाद यहाँ पेस्ट करें…"</string>
     <string name="ui_pdf" formatted="false">"PDF"</string>
     <string name="ui_pdf_options" formatted="false">"PDF विकल्प"</string>
     <string name="ui_performance_per_book_document" formatted="false">"किताब या दस्तावेज़ के अनुसार प्रदर्शन"</string>
@@ -440,7 +430,6 @@
     <string name="ui_pin_note" formatted="false">"नोट पिन करें"</string>
     <string name="ui_pin_note_ae126ef" formatted="false">"नोट पिन करें"</string>
     <string name="ui_pinned" formatted="false">"पिन किया हुआ"</string>
-    <string name="ui_pinned_1779864" formatted="false">"पिन किया हुआ"</string>
     <string name="ui_play_question_recording" formatted="false">"प्रश्न की रिकॉर्डिंग चलाएं"</string>
     <string name="ui_play_queue" formatted="false">"कतार चलाएं"</string>
     <string name="ui_play_video" formatted="false">"वीडियो चलाएं"</string>
@@ -463,7 +452,6 @@
     <string name="ui_previous_slide_8e53512" formatted="false">"पिछली स्लाइड"</string>
     <string name="ui_previous_week" formatted="false">"पिछला सप्ताह"</string>
     <string name="ui_primary_study_focus" formatted="false">"मुख्य अध्ययन लक्ष्य"</string>
-    <string name="ui_priority_translation_targets" formatted="false">"अनुवाद की प्राथमिक भाषाएं"</string>
     <string name="ui_progress_composition" formatted="false">"प्रगति का विवरण"</string>
     <string name="ui_prompt_instructions" formatted="false">"प्रॉम्प्ट निर्देश"</string>
     <string name="ui_protected_folder" formatted="false">"सुरक्षित फ़ोल्डर"</string>
@@ -484,8 +472,6 @@
     <string name="ui_rate_your_recall_spaced_repetition" formatted="false">"अपनी याद को आँकें (अंतराल वाला दोहराव)"</string>
     <string name="ui_read_aloud_selection" formatted="false">"चुना हुआ अंश बोलकर पढ़ें"</string>
     <string name="ui_read_from_here" formatted="false">"यहाँ से पढ़ें"</string>
-    <string name="ui_read_original" formatted="false">"मूल पढ़ें"</string>
-    <string name="ui_read_out_translation" formatted="false">"अनुवाद बोलकर पढ़ें"</string>
     <string name="ui_read_presenter_notes_after_each_slide" formatted="false">"हर स्लाइड के बाद प्रस्तुतकर्ता के नोट्स पढ़ें।"</string>
     <string name="ui_read_text_in_slide_images" formatted="false">"स्लाइड के चित्रों का टेक्स्ट पढ़ें"</string>
     <string name="ui_read_with_tts_narration_word_tracking_and_study_tools" formatted="false">"वाचन, शब्द ट्रैकिंग और अध्ययन उपकरण के साथ पढ़ें"</string>
@@ -527,8 +513,6 @@
     <string name="ui_rename_reading" formatted="false">"पठन का नाम बदलें"</string>
     <string name="ui_rename_set" formatted="false">"सेट का नाम बदलें"</string>
     <string name="ui_reorder" formatted="false">"क्रम बदलें"</string>
-    <string name="ui_replace_all" formatted="false">"सब बदलें"</string>
-    <string name="ui_replace_next" formatted="false">"अगला बदलें"</string>
     <string name="ui_replace_with" formatted="false">"इससे बदलें"</string>
     <string name="ui_reset_zoom_to_100" formatted="false">"ज़ूम 100% पर रीसेट करें"</string>
     <string name="ui_restart" formatted="false">"फिर शुरू करें"</string>
@@ -581,7 +565,6 @@
     <string name="ui_select_your_reading_discipline" formatted="false">"अपना पठन विषय चुनें:"</string>
     <string name="ui_selected_color" formatted="false">"चुना हुआ रंग"</string>
     <string name="ui_selected_text_actions" formatted="false">"चुने टेक्स्ट के विकल्प"</string>
-    <string name="ui_send_structured_translation_prompts_to_priority_translator_ai_app" formatted="false">"पसंदीदा अनुवादक और AI ऐप को अनुवाद प्रॉम्प्ट भेजें, या मूल और अनुवादित टेक्स्ट सुनें।"</string>
     <string name="ui_send_to_ai" formatted="false">"AI को भेजें"</string>
     <string name="ui_send_to_assistant" formatted="false">"सहायक को भेजें"</string>
     <string name="ui_send_to_other_apps" formatted="false">"दूसरे ऐप्स को भेजें"</string>
@@ -619,7 +602,6 @@
     <string name="ui_source_layout" formatted="false">"मूल लेआउट"</string>
     <string name="ui_speaker_notes" formatted="false">"प्रस्तुतकर्ता नोट्स"</string>
     <string name="ui_speaker_notes_3d6e76c" formatted="false">"प्रस्तुतकर्ता नोट्स"</string>
-    <string name="ui_spoken_audio_read_out" formatted="false">"बोलकर ऑडियो वाचन"</string>
     <string name="ui_start_a_timer_from_books_it_runs_while_that_book_s_reader_is_visi" formatted="false">"किताबें से टाइमर शुरू करें। वह किताब रीडर में दिखने तक चलता है।"</string>
     <string name="ui_start_guided_tour" formatted="false">"गाइडेड परिचय शुरू करें"</string>
     <string name="ui_start_interactive_quiz" formatted="false">"इंटरैक्टिव क्विज़ शुरू करें"</string>
@@ -654,7 +636,6 @@
     <string name="ui_tap_to_open" formatted="false">"• खोलने के लिए दबाएं"</string>
     <string name="ui_tap_to_play" formatted="false">"चलाने के लिए दबाएं"</string>
     <string name="ui_tap_to_view" formatted="false">"देखने के लिए दबाएं"</string>
-    <string name="ui_target_language" formatted="false">"अनुवाद की भाषा"</string>
     <string name="ui_target_off" formatted="false">"लक्ष्य बंद"</string>
     <string name="ui_text_options" formatted="false">"टेक्स्ट विकल्प"</string>
     <string name="ui_the_city_was_still_quiet" formatted="false">"शहर अब भी शांत था।"</string>
@@ -679,9 +660,6 @@
     <string name="ui_toggle_layout" formatted="false">"लेआउट बदलें"</string>
     <string name="ui_tomorrow_morning_9_am" formatted="false">"कल सुबह (9 बजे)"</string>
     <string name="ui_transform_your_research_documents_and_reading_materials_into_high" formatted="false">"शोध, दस्तावेज़ और पठन सामग्री को केंद्रित, अच्छी गुणवत्ता वाले ऑडियो में बदलें।"</string>
-    <string name="ui_translated_text_type_or_paste_to_listen" formatted="false">"अनुवादित टेक्स्ट (सुनने के लिए लिखें या पेस्ट करें)"</string>
-    <string name="ui_translation_handoff" formatted="false">"अनुवाद हैंडऑफ़"</string>
-    <string name="ui_translation_scope_mode" formatted="false">"अनुवाद का दायरा और मोड"</string>
     <string name="ui_trash_is_empty" formatted="false">"कूड़ेदान खाली है"</string>
     <string name="ui_try_another_filter_or_create_a_note" formatted="false">"दूसरा फ़िल्टर आज़माएं या नोट बनाएं।"</string>
     <string name="ui_try_another_title_author_or_genre" formatted="false">"दूसरा शीर्षक, लेखक या शैली आज़माएं।"</string>
@@ -704,7 +682,7 @@
     <string name="ui_use_queue_on_any_document_card_to_add_it_here_queue_order_control" formatted="false">"दस्तावेज़ कार्ड पर कतार विकल्प से यहाँ जोड़ें। कतार का क्रम तय करता है कि बैकग्राउंड में अगला क्या चलेगा।"</string>
     <string name="ui_use_system_pdf_or_photo_viewer" formatted="false">"सिस्टम का PDF या फ़ोटो व्यूअर उपयोग करें"</string>
     <string name="ui_user_manual_ea99fa3" formatted="false">"उपयोगकर्ता गाइड"</string>
-    <string name="ui_veritas_studio_pass" formatted="false">"VERITAS STUDIO पास"</string>
+    <string name="ui_veritas_studio_pass" formatted="false">"VERN STUDIO पास"</string>
     <string name="ui_vern_classic" formatted="false">"Vern Classic"</string>
     <string name="ui_vern_does_not_bundle_a_large_offline_model_and_does_not_require_a" formatted="false">"Vern में बड़ा ऑफ़लाइन मॉडल नहीं है और API कुंजी ज़रूरी नहीं है। यह फ़ोन के AI ऐप्स के लिए प्रॉम्प्ट तैयार करता है।"</string>
     <string name="ui_vern_has_been_updated_to_the_latest_version_enjoy_the_new_feature" formatted="false">"Vern अपडेट हो गया! नई सुविधाओं और सुधारों का आनंद लें।"</string>

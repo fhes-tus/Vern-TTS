@@ -19,6 +19,11 @@ import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.ExitTransition
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.animation.core.updateTransition
 import androidx.compose.animation.core.LinearOutSlowInEasing
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
@@ -27,8 +32,6 @@ import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
@@ -42,11 +45,13 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.unit.dp
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.unit.LayoutDirection
+import com.veritas.reader.ui.KeptScreen
+import com.veritas.reader.ui.VeritasMotion
+import com.veritas.reader.ui.rememberReaderUi
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.veritas.reader.ui.OnboardingController
 import com.veritas.reader.ui.OnboardingStep
@@ -64,7 +69,6 @@ import com.veritas.reader.ui.renameNoteNotebook
 import com.veritas.reader.ui.moveGeneralNoteToNotebook
 import com.veritas.reader.ui.createNoteNotebook
 import com.veritas.reader.ui.saveNotesSettings
-import com.veritas.reader.ui.addBookmarkGroup
 import com.veritas.reader.ui.addDocumentToReadingList
 import com.veritas.reader.ui.appendVocabularyWord
 import com.veritas.reader.ui.beginSentenceNote
@@ -88,13 +92,12 @@ import com.veritas.reader.ui.applySettingsProfile
 import com.veritas.reader.ui.exportStudyGuidePdf
 import com.veritas.reader.ui.favoriteDocuments
 import com.veritas.reader.ui.withVisibility
-import com.veritas.reader.ui.generateInAppQuiz
 import com.veritas.reader.ui.importFlashcards
 import com.veritas.reader.ui.importWebArticle
 import com.veritas.reader.ui.moveQueueItem
 import com.veritas.reader.ui.moveToNextSearchMatch
 import com.veritas.reader.ui.moveToPreviousSearchMatch
-import com.veritas.reader.ui.openCurrentPartTextEditor
+import com.veritas.reader.ui.openCurrentPageTextEditor
 import com.veritas.reader.ui.openDocumentNotes
 import com.veritas.reader.ui.openFileBrowser
 import com.veritas.reader.ui.openSelectionTextEditor
@@ -145,7 +148,8 @@ internal fun VeritasReaderApp(
 ) {
     val context = LocalContext.current
     val viewModel: ReaderViewModel = viewModel()
-    val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+    val views = rememberReaderUi(viewModel)
+    val uiState = views.app
     var showAudioExportOptions by rememberSaveable(uiState.activeDocument?.id, uiState.activeDocument?.title) {
         mutableStateOf(false)
     }
@@ -257,6 +261,7 @@ internal fun VeritasReaderApp(
         uiState.readerSettings.themeId,
         uiState.readerSettings.themePackId,
         uiState.readerSettings.customAccentColor,
+        uiState.readerSettings.wallpaperColors,
         uiState.readerSettings.adaptiveCover,
         uiState.readerSettings.amoledMode,
         uiState.readerSettings.reduceMotion,
@@ -271,6 +276,7 @@ internal fun VeritasReaderApp(
         VeritasThemeState.themeId = uiState.readerSettings.themeId
         VeritasThemeState.themePackId = uiState.readerSettings.themePackId
         VeritasThemeState.customAccentColor = uiState.readerSettings.customAccentColor
+        VeritasThemeState.wallpaperColors = uiState.readerSettings.wallpaperColors
         VeritasThemeState.adaptiveCover = uiState.readerSettings.adaptiveCover
         VeritasThemeState.uiFontId = uiState.readerSettings.uiFontId
         VeritasThemeState.reduceMotion = uiState.readerSettings.reduceMotion
@@ -287,21 +293,21 @@ internal fun VeritasReaderApp(
 
 
 
-    MainIntentAndRoutingEffects(
-        context = context,
-        viewModel = viewModel,
-        uiState = uiState,
-        initialShare = initialShare,
-        openVoiceStudioOnStart = openVoiceStudioOnStart,
-        widgetAction = widgetAction,
-        noteId = noteId,
-        onOpenInNotes = ::openInNotes,
-        onPendingShareChooserChange = { share -> if (share != null) routeIncomingShare(share) else pendingShareChooser = null }
-    )
-
-
     val showSetup = uiState.showTutorial && !uiState.hasCompletedOnboarding && OnboardingController.activeStep == null
     VeritasTheme(systemBarColor = com.veritas.reader.ui.screens.OnboardingPaper.takeIf { showSetup }) {
+        // Inside the theme: it also hosts the exit prompt and the widget's Reading Insights page.
+        MainIntentAndRoutingEffects(
+            context = context,
+            viewModel = viewModel,
+            uiState = uiState,
+            initialShare = initialShare,
+            openVoiceStudioOnStart = openVoiceStudioOnStart,
+            widgetAction = widgetAction,
+            noteId = noteId,
+            onOpenInNotes = ::openInNotes,
+            onPendingShareChooserChange = { share -> if (share != null) routeIncomingShare(share) else pendingShareChooser = null }
+        )
+
         val scanImport = rememberScanImportAction(
             onImageSelected = { viewModel.prepareImport(it) },
             onError = { message -> viewModel.updateState { it.copy(importMessage = message) } }
@@ -311,22 +317,22 @@ internal fun VeritasReaderApp(
                 .fillMaxSize()
                 .background(MaterialTheme.colorScheme.background)
         ) {
-            AnimatedContent(
-                targetState = uiState.activeDocument,
-                transitionSpec = {
-                    // Keep the outgoing page behind the arriving one so the canvas never flashes through.
-                    (fadeIn(animationSpec = tween(190, easing = LinearOutSlowInEasing)) togetherWith
-                        fadeOut(animationSpec = tween(65, delayMillis = 145))).using(null)
-                },
-                contentKey = { it?.id },
-                label = "reader_transition"
-            ) { activeDoc ->
-                if (activeDoc == null) {
+            val readerTransition = updateTransition(uiState.activeDocument, label = "reader_transition")
+            val readerOpen = uiState.activeDocument != null
+            // The library stays loaded under an open book and waits with what it last showed.
+            // It is first built when it is first needed, so opening straight into a book costs nothing extra.
+            var libraryNeeded by remember { mutableStateOf(false) }
+            if (!readerOpen) libraryNeeded = true
+            if (libraryNeeded) KeptScreen(
+                covered = readerOpen,
+                hidden = { readerTransition.currentState != null && readerTransition.targetState != null }
+            ) {
+                    val uiState = views.library
                     Box(modifier = Modifier.fillMaxSize()) {
                         var chapterCardBounds by remember { mutableStateOf<Rect?>(null) }
                         var chapterSheetOpen by rememberSaveable { mutableStateOf(false) }
                         val promptTarget = chapterCardBounds?.takeIf {
-                            it.width > 0 && it.height > 0 && uiState.showFirstChapterPrompt &&
+                            !readerOpen && it.width > 0 && it.height > 0 && uiState.showFirstChapterPrompt &&
                                 !uiState.showTutorial && uiState.activeDocument == null &&
                                 OnboardingController.activeStep == null && !chapterSheetOpen
                         }
@@ -341,8 +347,6 @@ internal fun VeritasReaderApp(
                         LibraryScreen(
                             uiState = uiState,
                             onRefreshInsights = viewModel::refreshReadingInsights,
-                            sharedTransitionScope = null,
-                            animatedVisibilityScope = this@AnimatedContent,
                                 onDismissOpeningDocument = { viewModel.dismissOpeningDocument() },
                     onDraftTextChange = { text -> viewModel.updateState { it.copy(draftText = text) } },
                     widgetAction = uiState.pendingWidgetAction ?: widgetAction,
@@ -455,7 +459,6 @@ internal fun VeritasReaderApp(
                     onSaveQuiz = viewModel::saveQuiz,
                     onDeleteQuiz = viewModel::deleteQuiz,
                     onRecordQuizScore = viewModel::recordQuizScore,
-                    onGenerateInAppQuiz = { doc, prompt -> viewModel.generateInAppQuiz(doc, prompt) },
                     onOpenAiStudyTools = { viewModel.updateState { it.withVisibility(VeritasScreen.AI_STUDY_TOOLS, true) } },
                     onCancelAiStudyGeneration = { viewModel.cancelAiStudyGeneration() },
                     firstChapter = if (uiState.hasCompletedOnboarding && !uiState.questChecklistDismissed ||
@@ -501,11 +504,29 @@ internal fun VeritasReaderApp(
                             onDismiss = dismissChapterPrompt,
                             modifier = Modifier.matchParentSize()
                         )
+                    }
             }
+            val motion = VeritasMotion.scheme
+            val fromEnd = if (LocalLayoutDirection.current == LayoutDirection.Rtl) -1 else 1
+            readerTransition.AnimatedContent(
+                transitionSpec = {
+                    when {
+                        // One book to another: keep the outgoing page behind the arriving one so the canvas never flashes through.
+                        motion.reduceMotion || (initialState != null && targetState != null) ->
+                            fadeIn(tween(190, easing = LinearOutSlowInEasing)) togetherWith fadeOut(tween(65, delayMillis = 145))
+                        // The book slides over the library and off it again. Fading a whole page is slower to draw.
+                        initialState == null -> slideInHorizontally(motion.page()) { it * fromEnd } togetherWith ExitTransition.None
+                        else -> EnterTransition.None togetherWith slideOutHorizontally(motion.page()) { it * fromEnd }
+                    }.using(null)
+                },
+                contentKey = { it?.id }
+            ) { activeDoc ->
+        if (activeDoc == null) {
+            Box(Modifier.fillMaxSize())
         } else {
             val activeDocument = activeDoc
-            val readerIndex = viewModel.currentReaderIndex
-            val readerPlaying = viewModel.isReaderPlaying
+            val readerIndex = uiState.currentReaderIndex
+            val readerPlaying = uiState.isReaderPlaying
             val readerOwnsAudio = PlaybackStateStore.activeDocumentId == activeDocument.id
                 val activeMetadata = activeDocument.id?.let { activeId ->
                     uiState.documents.firstOrNull { it.id == activeId }
@@ -791,11 +812,7 @@ internal fun VeritasReaderApp(
                         onOpenCanvas = { activeMetadata?.let(::openOriginalView) },
                         onOpenStudyTools = { viewModel.updateState { it.copy(showAiStudyTools = true) } },
                         onOpenTranslationTools = {
-                            viewModel.updateState {
-                                it.copy(
-                                    showTranslationTools = true
-                                )
-                            }
+                            viewModel.openTranslation()
                         },
                         onOpenSleepTimer = { viewModel.updateState { it.copy(showSleepTimerDialog = true) } },
                         onOpenReadingLists = { viewModel.updateState { it.copy(showReadingLists = true) } },
@@ -821,7 +838,7 @@ internal fun VeritasReaderApp(
                                 )
                             )
                         },
-                        onOpenTextEditor = { viewModel.openCurrentPartTextEditor() },
+                        onOpenTextEditor = { viewModel.openCurrentPageTextEditor() },
                         onStartRecord = { viewModel.startRecordSoundFile() },
                         onExportAudio = { showAudioExportOptions = true },
                         onCopySelection = { copyTextToClipboard(context, "Vern selection", it) },
@@ -833,7 +850,7 @@ internal fun VeritasReaderApp(
                         },
                         onTranslateSelection = {
                             viewModel.appendVocabularyWord(it.text, "Looked up translation.", selectedSentenceIndex = it.firstSentenceIndex)
-                            openGoogleTranslate(context, it.text)
+                            viewModel.openTranslation(it.text)
                         },
                         onAskAiSelection = {
                             viewModel.appendVocabularyWord(it, "Asked AI for explanation.")
@@ -847,8 +864,7 @@ internal fun VeritasReaderApp(
                             viewModel.updateState {
                                 it.copy(
                                     showPronunciationRules = true,
-                                    newRuleFind = selection.replace(Regex("\\s+"), " ").trim()
-                                        .take(120),
+                                    newRuleFind = pronunciationFindText(selection),
                                     newRuleReplaceWith = "", editingRuleId = null,
                                     newRuleKind = SpeechRuleKind.LITERAL,
                                     newRuleCaseSensitive = false, newRuleSkip = false, newRuleError = null

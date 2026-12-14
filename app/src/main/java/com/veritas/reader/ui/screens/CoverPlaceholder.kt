@@ -12,6 +12,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
@@ -23,13 +24,13 @@ import kotlinx.coroutines.withContext
 
 @Composable
 fun VeritasCoverPlaceholder(documentId: String, title: String, sourceLabel: String,
-    modifier: Modifier = Modifier, compact: Boolean = false,
+    modifier: Modifier = Modifier, compact: Boolean = false, shape: Shape = RoundedCornerShape(if (compact) 6.dp else 10.dp),
     @Suppress("UNUSED_PARAMETER") contentPadding: PaddingValues = PaddingValues(0.dp)) {
     val context = LocalContext.current
     val cover by produceState<Bitmap?>(null, documentId, title, sourceLabel) {
         value = withContext(Dispatchers.IO) { BookCoverLoader.generated(context, documentId, title, sourceLabel) }
     }
-    Box(modifier.clip(RoundedCornerShape(if (compact) 6.dp else 10.dp))
+    Box(modifier.clip(shape)
         .background(Color(GeneratedBookCover.palette(documentId.ifBlank { title }).paper)), contentAlignment = Alignment.Center) {
         cover?.let { Image(it.asImageBitmap(), contentDescription = null, modifier = Modifier.fillMaxSize(), contentScale = ContentScale.Fit) }
     }

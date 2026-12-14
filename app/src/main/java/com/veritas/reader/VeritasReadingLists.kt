@@ -201,6 +201,27 @@ data class VeritasReadingListCatalog(
         )
     }
 
+    /**
+     * These lists with a backup's added. A list already here, by id or failing that by name, gains the
+     * books it is missing and keeps its own name and order, so restoring twice never makes copies.
+     */
+    fun mergedWith(incoming: List<VeritasReadingList>, now: Long = System.currentTimeMillis()): VeritasReadingListCatalog {
+        val result = lists.toMutableList()
+        incoming.forEach { list ->
+            val match = lists.firstOrNull { it.id == list.id } ?: lists.firstOrNull { it.title.equals(list.title, ignoreCase = true) }
+            if (match == null) {
+                result += list.copy(updatedAt = now)
+            } else {
+                val at = result.indexOfFirst { it.id == match.id }
+                val current = result[at]
+                val added = list.items.sortedBy { it.position }.filterNot { current.contains(it.documentId) }
+                if (added.isNotEmpty()) result[at] = current.copy(updatedAt = now,
+                    items = (current.items + added).mapIndexed { index, item -> item.copy(position = index) })
+            }
+        }
+        return VeritasReadingListCatalog(result)
+    }
+
     fun archiveList(
         listId: String,
         archived: Boolean = true,

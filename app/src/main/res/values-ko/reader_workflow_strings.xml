@@ -41,7 +41,6 @@
     <string name="settings_reader_and_import">"읽기 및 가져오기"</string>
     <string name="settings_restore_defaults">"기본값 복원"</string>
     <string name="settings_restore_defaults_description">"이 페이지의 옵션을 초기값으로 되돌릴까요?"</string>
-    <string name="narration_detected_speakers">"이 구절에서 감지된 화자"</string>
     <string name="collection_add_selected">"선택한 파일을 컬렉션에 추가"</string>
     <string name="reader_show_labels_detail">"리더의 본문 위에 페이지 번호를 표시합니다."</string>
     <string name="storage_other_app_data">"기타 앱 데이터"</string>

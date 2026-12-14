@@ -40,7 +40,7 @@ class StudyHierarchyUiTest {
                     Column(Modifier.fillMaxSize().background(colors.background).verticalScroll(rememberScrollState()).padding(18.dp),
                         verticalArrangement = Arrangement.spacedBy(20.dp)) {
                         Text("Study Hub", style = MaterialTheme.typography.titleLarge, color = colors.onSurface)
-                        StudyHubOverview(ReaderUiState(flashcards = cards), listOf(FlashcardSet("fixture", "Ideas worth keeping", cards)), 32,
+                        StudyHubOverview(ReaderUi(ReaderUiState(flashcards = cards)), listOf(FlashcardSet("fixture", "Ideas worth keeping", cards)), 32,
                             StudyReviewSummary(cards, 0), { selected = it }, { reviews++ }, {}, {}, {}, {}, {})
                     }
                 }

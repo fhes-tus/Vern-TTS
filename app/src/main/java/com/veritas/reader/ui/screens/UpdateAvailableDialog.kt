@@ -15,17 +15,17 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import com.veritas.reader.VernAlertDialog as AlertDialog
-import androidx.compose.material3.Button
-import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import com.veritas.reader.ui.kit.Button
+import com.veritas.reader.ui.kit.LinearProgressIndicator
+import com.veritas.reader.ui.kit.TextButton
+import com.veritas.reader.ui.kit.VernMaterial
 
 @Composable
 fun UpdateAvailableDialog(
@@ -82,9 +82,7 @@ fun UpdateAvailableDialog(
                             .fillMaxWidth()
                             .height(6.dp)
                             .clip(RoundedCornerShape(50)),
-                        color = MaterialTheme.colorScheme.primary,
-                        trackColor = MaterialTheme.colorScheme.surfaceContainerHigh
-                    )
+                        color = MaterialTheme.colorScheme.primary)
                 } else {
                     Text(
                         text = if (isGooglePlayUpdate) {
@@ -106,7 +104,7 @@ fun UpdateAvailableDialog(
                         Text(
                             text = com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.ui_what_s_new),
                             style = MaterialTheme.typography.labelLarge,
-                            color = MaterialTheme.colorScheme.primary
+                            color = VernMaterial.ink()
                         )
                         Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                             summaryBullets.forEach { bullet ->

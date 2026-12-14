@@ -2,8 +2,6 @@
 <resources>
     <string name="l10n_rendered_original_document" formatted="false">"Documento original renderizado"</string>
     <string name="l10n_permissions_review" formatted="false">"Revisión de permisos"</string>
-    <string name="l10n_before_sharing_an_apk" formatted="false">"Antes de compartir un APK"</string>
-    <string name="l10n_current_limits" formatted="false">"Límites actuales"</string>
     <string name="l10n_switch_to_text_mode" formatted="false">"Cambiar a modo texto"</string>
     <string name="l10n_slide_image" formatted="false">"Imagen de diapositiva"</string>
     <string name="l10n_chapter_illustration" formatted="false">"Ilustración del capítulo"</string>
@@ -25,11 +23,8 @@
     <string name="l10n_document_illustration" formatted="false">"Ilustración del documento"</string>
     <string name="l10n_slide_illustration" formatted="false">"Ilustración de diapositiva"</string>
     <string name="l10n_image_for_this_quiz_question" formatted="false">"Imagen de esta pregunta"</string>
-    <string name="l10n_translate_current_sentence" formatted="false">"Traducir frase actual"</string>
     <string name="l10n_translate_full_document" formatted="false">"Traducir documento completo"</string>
-    <string name="l10n_bilingual_current_sentence" formatted="false">"Frase actual bilingüe"</string>
     <string name="l10n_bilingual_full_document" formatted="false">"Documento completo bilingüe"</string>
-    <string name="l10n_structured_interlinear_lines_for_the_entire_document" formatted="false">"Líneas interlineales estructuradas para todo el documento."</string>
     <string name="l10n_vern_is_starting" formatted="false">"Vern se está iniciando"</string>
     <string name="l10n_text_notes" formatted="false">"Notas de texto"</string>
     <string name="l10n_import_documents" formatted="false">"Importar documentos"</string>
@@ -57,7 +52,7 @@
     <string name="l10n_unread" formatted="false">"Sin leer"</string>
     <string name="l10n_starred" formatted="false">"Destacados"</string>
     <string name="l10n_formats" formatted="false">"Formatos"</string>
-    <string name="l10n_explore_the_classics" formatted="false">"Explorar clásicos"</string>
+    <string name="l10n_explore_the_classics" formatted="false">"Descubrir libros"</string>
     <string name="l10n_find_your_next_read" formatted="false">"Encuentra tu próxima lectura"</string>
     <string name="l10n_browse_and_batch_import_local_files" formatted="false">"Explorar e importar archivos locales por lotes"</string>
     <string name="l10n_copy_and_paste_any_content" formatted="false">"Copiar y pegar contenido"</string>

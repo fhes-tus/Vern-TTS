@@ -47,13 +47,11 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Bookmark
 import androidx.compose.material.icons.filled.Close
-import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -105,10 +103,11 @@ import com.veritas.reader.ReaderSettings
 import com.veritas.reader.ReaderTextModel
 import com.veritas.reader.getCanvasColors
 import com.veritas.reader.ui.OnboardingController
-import com.veritas.reader.ui.VeritasUiFont
-import com.veritas.reader.ui.asTypeface
 import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
+import com.veritas.reader.ui.kit.Card
+import com.veritas.reader.ui.kit.Surface
+import com.veritas.reader.ui.kit.VernMaterial
 
 @SuppressLint("WrongConstant")
 private fun TextView.useNaturalWordSpacing() {
@@ -318,7 +317,6 @@ internal fun ReaderPageItemView(
                 shape = RectangleShape,
                 color = canvasBg,
                 border = null,
-                tonalElevation = 0.dp,
                 shadowElevation = 0.dp
             ) {
                 BoxWithConstraints(
@@ -398,8 +396,7 @@ internal fun ReaderPageItemView(
                                     ),
                                     style = MaterialTheme.typography.labelSmall,
                                     fontWeight = FontWeight.SemiBold,
-                                    color = if (paperTone.isWarmPaper) Color(0xFF6D4C41) else paperAccent
-                                )
+                                    color = VernMaterial.ink(if (paperTone.isWarmPaper) Color(0xFF6D4C41) else paperAccent))
                             }
                         }
 
@@ -760,6 +757,7 @@ internal fun ReaderImageViewerDialog(
         onDismissRequest = onDismiss,
         properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)
     ) {
+        VernDialogBars(Color.Black)
         Box(
             modifier = Modifier
                 .fillMaxSize()
@@ -1126,10 +1124,7 @@ internal fun ReaderComposeTableCard(
     Surface(
         modifier = modifier.padding(vertical = 6.dp),
         shape = RoundedCornerShape(12.dp),
-        color = cardBg,
-        border = androidx.compose.foundation.BorderStroke(1.dp, borderColor),
-        tonalElevation = 1.dp
-    ) {
+        color = cardBg) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
@@ -1159,9 +1154,7 @@ internal fun ReaderComposeTableCard(
                     // View mode toggle pill: Grid / Cards
                     Surface(
                         shape = RoundedCornerShape(12.dp),
-                        color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f),
-                        border = androidx.compose.foundation.BorderStroke(0.5.dp, borderColor)
-                    ) {
+                        color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f)) {
                         Row(
                             modifier = Modifier.padding(2.dp),
                             verticalAlignment = Alignment.CenterVertically

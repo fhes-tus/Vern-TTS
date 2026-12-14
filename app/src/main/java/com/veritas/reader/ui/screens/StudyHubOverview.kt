@@ -1,33 +1,65 @@
 package com.veritas.reader.ui.screens
-import com.veritas.reader.VernAlertDialog as AlertDialog
 
-import com.veritas.reader.vernScatteredCard
-
-import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.ChevronRight
-import androidx.compose.material.icons.outlined.*
-import androidx.compose.material3.*
+import androidx.compose.material.icons.outlined.AutoAwesome
+import androidx.compose.material.icons.outlined.PictureAsPdf
+import androidx.compose.material.icons.outlined.Quiz
+import androidx.compose.material.icons.outlined.Settings
+import androidx.compose.material.icons.outlined.Style
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.graphics.vector.rememberVectorPainter
+import androidx.compose.ui.graphics.painter.Painter
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.veritas.reader.AnnotationType
+import com.veritas.reader.FlashcardSet
 import com.veritas.reader.R
-import com.veritas.reader.*
-import com.veritas.reader.ui.ReaderUiState
+import com.veritas.reader.SavedDocument
+import com.veritas.reader.StudyReviewSummary
+import com.veritas.reader.VernAlertDialog
+import com.veritas.reader.normalizeCustomAccent
+import com.veritas.reader.ui.ReaderUi
+import com.veritas.reader.ui.kit.TextButton
+import com.veritas.reader.ui.kit.VernMaterial
+import com.veritas.reader.veritasHeroColors
+import com.veritas.reader.vernScatteredCard
 
-private data class StudyCollection(val section: String, val count: Int)
-
+/*
+ * The Study tab's first page:
+ *
+ *   the next review, with the book it comes from
+ *   Your decks           See all
+ *   Your study material  one list with counts
+ *   Study with AI, dictionary, paste and export
+ */
 @Composable
 internal fun StudyHubOverview(
-    state: ReaderUiState,
+    state: ReaderUi,
     sets: List<FlashcardSet>,
     vocabularyCount: Int,
     review: StudyReviewSummary,
@@ -40,168 +72,124 @@ internal fun StudyHubOverview(
     onSetupAi: () -> Unit,
     onExportStudyGuide: () -> Unit = {}
 ) {
-    val colors = MaterialTheme.colorScheme
-    val collections = listOf(
-        StudyCollection("Flashcards", state.flashcards.size),
-        StudyCollection("Quizzes", state.quizzes.size),
-        StudyCollection("Vocab", vocabularyCount),
-        StudyCollection("Bookmarks", state.allAnnotations.count { it.type == AnnotationType.BOOKMARK }),
-        StudyCollection("Booknotes", state.allAnnotations.count { it.type == AnnotationType.NOTE } + state.documentNotes.values.count { it.isNotBlank() }),
-        StudyCollection("History", state.readingHistory.size)
+    val material = listOf(
+        "Flashcards" to state.flashcards.size,
+        "Quizzes" to state.quizzes.size,
+        "Vocab" to vocabularyCount,
+        "Bookmarks" to state.allAnnotations.count { it.type == AnnotationType.BOOKMARK },
+        "Booknotes" to state.allAnnotations.count { it.type == AnnotationType.NOTE } + state.documentNotes.values.count { it.isNotBlank() },
+        "History" to state.readingHistory.size
     )
+    val books = state.documents.associateBy { it.id }
     BoxWithConstraints(Modifier.fillMaxWidth()) {
-    val usePanels = maxWidth >= 840.dp && androidx.compose.ui.platform.LocalDensity.current.fontScale < 1.3f
-    val panelWidth = if (usePanels) with(androidx.compose.ui.platform.LocalDensity.current) {
-        ((constraints.maxWidth - 20.dp.roundToPx()) / 2).toDp()
-    } else maxWidth
-    val materialColumns = vernCollectionColumns(panelWidth.value, if (panelWidth < 600.dp) 168f else 236f,
-        androidx.compose.ui.platform.LocalDensity.current.fontScale, gapDp = 12f, maximum = 3)
-    FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(20.dp),
-        verticalArrangement = Arrangement.spacedBy(20.dp), maxItemsInEachRow = if (usePanels) 2 else 1) {
-        StudyDailyReviewHeroCard(review.dueCards.size, onStartReview, Modifier.width(panelWidth).testTag("study-review-panel"))
-        if (sets.isNotEmpty()) {
-            Column(Modifier.width(panelWidth).testTag("study-decks-panel"), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                    Text(com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.ui_your_decks), style = MaterialTheme.typography.titleMedium, color = colors.onSurface, modifier = Modifier.weight(1f))
-                    TextButton(onClick = { onSelectSection("Flashcards") }) { Text(com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.ui_see_all_2941c5c)) }
-                }
-                sets.take(3).forEachIndexed { index, set ->
-                    StudyActiveDeckItem(index + 1, set.name, set.cards.size, Icons.Outlined.Style, { onOpenDeck(set) })
+        val density = LocalDensity.current
+        val usePanels = maxWidth >= 840.dp && density.fontScale < 1.3f
+        val panelWidth = if (usePanels) with(density) { ((constraints.maxWidth - 24.dp.roundToPx()) / 2).toDp() } else maxWidth
+        FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(24.dp),
+            verticalArrangement = Arrangement.spacedBy(24.dp), maxItemsInEachRow = if (usePanels) 2 else 1) {
+            val reviewPanel = Modifier.width(panelWidth).testTag("study-review-panel")
+            if (state.flashcards.isEmpty()) StudyEmptyState(
+                title = menuString(R.string.l10n_no_flashcards_yet),
+                description = menuString(R.string.ui_start_with_your_own_cards_or_questions_or_build_a_set_from_a_book),
+                action = menuString(R.string.study_ai_choose_book), onAction = onCreateWithAi, modifier = reviewPanel
+            ) else StudyDailyReviewHeroCard(
+                review.dueCards.size, onStartReview, reviewPanel,
+                document = review.dueCards.firstNotNullOfOrNull { books[it.documentId] },
+                decks = review.dueCards.map { it.setName }.filter { it.isNotBlank() }.distinct().joinToString(", "),
+                heroColors = veritasHeroColors(MaterialTheme.colorScheme, state.readerSettings.vibrantHero,
+                    preserveAccent = normalizeCustomAccent(state.readerSettings.customAccentColor).isNotEmpty() &&
+                        !state.readerSettings.themeId.contains("high_contrast"))
+            )
+            if (sets.isNotEmpty()) Column(Modifier.width(panelWidth).testTag("study-decks-panel")) {
+                SectionHeader(menuString(R.string.ui_your_decks), action = menuString(R.string.ui_see_all_2941c5c)) { onSelectSection("Flashcards") }
+                sets.take(3).forEach { set ->
+                    StudyRow(set.book(books), set.name, menuString(R.string.l10n_dynamic_093, localizedUiValue(set.cards.size)),
+                        Modifier.clickable(role = Role.Button) { onOpenDeck(set) }) { DeckDue(set) }
                 }
             }
-        }
-        Column(Modifier.width(panelWidth).testTag("study-materials-panel"), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Text(com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.ui_your_study_material), style = MaterialTheme.typography.titleMedium, color = colors.onSurface)
-            collections.chunked(materialColumns).forEach { pair ->
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    pair.forEach { collection ->
-                        TextButton(onClick = { onSelectSection(collection.section) }, modifier = Modifier.weight(1f).heightIn(min = 48.dp)
-                            .vernScatteredCard("study-material-${collection.section}", amount = .5f)
-                            .testTag("study-material-${collection.section}"),
-                            shape = VeritasPackStyle.compactShape(),
-                            colors = ButtonDefaults.textButtonColors(containerColor = colors.surfaceContainerHigh.copy(alpha = .65f))) {
-                            Text(localizedCatalogLabel(collection.section),
-                                modifier = Modifier.weight(1f), textAlign = androidx.compose.ui.text.style.TextAlign.Start,
-                                style = MaterialTheme.typography.bodyMedium, color = colors.onSurface)
-                            Text(localizedUiValue(collection.count), style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
+            Column(Modifier.width(panelWidth).testTag("study-materials-panel"), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                SectionHeader(menuString(R.string.ui_your_study_material))
+                Box(Modifier.vernScatteredCard("study-material", amount = .5f)) {
+                    SheetGroup {
+                        material.forEach { (section, count) ->
+                            SheetItem(localizedCatalogLabel(section), modifier = Modifier.testTag("study-material-$section"),
+                                onClick = { onSelectSection(section) }) {
+                                Text(localizedUiValue(count), style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            }
                         }
                     }
                 }
             }
-        }
-        Card(
-            onClick = { onSelectSection("Dictionary") },
-            modifier = Modifier
-                .width(panelWidth)
-                .vernScatteredCard("study-dictionary", amount = .45f)
-                .testTag("study-dictionary-entry"),
-            shape = VeritasPackStyle.cardShape(),
-            colors = CardDefaults.cardColors(containerColor = VeritasPackStyle.panelColor(colors)),
-            border = BorderStroke(1.dp, colors.outlineVariant.copy(alpha = .5f))
-        ) {
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 16.dp, vertical = 14.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Box(
-                    modifier = Modifier
-                        .size(40.dp)
-                        .background(colors.primaryContainer.copy(alpha = .5f), shape = VeritasPackStyle.compactShape()),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Icon(
-                        androidx.compose.ui.res.painterResource(R.drawable.ic_m3_dictionary),
-                        contentDescription = null,
-                        modifier = Modifier.size(22.dp),
-                        tint = colors.primary
-                    )
-                }
-                Spacer(Modifier.width(14.dp))
-                Column(Modifier.weight(1f)) {
-                    Text(
-                        menuString(R.string.dict_title),
-                        style = MaterialTheme.typography.titleMedium,
-                        color = colors.onSurface
-                    )
-                    Spacer(Modifier.height(2.dp))
-                    Text(
-                        menuString(R.string.dict_subtitle),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = colors.onSurfaceVariant
-                    )
-                }
-                Icon(
-                    Icons.Filled.ChevronRight,
-                    contentDescription = null,
-                    modifier = Modifier.size(20.dp),
-                    tint = colors.onSurfaceVariant.copy(alpha = .7f)
-                )
-            }
-        }
-        Column(Modifier.width(panelWidth), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            Text(menuString(R.string.study_import_material), style = MaterialTheme.typography.titleMedium)
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp),
-                maxItemsInEachRow = if (materialColumns == 1) 1 else 2) {
-                OutlinedButton(onClick = onImportFlashcards, modifier = Modifier.weight(1f)) {
-                    Text(menuString(R.string.ui_paste_cards))
-                }
-                OutlinedButton(onClick = onImportQuiz, modifier = Modifier.weight(1f)) {
-                    Text(menuString(R.string.ui_paste_quiz))
-                }
-            }
-            TextButton(onClick = onExportStudyGuide, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
-                Icon(Icons.Outlined.PictureAsPdf, contentDescription = null, modifier = Modifier.size(18.dp))
-                Spacer(Modifier.width(8.dp))
-                Text(menuString(R.string.ui_export_study_guide_pdf))
-            }
-        }
-        Card(
-            modifier = Modifier.width(panelWidth).testTag("study-ai-workspace"),
-            shape = VeritasPackStyle.cardShape(),
-            colors = CardDefaults.cardColors(containerColor = colors.primaryContainer),
-            border = BorderStroke(1.dp, colors.outlineVariant.copy(alpha = .5f))
-        ) {
-            Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    Icon(Icons.Outlined.AutoAwesome, contentDescription = null, tint = colors.onPrimaryContainer)
-                    Text(menuString(R.string.study_ai_workspace), color = colors.onPrimaryContainer,
-                        style = MaterialTheme.typography.titleLarge, modifier = Modifier.weight(1f))
-                }
-                Text(menuString(R.string.study_ai_workspace_description), color = colors.onPrimaryContainer,
-                    style = MaterialTheme.typography.bodyMedium)
-                Button(onClick = onCreateWithAi, modifier = Modifier.fillMaxWidth(), enabled = !state.isGeneratingAiStudy) {
-                    Text(menuString(R.string.study_ai_choose_book))
-                }
-                TextButton(onClick = onSetupAi, colors = ButtonDefaults.textButtonColors(contentColor = colors.onPrimaryContainer)) {
-                    Text(menuString(R.string.ui_ai_settings))
+            Box(Modifier.width(panelWidth)) {
+                SheetGroup {
+                    SheetItem(menuString(R.string.study_ai_workspace), menuString(R.string.study_ai_workspace_description),
+                        Modifier.testTag("study-ai-workspace"), enabled = !state.isGeneratingAiStudy,
+                        leading = { ToolIcon(Icons.Outlined.AutoAwesome) }, onClick = onCreateWithAi) {
+                        IconButton(onClick = onSetupAi) { Icon(Icons.Outlined.Settings, menuString(R.string.ui_ai_settings), tint = MaterialTheme.colorScheme.onSurfaceVariant) }
+                    }
+                    SheetItem(menuString(R.string.dict_title), modifier = Modifier.testTag("study-dictionary-entry"),
+                        leading = { ToolIcon(painterResource(R.drawable.ic_m3_dictionary)) }, onClick = { onSelectSection("Dictionary") })
+                    SheetItem(menuString(R.string.ui_paste_cards), leading = { ToolIcon(Icons.Outlined.Style) }, onClick = onImportFlashcards)
+                    SheetItem(menuString(R.string.ui_paste_quiz), leading = { ToolIcon(Icons.Outlined.Quiz) }, onClick = onImportQuiz)
+                    SheetItem(menuString(R.string.ui_export_study_guide_pdf), leading = { ToolIcon(Icons.Outlined.PictureAsPdf) }, onClick = onExportStudyGuide)
                 }
             }
         }
     }
 }
 
+@Composable
+private fun ToolIcon(icon: ImageVector) = ToolIcon(rememberVectorPainter(icon))
+
+@Composable
+private fun ToolIcon(icon: Painter) = Icon(icon, null, tint = inkOnCard(MaterialTheme.colorScheme.primary))
+
+/** Cards pasted in by hand belong to no book. */
+internal fun FlashcardSet.book(books: Map<String, SavedDocument>): SavedDocument? = cards.firstNotNullOfOrNull { books[it.documentId] }
+
+@Composable
+internal fun DeckDue(set: FlashcardSet) {
+    val due = set.dueCount
+    if (due > 0) Text(menuString(R.string.study_ui_due, localizedUiValue(due)), style = MaterialTheme.typography.labelLarge,
+        color = VernMaterial.ink())
+}
+
+/** Something made from a book, as a row: the book's cover, a name in the book face and a line about it. */
+@Composable
+internal fun StudyRow(
+    document: SavedDocument?, title: String, detail: String, modifier: Modifier = Modifier, note: String? = null,
+    trailing: @Composable RowScope.() -> Unit = {}
+) {
+    val scheme = MaterialTheme.colorScheme
+    Row(modifier.fillMaxWidth().heightIn(min = 64.dp).padding(vertical = 8.dp), verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+        if (document != null) BookCover(document, Modifier.width(46.dp), elevation = 3.dp)
+        else Box(Modifier.width(46.dp), contentAlignment = Alignment.Center) { Icon(Icons.Outlined.Style, null, tint = scheme.onSurfaceVariant) }
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+            Text(title, style = MaterialTheme.typography.titleMedium.asBookTitle(), color = scheme.onBackground, maxLines = 2, overflow = TextOverflow.Ellipsis)
+            Text(detail, style = MaterialTheme.typography.bodySmall, color = scheme.onSurfaceVariant)
+            if (note != null) Text(note, style = MaterialTheme.typography.bodySmall, color = scheme.onSurfaceVariant)
+        }
+        trailing()
+    }
 }
 
 @Composable
 internal fun StudyBookPickerDialog(documents: List<SavedDocument>, onSelect: (SavedDocument) -> Unit, onGoToLibrary: () -> Unit, onDismiss: () -> Unit,
     title: String = menuString(R.string.study_choose_flashcard_book),
     emptyDescription: String = menuString(R.string.study_flashcard_picker_empty)) {
-    AlertDialog(
+    VernAlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(title) },
         text = {
             if (documents.isEmpty()) Text(emptyDescription)
-            else LazyColumn(Modifier.fillMaxWidth().heightIn(max = 360.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            else LazyColumn(Modifier.fillMaxWidth().heightIn(max = 400.dp)) {
                 items(documents, key = { it.id }) { document ->
-                    TextButton(onClick = { onSelect(document) }, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
-                        Text(document.title, maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.fillMaxWidth())
-                    }
+                    StudyRow(document, document.title, document.sourceLabel, Modifier.clickable(role = Role.Button) { onSelect(document) })
                 }
             }
         },
-        confirmButton = { if (documents.isEmpty()) TextButton(onClick = onGoToLibrary) { Text(com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.ui_open_library)) } },
-        dismissButton = { TextButton(onClick = onDismiss) { Text(com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.ui_cancel)) } }
+        confirmButton = { if (documents.isEmpty()) TextButton(onClick = onGoToLibrary) { Text(menuString(R.string.ui_open_library)) } },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(menuString(R.string.ui_cancel)) } }
     )
 }

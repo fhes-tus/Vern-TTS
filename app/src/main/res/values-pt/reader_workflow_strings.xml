@@ -41,7 +41,6 @@
     <string name="settings_reader_and_import">"Leitura e importação"</string>
     <string name="settings_restore_defaults">"Restaurar predefinições"</string>
     <string name="settings_restore_defaults_description">"Repor os valores originais das opções desta página?"</string>
-    <string name="narration_detected_speakers">"Interlocutores detetados neste trecho"</string>
     <string name="collection_add_selected">"Adicionar os ficheiros selecionados a uma coleção"</string>
     <string name="reader_show_labels_detail">"Mostrar o número da página acima do texto no leitor."</string>
     <string name="storage_other_app_data">"Outros dados da aplicação"</string>

@@ -31,10 +31,6 @@ import com.veritas.reader.PlaybackActions
 import com.veritas.reader.PlaybackService
 import com.veritas.reader.ReaderPart
 import com.veritas.reader.ResolvedVeritasFeature
-import com.veritas.reader.VeritasFeatureContext
-import com.veritas.reader.VeritasFeatureId
-import com.veritas.reader.VeritasFeatureRegistry
-import com.veritas.reader.VeritasFeatureSurface
 import java.util.Locale
 
 

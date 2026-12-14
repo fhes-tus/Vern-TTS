@@ -31,10 +31,11 @@ class VoiceShapingUiInstrumentedTest {
                 )
             }
         }
+        ui.onNodeWithTag("voice-more").performScrollTo().performClick()
         ui.onNodeWithTag("voice-shaping-toggle").performScrollTo().assertContentDescriptionEquals("Voice shaping")
             .assertIsOn().performClick().assertIsOff()
         val file = File(context.filesDir, "voice-shaping-control.png")
-        file.outputStream().use { ui.onNode(isDialog()).captureToImage().asAndroidBitmap().compress(Bitmap.CompressFormat.PNG, 100, it) }
+        file.outputStream().use { ui.onAllNodes(isDialog()).onLast().captureToImage().asAndroidBitmap().compress(Bitmap.CompressFormat.PNG, 100, it) }
         preserveSpeechTestArtifact(context, file)
         ui.onNodeWithTag("voice-shaping-toggle").performClick().assertIsOn()
     }
@@ -60,9 +61,11 @@ class VoiceShapingUiInstrumentedTest {
         }
         ui.onNodeWithTag("voice-library-language").performScrollTo().performClick()
         ui.onNodeWithTag("voice-library-language-fr-FR").performClick()
+        ui.onNodeWithTag("voice-now").performScrollTo()
         ui.onNodeWithText("English fixture").assertIsDisplayed()
         ui.runOnIdle { assertNull(changedLanguage) }
 
+        ui.onNodeWithTag("voice-more").performScrollTo().performClick()
         ui.onNodeWithTag("voice-studio-customize").performScrollTo().performClick()
         ui.onNodeWithText("Study focus").performScrollTo().performClick()
         ui.onNodeWithTag("voice-preset-preview").performScrollTo().performClick()
@@ -74,7 +77,7 @@ class VoiceShapingUiInstrumentedTest {
         ui.runOnIdle { assertEquals(Triple("Study focus", .88f, 1f), applied) }
     }
 
-    @Test fun choosingCurrentModelInEnginePickerReopensItsVoiceList() {
+    @Test fun choosingAVoiceModelReturnsToItsVoicesWithoutChangingTheVoice() {
         ui.setContent {
             VeritasTheme {
                 VoiceStudioDialog(
@@ -88,22 +91,11 @@ class VoiceShapingUiInstrumentedTest {
             }
         }
         val context = InstrumentationRegistry.getInstrumentation().targetContext
-        val group = ui.onNodeWithTag("voice-group-${VoiceManager.KITTEN}")
-        ui.waitUntil(5_000) {
-            ui.onAllNodesWithTag("voice-group-${VoiceManager.KITTEN}").fetchSemanticsNodes().isNotEmpty()
-        }
-        val collapsed = SemanticsMatcher.expectValue(
-            androidx.compose.ui.semantics.SemanticsProperties.StateDescription,
-            context.getString(R.string.voice_list_collapsed)
-        )
-        val expanded = SemanticsMatcher.expectValue(
-            androidx.compose.ui.semantics.SemanticsProperties.StateDescription,
-            context.getString(R.string.voice_list_expanded)
-        )
-        group.assert(collapsed)
-        ui.onNodeWithContentDescription(context.getString(R.string.voice_studio_phone_engine))
-            .performScrollTo().performClick()
-        ui.onNode(hasText("Kitten") and hasAnyAncestor(isPopup())).performClick()
-        group.performScrollTo().assert(expanded).performClick().assert(collapsed)
+        ui.waitUntil(5_000) { ui.onAllNodesWithTag("voice-group-${VoiceManager.KITTEN}").fetchSemanticsNodes().isNotEmpty() }
+        ui.onNodeWithTag("voice-more").performScrollTo().performClick()
+        ui.onNodeWithContentDescription(context.getString(R.string.voice_studio_phone_engine)).performScrollTo().performClick()
+        ui.onAllNodesWithText("Kitten").onLast().performClick()
+        ui.waitForIdle()
+        ui.onNodeWithTag("voice-group-${VoiceManager.KITTEN}").performScrollTo().assertIsDisplayed()
     }
 }

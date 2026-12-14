@@ -8,7 +8,6 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.togetherWith
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -19,7 +18,6 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -31,13 +29,11 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Check
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Card
+import com.veritas.reader.VernAlertDialog as AlertDialog
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -84,6 +80,9 @@ import kotlin.math.ceil
 import kotlin.math.cos
 import kotlin.math.sin
 import kotlinx.coroutines.delay
+import com.veritas.reader.ui.kit.Card
+import com.veritas.reader.ui.kit.TextButton
+import com.veritas.reader.ui.kit.VernMaterial
 
 /** Uses recorded reading duration, never app-open duration or invented listening totals. */
 @Composable
@@ -429,7 +428,7 @@ private fun ReadingStatPage(
                 text = slide.actionLabel,
                 style = MaterialTheme.typography.labelMedium,
                 fontWeight = FontWeight.SemiBold,
-                color = scheme.tertiary,
+                color = VernMaterial.ink(scheme.tertiary),
                 maxLines = 1,
                 modifier = Modifier
                     .clip(RoundedCornerShape(6.dp))
@@ -866,7 +865,7 @@ internal fun HomeReadingGoalDialog(goalMinutes: Int, onGoalMinutesChange: (Int) 
                             if (minutes == 0) com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.ui_no_goal)
                             else androidx.compose.ui.res.pluralStringResource(com.veritas.reader.R.plurals.reading_minutes_daily, minutes, minutes),
                             Modifier.weight(1f),
-                            color = if (minutes == goalMinutes) scheme.primary else scheme.onSurface
+                            color = if (minutes == goalMinutes) VernMaterial.ink() else scheme.onSurface
                         )
                         if (minutes == goalMinutes) {
                             Icon(

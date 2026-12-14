@@ -41,7 +41,6 @@
     <string name="settings_reader_and_import">"पढ़ना और आयात करना"</string>
     <string name="settings_restore_defaults">"डिफ़ॉल्ट सेटिंग वापस लाएँ"</string>
     <string name="settings_restore_defaults_description">"इस पेज के विकल्पों को उनके मूल मानों पर रीसेट करें?"</string>
-    <string name="narration_detected_speakers">"इस अंश में मिले वक्ता"</string>
     <string name="collection_add_selected">"चुनी गई फ़ाइलें संग्रह में जोड़ें"</string>
     <string name="reader_show_labels_detail">"रीडर में टेक्स्ट के ऊपर पेज नंबर दिखाएँ।"</string>
     <string name="storage_other_app_data">"ऐप का अन्य डेटा"</string>

@@ -18,6 +18,7 @@ import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.test.platform.app.InstrumentationRegistry
+import com.veritas.reader.ui.ReaderUi
 import com.veritas.reader.ui.ReaderUiState
 import com.veritas.reader.ui.screens.*
 import org.junit.Assert.*
@@ -165,7 +166,7 @@ class ResponsiveLibraryReaderUiTest {
     }
 
     @Composable private fun LibraryFixture(docs: List<SavedDocument>) {
-        LibraryScreen(uiState = ReaderUiState(documents = docs), onDraftTextChange = {}, onCreateFromDraft = {},
+        LibraryScreen(uiState = ReaderUi(ReaderUiState(documents = docs)), onDraftTextChange = {}, onCreateFromDraft = {},
             onImportWebArticle = {}, onImportFile = {}, onImportImage = {}, onAdvancedPdfImport = {}, onOpenFileBrowser = {},
             onBrowseClassicArchive = { _, _, _ -> }, onOpenReadingLists = {}, onOpenReadingHistory = {}, onOpenDocument = {}, onOpenDocumentAt = { _, _ -> },
             onClearContinueDocument = {}, onDeleteDocument = {}, onToggleQueue = {}, onToggleFavorite = {}, onRenameDocument = {}, onSetCollection = {}, onShowDetails = {},

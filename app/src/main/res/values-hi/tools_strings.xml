@@ -1,0 +1,69 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="narration_title" formatted="false">कथन</string>
+    <string name="narration_switch_detail" formatted="false">कथावाचक और किताब के पात्रों को अपनी-अपनी आवाज़ दें।</string>
+    <string name="narration_voices" formatted="false">आवाज़ें</string>
+    <string name="narration_status_narrator" formatted="false">कथावाचक</string>
+    <string name="narration_status_dialogue" formatted="false">संवाद</string>
+    <string name="narration_dialogue" formatted="false">बाकी संवाद</string>
+    <string name="narration_reading_voice" formatted="false">पढ़ने की आवाज़</string>
+    <string name="narration_in_book" formatted="false">इस किताब में बोलने वाले</string>
+    <string name="narration_lines">बोले गए वाक्य: %1$s</string>
+    <string name="narration_give_voice" formatted="false">आवाज़ दें</string>
+    <string name="narration_finding" formatted="false">किताब में कौन बोलता है, खोजा जा रहा है…</string>
+    <string name="narration_none" formatted="false">नाम वाले वक्ता नहीं मिले। संवाद की अपनी आवाज़ रहेगी।</string>
+    <string name="narration_cast_all" formatted="false">सबके लिए आवाज़ें चुनें</string>
+    <string name="narration_show_all">सभी %1$s दिखाएँ</string>
+    <string name="narration_add" formatted="false">पात्र जोड़ें</string>
+    <string name="narration_open_book" formatted="false">कौन बोलता है, यह देखने के लिए किताब खोलें।</string>
+    <string name="narration_cloud" formatted="false">क्लाउड आवाज़ सबको पढ़ती है, इसलिए पात्र एक जैसे लगते हैं। अलग सुनने के लिए फ़ोन या Vern की आवाज़ चुनें।</string>
+    <string name="narration_passage" formatted="false">आपके पृष्ठ से</string>
+    <string name="narration_example" formatted="false">उदाहरण</string>
+    <string name="narration_sample" formatted="false">आशा ने दरवाज़ा खोला। “क्या तुम तैयार हो?” उसने पूछा। “लगभग,” रवि ने कहा।</string>
+    <string name="narration_listen" formatted="false">यह पृष्ठ सुनें</string>
+    <string name="narration_voice" formatted="false">आवाज़</string>
+    <string name="narration_voice_for">%1$s की आवाज़</string>
+    <string name="narration_more_voices" formatted="false">और आवाज़ें पाएँ</string>
+    <string name="narration_female" formatted="false">महिला</string>
+    <string name="narration_male" formatted="false">पुरुष</string>
+    <string name="narration_higher" formatted="false">ऊँची</string>
+    <string name="narration_lower" formatted="false">नीची</string>
+    <string name="narration_reset" formatted="false">गति और स्वर रीसेट करें</string>
+    <string name="narration_strength" formatted="false">तीव्रता</string>
+    <string name="narration_expression_detail" formatted="false">प्रश्न और विस्मय से गति और स्वर थोड़ा बदलते हैं।</string>
+    <string name="pron_title" formatted="false">उच्चारण</string>
+    <string name="pron_add" formatted="false">शब्द जोड़ें</string>
+    <string name="pron_edit" formatted="false">यह शब्द बदलें</string>
+    <string name="pron_empty" formatted="false">जब Vern कोई नाम या शब्द गलत बोले, तो उसे सही उच्चारण के साथ यहाँ जोड़ें।</string>
+    <string name="pron_common" formatted="false">आम सुधार</string>
+    <string name="pron_common_detail" formatted="false">संक्षेप, संदर्भ संख्याएँ और चिह्न</string>
+    <string name="pron_book_says" formatted="false">जब किताब में हो</string>
+    <string name="pron_vern_says" formatted="false">Vern बोले</string>
+    <string name="pron_hint" formatted="false">जैसा सुनाई दे वैसा लिखें, जैसे SQL के लिए “सीक्वल”।</string>
+    <string name="pron_skip" formatted="false">इसे ज़ोर से न पढ़ें</string>
+    <string name="pron_will_say" formatted="false">Vern बोलेगा</string>
+    <string name="pron_not_read" formatted="false">ज़ोर से नहीं पढ़ा जाता</string>
+    <string name="pron_says">“%1$s” बोलता है</string>
+    <string name="pron_more" formatted="false">और विकल्प</string>
+    <string name="pron_more_detail" formatted="false">बड़े अक्षर, पैटर्न और जाँच</string>
+    <string name="pron_try" formatted="false">अपने पाठ पर आज़माएँ</string>
+    <string name="pron_delete" formatted="false">यह शब्द हटाएँ</string>
+    <string name="editor_title" formatted="false">पाठ संपादित करें</string>
+    <string name="editor_fix_lines" formatted="false">टूटी पंक्तियाँ ठीक करें</string>
+    <string name="editor_nothing_to_fix" formatted="false">इस पृष्ठ पर ठीक करने को कुछ नहीं है।</string>
+    <string name="editor_select_first" formatted="false">पहले कुछ पाठ चुनें।</string>
+    <string name="editor_pages_changed">बदले गए पृष्ठ: %1$s</string>
+    <string name="editor_replace" formatted="false">बदलें</string>
+    <string name="editor_replace_all" formatted="false">सभी</string>
+    <string name="editor_heading" formatted="false">शीर्षक</string>
+    <string name="editor_strike" formatted="false">काटा हुआ</string>
+    <string name="editor_quote" formatted="false">उद्धरण</string>
+    <string name="editor_capitals" formatted="false">बड़े अक्षर</string>
+    <string name="editor_title_case" formatted="false">हर शब्द का पहला अक्षर बड़ा</string>
+    <string name="editor_wait_for_import" formatted="false">इस किताब में बदलाव सहेजने से पहले आयात पूरा होने दें।</string>
+    <string name="editor_book_changed" formatted="false">संपादन के दौरान यह किताब बदल गई। दोबारा खोलने से पहले अपना पाठ कॉपी या निर्यात करें।</string>
+    <string name="editor_not_saved" formatted="false">आपके बदलाव सहेजे नहीं गए। वे अभी यहीं हैं, फिर से सहेजें।</string>
+    <string name="editor_saved" formatted="false">पाठ सहेजा गया।</string>
+    <string name="shelf_not_started" formatted="false">शुरू नहीं हुई</string>
+    <string name="library_my_books" formatted="false">मेरी किताबें</string>
+</resources>

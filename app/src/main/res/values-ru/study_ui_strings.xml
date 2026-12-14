@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="study_ui_due">к повторению: %1$s</string>
+    <string name="study_ui_no_quizzes">Тестов пока нет</string>
+    <string name="study_ui_no_quizzes_detail">Создайте тест по одной из своих книг или вставьте тест из приложения с ИИ.</string>
+    <string name="study_ui_no_words_detail">Слова, которые вы ищете во время чтения, хранятся здесь вместе со значением.</string>
+    <string name="study_ui_no_history">Истории чтения пока нет</string>
+    <string name="study_ui_no_history_detail">Здесь появятся открытые вами книги, сначала самые новые.</string>
+    <string name="study_ui_removed_book">Больше нет в вашей библиотеке</string>
+    <string name="study_ui_remove_from_history">Удалить из истории</string>
+    <string name="study_ui_level_perfect">Все ответы верны.</string>
+    <string name="study_ui_level_passing">Большинство ответов верны.</string>
+    <string name="study_ui_level_review">Стоит повторить.</string>
+    <string name="study_ui_level_unplayed">Ещё не пройдены.</string>
+</resources>

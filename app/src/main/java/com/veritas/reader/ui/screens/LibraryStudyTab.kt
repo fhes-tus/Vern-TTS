@@ -1,6 +1,5 @@
 package com.veritas.reader.ui.screens
 
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectVerticalDragGestures
 import androidx.compose.foundation.horizontalScroll
@@ -19,35 +18,18 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.LibraryBooks
-import androidx.compose.material.icons.filled.AutoAwesome
-import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.ContentPaste
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material.icons.filled.KeyboardArrowUp
-import androidx.compose.material.icons.filled.Layers
-import androidx.compose.material.icons.filled.Menu
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.outlined.Book
-import androidx.compose.material.icons.outlined.Bookmark
-import androidx.compose.material.icons.outlined.EditNote
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.FilledTonalButton
-import androidx.compose.material3.FilterChip
-import androidx.compose.material3.HorizontalDivider
+import com.veritas.reader.ui.kit.DropdownMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -58,37 +40,44 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.veritas.reader.AnnotationType
 import com.veritas.reader.DocumentRepository
 import com.veritas.reader.Flashcard
 import com.veritas.reader.FlashcardProgress
 import com.veritas.reader.FlashcardSet
-import com.veritas.reader.QuizQuestion
 import com.veritas.reader.QuizSet
 import com.veritas.reader.SavedDocument
 import com.veritas.reader.StudyGuidePdfExporter
 import com.veritas.reader.StudyReviewSummary
 import com.veritas.reader.TextChunker
 import com.veritas.reader.VocabularyEntry
-import com.veritas.reader.VeritasPackStyle
 import com.veritas.reader.copyTextToClipboard
 import com.veritas.reader.documentNoteStableKey
 import com.veritas.reader.parseVocabularyNoteContent
-import com.veritas.reader.ui.ReaderUiState
+import com.veritas.reader.ui.ReaderUi
+import com.veritas.reader.ui.kit.DropdownMenu
+import com.veritas.reader.ui.kit.FilterChip
+import com.veritas.reader.R
+import androidx.compose.ui.layout.boundsInParent
+import androidx.compose.ui.layout.onGloballyPositioned
+import com.veritas.reader.ui.kit.TextButton
+
+/** Stands in for a book whose notes or words outlived it. */
+internal fun missingBook(id: String, title: String?, label: String = "Deleted") = SavedDocument(
+    id = id, title = title ?: "Deleted Book", fileName = "", sourceLabel = label, createdAt = 0, updatedAt = 0,
+    currentIndex = 0, chunkCount = 0, charCount = 0, preview = ""
+)
 
 @Composable
 internal fun LibraryStudyTab(
     documents: List<SavedDocument>,
-    uiState: ReaderUiState,
+    uiState: ReaderUi,
     flashcardSets: List<FlashcardSet>,
     studyListState: LazyListState,
     onRefreshMainPage: () -> Unit,
@@ -133,11 +122,8 @@ internal fun LibraryStudyTab(
 
     var lastMainPageRefreshAt by remember { mutableLongStateOf(0L) }
     val context = LocalContext.current
-    val clipboardManager = LocalClipboardManager.current
-    var dismissedClipboardSnippet by rememberSaveable { mutableStateOf<String?>(null) }
-    var detectedClipboardFlashcards by remember { mutableStateOf<List<Flashcard>>(emptyList()) }
-    var detectedClipboardQuiz by remember { mutableStateOf<List<QuizQuestion>>(emptyList()) }
-    var expandedVocabDocIds by remember { mutableStateOf<Set<String>>(emptySet()) }
+    // Word lists start closed, unless there is only one.
+    var toggledVocabDocIds by remember { mutableStateOf<Set<String>>(emptySet()) }
     val annotationSelectionMode = selectedAnnotationKeys.isNotEmpty()
 
     var showStudyGuideBookPicker by remember { mutableStateOf(false) }
@@ -147,8 +133,8 @@ internal fun LibraryStudyTab(
             onSelect = { document -> showStudyGuideBookPicker = false; onExportStudyGuidePdf(document) },
             onGoToLibrary = { showStudyGuideBookPicker = false; onNavigateToTab(VeritasHomeTab.LIBRARY) },
             onDismiss = { showStudyGuideBookPicker = false },
-            title = com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.l10n_choose_a_book_for_your_study_guide),
-            emptyDescription = menuString(com.veritas.reader.R.string.study_guide_picker_empty)
+            title = menuString(R.string.l10n_choose_a_book_for_your_study_guide),
+            emptyDescription = menuString(R.string.study_guide_picker_empty)
         )
     }
     LaunchedEffect(annotationFilter) { studyListState.requestScrollToItem(0) }
@@ -168,7 +154,7 @@ internal fun LibraryStudyTab(
                     val file = java.io.File(context.filesDir, "reader_documents/${doc.fileName}")
                     val revision = "${doc.fileName}:${file.lastModified()}:${file.length()}:${doc.sentenceIndexVersion}"
                     previous[docId]?.takeIf { it.first == revision }
-                        ?: (revision to TextChunker.chunk(repository.value.readText(doc)))
+                        ?: (revision to TextChunker.chunk(repository.value.readText(doc), doc.pageCount))
                 }
             }
         }
@@ -179,18 +165,9 @@ internal fun LibraryStudyTab(
             .filter { it.title.startsWith("__vocab__") }
             .mapNotNull { note ->
                 val docId = note.title.removePrefix("__vocab__")
-                val doc = uiState.documents.firstOrNull { it.id == docId } ?: SavedDocument(
-                    id = docId,
-                    title = if (docId == com.veritas.reader.DICTIONARY_VOCAB_ID) "Dictionary" else uiState.documentTitles[docId] ?: "Deleted Book",
-                    fileName = "",
-                    sourceLabel = if (docId == com.veritas.reader.DICTIONARY_VOCAB_ID) "Dictionary" else "Deleted",
-                    createdAt = 0,
-                    updatedAt = 0,
-                    currentIndex = 0,
-                    chunkCount = 0,
-                    charCount = 0,
-                    preview = ""
-                )
+                val doc = uiState.documents.firstOrNull { it.id == docId } ?:
+                    if (docId == com.veritas.reader.DICTIONARY_VOCAB_ID) missingBook(docId, "Dictionary", "Dictionary")
+                    else missingBook(docId, uiState.documentTitles[docId])
                 val entries = parseVocabularyNoteContent(note.content)
                 if (entries.isNotEmpty()) {
                     Triple(doc, note, entries)
@@ -207,18 +184,7 @@ internal fun LibraryStudyTab(
             .groupBy { it.documentId }
         val markedDocumentIds = annotationsByDocument.keys + uiState.documentNotes.keys
         markedDocumentIds.mapNotNull { documentId ->
-            val document = documents.firstOrNull { it.id == documentId } ?: SavedDocument(
-                id = documentId,
-                title = uiState.documentTitles[documentId] ?: "Deleted Book",
-                fileName = "",
-                sourceLabel = "Deleted",
-                createdAt = 0,
-                updatedAt = 0,
-                currentIndex = 0,
-                chunkCount = 0,
-                charCount = 0,
-                preview = ""
-            )
+            val document = documents.firstOrNull { it.id == documentId } ?: missingBook(documentId, uiState.documentTitles[documentId])
             val annotations = annotationsByDocument[documentId].orEmpty().sortedBy { annotation -> annotation.chunkIndex }
             val documentNote = uiState.documentNotes[documentId].orEmpty()
             if (annotations.isEmpty() && documentNote.isBlank()) {
@@ -262,8 +228,8 @@ internal fun LibraryStudyTab(
     }
 
                                 BoxWithConstraints(modifier.fillMaxSize()) {
-                                val columns = vernCollectionColumns(maxWidth.value - 36f,
-                                    if (maxWidth < 600.dp) 168f else 236f, LocalDensity.current.fontScale, gapDp = 12f)
+                                // Decks are rows, so a phone shows one column of them.
+                                val columns = vernCollectionColumns(maxWidth.value - PageMargin.value * 2, 236f, LocalDensity.current.fontScale, gapDp = 24f)
                                 LazyColumn(
                                     modifier = Modifier
                                         .fillMaxSize()
@@ -287,107 +253,35 @@ internal fun LibraryStudyTab(
                                                 onDragCancel = { pullDistance = 0f }
                                             )
                                         }
-                                        .padding(horizontal = 18.dp),
+                                        .padding(horizontal = PageMargin),
                                     state = studyListState,
-                                    contentPadding = PaddingValues(top = 10.dp, bottom = floatingBottomPadding + 22.dp),
-                                    verticalArrangement = Arrangement.spacedBy(14.dp)
+                                    contentPadding = PaddingValues(top = 8.dp, bottom = floatingBottomPadding + 24.dp),
+                                    verticalArrangement = Arrangement.spacedBy(8.dp)
                                 ) {
                                     if (uiState.isGeneratingAiStudy) {
                                         item(key = "study-generating-banner") {
-                                            Card(
-                                                modifier = Modifier.fillMaxWidth(),
-                                                shape = com.veritas.reader.VeritasPackStyle.compactShape(),
-                                                colors = CardDefaults.cardColors(
-                                                    containerColor = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.7f)
-                                                ),
-                                                border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.5f))
+                                            Row(
+                                                verticalAlignment = Alignment.CenterVertically,
+                                                horizontalArrangement = Arrangement.spacedBy(12.dp)
                                             ) {
-                                                Row(
-                                                    modifier = Modifier.padding(14.dp),
-                                                    verticalAlignment = Alignment.CenterVertically,
-                                                    horizontalArrangement = Arrangement.spacedBy(12.dp)
-                                                ) {
-                                                    CircularProgressIndicator(modifier = Modifier.size(24.dp), strokeWidth = 2.5.dp)
-                                                    Text(
-                                                        text = uiState.aiStudyStatusMessage ?: com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.ui_ai_is_preparing_study_materials),
-                                                        style = MaterialTheme.typography.bodyMedium,
-                                                        color = MaterialTheme.colorScheme.onPrimaryContainer,
-                                                        modifier = Modifier.weight(1f)
-                                                    )
-                                                    androidx.compose.material3.TextButton(onClick = onCancelAiStudyGeneration) { Text(com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.ui_cancel)) }
-                                                }
-                                            }
-                                        }
-                                    }
-
-                                    if (detectedClipboardFlashcards.isNotEmpty() || detectedClipboardQuiz.isNotEmpty()) {
-                                        item(key = "study-clipboard-banner") {
-                                            Card(
-                                                modifier = Modifier.fillMaxWidth(),
-                                                shape = com.veritas.reader.VeritasPackStyle.compactShape(),
-                                                colors = CardDefaults.cardColors(
-                                                    containerColor = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.85f)
-                                                ),
-                                                border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.4f))
-                                            ) {
-                                                Row(
-                                                    modifier = Modifier.padding(14.dp),
-                                                    verticalAlignment = Alignment.CenterVertically,
-                                                    horizontalArrangement = Arrangement.spacedBy(12.dp)
-                                                ) {
-                                                    Icon(
-                                                        imageVector = Icons.Filled.AutoAwesome,
-                                                        contentDescription = null,
-                                                        tint = MaterialTheme.colorScheme.primary,
-                                                        modifier = Modifier.size(26.dp)
-                                                    )
-                                                    Column(modifier = Modifier.weight(1f)) {
-                                                        Text(
-                                                            text = com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.ui_study_content_on_clipboard),
-                                                            style = MaterialTheme.typography.titleSmall)
-                                                        Text(
-                                                            text = if (detectedClipboardFlashcards.isNotEmpty())
-                                                                com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.l10n_dynamic_119, com.veritas.reader.ui.screens.localizedUiValue(detectedClipboardFlashcards.size))
-                                                            else
-                                                                com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.l10n_dynamic_120, com.veritas.reader.ui.screens.localizedUiValue(detectedClipboardQuiz.size)),
-                                                            style = MaterialTheme.typography.bodySmall,
-                                                            color = MaterialTheme.colorScheme.onSecondaryContainer.copy(alpha = 0.85f)
-                                                        )
-                                                    }
-                                                    Button(
-                                                        onClick = {
-                                                            if (detectedClipboardFlashcards.isNotEmpty()) {
-                                                                onImportFlashcards("Imported Deck", detectedClipboardFlashcards)
-                                                            } else if (detectedClipboardQuiz.isNotEmpty()) {
-                                                                onSaveQuiz(QuizSet(title = "Imported Quiz", questions = detectedClipboardQuiz))
-                                                            }
-                                                            dismissedClipboardSnippet = clipboardManager.getText()?.text?.toString()?.take(60)
-                                                            detectedClipboardFlashcards = emptyList()
-                                                            detectedClipboardQuiz = emptyList()
-                                                        },
-                                                        shape = com.veritas.reader.VeritasPackStyle.chipShape(),
-                                                        contentPadding = PaddingValues(horizontal = 14.dp, vertical = 4.dp)
-                                                    ) {
-                                                        Text(com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.ui_1_tap_import), style = MaterialTheme.typography.labelSmall)
-                                                    }
-                                                    IconButton(
-                                                        onClick = {
-                                                            dismissedClipboardSnippet = clipboardManager.getText()?.text?.toString()?.take(60)
-                                                            detectedClipboardFlashcards = emptyList()
-                                                            detectedClipboardQuiz = emptyList()
-                                                        },
-                                                        modifier = Modifier.size(28.dp)
-                                                    ) {
-                                                        Icon(Icons.Filled.Close, contentDescription = com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.ui_dismiss), modifier = Modifier.size(16.dp))
-                                                    }
-                                                }
+                                                CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.dp)
+                                                Text(uiState.aiStudyStatusMessage ?: menuString(R.string.ui_ai_is_preparing_study_materials),
+                                                    style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
+                                                TextButton(onClick = onCancelAiStudyGeneration) { Text(menuString(R.string.ui_cancel)) }
                                             }
                                         }
                                     }
 
                                     item(key = "study-category-filter-chips") {
+                                        val chipScroll = rememberScrollState()
+                                        // Where the selected chip sits in the row. A section opened from the overview may be off the edge.
+                                        var selectedChip by remember { mutableStateOf<androidx.compose.ui.geometry.Rect?>(null) }
+                                        LaunchedEffect(annotationFilter, selectedChip, chipScroll.viewportSize) {
+                                            val chip = selectedChip ?: return@LaunchedEffect
+                                            if (chipScroll.viewportSize > 0) chipScroll.animateScrollTo((chip.center.x - chipScroll.viewportSize / 2f).toInt().coerceIn(0, chipScroll.maxValue))
+                                        }
                                         Row(
-                                            modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+                                            modifier = Modifier.pageBleed().horizontalScroll(chipScroll).padding(horizontal = PageMargin).padding(bottom = 8.dp),
                                             horizontalArrangement = Arrangement.spacedBy(8.dp)
                                         ) {
                                             val filterOptions = listOf("Overview", "Bookmarks", "Booknotes", "Vocab", "Dictionary", "Flashcards", "Quizzes", "History")
@@ -396,8 +290,7 @@ internal fun LibraryStudyTab(
                                                     selected = annotationFilter == option,
                                                     onClick = { onAnnotationFilterChange(option) },
                                                     label = { Text(localizedCatalogLabel(option)) },
-                                                    shape = VeritasPackStyle.chipShape()
-                                                )
+                                                    modifier = if (annotationFilter == option) Modifier.onGloballyPositioned { selectedChip = it.boundsInParent() } else Modifier)
                                             }
                                         }
                                     }
@@ -435,13 +328,8 @@ internal fun LibraryStudyTab(
                 "Bookmarks" -> {
                     if (bookmarksOnly.isEmpty()) {
                         item {
-                            StudyEmptyState(
-                                icon = Icons.Outlined.Bookmark,
-                                title = com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.ui_no_bookmarks_yet),
-                                description = com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.l10n_bookmark_key_passages_while_reading_your_bookmarked_sentences_wil),
-                                onGoToLibrary = { onNavigateToTab(VeritasHomeTab.LIBRARY) },
-                                onImportFile = onImportFile
-                            )
+                            StudyBookEmptyState(menuString(R.string.ui_no_bookmarks_yet), menuString(R.string.l10n_bookmark_key_passages_while_reading_your_bookmarked_sentences_wil), documents.isNotEmpty(),
+                                onGoToLibrary = { onNavigateToTab(VeritasHomeTab.LIBRARY) }, onImportFile = onImportFile)
                         }
                     } else {
                         bookmarksOnly.forEach { markedDocument ->
@@ -467,13 +355,8 @@ internal fun LibraryStudyTab(
                 "Booknotes" -> {
                     if (notesOnly.isEmpty()) {
                         item {
-                            StudyEmptyState(
-                                icon = Icons.Outlined.EditNote,
-                                title = com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.l10n_no_booknotes_yet),
-                                description = com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.l10n_add_notes_to_sentences_or_write_general_document_notes_while_read),
-                                onGoToLibrary = { onNavigateToTab(VeritasHomeTab.LIBRARY) },
-                                onImportFile = onImportFile
-                            )
+                            StudyBookEmptyState(menuString(R.string.l10n_no_booknotes_yet), menuString(R.string.l10n_add_notes_to_sentences_or_write_general_document_notes_while_read), documents.isNotEmpty(),
+                                onGoToLibrary = { onNavigateToTab(VeritasHomeTab.LIBRARY) }, onImportFile = onImportFile)
                         }
                     } else {
                         notesOnly.forEach { markedDocument ->
@@ -510,153 +393,94 @@ internal fun LibraryStudyTab(
                 "Vocab" -> {
                     if (vocabDocs.isEmpty()) {
                         item {
-                            StudyEmptyState(
-                                icon = Icons.Outlined.Book,
-                                title = com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.l10n_no_vocabulary_words_yet),
-                                description = com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.l10n_select_words_in_the_reader_and_click_ask_ai_google_search_or_tran),
-                                onGoToLibrary = { onNavigateToTab(VeritasHomeTab.LIBRARY) },
-                                onImportFile = onImportFile
-                            )
+                            StudyBookEmptyState(menuString(R.string.l10n_no_vocabulary_words_yet), menuString(R.string.study_ui_no_words_detail), documents.isNotEmpty(),
+                                onGoToLibrary = { onNavigateToTab(VeritasHomeTab.LIBRARY) }, onImportFile = onImportFile)
                         }
                     } else {
                         vocabDocs.forEach { (doc, _, entries) ->
-                            val isExpanded = doc.id in expandedVocabDocIds
+                            val isExpanded = (doc.id in toggledVocabDocIds) != (vocabDocs.size == 1)
                             item(key = "vocab-doc-${doc.id}") {
-                                    Card(
-                                        modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp),
-                                        shape = VeritasPackStyle.compactShape(),
-                                        colors = CardDefaults.cardColors(containerColor = com.veritas.reader.VeritasPackStyle.panelColor(MaterialTheme.colorScheme)),
-                                        border = VeritasPackStyle.cardBorder(MaterialTheme.colorScheme)
-                                    ) {
-                                        Column(modifier = Modifier.fillMaxWidth()) {
-                                            Row(
-                                                modifier = Modifier
-                                                    .fillMaxWidth()
-                                                    .padding(horizontal = 14.dp, vertical = 10.dp),
-                                                verticalAlignment = Alignment.CenterVertically,
-                                                horizontalArrangement = Arrangement.spacedBy(12.dp)
-                                            ) {
-                                                Row(
-                                                    modifier = Modifier
-                                                        .weight(1f)
-                                                        .clickable {
-                                                            expandedVocabDocIds = if (isExpanded) {
-                                                                expandedVocabDocIds - doc.id
-                                                            } else {
-                                                                expandedVocabDocIds + doc.id
-                                                            }
-                                                        },
-                                                    verticalAlignment = Alignment.CenterVertically,
-                                                    horizontalArrangement = Arrangement.spacedBy(12.dp)
-                                                ) {
-                                                    Icon(
-                                                        imageVector = Icons.Outlined.Book,
-                                                        contentDescription = null,
-                                                        tint = MaterialTheme.colorScheme.primary,
-                                                        modifier = Modifier.size(24.dp)
-                                                    )
-                                                    Column(modifier = Modifier.weight(1f)) {
-                                                        Text(doc.title, style = MaterialTheme.typography.bodyMedium)
-                                                        Text(com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.l10n_dynamic_213, com.veritas.reader.ui.screens.localizedUiValue(entries.size)), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                                                    }
-                                                }
-
-                                                var showBatchMenu by remember { mutableStateOf(false) }
-                                                Box {
-                                                    IconButton(onClick = { showBatchMenu = true }) {
-                                                        Icon(
-                                                            imageVector = Icons.Filled.MoreVert,
-                                                            contentDescription = com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.ui_batch_actions),
-                                                            tint = MaterialTheme.colorScheme.onSurfaceVariant
-                                                        )
-                                                    }
-                                                    DropdownMenu(
-                                                        expanded = showBatchMenu,
-                                                        onDismissRequest = { showBatchMenu = false }
-                                                    ) {
-                                                        DropdownMenuItem(
-                                                            text = { Text(com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.ui_share_as_pdf)) },
-                                                            onClick = {
-                                                                showBatchMenu = false
-                                                                val pdf = StudyGuidePdfExporter.generateVocabularyBatchPdf(context, doc.title, entries)
-                                                                if (pdf != null) {
-                                                                    StudyGuidePdfExporter.sharePdfFile(context, pdf, "Share Vocabulary PDF")
-                                                                }
-                                                            },
-                                                            leadingIcon = { Icon(Icons.Outlined.Book, contentDescription = null) }
-                                                        )
-                                                        DropdownMenuItem(
-                                                            text = { Text(com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.ui_copy_all)) },
-                                                            onClick = {
-                                                                showBatchMenu = false
-                                                                val allText = entries.joinToString("\n\n") { e ->
-                                                                    buildString {
-                                                                        append(e.word)
-                                                                        if (!e.pronunciation.isNullOrBlank()) append(" (${e.pronunciation})")
-                                                                        append("\n").append(e.explanation)
-                                                                        if (!e.contextSentence.isNullOrBlank()) append("\n\"${e.contextSentence}\"")
-                                                                    }
-                                                                }
-                                                                copyTextToClipboard(context, "Vocabulary Batch", allText)
-                                                            },
-                                                            leadingIcon = { Icon(Icons.Filled.ContentPaste, contentDescription = null) }
-                                                        )
-                                                        DropdownMenuItem(
-                                                            text = { Text(com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.ui_delete_all_0817058), color = MaterialTheme.colorScheme.onSurfaceVariant) },
-                                                            onClick = {
-                                                                showBatchMenu = false
-                                                                onConfirmDeleteVocabDocId(doc.id)
-                                                            },
-                                                            leadingIcon = { Icon(Icons.Default.Delete, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant) }
-                                                        )
-                                                    }
-                                                }
-
-                                                IconButton(onClick = {
-                                                    expandedVocabDocIds = if (isExpanded) {
-                                                        expandedVocabDocIds - doc.id
-                                                    } else {
-                                                        expandedVocabDocIds + doc.id
-                                                    }
-                                                }) {
-                                                    Icon(
-                                                        imageVector = if (isExpanded) Icons.Filled.KeyboardArrowUp else Icons.Filled.KeyboardArrowDown,
-                                                        contentDescription = if (isExpanded) com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.ui_collapse) else com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.ui_expand),
-                                                        tint = MaterialTheme.colorScheme.primary
-                                                    )
-                                                }
-                                            }
-
-                                            if (isExpanded) {
-                                                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.3f), modifier = Modifier.padding(horizontal = 14.dp))
-                                                Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                                                    entries.forEach { entry ->
-                                                        VocabularyEntryRow(
-                                                            entry = entry,
-                                                            document = doc,
-                                                            onOpenDocumentAt = onOpenDocumentAt,
-                                                            onRemoveVocabularyWord = onRemoveVocabularyWord,
-                                                            onRefreshVocabularyMeaning = onRefreshVocabularyMeaning
-                                                        )
-                                                        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.2f))
-                                                    }
-                                                }
-                                            }
+                                val toggle = {
+                                    toggledVocabDocIds = if (doc.id in toggledVocabDocIds) toggledVocabDocIds - doc.id else toggledVocabDocIds + doc.id
+                                }
+                                StudyRow(doc, doc.title, menuString(R.string.l10n_dynamic_213, localizedUiValue(entries.size)),
+                                    Modifier.clickable(onClick = toggle)) {
+                                    var showBatchMenu by remember { mutableStateOf(false) }
+                                    Box {
+                                        IconButton(onClick = { showBatchMenu = true }) {
+                                            Icon(
+                                                imageVector = Icons.Filled.MoreVert,
+                                                contentDescription = menuString(R.string.ui_batch_actions),
+                                                tint = MaterialTheme.colorScheme.onSurfaceVariant
+                                            )
                                         }
+                                        DropdownMenu(
+                                            expanded = showBatchMenu,
+                                            onDismissRequest = { showBatchMenu = false }
+                                        ) {
+                                            DropdownMenuItem(
+                                                text = { Text(menuString(R.string.ui_share_as_pdf)) },
+                                                onClick = {
+                                                    showBatchMenu = false
+                                                    val pdf = StudyGuidePdfExporter.generateVocabularyBatchPdf(context, doc.title, entries)
+                                                    if (pdf != null) {
+                                                        StudyGuidePdfExporter.sharePdfFile(context, pdf, "Share Vocabulary PDF")
+                                                    }
+                                                },
+                                                leadingIcon = { Icon(Icons.Outlined.Book, contentDescription = null) }
+                                            )
+                                            DropdownMenuItem(
+                                                text = { Text(menuString(R.string.ui_copy_all)) },
+                                                onClick = {
+                                                    showBatchMenu = false
+                                                    val allText = entries.joinToString("\n\n") { e ->
+                                                        buildString {
+                                                            append(e.word)
+                                                            if (!e.pronunciation.isNullOrBlank()) append(" (${e.pronunciation})")
+                                                            append("\n").append(e.explanation)
+                                                            if (!e.contextSentence.isNullOrBlank()) append("\n\"${e.contextSentence}\"")
+                                                        }
+                                                    }
+                                                    copyTextToClipboard(context, "Vocabulary Batch", allText)
+                                                },
+                                                leadingIcon = { Icon(Icons.Filled.ContentPaste, contentDescription = null) }
+                                            )
+                                            DropdownMenuItem(
+                                                text = { Text(menuString(R.string.ui_delete_all_0817058), color = MaterialTheme.colorScheme.error) },
+                                                onClick = {
+                                                    showBatchMenu = false
+                                                    onConfirmDeleteVocabDocId(doc.id)
+                                                },
+                                                leadingIcon = { Icon(Icons.Default.Delete, contentDescription = null, tint = MaterialTheme.colorScheme.error) }
+                                            )
+                                        }
+                                    }
+                                    ExpandIcon(isExpanded, toggle)
+                                }
+                                if (isExpanded) Column(Modifier.padding(bottom = 16.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+                                    entries.forEach { entry ->
+                                        VocabularyEntryRow(
+                                            entry = entry,
+                                            document = doc,
+                                            onOpenDocumentAt = onOpenDocumentAt,
+                                            onRemoveVocabularyWord = onRemoveVocabularyWord,
+                                            onRefreshVocabularyMeaning = onRefreshVocabularyMeaning
+                                        )
                                     }
                                 }
                             }
                         }
                     }
+                }
                 "Quizzes" -> {
                     studyQuizSection(
                         quizzes = uiState.quizzes,
+                        documents = documents,
                         onOpenAiStudyTools = onOpenAiStudyTools,
                         onShowPasteQuiz = { onShowPasteQuiz() },
                         onShowQuizLabMetrics = { onShowQuizLabMetrics() },
                         onPlayQuiz = { onPlayQuiz(it) },
-                        onDeleteQuiz = { onDeleteQuiz(it) },
-                        onGoToLibrary = { onNavigateToTab(VeritasHomeTab.LIBRARY) }
+                        onDeleteQuiz = { onDeleteQuiz(it) }
                     )
                 }
                 "History" -> {
@@ -674,42 +498,27 @@ internal fun LibraryStudyTab(
                     if (flashcardSets.isEmpty()) {
                         item {
                             StudyEmptyState(
-                                icon = Icons.Outlined.Book,
-                                title = com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.l10n_no_flashcards_yet),
-                                description = com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.l10n_open_a_document_study_tools_create_flashcards_to_send_a_prompt_to),
-                                onGoToLibrary = { onNavigateToTab(VeritasHomeTab.LIBRARY) },
-                                primaryActionLabel = "Open AI Hub",
-                                onPrimaryAction = onOpenAiStudyTools
+                                title = menuString(R.string.l10n_no_flashcards_yet),
+                                description = menuString(R.string.ui_start_with_your_own_cards_or_questions_or_build_a_set_from_a_book),
+                                action = menuString(R.string.study_ai_choose_book), onAction = onOpenAiStudyTools,
+                                otherAction = menuString(R.string.ui_paste_cards), onOtherAction = onShowPasteFlashcards
                             )
-                        }
-                        item {
-                            OutlinedButton(
-                                onClick = { onShowPasteFlashcards() },
-                                modifier = Modifier.fillMaxWidth(),
-                                shape = com.veritas.reader.VeritasPackStyle.chipShape()
-                            ) {
-                                Text(com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.ui_paste_ai_reply_add_cards))
-                            }
                         }
                     } else {
                         item {
-                            Button(
-                                onClick = { onShowPasteFlashcards() },
-                                modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp),
-                                shape = VeritasPackStyle.chipShape()
-                            ) {
-                                Text(com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.ui_paste_ai_reply_add_cards))
-                            }
+                            SectionHeader(menuString(R.string.ui_your_decks), action = menuString(R.string.ui_paste_cards), onAction = onShowPasteFlashcards)
                         }
+                        val books = documents.associateBy { it.id }
                         // Tile width follows the available pane and text size.
                         items(flashcardSets.chunked(columns), key = { row -> row.first().setId }) { row ->
                             Row(
-                                modifier = Modifier.fillMaxWidth().padding(bottom = 10.dp),
-                                horizontalArrangement = Arrangement.spacedBy(12.dp)
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.spacedBy(24.dp)
                             ) {
                                 row.forEach { set ->
                                     FlashcardSetTile(
                                         set = set,
+                                        document = set.book(books),
                                         modifier = Modifier.weight(1f).testTag("study-deck-${set.setId}"),
                                         onOpen = {
                                             onOpenFlashcardViewer(set.name, set.cards)
@@ -727,7 +536,15 @@ internal fun LibraryStudyTab(
                     }
                 }
             }
-        }
+                }
 
 }
+}
+
+@Composable
+internal fun ExpandIcon(expanded: Boolean, onClick: () -> Unit) {
+    IconButton(onClick = onClick) {
+        Icon(if (expanded) Icons.Filled.KeyboardArrowUp else Icons.Filled.KeyboardArrowDown,
+            menuString(if (expanded) R.string.ui_collapse else R.string.ui_expand), tint = MaterialTheme.colorScheme.onSurfaceVariant)
+    }
 }
