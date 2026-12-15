@@ -27,6 +27,8 @@ import androidx.compose.animation.core.updateTransition
 import androidx.compose.animation.core.LinearOutSlowInEasing
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
+import androidx.compose.animation.scaleIn
+import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
@@ -72,6 +74,7 @@ import com.veritas.reader.ui.saveNotesSettings
 import com.veritas.reader.ui.addDocumentToReadingList
 import com.veritas.reader.ui.appendVocabularyWord
 import com.veritas.reader.ui.beginSentenceNote
+import com.veritas.reader.ui.addBookmarkGroup
 import com.veritas.reader.ui.changeGeneralNoteColor
 import com.veritas.reader.ui.clearQueue
 import com.veritas.reader.ui.clearReadingHistory
@@ -514,6 +517,12 @@ internal fun VeritasReaderApp(
                         // One book to another: keep the outgoing page behind the arriving one so the canvas never flashes through.
                         motion.reduceMotion || (initialState != null && targetState != null) ->
                             fadeIn(tween(190, easing = LinearOutSlowInEasing)) togetherWith fadeOut(tween(65, delayMillis = 145))
+                        // From the mini player the Listen page rises out of the spot that was tapped.
+                        initialState == null && com.veritas.reader.ui.PageOpenOrigin.fraction != null -> {
+                            val origin = com.veritas.reader.ui.PageOpenOrigin.take()!!
+                            (scaleIn(motion.page(), initialScale = .6f, transformOrigin = TransformOrigin(origin.x, origin.y)) +
+                                fadeIn(tween(160, easing = LinearOutSlowInEasing))) togetherWith ExitTransition.None
+                        }
                         // The book slides over the library and off it again. Fading a whole page is slower to draw.
                         initialState == null -> slideInHorizontally(motion.page()) { it * fromEnd } togetherWith ExitTransition.None
                         else -> EnterTransition.None togetherWith slideOutHorizontally(motion.page()) { it * fromEnd }
@@ -682,6 +691,14 @@ internal fun VeritasReaderApp(
                             viewModel.saveReaderSettings(
                                 uiState.readerSettings.copy(paperToneMode = newMode.name.lowercase())
                             )
+                        },
+                        annotations = uiState.annotations,
+                        onJumpToSentence = { index -> viewModel.moveTo(index, false) },
+                        onOpenBookNotes = { viewModel.openDocumentNotes() },
+                        onReaderSettingsUpdate = { change -> viewModel.saveReaderSettings(uiState.readerSettings.change()) },
+                        onListen = {
+                            PlaybackStateStore.readerMode = ReaderMode.LISTEN
+                            viewModel.updateState { it.copy(showCanvasView = false) }
                         },
                         onClose = { viewModel.updateState { it.copy(showCanvasView = false) } }
                     )
@@ -885,6 +902,27 @@ internal fun VeritasReaderApp(
                             onUseSystemDefault = { viewModel.useSystemDefaultVoice() },
                             onRefreshEngines = { viewModel.refreshVoiceEngines() }
                         ),
+                        onAddBookmarkGroup = { indexes, colorHex ->
+                            viewModel.addBookmarkGroup(indexes, colorHex)
+                        },
+                        onShareToAi = { scope, selection, range, noPrompt ->
+                            uiState.activeDocument?.let { doc ->
+                                val mappedSelection = selection?.let {
+                                    ReaderTextSelection(
+                                        partIndex = it.partIndex,
+                                        start = it.start,
+                                        endExclusive = it.endExclusive,
+                                        text = it.text,
+                                        sentenceIndexes = it.sentenceIndexes
+                                    )
+                                }
+                                shareToAi(context, doc, scope, mappedSelection, range, uiState.askAiSettings, noPrompt)
+                            }
+                        },
+                        showShareToAi = false,
+                        onDismissShareToAi = {
+                            viewModel.updateState { it.copy(showAiStudyTools = false) }
+                        },
                         onPreviewVoice = { voice -> viewModel.previewVoice(voice) },
                         onLoadVoices = { viewModel.loadVoicesForEngine() },
                         voicesLoading = uiState.voiceLoadInProgress,

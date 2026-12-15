@@ -1,0 +1,211 @@
+package com.veritas.reader
+
+import android.widget.Toast
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.ui.platform.ComposeView
+import androidx.compose.ui.platform.ViewCompositionStrategy
+import androidx.lifecycle.lifecycleScope
+import com.veritas.reader.ui.screens.ViewerAction
+import com.veritas.reader.ui.screens.ViewerDock
+import com.veritas.reader.ui.screens.ViewerMoreSheet
+import com.veritas.reader.ui.screens.ViewerSettings
+import com.veritas.reader.ui.screens.ViewerTextSheet
+import com.veritas.reader.ui.screens.ViewerTopBar
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+
+/**
+ * What the PDF viewer's Compose bars show (owner approved, 15 December 2026). The viewer itself is built from Android
+ * views; its bars are the same Compose bars as the original view's (DocumentViewerChrome.kt), placed inside the
+ * existing bar containers so the show, hide and auto-hide logic stays as it was.
+ */
+internal class PdfChromeState {
+    val page = mutableIntStateOf(0)
+    val pageCount = mutableIntStateOf(0)
+    val tone = mutableStateOf(PaperToneMode.ACTIVE_THEME)
+    val swipe = mutableStateOf(true)
+    val sync = mutableStateOf(true)
+    val landscape = mutableStateOf(false)
+    val showSettings = mutableStateOf(false)
+    val showMore = mutableStateOf(false)
+    /** "bookmarks" or "notes" while that panel is open over the PDF. */
+    val panel = mutableStateOf<String?>(null)
+    val panelDocument = mutableStateOf<ReaderDocument?>(null)
+    val annotations = mutableStateOf<List<ReaderAnnotation>>(emptyList())
+    val noteDraft = mutableStateOf("")
+}
+
+internal fun VeritasPdfViewerActivity.pdfTopBar(title: String): ComposeView = ComposeView(this).apply {
+    setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnViewTreeLifecycleDestroyed)
+    setContent {
+        VeritasTheme {
+            val state = pdfChrome
+            val page = state.page.intValue + 1
+            val count = state.pageCount.intValue
+            ViewerTopBar(
+                title = title,
+                subtitle = listOfNotNull(
+                    if (count > 0) getString(R.string.reader_dock_page, page, count) else null, "PDF"
+                ).joinToString(" · "),
+                onBack = { finish() },
+                onContents = { showTableOfContentsDialog() },
+                onTextSettings = { state.showSettings.value = true },
+                onSearch = { toggleSearch() },
+                onMore = { state.showMore.value = true }
+            )
+        }
+    }
+}
+
+internal fun VeritasPdfViewerActivity.pdfDock(): ComposeView = ComposeView(this).apply {
+    setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnViewTreeLifecycleDestroyed)
+    setContent {
+        VeritasTheme {
+            val state = pdfChrome
+            val activity = this@pdfDock
+            val count = state.pageCount.intValue
+            ViewerDock(
+                isPlaying = PlaybackStateStore.isPlaying,
+                isPreparing = PlaybackStateStore.isPreparingFor(document?.id),
+                pageLabel = if (count > 0) getString(R.string.reader_dock_page, state.page.intValue + 1, count) else "",
+                canGoPrevious = PlaybackStateStore.currentIndex > 0,
+                canGoNext = PlaybackStateStore.chunkCount == 0 || PlaybackStateStore.currentIndex < PlaybackStateStore.chunkCount - 1,
+                isLandscape = state.landscape.value,
+                onPlayPause = {
+                    val preparing = PlaybackStateStore.isPreparingFor(document?.id)
+                    sendPlaybackIntent(activity, if (PlaybackStateStore.isPlaying || preparing) PlaybackActions.ACTION_PAUSE else PlaybackActions.ACTION_PLAY,
+                        documentId = document?.id)
+                },
+                onPrevious = { sendPlaybackIntent(activity, PlaybackActions.ACTION_PREVIOUS) },
+                onNext = { sendPlaybackIntent(activity, PlaybackActions.ACTION_NEXT) },
+                onListen = {
+                    PlaybackStateStore.readerMode = ReaderMode.LISTEN
+                    finish()
+                },
+                onText = { finish() },
+                onToggleOrientation = { rotateViewer() }
+            )
+            if (state.showSettings.value) ViewerTextSheet(ViewerSettings(
+                paperTone = state.tone.value,
+                onPaperTone = { tone -> setPdfPaperTone(tone) },
+                // The PDF is drawn by the system's PDF viewer, which has no page effects; Scrolling is its scroll mode.
+                scrolling = !state.swipe.value,
+                onScrolling = { scroll -> setPdfNavigationMode(if (scroll) "scroll" else "swipe"); state.swipe.value = !scroll },
+                pageEffect = null,
+                onBookmarks = { openPdfPanel("bookmarks") },
+                onBookNotes = { openPdfPanel("notes") },
+                rate = PlaybackStateStore.rate,
+                pitch = PlaybackStateStore.pitch,
+                onRate = { adjustPlayback(rate = it, pitch = PlaybackStateStore.pitch) },
+                onPitch = { adjustPlayback(rate = PlaybackStateStore.rate, pitch = it) },
+                onOpenVoices = { openVoiceAndLanguage() }
+            )) { state.showSettings.value = false }
+            if (state.showMore.value) ViewerMoreSheet(listOf(
+                ViewerAction(getString(R.string.ui_jump_to_page), R.drawable.ic_m3_jump_page, "viewer-jump") { showJumpToPageDialog() },
+                ViewerAction(getString(R.string.ui_contents), R.drawable.ic_m3_toc, "viewer-more-contents") { showTableOfContentsDialog() },
+                ViewerAction(getString(R.string.pdf_live_sync), R.drawable.ic_m3_link, "viewer-sync",
+                    detail = getString(if (state.sync.value) R.string.pdf_sync_enabled else R.string.pdf_sync_disabled)) { togglePdfSync() },
+                ViewerAction(getString(R.string.ui_document_info), R.drawable.ic_m3_info, "viewer-info") { showDocInfoDialog() },
+                ViewerAction(getString(R.string.ui_open_in_external_app), R.drawable.ic_m3_open_in_new, "viewer-open-external") { openOriginal() },
+                ViewerAction(getString(R.string.ui_share), R.drawable.ic_m3_share, "viewer-share") { sharePdf() }
+            )) { state.showMore.value = false }
+            PdfPanels(state)
+        }
+    }
+}
+
+/** Reads what the Bookmarks or Book notes panel shows, off the main thread, then opens it over the PDF. */
+internal fun VeritasPdfViewerActivity.openPdfPanel(kind: String) {
+    val metadata = document ?: return
+    lifecycleScope.launch {
+        val (doc, annotations, note) = withContext(Dispatchers.IO) {
+            Triple(buildReaderDocument(metadata, repository.readText(metadata)), repository.loadAnnotations(metadata.id),
+                if (kind == "notes") repository.loadDocumentNote(metadata.id) else "")
+        }
+        pdfChrome.panelDocument.value = doc
+        pdfChrome.annotations.value = annotations
+        pdfChrome.noteDraft.value = note
+        pdfChrome.panel.value = kind
+    }
+}
+
+/** The sentence the PDF is showing: the one being read aloud, or the first on the page in view. */
+private fun VeritasPdfViewerActivity.pdfCurrentSentence(): Int {
+    val metadata = document
+    if (metadata != null && PlaybackStateStore.activeDocumentId == metadata.id) return PlaybackStateStore.currentIndex
+    val page = pdfChrome.page.intValue + 1
+    return readerTextModel?.sentences?.indexOfFirst { it.pageNumber >= page }?.takeIf { it >= 0 } ?: 0
+}
+
+/** Shows the page a sentence is on. */
+private fun VeritasPdfViewerActivity.showPdfSentence(index: Int) {
+    val page = readerTextModel?.sentences?.getOrNull(index)?.pageNumber ?: return
+    navigateToPdfPage(page - 1)
+}
+
+/** Bookmarks and Book notes, opened over the PDF from the Tt sheet (owner, 15 December 2026). */
+@androidx.compose.runtime.Composable
+private fun VeritasPdfViewerActivity.PdfPanels(state: PdfChromeState) {
+    val doc = state.panelDocument.value ?: return
+    val close = { state.panel.value = null }
+    when (state.panel.value) {
+        "bookmarks" -> com.veritas.reader.ui.screens.BookmarksOverviewDialog(
+            document = doc,
+            annotations = state.annotations.value,
+            onJumpToSection = { index -> close(); showPdfSentence(index) },
+            onDismiss = close
+        )
+        "notes" -> com.veritas.reader.ui.screens.DocumentNotesDialog(
+            document = doc,
+            annotations = state.annotations.value,
+            documentNote = state.noteDraft.value,
+            currentIndex = pdfCurrentSentence(),
+            onDocumentNoteChange = { state.noteDraft.value = it },
+            onSaveDocumentNote = {
+                val id = doc.id ?: return@DocumentNotesDialog
+                val draft = state.noteDraft.value
+                close()
+                lifecycleScope.launch(Dispatchers.IO) { repository.saveDocumentNote(id, draft) }
+            },
+            onAddCurrentNote = { close(); showAddNoteDialog(pdfCurrentSentence()) },
+            onJumpToSection = { index -> close(); showPdfSentence(index) },
+            onExportNotes = { sharePdfNotes(doc, state.annotations.value, state.noteDraft.value) },
+            onDismiss = close,
+            onEditSentenceNote = { indexes -> close(); showAddNoteDialog(indexes.first()) }
+        )
+    }
+}
+
+/** Sends this book's notes to another app, as the reader's Book notes do. */
+private fun VeritasPdfViewerActivity.sharePdfNotes(doc: ReaderDocument, annotations: List<ReaderAnnotation>, note: String) {
+    val send = android.content.Intent(android.content.Intent.ACTION_SEND).apply {
+        type = "text/plain"
+        putExtra(android.content.Intent.EXTRA_SUBJECT, doc.title)
+        putExtra(android.content.Intent.EXTRA_TEXT, buildDocumentNotesExport(doc, annotations, note))
+    }
+    startActivity(android.content.Intent.createChooser(send, null))
+}
+
+/** Live sync on or off, from the ⋯ sheet: the highlight follows the voice and the pages follow it. */
+internal fun VeritasPdfViewerActivity.togglePdfSync() {
+    isSyncEnabled = !isSyncEnabled
+    pdfChrome.sync.value = isSyncEnabled
+    updateSyncPillUi()
+    if (isSyncEnabled) {
+        pendingManualPageSync = true
+        lifecycleScope.launch { updateSentenceHighlight(forceSync = true) }
+    }
+    Toast.makeText(this, if (isSyncEnabled) R.string.pdf_sync_enabled else R.string.pdf_sync_disabled, Toast.LENGTH_SHORT).show()
+}
+
+/** A paper chosen in the Tt sheet: shown at once, saved off the main thread. */
+internal fun VeritasPdfViewerActivity.setPdfPaperTone(tone: PaperToneMode) {
+    paperToneMode = tone
+    pdfChrome.tone.value = tone
+    applyPaperToneMode()
+    lifecycleScope.launch(Dispatchers.IO) {
+        repository.saveReaderSettings(repository.loadReaderSettings().copy(paperToneMode = tone.name.lowercase()))
+    }
+}

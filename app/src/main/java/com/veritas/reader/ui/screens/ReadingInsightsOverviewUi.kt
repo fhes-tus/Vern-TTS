@@ -40,8 +40,8 @@ internal fun InsightsStreaksCard(snapshot: ReaderTrackerSnapshot, weekKeys: List
     val best by animateIntAsState(snapshot.longestStreak, VeritasMotion.effectsSlow(), label = "insightsBest")
     InsightsDetailCard(menuString(R.string.ui_streaks), cardKey = "streaks") {
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            StreakStat("🔥", "insights-fire", localizedUiValue(current), menuString(R.string.ui_current_streak), Modifier.weight(1f))
-            StreakStat("🏆", "insights-trophy", menuString(R.string.l10n_dynamic_170, localizedUiValue(best)), menuString(R.string.ui_best), Modifier.weight(1f))
+            StreakStat({ StreakFlame(size = 30.dp) }, "insights-fire", localizedUiValue(current), menuString(R.string.ui_current_streak), Modifier.weight(1f))
+            StreakStat({ AwardMark(size = 30.dp) }, "insights-trophy", menuString(R.string.l10n_dynamic_170, localizedUiValue(best)), menuString(R.string.ui_best), Modifier.weight(1f))
         }
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
             weekKeys.forEach { key ->
@@ -62,13 +62,13 @@ internal fun InsightsStreaksCard(snapshot: ReaderTrackerSnapshot, weekKeys: List
 }
 
 @Composable
-private fun StreakStat(emoji: String, tag: String, value: String, label: String, modifier: Modifier) {
+private fun StreakStat(mark: @Composable () -> Unit, tag: String, value: String, label: String, modifier: Modifier) {
     val phase = rememberInsightsPhase(tag)
     Row(modifier, verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
         Box(Modifier.testTag(tag)) {
-            Text(emoji, style = MaterialTheme.typography.headlineMedium, modifier = Modifier.clearAndSetSemantics {}.graphicsLayer {
+            Box(Modifier.clearAndSetSemantics {}.graphicsLayer {
                 rotationZ = sin(phase.value * 2f * PI.toFloat()) * 4f
-            })
+            }) { mark() }
         }
         CompactStat(value, label, Modifier.weight(1f))
     }
@@ -111,7 +111,7 @@ internal fun InsightsReadingRing(snapshot: ReaderTrackerSnapshot, weekKeys: List
     val reveal = remember { Animatable(if (reduceMotion) 1f else 0f) }
     LaunchedEffect(reading, listening, legacy, reduceMotion) {
         if (reduceMotion) reveal.snapTo(1f)
-        else { reveal.snapTo(0f); reveal.animateTo(1f, tween(1000, easing = FastOutSlowInEasing)) }
+        else { reveal.snapTo(0f); reveal.animateTo(1f, tween(500, easing = com.veritas.reader.ui.VernEaseOut)) }
     }
     val phase = rememberInsightsPhase("insightsReadingRing")
     val ring: @Composable () -> Unit = {

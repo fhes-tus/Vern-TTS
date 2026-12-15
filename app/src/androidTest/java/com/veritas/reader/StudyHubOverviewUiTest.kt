@@ -13,6 +13,7 @@ import com.veritas.reader.ui.ReaderUi
 import com.veritas.reader.ui.ReaderUiState
 import com.veritas.reader.ui.screens.StudyBookPickerDialog
 import com.veritas.reader.ui.screens.StudyHubOverview
+import com.veritas.reader.ui.screens.StudyBook
 import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
@@ -43,6 +44,21 @@ class StudyHubOverviewUiTest {
             assertEquals(section, selected)
         }
         rule.onNodeWithText("Your decks").assertDoesNotExist()
+    }
+
+    @Test fun studyABookOpensThatBooksPage() {
+        val book = SavedDocument("shelf", "Shelf book", "shelf.txt", "TXT", 1, 1, 0, 1, 10, "")
+        var opened: SavedDocument? = null
+        rule.setContent { MaterialTheme {
+            Column(Modifier.verticalScroll(rememberScrollState())) {
+                StudyHubOverview(ReaderUi(ReaderUiState(documents = listOf(book))), emptyList(), 0, StudyReviewSummary.from(emptyList(), 100),
+                    {}, {}, {}, {}, {}, {}, {}, books = listOf(StudyBook(book, 3)), onOpenBook = { opened = it })
+            }
+        } }
+        rule.onNodeWithText("Study a book").assertExists()
+        rule.onNodeWithText("3 saved").assertExists()
+        rule.onNodeWithTag("study-book-shelf").performScrollTo().performClick()
+        assertEquals(book, opened)
     }
 
     @Test fun aiBookPickerUsesTheExplicitlySelectedBook() {

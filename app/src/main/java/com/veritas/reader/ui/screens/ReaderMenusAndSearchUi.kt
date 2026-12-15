@@ -1,6 +1,9 @@
 package com.veritas.reader.ui.screens
 
 
+import androidx.compose.ui.platform.testTag
+import androidx.compose.material.icons.filled.StayCurrentLandscape
+import androidx.compose.material.icons.filled.StayCurrentPortrait
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box

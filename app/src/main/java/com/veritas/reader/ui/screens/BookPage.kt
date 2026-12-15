@@ -1,6 +1,23 @@
 package com.veritas.reader.ui.screens
 
+import androidx.compose.ui.graphics.luminance
+import androidx.compose.foundation.layout.size
+import androidx.compose.material.icons.filled.LocalFireDepartment
+import androidx.compose.material.icons.filled.EmojiEvents
+import androidx.compose.material.icons.Icons
 import androidx.compose.foundation.Image
+import androidx.compose.runtime.Stable
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.remember
+import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
+import androidx.compose.ui.input.nestedscroll.NestedScrollSource
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.unit.Constraints
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -46,6 +63,7 @@ import androidx.compose.ui.text.style.TextDirection
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.veritas.reader.SavedDocument
 import com.veritas.reader.progressFraction
 import com.veritas.reader.ui.kit.LinearProgressIndicator
@@ -84,11 +102,78 @@ internal fun Modifier.pageBleed(): Modifier = layout { measurable, constraints -
 internal fun TextStyle.asBookTitle(weight: FontWeight = FontWeight.SemiBold): TextStyle =
     copy(fontFamily = LocalVernBookFace.current ?: fontFamily, fontWeight = weight, textDirection = TextDirection.Content)
 
+/**
+ * One UI opens a page on a large centred title that folds into the bar as the page scrolls (owner, 15 December 2026:
+ * the main tabs do what Settings already does in that pack). The page lends its scrolling through [connection];
+ * the title gives up height before the list moves, and takes it back once the list is at its top.
+ */
+@Stable
+internal class FoldingTitleState {
+    var rangePx by mutableFloatStateOf(0f)
+    var offsetPx by mutableFloatStateOf(0f)
+    val progress: Float get() = if (rangePx <= 0f) 0f else (offsetPx / rangePx).coerceIn(0f, 1f)
+    val connection = object : NestedScrollConnection {
+        override fun onPreScroll(available: Offset, source: NestedScrollSource): Offset {
+            if (available.y >= 0f || rangePx <= 0f) return Offset.Zero
+            val target = (offsetPx - available.y).coerceAtMost(rangePx)
+            val used = target - offsetPx
+            offsetPx = target
+            return Offset(0f, -used)
+        }
+        override fun onPostScroll(consumed: Offset, available: Offset, source: NestedScrollSource): Offset {
+            if (available.y <= 0f || offsetPx <= 0f) return Offset.Zero
+            val target = (offsetPx - available.y).coerceAtLeast(0f)
+            val used = offsetPx - target
+            offsetPx = target
+            return Offset(0f, used)
+        }
+    }
+}
+
+/** Set by a page that folds its title; null everywhere else, and outside the One UI pack. */
+internal val LocalFoldingTitle = staticCompositionLocalOf<FoldingTitleState?> { null }
+
+@Composable
+internal fun rememberFoldingTitle(): FoldingTitleState? =
+    if (com.veritas.reader.VeritasPackStyle.currentPackId() == "one_ui" && !VernMaterial.highContrast) remember { FoldingTitleState() } else null
+
 @Composable
 internal fun PageHeader(title: String, modifier: Modifier = Modifier, titleModifier: Modifier = Modifier, actions: @Composable RowScope.() -> Unit = {}) {
+    val folding = LocalFoldingTitle.current
+    if (folding != null) {
+        Column(modifier.fillMaxWidth()) {
+            // The bar with the page's buttons stays on top (owner); the small title appears in it once the large one folds.
+            Row(Modifier.fillMaxWidth().heightIn(min = 60.dp).padding(start = PageMargin, end = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                Text(title, style = MaterialTheme.typography.titleLarge, color = MaterialTheme.colorScheme.onBackground, maxLines = 1,
+                    overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f).graphicsLayer { alpha = ((folding.progress - .5f) * 2f).coerceIn(0f, 1f) }
+                        .semantics { if (folding.progress >= .5f) heading() })
+                CompositionLocalProvider(LocalContentColor provides MaterialTheme.colorScheme.onBackground) { actions() }
+            }
+            // The large title: its natural height is the range it can fold through.
+            Box(Modifier.fillMaxWidth().clipToBounds().layout { measurable, constraints ->
+                val placeable = measurable.measure(constraints.copy(minHeight = 0, maxHeight = Constraints.Infinity))
+                folding.rangePx = placeable.height.toFloat()
+                val shown = (placeable.height - folding.offsetPx).toInt().coerceIn(0, placeable.height)
+                layout(placeable.width, shown) { placeable.place(0, shown - placeable.height) }
+            }) {
+                Text(title, style = MaterialTheme.typography.displaySmall, textAlign = TextAlign.Center, maxLines = 2,
+                    overflow = TextOverflow.Ellipsis, color = MaterialTheme.colorScheme.onBackground,
+                    modifier = titleModifier.fillMaxWidth().padding(start = PageMargin, end = PageMargin, top = 20.dp, bottom = 36.dp)
+                        .graphicsLayer { alpha = 1f - folding.progress * 1.4f }
+                        .semantics { if (folding.progress < .5f) heading() })
+            }
+        }
+        return
+    }
     Row(modifier.fillMaxWidth().heightIn(min = 60.dp).padding(start = PageMargin, end = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-        Text(title, style = MaterialTheme.typography.headlineLarge, color = MaterialTheme.colorScheme.onBackground, maxLines = 1,
-            overflow = TextOverflow.Ellipsis, modifier = titleModifier.weight(1f).semantics { heading() })
+        // A long name in the greeting shrinks to fit instead of being cut off (owner, 15 December 2026): first smaller on
+        // one line, then onto a second line, down to 18 sp; it always keeps a gap before the buttons.
+        val titleStyle = MaterialTheme.typography.headlineLarge
+        androidx.compose.foundation.text.BasicText(title, style = titleStyle.copy(color = MaterialTheme.colorScheme.onBackground,
+            lineHeight = titleStyle.fontSize * 1.15f), maxLines = 2,
+            overflow = TextOverflow.Ellipsis,
+            autoSize = androidx.compose.foundation.text.TextAutoSize.StepBased(minFontSize = 18.sp, maxFontSize = titleStyle.fontSize, stepSize = 1.sp),
+            modifier = titleModifier.weight(1f).padding(end = 12.dp).semantics { heading() })
         CompositionLocalProvider(LocalContentColor provides MaterialTheme.colorScheme.onBackground) {
             if (VernMaterial.glass()) Row(Modifier.padding(end = PageMargin - 8.dp).glassPane(CircleShape, lift = 4.dp), verticalAlignment = Alignment.CenterVertically) { actions() }
             else actions()
@@ -137,7 +222,8 @@ internal fun Modifier.bookObject(shape: Shape = CoverShape, elevation: Dp = 5.dp
 @Composable
 internal fun ReadingProgress(document: SavedDocument, modifier: Modifier = Modifier) {
     val progress = progressFraction(document)
-    if (progress > 0f && document.currentIndex > 0) LinearProgressIndicator({ progress }, modifier.fillMaxWidth().heightIn(max = 3.dp), color = MaterialTheme.colorScheme.primary)
+    if (progress > 0f && document.currentIndex > 0) LinearProgressIndicator({ progress }, modifier.fillMaxWidth().heightIn(max = 3.dp), color = MaterialTheme.colorScheme.primary,
+        active = com.veritas.reader.PlaybackStateStore.isPlaying && com.veritas.reader.PlaybackStateStore.activeDocumentId == document.id)
 }
 
 @Composable
@@ -160,3 +246,15 @@ internal fun BookLine(document: SavedDocument, detail: String, modifier: Modifie
         trailing()
     }
 }
+
+/** A streak's mark: Material's fire symbol in a warm orange, where the app used the 🔥 emoji (owner, 15 December 2026). */
+@Composable
+internal fun StreakFlame(modifier: Modifier = Modifier, size: androidx.compose.ui.unit.Dp = 18.dp) = androidx.compose.material3.Icon(
+    androidx.compose.material.icons.Icons.Filled.LocalFireDepartment, null, modifier.size(size),
+    tint = if (MaterialTheme.colorScheme.background.luminance() > .5f) Color(0xFFE8590C) else Color(0xFFFF9248))
+
+/** An award: Material's trophy in gold, where the app used the 🏆 emoji. */
+@Composable
+internal fun AwardMark(modifier: Modifier = Modifier, size: androidx.compose.ui.unit.Dp = 28.dp) = androidx.compose.material3.Icon(
+    androidx.compose.material.icons.Icons.Filled.EmojiEvents, null, modifier.size(size),
+    tint = if (MaterialTheme.colorScheme.background.luminance() > .5f) Color(0xFFB7791F) else Color(0xFFF2C14E))

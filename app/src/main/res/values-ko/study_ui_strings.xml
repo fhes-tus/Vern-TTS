@@ -12,4 +12,9 @@
     <string name="study_ui_level_passing">대부분의 답이 맞았습니다.</string>
     <string name="study_ui_level_review">다시 복습하면 좋습니다.</string>
     <string name="study_ui_level_unplayed">아직 풀지 않았습니다.</string>
+    <string name="study_hub_study_a_book">책으로 공부하기</string>
+    <string name="study_hub_make">새로 만들기</string>
+    <string name="study_hub_by_book">책별</string>
+    <string name="study_hub_a_to_z">가–하</string>
+    <string name="study_hub_saved_count">%1$s개 저장됨</string>
 </resources>

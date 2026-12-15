@@ -43,6 +43,7 @@
     <string name="vc_more_detail">"Moteur vocal du téléphone, ton et services en ligne"</string>
     <string name="vc_get">"Obtenir %1$d Mo"</string>
     <string name="vc_show_all">"Voir les %1$d voix"</string>
+    <string name="vc_show_fewer">"Voir moins de voix"</string>
     <string name="vc_downloaded">"Voix téléchargées"</string>
     <string name="vc_none">"Aucune voix ici. Essayez une autre langue ou un autre filtre."</string>
     <string name="vc_online_now">"Une voix en ligne lit"</string>

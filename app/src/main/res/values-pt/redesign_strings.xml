@@ -43,6 +43,7 @@
     <string name="vc_more_detail">"Motor de voz do celular, tom e serviços on-line"</string>
     <string name="vc_get">"Baixar %1$d MB"</string>
     <string name="vc_show_all">"Ver as %1$d vozes"</string>
+    <string name="vc_show_fewer">"Ver menos vozes"</string>
     <string name="vc_downloaded">"Vozes baixadas"</string>
     <string name="vc_none">"Nenhuma voz aqui. Tente outro idioma ou filtro."</string>
     <string name="vc_online_now">"Uma voz on-line está lendo"</string>

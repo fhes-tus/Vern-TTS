@@ -1,5 +1,6 @@
 package com.veritas.reader.ui.screens
 
+import com.veritas.reader.ui.expandTurn
 import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
@@ -191,8 +192,8 @@ internal fun BookmarkDocumentCard(
                     }
                 }
                 IconButton(onClick = { expanded = !expanded }) {
-                    Icon(if (expanded) Icons.Filled.KeyboardArrowUp else Icons.Filled.KeyboardArrowDown,
-                        menuString(if (expanded) R.string.ui_collapse else R.string.ui_expand), tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Icon(Icons.Filled.KeyboardArrowDown, menuString(if (expanded) R.string.ui_collapse else R.string.ui_expand),
+                        Modifier.expandTurn(expanded), tint = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
             }
         }
@@ -212,12 +213,14 @@ internal fun BookmarkGroupCard(
     group: BookmarkGroup,
     sentenceTextLookup: (Int) -> String?,
     onOpenAt: (Int) -> Unit,
-    onDeleteGroup: () -> Unit
+    onDeleteGroup: () -> Unit,
+    source: (@Composable androidx.compose.foundation.layout.RowScope.() -> Unit)? = null
 ) {
     val context = LocalContext.current
     val (title, author) = remember(group.document.title) { getBookAndAuthor(group.document.title) }
     val quote = group.annotations.mapNotNull { sentenceTextLookup(it.chunkIndex) }.joinToString(" ")
     Passage(
+        source = source,
         id = group.id, first = group.startSentence, last = group.endSentence, quote = quote, highlight = group.highlightColor,
         onOpen = { onOpenAt(group.startSentence) },
         menu = {

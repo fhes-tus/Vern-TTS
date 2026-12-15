@@ -58,7 +58,7 @@ private fun rememberInsightsReveal(key: Any): State<Float> {
     val reveal = remember(key) { Animatable(if (reduce) 1f else 0f) }
     LaunchedEffect(key, reduce) {
         if (reduce) reveal.snapTo(1f)
-        else reveal.animateTo(1f, tween(900, easing = FastOutSlowInEasing))
+        else reveal.animateTo(1f, tween(500, easing = com.veritas.reader.ui.VernEaseOut)) // figures to read: brief
     }
     return reveal.asState()
 }
@@ -78,7 +78,8 @@ internal fun InsightsBookCard(document: SavedDocument, sessions: List<ReadingSes
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 Text(document.title, style = MaterialTheme.typography.titleMedium.asBookTitle(), color = scheme.onBackground,
                     maxLines = 3, overflow = TextOverflow.Ellipsis)
-                if (finishedAt != null) Text(menuString(R.string.l10n_dynamic_159, localizedUiValue(insightsDate(finishedAt))), style = MaterialTheme.typography.bodySmall, color = VernMaterial.ink())
+                if (finishedAt != null) Text(if (finishedAt == com.veritas.reader.ReaderTrackerMath.UNKNOWN_FINISH) menuString(R.string.ui_finished)
+                    else menuString(R.string.l10n_dynamic_159, localizedUiValue(insightsDate(finishedAt))), style = MaterialTheme.typography.bodySmall, color = VernMaterial.ink())
                 Text(menuString(R.string.l10n_dynamic_160, localizedUiValue(percent), localizedUiValue(document.currentIndex + 1), localizedUiValue(document.chunkCount)),
                     style = MaterialTheme.typography.bodySmall, color = scheme.onSurfaceVariant)
                 LinearProgressIndicator({ percent / 100f * reveal.value }, Modifier.fillMaxWidth().height(4.dp).clearAndSetSemantics {

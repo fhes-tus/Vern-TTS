@@ -43,6 +43,7 @@
     <string name="vc_more_detail">"फ़ोन का वॉइस इंजन, लहजा और ऑनलाइन सेवाएँ"</string>
     <string name="vc_get">"पाएँ %1$d MB"</string>
     <string name="vc_show_all">"सभी %1$d आवाज़ें दिखाएँ"</string>
+    <string name="vc_show_fewer">"कम आवाज़ें दिखाएँ"</string>
     <string name="vc_downloaded">"डाउनलोड की गई आवाज़ें"</string>
     <string name="vc_none">"यहाँ कोई आवाज़ नहीं। दूसरी भाषा या फ़िल्टर आज़माएँ।"</string>
     <string name="vc_online_now">"ऑनलाइन आवाज़ पढ़ रही है"</string>

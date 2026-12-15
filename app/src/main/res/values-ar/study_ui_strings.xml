@@ -12,4 +12,9 @@
     <string name="study_ui_level_passing">كانت معظم الإجابات صحيحة.</string>
     <string name="study_ui_level_review">يستحق المراجعة مرة أخرى.</string>
     <string name="study_ui_level_unplayed">لم يُجرَ بعد.</string>
+    <string name="study_hub_study_a_book">ادرس كتابًا</string>
+    <string name="study_hub_make">أنشئ شيئًا</string>
+    <string name="study_hub_by_book">حسب الكتاب</string>
+    <string name="study_hub_a_to_z">أ–ي</string>
+    <string name="study_hub_saved_count">%1$s محفوظ</string>
 </resources>

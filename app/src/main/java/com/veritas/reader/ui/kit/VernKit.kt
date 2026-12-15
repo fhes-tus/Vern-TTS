@@ -104,6 +104,8 @@ internal fun VernPanel(
     shadow: Dp = 0.dp,
     source: MutableInteractionSource? = null,
     click: Modifier? = null,
+    /** Neumorphic: pressed into the clay instead of standing out of it, for a chosen option. */
+    sunk: Boolean = false,
     content: @Composable () -> Unit
 ) {
     // A translucent panel floats over a picture or glass, where relief has nothing to sit on.
@@ -118,11 +120,14 @@ internal fun VernPanel(
     val height by animateDpAsState(if (pressed) 1.dp else lift, VeritasMotion.effectsFast(), label = "vernPanelLift")
     val clay = VernMaterial.page()
     val surface = when {
+        // A soft key is pushed into the clay while it is held, and a chosen one stays there.
+        relief && (sunk || pressed) -> Modifier.softInset(shape, face, if (sunk) 3.dp else 2.5.dp, clay)
         relief -> Modifier.softRaised(shape, face, height, clay)
         glass && floating -> Modifier.windowGlass(shape)
         glass -> Modifier.glassPane(shape, face, lift = if (shadow > 0.dp) 7.dp else lift)
         shape === RectangleShape && shadow == 0.dp -> Modifier.pageBackground(face)
-        shadow > 0.dp -> Modifier.shadow(shadow, shape, clip = false).background(face, shape)
+        // A see-through panel, such as a button on glass bars, would show its own shadow through itself as a grey box.
+        shadow > 0.dp && face.alpha > .5f -> Modifier.shadow(shadow, shape, clip = false).background(face, shape)
         else -> Modifier.background(face, shape)
     }
     CompositionLocalProvider(
@@ -413,12 +418,14 @@ private fun VernChip(
 ) {
     val scheme = MaterialTheme.colorScheme
     val source = rememberSource(interactionSource)
+    // Neumorphic: a chosen chip is pressed into the clay with accent text, not filled with the accent.
+    val soft = VernMaterial.soft()
     val fill by animateColorAsState(
-        if (selected) scheme.primary else VernMaterial.card(), VeritasMotion.effects(), label = "chipFill")
-    val ink = if (selected) scheme.onPrimary else scheme.onSurface
+        if (selected && !soft) scheme.primary else VernMaterial.card(), VeritasMotion.effects(), label = "chipFill")
+    val ink = if (selected) (if (soft) VernMaterial.ink() else scheme.onPrimary) else scheme.onSurface
     VernPanel(
         modifier, shape, if (enabled) fill else fill.copy(alpha = .5f), if (enabled) ink else ink.copy(alpha = .38f),
-        lift = 3.dp, source = source,
+        lift = 3.dp, source = source, sunk = soft && selected,
         click = if (role == Role.Button) Modifier.clickable(source, ripple(), enabled, role = role, onClick = onClick)
             else Modifier.selectable(selected, source, ripple(), enabled, role, onClick)
     ) {
@@ -476,13 +483,17 @@ fun <T> VernSegments(
         GlassSegments(options, selected, onSelect, modifier, itemModifier, label)
         return
     }
+    // Neumorphic: the chosen option stands up out of the well as clay with accent text (design-refs/neumorphic/02).
+    val soft = VernMaterial.soft()
     Row(modifier.fillMaxWidth().vernWell(shape).padding(4.dp), Arrangement.spacedBy(4.dp)) {
         options.forEach { option ->
             val current = option == selected
             val source = remember { MutableInteractionSource() }
             VernPanel(
-                itemModifier(option).weight(1f), inner, if (current) scheme.primary else Color.Transparent,
-                if (current) scheme.onPrimary else scheme.onSurface, lift = 2.dp, source = source,
+                itemModifier(option).weight(1f), inner,
+                if (!current) Color.Transparent else if (soft) VernMaterial.card() else scheme.primary,
+                if (!current) (if (soft) scheme.onSurfaceVariant else scheme.onSurface) else if (soft) VernMaterial.ink() else scheme.onPrimary,
+                lift = 2.dp, source = source,
                 click = Modifier.selectable(current, source, ripple(), role = Role.RadioButton) { onSelect(option) }
             ) {
                 CompositionLocalProvider(LocalTextStyle provides MaterialTheme.typography.labelLarge) {

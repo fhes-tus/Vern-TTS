@@ -284,7 +284,7 @@ internal fun CalendarHeatMap(
                 if (inspectedDay != null && inspectedDay.dateKey.isNotBlank()) {
                     val active = inspectedDay.dateKey in activeDateKeys
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                        if (active) Text("🔥", style = MaterialTheme.typography.titleLarge)
+                        if (active) StreakFlame(size = 26.dp)
                         Column {
                             Text(spokenDateFormat.format(Date(inspectedDay.timeMillis)), style = MaterialTheme.typography.bodyMedium, color = scheme.onSurface)
                             Text(

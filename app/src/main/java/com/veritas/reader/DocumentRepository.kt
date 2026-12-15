@@ -1176,8 +1176,14 @@ class DocumentRepository(context: Context, internal val dbHelper: VeritasDatabas
         setHeroContinueDismissed(false)
         if (documentId == getDismissedHeroDocId()) setDismissedHeroDocId(null)
         dbHelper.updateDocumentProgress(documentId, currentIndex, System.currentTimeMillis())
+        // Reading to the last sentence finishes a book, as Listen reaching the end always did.
+        // One row, without the sentence-index check findDocument makes: this runs for every sentence played.
+        dbHelper.getDocumentById(documentId, docsDir)?.takeIf { ReaderTrackerMath.reachesEnd(currentIndex, it.chunkCount) }
+            ?.let { recordDocumentCompletion(it.id, it.title, System.currentTimeMillis()) }
         scheduleReadingWidgetRefresh(appContext)
     }
+
+    internal fun loadDocumentsForTracker(): List<SavedDocument> = dbHelper.getAllDocuments(docsDir, verifyFiles = false)
 
     @Suppress("UNUSED_PARAMETER")
     fun updateProgress(documentId: String, currentIndex: Int, chunkCount: Int): List<SavedDocument> = synchronized(LIBRARY_WRITE_LOCK) {

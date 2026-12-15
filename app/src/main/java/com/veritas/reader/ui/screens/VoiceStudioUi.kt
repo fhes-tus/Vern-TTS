@@ -488,7 +488,7 @@ private fun VoiceList(
                         if (state is DownloadState.Failed) DownloadError(state)
                     }
                 }
-                if (!showAll && group.size > VOICES_SHOWN + 1) ExpandItem(menuString(R.string.vc_show_all, group.size), null, expanded,
+                if (!showAll && group.size > VOICES_SHOWN + 1) ExpandItem(if (expanded) menuString(R.string.vc_show_fewer) else menuString(R.string.vc_show_all, group.size), null, expanded,
                     Modifier.testTag("voice-group-$engine")) { onToggleGroup(engine) }
             }
         }

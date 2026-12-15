@@ -1,5 +1,7 @@
 package com.veritas.reader.ui.screens
 
+import com.veritas.reader.ui.kit.glassPane
+import androidx.compose.material.icons.outlined.Description
 import android.widget.Toast
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
@@ -143,7 +145,7 @@ import com.veritas.reader.ui.kit.VernMaterial
 
 /*
  * Reader bottom dock (design-refs/reader/02 + 04):
- *   [ Play ] [ Read | Listen ] [ Orientation ] [ Tt ]
+ *   [ Play ] [ Read | Listen ] [ Original ] [ Orientation ]   (Tt is in the top bar)
  * While playing, a slim back / forward bar slides in directly above it.
  */
 @Composable
@@ -252,27 +254,25 @@ internal fun ReaderDock(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                // Play carries the theme's accent; everything else is a filled card.
-                val playLabel = menuString(if (isPlaying) R.string.ui_pause else R.string.ui_play)
-                Box(
-                    modifier = Modifier
-                        .size(48.dp)
-                        .then(if (chrome.glass) Modifier.dockSurface(CircleShape, chrome) else Modifier.shadow(chrome.elevation, CircleShape))
-                        .clip(CircleShape)
-                        .background(if (chrome.glass) scheme.primary.copy(alpha = .82f) else scheme.primary)
-                        .clickable(onClick = onPlayPause)
-                        .semantics { contentDescription = playLabel }
-                        .testTag("reader-dock-play"),
-                    contentAlignment = Alignment.Center
-                ) {
-                    PlaybackControlIcon(isPlaying, isPreparing, tint = scheme.onPrimary, size = 22.dp)
-                }
+                // Play is the dock's own circle with the icon in the theme's accent (owner, 15 December 2026;
+                // it was an accent circle with a light icon).
+                DockPlayButton(isPlaying, isPreparing, chrome, onPlayPause, Modifier.testTag("reader-dock-play"))
 
                 ReadListenToggle(
                     readerMode = readerMode,
                     onModeChange = onModeChange,
                     chrome = chrome
                 )
+
+                // Owner, 15 December 2026: Original here, orientation in the last slot, Tt in the top bar.
+                DockCircle(
+                    onClick = { onModeChange(ReaderMode.ORIGINAL) },
+                    chrome = chrome,
+                    contentDescription = menuString(R.string.ui_original),
+                    modifier = Modifier.testTag("reader-dock-original")
+                ) {
+                    Icon(Icons.Outlined.Description, contentDescription = null, tint = onDock, modifier = Modifier.size(20.dp))
+                }
 
                 val context = LocalContext.current
                 val isLandscape = LocalConfiguration.current.orientation ==
@@ -288,7 +288,8 @@ internal fun ReaderDock(
                     chrome = chrome,
                     contentDescription = menuString(
                         if (isLandscape) R.string.ui_switch_to_portrait else R.string.ui_switch_to_landscape
-                    )
+                    ),
+                    modifier = Modifier.testTag("reader-dock-orientation")
                 ) {
                     Icon(
                         if (isLandscape) Icons.Filled.StayCurrentPortrait else Icons.Filled.StayCurrentLandscape,
@@ -296,15 +297,6 @@ internal fun ReaderDock(
                         tint = onDock,
                         modifier = Modifier.size(20.dp)
                     )
-                }
-
-                DockCircle(
-                    onClick = onOpenTools,
-                    chrome = chrome,
-                    contentDescription = menuString(R.string.reader_dock_tools),
-                    modifier = Modifier.testTag("reader-dock-tools")
-                ) {
-                    Icon(Icons.Outlined.TextFields, contentDescription = null, tint = onDock, modifier = Modifier.size(22.dp))
                 }
             }
         }
@@ -315,26 +307,46 @@ internal fun ReaderDock(
 internal data class DockChrome(
     val glass: Boolean,
     val fill: androidx.compose.ui.graphics.Color,
-    val elevation: androidx.compose.ui.unit.Dp
+    val elevation: androidx.compose.ui.unit.Dp,
+    /** Liquid Glass without a picture to blur (the PDF viewer draws its pages outside Compose): a glass pane instead. */
+    val paneGlass: Boolean = false
 )
 
 @Composable
 internal fun rememberDockChrome(): DockChrome {
-    val glass = VeritasPackStyle.glassChromeEnabled() && isDeviceGlassCapable() && LocalVeritasBackdrop.current != null
+    val glassPack = VeritasPackStyle.glassChromeEnabled() && isDeviceGlassCapable()
+    val glass = glassPack && LocalVeritasBackdrop.current != null
     return DockChrome(
         glass = glass,
+        paneGlass = glassPack && !glass,
         fill = VernCard.color(),
         elevation = if (glass) 0.dp else VeritasPackStyle.chromeElevation(VeritasPackStyle.currentPackId())
     )
 }
 
 @Composable
-private fun Modifier.dockSurface(shape: androidx.compose.ui.graphics.Shape, chrome: DockChrome): Modifier =
+internal fun Modifier.dockSurface(shape: androidx.compose.ui.graphics.Shape, chrome: DockChrome): Modifier =
     if (chrome.glass) veritasPlayerGlassBackdrop(shape, true, outline = false)
+    else if (chrome.paneGlass) glassPane(shape, strength = 2.2f, lift = 4.dp)
     else shadow(chrome.elevation, shape).vernCard(shape, chrome.fill, lift = 4.dp)
 
+/** The dock's play button: a [DockCircle] whose play or pause icon is drawn in the theme's accent. */
 @Composable
-private fun DockCircle(
+internal fun DockPlayButton(
+    isPlaying: Boolean,
+    isPreparing: Boolean,
+    chrome: DockChrome,
+    onPlayPause: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val label = menuString(if (isPlaying) R.string.ui_pause else R.string.ui_play)
+    DockCircle(onPlayPause, chrome, label, modifier) {
+        PlaybackControlIcon(isPlaying, isPreparing, tint = VernMaterial.ink(MaterialTheme.colorScheme.primary, on = chrome.fill), size = 24.dp)
+    }
+}
+
+@Composable
+internal fun DockCircle(
     onClick: () -> Unit,
     chrome: DockChrome,
     contentDescription: String,
@@ -429,7 +441,7 @@ internal fun nextPaperTone(current: PaperToneMode): PaperToneMode = current.next
 
 private fun paperToneLabel(tone: PaperToneMode): Int = tone.labelRes()
 
-private val pageEffects = listOf("slide" to "Slide", "flip" to "Page curl", "hinge" to "Light flip", "none" to "None")
+internal val pageEffects = listOf("slide" to "Slide", "flip" to "Page curl", "hinge" to "Light flip", "none" to "None")
 private val spacingSteps = listOf(8, 10, 14, 18, 22)
 
 /*
@@ -975,7 +987,7 @@ internal fun ListenTextSheet(
 }
 
 @Composable
-private fun SheetIcon(icon: ImageVector, label: String, onClick: () -> Unit) {
+internal fun SheetIcon(icon: ImageVector, label: String, onClick: () -> Unit) {
     IconButton(onClick = onClick, modifier = Modifier.size(48.dp)) {
         Icon(icon, contentDescription = label, tint = MaterialTheme.colorScheme.onSurface, modifier = Modifier.size(24.dp))
     }
@@ -1023,7 +1035,7 @@ private fun FontSheetRow(fontId: String, onClick: () -> Unit) {
 }
 
 @Composable
-private fun SpeedPitchGroup(
+internal fun SpeedPitchGroup(
     rate: Float,
     pitch: Float,
     onRateChange: (Float) -> Unit,

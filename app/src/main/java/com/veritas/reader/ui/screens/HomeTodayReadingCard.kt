@@ -308,11 +308,12 @@ internal fun HomeTodayReadingCard(
                 targetState = statIndex,
                 modifier = Modifier.matchParentSize(),
                 transitionSpec = {
+                    // A short nudge and a cross-fade, not a full-width slide: the card changes, it does not travel.
                     if (reduceMotion) {
-                        fadeIn(tween(0)) togetherWith fadeOut(tween(0))
+                        fadeIn(tween(180, easing = com.veritas.reader.ui.VernEaseOut)) togetherWith fadeOut(tween(120))
                     } else {
-                        (slideInHorizontally(tween(550)) { it } + fadeIn(tween(350)))
-                            .togetherWith(slideOutHorizontally(tween(550)) { -it } + fadeOut(tween(300)))
+                        (slideInHorizontally(tween(260, easing = com.veritas.reader.ui.VernEaseOut)) { it / 5 } + fadeIn(tween(220, easing = com.veritas.reader.ui.VernEaseOut)))
+                            .togetherWith(slideOutHorizontally(tween(200, easing = com.veritas.reader.ui.VernEaseOut)) { -it / 5 } + fadeOut(tween(140)))
                             .using(null)
                     }
                 },

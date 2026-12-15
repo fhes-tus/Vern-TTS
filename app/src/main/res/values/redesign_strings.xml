@@ -43,6 +43,7 @@
     <string name="vc_more_detail">"Phone voice engine, tone and online services"</string>
     <string name="vc_get">"Get %1$d MB"</string>
     <string name="vc_show_all">"Show all %1$d voices"</string>
+    <string name="vc_show_fewer">"Show fewer voices"</string>
     <string name="vc_downloaded">"Downloaded voices"</string>
     <string name="vc_none">"No voices here. Try another language or filter."</string>
     <string name="vc_online_now">"An online voice is reading"</string>

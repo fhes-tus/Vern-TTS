@@ -90,8 +90,9 @@ internal fun BatchImportFloater(
 
     AnimatedVisibility(
         visible = visible,
-        enter = scaleIn(spring(dampingRatio = Spring.DampingRatioMediumBouncy)) + fadeIn(),
-        exit = scaleOut() + fadeOut(),
+        // Grows from nearly its size, without the bounce: nothing should appear from nothing in a calm app.
+        enter = scaleIn(com.veritas.reader.ui.VeritasMotion.spatialFast(), initialScale = .92f) + fadeIn(com.veritas.reader.ui.VeritasMotion.effectsFast()),
+        exit = scaleOut(com.veritas.reader.ui.VeritasMotion.spatialFast(), targetScale = .92f) + fadeOut(com.veritas.reader.ui.VeritasMotion.effectsFast()),
         modifier = Modifier.align(AbsoluteAlignment.TopLeft)
             .absoluteOffset { IntOffset(offsetX.coerceIn(minX, maxX).roundToInt(), offsetY.coerceIn(minY, maxY).roundToInt()) }
     ) {

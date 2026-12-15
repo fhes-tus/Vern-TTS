@@ -43,6 +43,7 @@
     <string name="vc_more_detail">"Sprachausgabe des Handys, Tonfall und Onlinedienste"</string>
     <string name="vc_get">"Laden, %1$d MB"</string>
     <string name="vc_show_all">"Alle %1$d Stimmen zeigen"</string>
+    <string name="vc_show_fewer">"Weniger Stimmen zeigen"</string>
     <string name="vc_downloaded">"Geladene Stimmen"</string>
     <string name="vc_none">"Hier gibt es keine Stimmen. Versuche eine andere Sprache oder einen anderen Filter."</string>
     <string name="vc_online_now">"Eine Onlinestimme liest vor"</string>

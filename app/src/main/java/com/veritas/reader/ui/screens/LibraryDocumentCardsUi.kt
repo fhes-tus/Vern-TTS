@@ -1,5 +1,6 @@
 package com.veritas.reader.ui.screens
 
+import com.veritas.reader.ui.coverClick
 import com.veritas.reader.vernScatteredCard
 
 import android.graphics.BitmapFactory
@@ -42,6 +43,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
@@ -87,12 +89,16 @@ internal fun rememberDocumentCover(documentId: String, title: String, originalFi
 internal fun HomeRecentBookGridItem(
     document: SavedDocument,
     onOpen: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    onShowDetails: () -> Unit = onOpen
 ) {
-    Column(modifier.clickable(role = androidx.compose.ui.semantics.Role.Button, onClick = onOpen), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        BookCover(document, Modifier.fillMaxWidth())
-        BookText(document, shelfStatus(document), titleStyle = MaterialTheme.typography.titleSmall)
-        ReadingProgress(document)
+    // The cover opens the book's details; the name and progress under it open the book.
+    Column(modifier, verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        BookCover(document, Modifier.fillMaxWidth().coverClick(menuString(com.veritas.reader.R.string.ui_book_summary_details), onClick = onShowDetails))
+        Column(Modifier.clickable(role = Role.Button, onClick = onOpen), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            BookText(document, shelfStatus(document), titleStyle = MaterialTheme.typography.titleSmall)
+            ReadingProgress(document)
+        }
     }
 }
 
@@ -203,7 +209,10 @@ fun DocumentCard(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(14.dp)
         ) {
+            // The cover opens the book's details; the rest of the row opens the book.
             BookCover(document, Modifier.width(coverWidth).then(
+                if (selectionMode) Modifier else Modifier.coverClick(menuString(com.veritas.reader.R.string.ui_book_summary_details), onClick = onShowDetails)
+            ).then(
                 if (sharedTransitionScope != null && animatedVisibilityScope != null) with(sharedTransitionScope) {
                     Modifier.sharedElement(rememberSharedContentState(key = "cover_${document.id}"), animatedVisibilityScope)
                 } else Modifier), elevation = 3.dp) {
@@ -268,14 +277,6 @@ fun DocumentCard(
                         Text(if (selected) "✓" else "+", color = VernMaterial.ink(), fontWeight = FontWeight.Bold)
                     }
                 } else {
-                    IconButton(onClick = onShowDetails, modifier = Modifier.size(34.dp)) {
-                        Icon(
-                            imageVector = Icons.Outlined.Info,
-                            contentDescription = com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.ui_book_summary_details),
-                            tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.55f),
-                            modifier = Modifier.size(18.dp)
-                        )
-                    }
                     Box {
                         IconButton(onClick = { showActions = true }, modifier = Modifier.size(34.dp)) {
                             Icon(
@@ -290,6 +291,7 @@ fun DocumentCard(
                             onDismissRequest = { showActions = false },
                             modifier = Modifier.width(240.dp)
                         ) {
+                            DropdownMenuItem(text = { Text(com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.ui_details)) }, onClick = { showActions = false; onShowDetails() })
                             DropdownMenuItem(text = { Text(if (document.favorite) com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.ui_remove_from_favorites) else com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.ui_add_to_favorites)) }, onClick = { showActions = false; onToggleFavorite() })
                             DropdownMenuItem(text = { Text(if (isQueued) com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.ui_remove_from_queue) else com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.ui_add_to_queue)) }, onClick = { showActions = false; onToggleQueue() })
                             DropdownMenuItem(text = { Text(com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.ui_save_to_collection)) }, onClick = { showActions = false; onManageLists() })
@@ -352,6 +354,8 @@ fun DocumentTileCard(
         verticalArrangement = Arrangement.spacedBy(10.dp)
     ) {
         BookCover(document, Modifier.fillMaxWidth().bookCoverMotion("cover-${document.id}").then(
+            if (selectionMode) Modifier else Modifier.coverClick(menuString(com.veritas.reader.R.string.ui_book_summary_details), onClick = onShowDetails)
+        ).then(
             if (sharedTransitionScope != null && animatedVisibilityScope != null) with(sharedTransitionScope) {
                 Modifier.sharedElement(rememberSharedContentState(key = "cover_${document.id}"), animatedVisibilityScope)
             } else Modifier)) {

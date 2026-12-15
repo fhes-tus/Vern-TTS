@@ -35,6 +35,10 @@ import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.layout.only
+import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.windowInsetsBottomHeight
+import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
@@ -687,9 +691,15 @@ fun LibraryScreen(
     val navPosition = remember(pagerPosition) { { libraryPagerNavPosition(pagerPosition()) } }
     val addedPage = libraryPagerIndex(VeritasHomeTab.LIBRARY)
     val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
+    // Landscape puts the navigation bar upright at the right edge, and the page makes room for it.
+    val landscape = androidx.compose.ui.platform.LocalConfiguration.current.orientation ==
+        android.content.res.Configuration.ORIENTATION_LANDSCAPE
+    val railEndInset = WindowInsets.safeDrawing.only(WindowInsetsSides.End)
     com.veritas.reader.VeritasBackdropProvider(effectiveBackdrop) {
     Box(modifier = Modifier.fillMaxSize().background(VeritasPackStyle.backgroundBrush(MaterialTheme.colorScheme))) {
         Scaffold(
+            modifier = if (landscape) Modifier.windowInsetsPadding(railEndInset).consumeWindowInsets(railEndInset).padding(end = NavRailSpace)
+                else Modifier,
             containerColor = Color.Transparent,
             contentWindowInsets = androidx.compose.foundation.layout.WindowInsets(0, 0, 0, 0),
             // The container is transparent (we draw our own background brush), so set the
@@ -745,7 +755,8 @@ fun LibraryScreen(
             },
 
             bottomBar = {
-                LibraryBottomNavBar(
+                if (landscape) Spacer(Modifier.fillMaxWidth().windowInsetsBottomHeight(WindowInsets.navigationBars))
+                else LibraryBottomNavBar(
                     activeNavTab = activeNavTab,
                     showNavLabels = uiState.readerSettings.showNavLabels,
                     onNavigateToTab = navigateToTab,
@@ -808,7 +819,10 @@ fun LibraryScreen(
                         val pageVisible by remember(pagerState, page) { derivedStateOf {
                             pagerState.settledPage == page
                         } }
+                        // One UI: the page's large title folds away as its list scrolls.
+                        val foldingTitle = rememberFoldingTitle()
                         CompositionLocalProvider(
+                            LocalFoldingTitle provides foldingTitle,
                             LocalLibraryPageVisible provides (pageVisible && !covered),
                             LocalHomeBottomPadding provides navigationClearance + (if (destination.tab == VeritasHomeTab.NOTES) 0.dp else playerClearance),
                             com.veritas.reader.LocalVernCardEntrance provides if (page == entrancePage) cardEntrance else -1L
@@ -820,6 +834,7 @@ fun LibraryScreen(
                         val arriving = tapTransition?.incoming == page
                         Column(
                             Modifier.fillMaxSize().zIndex(if (outgoing) -1f else page.toFloat())
+                                .then(if (foldingTitle != null) Modifier.nestedScroll(foldingTitle.connection) else Modifier)
                                 .graphicsLayer {
                                     translationX = if (outgoing) (pagerPosition() - page) * size.width *
                                         if (rtl) -1f else 1f else 0f
@@ -1113,16 +1128,28 @@ fun LibraryScreen(
                         .windowInsetsPadding(WindowInsets.safeDrawing)
                 )
                 // It follows the voice word by word, so it has no place under an open book.
-                if (playingDocument != null && activeNavTab != VeritasHomeTab.NOTES && !covered) {
-                    Box(
-                        Modifier.align(Alignment.BottomCenter)
-                            .padding(bottom = navigationClearance)
-                            .onSizeChanged { measuredPlayerHeight = with(density) { it.height.toDp() } }
-                    ) {
+                // It rises into place when listening starts and sinks away when it ends, instead of appearing at once.
+                var shownPlaying by remember { mutableStateOf(playingDocument) }
+                if (playingDocument != null) shownPlaying = playingDocument
+                val playerMotion = com.veritas.reader.ui.VeritasMotion.scheme
+                androidx.compose.animation.AnimatedVisibility(
+                    visible = playingDocument != null && activeNavTab != VeritasHomeTab.NOTES && !covered,
+                    modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = navigationClearance),
+                    enter = androidx.compose.animation.slideInVertically(playerMotion.defaultSpatial()) { it } +
+                        androidx.compose.animation.fadeIn(playerMotion.fastEffects()),
+                    exit = androidx.compose.animation.slideOutVertically(playerMotion.fastSpatial()) { it } +
+                        androidx.compose.animation.fadeOut(playerMotion.fastEffects())
+                ) {
+                    val player = shownPlaying ?: return@AnimatedVisibility
+                    Box(Modifier.onSizeChanged { measuredPlayerHeight = with(density) { it.height.toDp() } }) {
                         LivePlaybackFloater(
-                            playingDocument,
-                            onOpen = { onOpenDocumentAt(playingDocument, PlaybackStateStore.currentIndex) },
-                            onPlayPause = { onPlayPauseContinue(playingDocument) },
+                            player,
+                            // The player belongs to listening, so it opens the book on its Listen page.
+                            onOpen = {
+                                onOpenDocumentAt(player, PlaybackStateStore.currentIndex)
+                                PlaybackStateStore.readerMode = com.veritas.reader.ReaderMode.LISTEN
+                            },
+                            onPlayPause = { onPlayPauseContinue(player) },
                             collapsed = playerCollapsed,
                             expansion = playerExpansion,
                             onToggleCollapsed = { playerCollapsed = !playerCollapsed }
@@ -1131,6 +1158,12 @@ fun LibraryScreen(
                 }
             }
         }
+        if (landscape) LibraryNavRail(
+            activeNavTab = activeNavTab,
+            showNavLabels = uiState.readerSettings.showNavLabels,
+            onNavigateToTab = navigateToTab,
+            modifier = Modifier.align(Alignment.CenterEnd)
+        )
     }
 }
 }

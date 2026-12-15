@@ -83,8 +83,11 @@ internal fun HomeTodayLine(
                         .clickable(onClickLabel = menuString(R.string.ui_insights), onClick = onOpenInsights),
                     contentAlignment = Alignment.Center
                 ) {
-                    Text("🔥 " + menuString(R.string.home_day_streak, localizedUiValue(currentStreak)),
-                        style = MaterialTheme.typography.bodyMedium, color = scheme.onSurfaceVariant, maxLines = 1)
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                        StreakFlame()
+                        Text(menuString(R.string.home_day_streak, localizedUiValue(currentStreak)),
+                            style = MaterialTheme.typography.bodyMedium, color = scheme.onSurfaceVariant, maxLines = 1)
+                    }
                 }
             }
         }

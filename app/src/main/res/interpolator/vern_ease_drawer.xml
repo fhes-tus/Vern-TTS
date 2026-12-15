@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The curve of a panel sliding over the screen, as iOS drawers move (2026-12-15 animation pass). -->
+<pathInterpolator xmlns:android="http://schemas.android.com/apk/res/android"
+    android:controlX1="0.32" android:controlY1="0.72" android:controlX2="0" android:controlY2="1" />

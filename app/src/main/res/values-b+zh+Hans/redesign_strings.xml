@@ -43,6 +43,7 @@
     <string name="vc_more_detail">"手机语音引擎、语气和在线服务"</string>
     <string name="vc_get">"下载 %1$d MB"</string>
     <string name="vc_show_all">"显示全部 %1$d 个声音"</string>
+    <string name="vc_show_fewer">"显示较少声音"</string>
     <string name="vc_downloaded">"已下载的声音"</string>
     <string name="vc_none">"这里没有声音。请换一种语言或筛选。"</string>
     <string name="vc_online_now">"正在使用在线语音朗读"</string>

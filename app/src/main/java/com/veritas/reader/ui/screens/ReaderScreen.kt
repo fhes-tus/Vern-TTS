@@ -865,6 +865,7 @@ fun ReaderScreen(
                         },
                         onSelectAskAiAssistant = onSelectAskAiAssistant,
                         onOpenTextEditor = onOpenTextEditor,
+                        onOpenTextSettings = { showControlsSheet = true },
                         onStartRecord = onStartRecord,
                         onOpenReaderSettings = onOpenReaderSettings,
                         onOpenVoiceStudio = onOpenVoiceStudio,

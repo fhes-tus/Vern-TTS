@@ -469,6 +469,7 @@ private fun DocumentRepository.restoreValidatedBackupWithMap(
                 }
             }
             check(editor.commit()) { "Could not recover preferences after restore failure." }
+            ReadingSessionStore.invalidate()
             throw error
         }
     }

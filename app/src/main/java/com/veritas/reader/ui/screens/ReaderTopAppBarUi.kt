@@ -1,5 +1,7 @@
 package com.veritas.reader.ui.screens
 
+import androidx.compose.material.icons.outlined.TextFields
+import androidx.compose.material.icons.outlined.EditNote
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
@@ -84,6 +86,7 @@ internal fun ReaderTopAppBar(
     onOpenAskAi: (Boolean) -> Unit,
     onSelectAskAiAssistant: (AiAssistantOption, String) -> Unit,
     onOpenTextEditor: () -> Unit,
+    onOpenTextSettings: () -> Unit = {},
     onStartRecord: () -> Unit,
     onOpenReaderSettings: () -> Unit,
     onOpenVoiceStudio: () -> Unit,
@@ -127,14 +130,16 @@ internal fun ReaderTopAppBar(
                 .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal))
                 .padding(horizontal = 12.dp, vertical = 6.dp)) {
                 val actions: @Composable () -> Unit = {
+                    // Tt (text size, line spacing and the other reading settings) sits here (owner, 15 December 2026);
+                    // Original moved to the bottom dock.
                     IconButton(
-                        onClick = { onReaderModeChange(ReaderMode.ORIGINAL) },
-                        modifier = Modifier.testTag("reader-header-original")
+                        onClick = onOpenTextSettings,
+                        modifier = Modifier.testTag("reader-dock-tools")
                     ) {
                         Icon(
-                            Icons.Outlined.Description,
-                            contentDescription = com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.ui_original),
-                            modifier = Modifier.size(20.dp), tint = MaterialTheme.colorScheme.onSurface
+                            Icons.Outlined.TextFields,
+                            contentDescription = com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.reader_dock_tools),
+                            modifier = Modifier.size(22.dp), tint = MaterialTheme.colorScheme.onSurface
                         )
                     }
                     IconButton(

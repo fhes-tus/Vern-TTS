@@ -99,24 +99,14 @@ internal fun BookDetailPage(
     actions: List<BookDetailAction>,
     extra: @Composable ColumnScope.() -> Unit = {}
 ) {
-    Dialog(
+    // Vern's own full-page window (owner, 15 December 2026: the active look must reach this page): it slides in like
+    // other pages, sets the bars, lends Liquid Glass its window, and the page wears the look's background.
+    com.veritas.reader.VernDialog(
         onDismissRequest = onClose,
         properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)
     ) {
         val scheme = MaterialTheme.colorScheme
-        val view = LocalView.current
-        val lightBars = scheme.surface.luminance() > 0.45f
-        SideEffect {
-            (view.parent as? DialogWindowProvider)?.window?.let { window ->
-                WindowCompat.getInsetsController(window, view).apply {
-                    isAppearanceLightStatusBars = lightBars
-                    isAppearanceLightNavigationBars = lightBars
-                }
-                // Otherwise Android tints the three-button bar and it stops matching the page.
-                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) window.isNavigationBarContrastEnforced = false
-            }
-        }
-        Surface(Modifier.fillMaxSize(), color = scheme.surface) {
+        Box(Modifier.fillMaxSize().background(scheme.background).background(com.veritas.reader.VeritasPackStyle.backgroundBrush(scheme))) {
             Column(
                 Modifier
                     .fillMaxSize()
@@ -128,17 +118,9 @@ internal fun BookDetailPage(
                     .testTag("book-detail-page")
             ) {
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                    Box(
-                        Modifier
-                            .size(44.dp)
-                            .clip(CircleShape)
-                            .background(scheme.primary.copy(alpha = .45f))
-                            .clickable(onClick = onClose)
-                            .testTag("book-detail-close"),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, menuString(R.string.ui_back),
-                            tint = scheme.onPrimary, modifier = Modifier.size(20.dp))
+                    // The look's own round button: raised in Neumorphic, glass in Liquid Glass, tonal elsewhere.
+                    com.veritas.reader.ui.kit.FilledTonalIconButton(onClick = onClose, modifier = Modifier.size(44.dp).testTag("book-detail-close")) {
+                        Icon(Icons.AutoMirrored.Filled.ArrowBack, menuString(R.string.ui_back), modifier = Modifier.size(20.dp))
                     }
                     Spacer(Modifier.weight(1f))
                     IconButton(onClick = onShare, modifier = Modifier.testTag("book-detail-share")) {
@@ -173,31 +155,18 @@ internal fun BookDetailPage(
                             modifier = Modifier.testTag("book-detail-meta")
                         )
                         Spacer(Modifier.height(12.dp))
-                        Text(
-                            title,
-                            fontFamily = FontFamily.Serif,
-                            fontWeight = FontWeight.Normal,
-                            fontSize = 32.sp,
-                            lineHeight = 38.sp,
-                            color = scheme.onSurface
-                        )
+                        Text(title, style = MaterialTheme.typography.headlineLarge.asBookTitle(), color = scheme.onBackground)
                         if (!author.isNullOrBlank()) {
                             Spacer(Modifier.height(10.dp))
-                            Text(
-                                menuString(R.string.book_detail_by, author),
-                                fontFamily = FontFamily.Serif,
-                                fontSize = 15.sp,
-                                color = scheme.onSurface
-                            )
+                            Text(menuString(R.string.book_detail_by, author), style = MaterialTheme.typography.titleSmall.asBookTitle(),
+                                color = scheme.onBackground)
                         }
                         Spacer(Modifier.height(14.dp))
                         var expanded by rememberSaveable(title) { mutableStateOf(false) }
                         Text(
                             overview,
-                            fontFamily = FontFamily.Serif,
-                            fontSize = 14.sp,
-                            lineHeight = 21.sp,
-                            color = scheme.onSurface.copy(alpha = .85f),
+                            style = MaterialTheme.typography.bodyMedium.copy(fontFamily = LocalVernBookFace.current ?: MaterialTheme.typography.bodyMedium.fontFamily),
+                            color = scheme.onBackground.copy(alpha = .85f),
                             maxLines = if (expanded) Int.MAX_VALUE else 4,
                             overflow = TextOverflow.Ellipsis,
                             modifier = Modifier

@@ -114,7 +114,7 @@ private fun VeritasPdfViewerActivity.appendVocabularyWord(word: String, explanat
     }
 }
 
-    private fun VeritasPdfViewerActivity.showAddNoteDialog(sentenceIndex: Int) {
+    internal fun VeritasPdfViewerActivity.showAddNoteDialog(sentenceIndex: Int) {
         val docId = document?.id ?: return
         val input = android.widget.EditText(this).apply {
             stylePdfInput(this)

@@ -51,6 +51,10 @@ object WebArticleExtractor {
             withTimeoutOrNull(timeoutMillis) {
                 coroutineScope {
                     val connection = openConnection(url)
+                    // Both the transfer and its caller may close the connection, in either order; it closes once.
+                    // (A failing transfer could reach the caller's cleanup before it counted as finished, closing twice.)
+                    val closed = java.util.concurrent.atomic.AtomicBoolean(false)
+                    fun closeOnce() { if (closed.compareAndSet(false, true)) runCatching { connection.disconnect() } }
                     val transfer = async {
                         val jobContext = currentCoroutineContext()
                         try {
@@ -58,7 +62,7 @@ object WebArticleExtractor {
                                 readResponse(connection) { jobContext.ensureActive() }
                             }
                         } finally {
-                            runCatching { connection.disconnect() }
+                            closeOnce()
                         }
                     }
                     try {
@@ -66,7 +70,7 @@ object WebArticleExtractor {
                     } finally {
                         // Interrupt a blocked read. The transfer still cleans up in case cancellation
                         // raced the connection opening and the first disconnect happened early.
-                        if (!transfer.isCompleted) runCatching { connection.disconnect() }
+                        if (!transfer.isCompleted) closeOnce()
                     }
                 }
             } ?: throw IllegalArgumentException("The web article took too long to download. Please try again.")

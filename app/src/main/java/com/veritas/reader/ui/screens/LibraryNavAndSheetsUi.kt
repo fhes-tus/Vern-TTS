@@ -1,6 +1,7 @@
 package com.veritas.reader.ui.screens
 
 
+import androidx.compose.material.icons.filled.Headphones
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.animateFloatAsState
@@ -206,7 +207,7 @@ internal fun EmbeddedOnboardingBlock(
                     .background(MaterialTheme.colorScheme.primaryContainer, MaterialTheme.shapes.medium),
                 contentAlignment = Alignment.Center
             ) {
-                Text("🎧", fontSize = 40.sp)
+                Icon(Icons.Filled.Headphones, null, Modifier.size(40.dp), tint = MaterialTheme.colorScheme.onPrimaryContainer)
             }
             Text(
                 com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.ui_listen_to_anything_eyes_free),
@@ -300,7 +301,7 @@ internal fun RowScope.BottomNavItem(
     val pillProgress by animateFloatAsState(
         targetValue = if (selected) 1f else 0f,
         animationSpec = if (reduceMotion) androidx.compose.animation.core.snap()
-            else androidx.compose.animation.core.spring(dampingRatio = .72f, stiffness = 500f),
+            else com.veritas.reader.ui.VeritasMotion.spatialFast(), // tens of times a day: no overshoot
         label = "navPill"
     )
     val activePillColor = if (glassLabels) {

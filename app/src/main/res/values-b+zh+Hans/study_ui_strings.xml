@@ -12,4 +12,9 @@
     <string name="study_ui_level_passing">大部分答对。</string>
     <string name="study_ui_level_review">值得再复习一遍。</string>
     <string name="study_ui_level_unplayed">尚未作答。</string>
+    <string name="study_hub_study_a_book">学习一本书</string>
+    <string name="study_hub_make">创建内容</string>
+    <string name="study_hub_by_book">按书</string>
+    <string name="study_hub_a_to_z">A–Z</string>
+    <string name="study_hub_saved_count">已保存 %1$s 项</string>
 </resources>

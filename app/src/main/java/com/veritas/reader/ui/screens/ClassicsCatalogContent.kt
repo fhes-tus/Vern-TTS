@@ -1,4 +1,10 @@
 package com.veritas.reader.ui.screens
+import com.veritas.reader.ui.coverClick
+import androidx.compose.material.icons.outlined.Public
+import androidx.compose.material3.Icon
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.size
 import com.veritas.reader.VernAlertDialog as AlertDialog
 
 import android.content.Context
@@ -178,7 +184,9 @@ fun ClassicsCatalogContent(
                         FREE_BOOK_SITES.forEach { site ->
                             OutlinedButton({ onBrowse(site.url, site.name, controls.query.trim()) }, Modifier.fillMaxWidth()
                                 .testTag("classic_archive_${site.name}")) {
-                                Text(com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.l10n_dynamic_073, com.veritas.reader.ui.screens.localizedUiValue(site.icon), com.veritas.reader.ui.screens.localizedUiValue(site.name)))
+                                Icon(Icons.Outlined.Public, null, Modifier.size(18.dp))
+                                Spacer(Modifier.width(8.dp))
+                                Text(localizedUiValue(site.name))
                             }
                         }
                     } else Text(com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.ui_try_another_title_author_or_genre), color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -191,7 +199,7 @@ fun ClassicsCatalogContent(
                 ClassicCatalogRow(book, state(book), { previewId = book.id }, {
                     val installed = findCatalogDocument(book, documents)
                     if (installed != null) onOpen(installed) else if (book.editions.isNotEmpty()) previewId = book.id else downloadOrExplore(book)
-                }, { onCancel(book) })
+                }, { onCancel(book) }, onText = { findCatalogDocument(book, documents)?.let(onOpen) ?: run { previewId = book.id } })
             }
         } else {
         val shelves = if (genre == "All") filtered.groupBy { it.genre } else mapOf(genre to filtered)
@@ -208,7 +216,7 @@ fun ClassicsCatalogContent(
                             ClassicShelfCard(book, state(book), { previewId = book.id }, {
                                 val installed = findCatalogDocument(book, documents)
                                 if (installed != null) onOpen(installed) else if (book.editions.isNotEmpty()) previewId = book.id else downloadOrExplore(book)
-                            }, { onCancel(book) })
+                            }, { onCancel(book) }, onText = { findCatalogDocument(book, documents)?.let(onOpen) ?: run { previewId = book.id } })
                         }
                     }
                 }
@@ -277,13 +285,15 @@ internal fun BookExplorerSheet(query: String, onDismiss: () -> Unit, onBrowse: (
 }
 
 @Composable
-private fun ClassicShelfCard(book: ClassicBookEntry, state: ClassicDownloadState, onPreview: () -> Unit, onAction: () -> Unit, onCancel: () -> Unit) {
+private fun ClassicShelfCard(book: ClassicBookEntry, state: ClassicDownloadState, onPreview: () -> Unit, onAction: () -> Unit, onCancel: () -> Unit,
+    onText: () -> Unit = onPreview) {
     val actionLabel = localizedClassicCatalogAction(book, state)
     val previewLabel = menuString(R.string.classic_details_for_book, book.title)
     Column(Modifier.width(112.dp).testTag("classic_card_${book.id}"), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-        Column(Modifier.clickable(onClickLabel = previewLabel, onClick = onPreview)) {
-            ClassicBookCover(book, width = 112.dp, height = 168.dp)
-            Spacer(Modifier.height(10.dp))
+        // The cover opens the details; the name opens the book once it is in the library.
+        Box(Modifier.coverClick(previewLabel, onClick = onPreview)) { ClassicBookCover(book, width = 112.dp, height = 168.dp) }
+        Spacer(Modifier.height(6.dp))
+        Column(Modifier.clickable(onClick = onText)) {
             Text(book.title, style = MaterialTheme.typography.titleSmall.asBookTitle(), minLines = 2, maxLines = 2, overflow = TextOverflow.Ellipsis)
             Text(book.author, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
@@ -302,17 +312,17 @@ private fun ClassicShelfCard(book: ClassicBookEntry, state: ClassicDownloadState
 
 @Composable
 private fun ClassicCatalogRow(book: ClassicBookEntry, state: ClassicDownloadState,
-    onPreview: () -> Unit, onAction: () -> Unit, onCancel: () -> Unit) {
+    onPreview: () -> Unit, onAction: () -> Unit, onCancel: () -> Unit, onText: () -> Unit = onPreview) {
     val actionLabel = localizedClassicCatalogAction(book, state)
     val previewLabel = menuString(R.string.classic_details_for_book, book.title)
     Box(Modifier.padding(horizontal = PageMargin).fillMaxWidth().testTag("classic_row_${book.id}")) {
         Row(Modifier.padding(vertical = 10.dp), verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            Box(Modifier.clickable(onClickLabel = previewLabel, onClick = onPreview)) {
+            Box(Modifier.coverClick(previewLabel, onClick = onPreview)) {
                 ClassicBookCover(book, width = 64.dp, height = 96.dp)
             }
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                Column(Modifier.clickable(onClick = onPreview)) {
+                Column(Modifier.clickable(onClick = onText)) {
                     Text(book.title, style = MaterialTheme.typography.titleMedium.asBookTitle(),
                         maxLines = 2, overflow = TextOverflow.Ellipsis)
                     Text("${book.author} · ${localizedCatalogLabel(book.genre)}", style = MaterialTheme.typography.bodySmall,

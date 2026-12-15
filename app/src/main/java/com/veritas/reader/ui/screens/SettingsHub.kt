@@ -476,11 +476,16 @@ private fun SettingsHubSection(@StringRes title: Int, rows: List<SettingsRowSpec
                 SheetItem(
                     row.title, row.disabledReason?.let { localizedSettingsOption(it) } ?: row.subtitle, enabled = row.enabled, onClick = row.onClick,
                     leading = {
-                        if (VeritasPackStyle.currentPackId() == "one_ui" && !VernMaterial.highContrast) {
-                            val hues = if (MaterialTheme.colorScheme.background.luminance() > .5f) oneUiIcons else oneUiIconsDark
-                            Icon(row.icon, null, Modifier.size(26.dp), tint = hues[(index + (title and 0xff)) % hues.size])
-                        } else Box(Modifier.size(40.dp).background(MaterialTheme.colorScheme.primaryContainer, VeritasPackStyle.compactShape()), Alignment.Center) {
+                        // Every row its own colour, in every pack (owner, 15 December 2026); One UI draws the icon bare,
+                        // the other packs keep their tile, tinted to match. High contrast stays in the theme's colours.
+                        val hues = if (MaterialTheme.colorScheme.background.luminance() > .5f) oneUiIcons else oneUiIconsDark
+                        val hue = hues[(index + (title and 0xff)) % hues.size]
+                        if (VernMaterial.highContrast) Box(Modifier.size(40.dp).background(MaterialTheme.colorScheme.primaryContainer, VeritasPackStyle.compactShape()), Alignment.Center) {
                             Icon(row.icon, null, Modifier.size(22.dp), tint = MaterialTheme.colorScheme.onPrimaryContainer)
+                        } else if (VeritasPackStyle.currentPackId() == "one_ui") {
+                            Icon(row.icon, null, Modifier.size(26.dp), tint = hue)
+                        } else Box(Modifier.size(40.dp).background(hue.copy(alpha = .16f), VeritasPackStyle.compactShape()), Alignment.Center) {
+                            Icon(row.icon, null, Modifier.size(22.dp), tint = hue)
                         }
                     }
                 )

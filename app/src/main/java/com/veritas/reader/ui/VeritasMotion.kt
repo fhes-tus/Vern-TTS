@@ -1,5 +1,6 @@
 package com.veritas.reader.ui
 
+import androidx.compose.foundation.clickable
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FiniteAnimationSpec
 import androidx.compose.animation.core.LinearEasing
@@ -383,3 +384,28 @@ fun VeritasSwitch(
         enabled = enabled
     )
 }
+
+/**
+ * A cover that can be tapped: it sinks a little under the finger instead of showing a ripple across the artwork.
+ * Covers are tapped tens of times a day, so the press is small and quick, and Reduce motion leaves only the tap.
+ */
+@Composable
+fun Modifier.coverClick(onClickLabel: String? = null, enabled: Boolean = true, onClick: () -> Unit): Modifier {
+    val source = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
+    return this.pressScale(source, pressedScale = .96f)
+        .clickable(source, indication = null, enabled = enabled, onClickLabel = onClickLabel,
+            role = androidx.compose.ui.semantics.Role.Button, onClick = onClick)
+}
+
+/** An arrow that turns to show a section opening or closing, rather than being swapped for another. */
+@Composable
+fun Modifier.expandTurn(expanded: Boolean): Modifier {
+    val turn by androidx.compose.animation.core.animateFloatAsState(if (expanded) 180f else 0f, VeritasMotion.spatialFast(), label = "expandTurn")
+    return this.graphicsLayer { rotationZ = turn }
+}
+
+/** Strong ease-out for anything appearing or leaving: quick at the start, where the eye is (2026-12-15 animation pass). */
+val VernEaseOut = androidx.compose.animation.core.CubicBezierEasing(0.23f, 1f, 0.32f, 1f)
+
+/** A panel sliding over the screen, such as the side menu: the iOS drawer curve. */
+val VernEaseDrawer = androidx.compose.animation.core.CubicBezierEasing(0.32f, 0.72f, 0f, 1f)

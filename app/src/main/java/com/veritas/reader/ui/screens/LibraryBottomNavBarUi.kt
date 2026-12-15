@@ -234,6 +234,76 @@ private fun RowScope.NavigationTab(tab: VeritasHomeTab, active: VeritasHomeTab, 
     })
 }
 
+/**
+ * Landscape: the navigation bar stands upright at the right edge of the screen, where it sits in portrait but turned
+ * on its side (owner, 15 December 2026). Each pack draws it in its own material and marks the open tab its own way.
+ */
+@Composable
+internal fun LibraryNavRail(
+    activeNavTab: VeritasHomeTab,
+    showNavLabels: Boolean,
+    onNavigateToTab: (VeritasHomeTab) -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val scheme = MaterialTheme.colorScheme
+    val pack = if (VernMaterial.highContrast) "" else VeritasPackStyle.currentPackId()
+    val radius = if (pack == "material_you") 28.dp else VeritasPackStyle.navigationCornerRadius()
+    val shape = RoundedCornerShape(radius)
+    val isGlass = VeritasPackStyle.glassChromeEnabled() && isDeviceGlassCapable() && LocalVeritasBackdrop.current != null
+    Box(
+        modifier.fillMaxHeight()
+            .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.End + WindowInsetsSides.Vertical))
+            .padding(start = 4.dp, end = 10.dp, top = 8.dp, bottom = 8.dp),
+        contentAlignment = Alignment.Center
+    ) {
+        VernBar(shape, isGlass, Modifier.width(NavRailWidth).veritasGlassBackdrop(shape, isGlass, surfaceOpacity = .36f).testTag("navigation-rail")) {
+            Column(Modifier.padding(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                VeritasHomeTab.orderedDestinations.forEach { tab ->
+                    RailTab(tab, tab == activeNavTab, showNavLabels, pack, isGlass) { onNavigateToTab(tab) }
+                }
+            }
+        }
+    }
+}
+
+/** Width of the rail's bar; the screen leaves this much room, plus the rail's margins, at its right edge. */
+internal val NavRailWidth = 68.dp
+internal val NavRailSpace = NavRailWidth + 14.dp
+
+@Composable
+private fun RailTab(tab: VeritasHomeTab, selected: Boolean, labels: Boolean, pack: String, onBar: Boolean, onClick: () -> Unit) {
+    val scheme = MaterialTheme.colorScheme
+    val shown by animateFloatAsState(if (selected) 1f else 0f, VeritasMotion.spatialFast(), label = "railTab")
+    val name = menuString(tab.labelResource)
+    val dark = scheme.background.luminance() < .5f
+    val highlight = RoundedCornerShape((VeritasPackStyle.navigationCornerRadius() - 6.dp).coerceAtLeast(16.dp))
+    // The same marks as the bar: a drop of glass, a pressed well, a tonal pill or the accent.
+    val (mark, ink) = when {
+        VernMaterial.glass() -> Modifier.glassPane(highlight, lift = 2.dp) to scheme.primary
+        VernMaterial.soft() -> Modifier.vernWell(highlight, androidx.compose.ui.graphics.lerp(
+            VernMaterial.page(), scheme.primary, if (dark) .26f else .16f), depth = 2.dp) to VernMaterial.ink()
+        pack == "material_you" -> Modifier.clip(highlight).background(scheme.secondaryContainer) to scheme.onSecondaryContainer
+        pack == "one_ui" -> Modifier.clip(highlight).background(if (dark) Color(0xFF45454B) else Color(0xFFE6E8EC)) to scheme.onSurface
+        else -> Modifier.clip(highlight).background(scheme.primary) to scheme.onPrimary
+    }
+    Box(
+        Modifier.fillMaxWidth().heightIn(min = if (labels) 60.dp else 52.dp).clip(highlight)
+            .selectable(selected, remember { MutableInteractionSource() }, null, role = Role.Tab, onClick = onClick)
+            .semantics(mergeDescendants = true) { contentDescription = name }
+            .testTag("navigation-tab-${tab.name}")
+            .onGloballyPositioned { OnboardingController.updateBounds("${tab.name.lowercase()}_tab", it) },
+        Alignment.Center
+    ) {
+        Box(Modifier.matchParentSize().graphicsLayer { alpha = shown; scaleX = .85f + .15f * shown; scaleY = .85f + .15f * shown }.then(mark))
+        Column(Modifier.padding(vertical = 6.dp), Arrangement.spacedBy(2.dp), Alignment.CenterHorizontally) {
+            val color = if (selected) ink else scheme.onSurfaceVariant
+            TabIcon(tab, selected, color)
+            if (labels) Text(name, style = MaterialTheme.typography.labelSmall, fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
+                color = color, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        }
+    }
+}
+
 @Preview(showBackground = true)
 @Composable
 internal fun LibraryBottomNavBarPreview() {

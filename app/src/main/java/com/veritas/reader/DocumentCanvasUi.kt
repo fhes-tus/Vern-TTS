@@ -420,14 +420,19 @@ internal fun EpubBookCanvas(
             }
 
             // Chapter Paragraphs (Scrollable with Selectable text & Speech highlighting)
+            // The page follows the voice: the paragraph being read is scrolled into view (15 December 2026).
+            val epubList = androidx.compose.runtime.key(bookTitle, chapter.number) { rememberLazyListState() }
+            val spokenParagraph = if (!isPlaying || chapter.number != activeSentencePage) -1
+                else chapter.paragraphs.indexOfFirst { ActiveSentenceMatcher.matches(it, activeSentenceText) }
+            androidx.compose.runtime.LaunchedEffect(spokenParagraph) { if (spokenParagraph >= 0) followSpoken(epubList, spokenParagraph) }
             androidx.compose.foundation.text.selection.SelectionContainer(modifier = Modifier.weight(1f)) {
                 LazyColumn(
                     modifier = Modifier.fillMaxSize(),
-                    state = androidx.compose.runtime.key(bookTitle,chapter.number) { rememberLazyListState() },
+                    state = epubList,
                     verticalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
                     itemsIndexed(chapter.paragraphs, key = { index, _ -> "${chapter.number}:$index" }) { paraIdx, para ->
-                        val imageIndex = Regex("""^\[\[VERITAS_IMAGE:(\d+)]]$""").matchEntire(para.trim())?.groupValues?.get(1)?.toIntOrNull()
+                        val imageIndex = ImageMarker.matchEntire(para.trim())?.groupValues?.get(1)?.toIntOrNull()
                         if (imageIndex != null) {
                             if (imageIndex < chapter.images.size) OriginalDocumentImage(chapter, imageIndex, com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.l10n_chapter_illustration)) { chapter.images[imageIndex] }
                             return@itemsIndexed
@@ -457,8 +462,9 @@ internal fun EpubBookCanvas(
                                 }
                                 Text(
                                     text = para,
-                                    style = MaterialTheme.typography.bodyMedium.copy( fontFamily = androidx.compose.ui.text.font.FontFamily.Serif
-                                    ),
+                                    // The reader's own book face, as in the reader, instead of a fixed serif.
+                                    style = MaterialTheme.typography.bodyLarge.copy(fontFamily = com.veritas.reader.ui.screens.LocalVernBookFace.current
+                                        ?: androidx.compose.ui.text.font.FontFamily.Serif),
                                     color = contentColor,
                                     modifier = Modifier.weight(1f)
                                 )
@@ -551,10 +557,14 @@ internal fun DocxDocumentCanvas(
             }
 
             // Blocks (Scrollable with Selectable text & Speech highlighting)
+            val docxList = androidx.compose.runtime.key(docTitle, page.pageNumber) { rememberLazyListState() }
+            val spokenBlock = if (!isPlaying || page.pageNumber != activeSentencePage) -1
+                else page.blocks.indexOfFirst { ActiveSentenceMatcher.matches(docxBlockPlainText(it), activeSentenceText) }
+            androidx.compose.runtime.LaunchedEffect(spokenBlock) { if (spokenBlock >= 0) followSpoken(docxList, spokenBlock) }
             androidx.compose.foundation.text.selection.SelectionContainer(modifier = Modifier.weight(1f)) {
                 LazyColumn(
                     modifier = Modifier.fillMaxSize(),
-                    state = androidx.compose.runtime.key(docTitle,page.pageNumber) { rememberLazyListState() },
+                    state = docxList,
                     verticalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
                     itemsIndexed(page.blocks, key = { index, _ -> "${page.pageNumber}:$index" }) { blockIdx, block ->
@@ -769,4 +779,67 @@ internal fun docxBlockPlainText(block: DocxBlock): String = when (block) {
     is DocxBlock.Bullet -> block.text
     is DocxBlock.Table -> block.rows.joinToString(" ") { row -> row.joinToString(" ") }
     is DocxBlock.Image -> ""
+}
+
+/** An image placed in a chapter's text. Compiled once rather than for every paragraph drawn. */
+private val ImageMarker = Regex("""^\[\[VERITAS_IMAGE:(\d+)]]$""")
+
+/** Brings the item being read into view, unless it is already fully on screen. */
+private suspend fun followSpoken(list: androidx.compose.foundation.lazy.LazyListState, index: Int) {
+    val visible = list.layoutInfo.visibleItemsInfo
+    val item = visible.firstOrNull { it.index == index }
+    val end = list.layoutInfo.viewportEndOffset
+    if (item != null && item.offset >= 0 && item.offset + item.size <= end) return
+    list.animateScrollToItem(index, scrollOffset = -48)
+}
+
+/**
+ * A text original (.txt, .md, .html, subtitles and the like) as it was imported, in the reader's book face and the
+ * chosen paper (15 December 2026). Until then these files showed "cannot render it in-app yet".
+ */
+@androidx.compose.runtime.Composable
+internal fun TextOriginalCanvas(
+    paragraphs: List<String>,
+    onToggleBars: () -> Unit,
+    onSelectText: ((String) -> Unit)? = null,
+    isPlaying: Boolean = false,
+    activeSentenceText: String = "",
+    paperToneMode: PaperToneMode = PaperToneMode.ACTIVE_THEME,
+    modifier: Modifier = Modifier
+) {
+    val (paper, ink) = getCanvasColors(paperToneMode)
+    val list = androidx.compose.foundation.lazy.rememberLazyListState()
+    val spoken = if (!isPlaying || activeSentenceText.isBlank()) -1 else paragraphs.indexOfFirst { ActiveSentenceMatcher.matches(it, activeSentenceText) }
+    androidx.compose.runtime.LaunchedEffect(spoken) { if (spoken >= 0) followSpoken(list, spoken) }
+    val face = com.veritas.reader.ui.screens.LocalVernBookFace.current ?: androidx.compose.ui.text.font.FontFamily.Serif
+    androidx.compose.foundation.text.selection.SelectionContainer(modifier.background(paper)) {
+        LazyColumn(Modifier.fillMaxSize(), state = list, contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 22.dp, vertical = 12.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            itemsIndexed(paragraphs, key = { index, _ -> index }) { index, para ->
+                val heading = para.startsWith("#")
+                Text(
+                    text = if (heading) para.trimStart('#').trim() else para,
+                    style = (if (heading) MaterialTheme.typography.titleLarge else MaterialTheme.typography.bodyLarge).copy(fontFamily = face),
+                    fontWeight = if (heading) FontWeight.SemiBold else null,
+                    color = ink,
+                    modifier = Modifier.fillMaxWidth()
+                        .background(if (index == spoken) MaterialTheme.colorScheme.primaryContainer.copy(alpha = .38f) else androidx.compose.ui.graphics.Color.Transparent,
+                            RoundedCornerShape(8.dp))
+                        .clickable { onSelectText?.invoke(para) }
+                        .padding(horizontal = 6.dp, vertical = 4.dp)
+                )
+            }
+        }
+    }
+}
+
+/** Reads a text original as it was imported, decoded the same way, into paragraphs; call it off the main thread. */
+internal fun loadTextOriginal(context: android.content.Context, original: android.net.Uri, fileName: String): List<String> {
+    val bytes = context.contentResolver.openInputStream(original)?.use { ResourceLimits.read(it, ImportFilePolicy.byteLimit(ImportFormat.TEXT)) }
+        ?: error("Could not read the original document.")
+    val html = ImportFilePolicy.detect(fileName, "") == ImportFormat.HTML
+    val decoded = TextImportDecoder.decode(bytes, TextImportOptions(), isHtml = html).text
+    val text = if (html) android.text.Html.fromHtml(ImportTextCleanup.htmlBeforeTags(decoded), android.text.Html.FROM_HTML_MODE_COMPACT).toString()
+        else ImportTextCleanup.forFile(fileName, decoded)
+    return text.replace("\r\n", "\n").split(Regex("\n\\s*\n")).map { it.trim() }.filter { it.isNotEmpty() }
 }

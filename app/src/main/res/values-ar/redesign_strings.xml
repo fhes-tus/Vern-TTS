@@ -43,6 +43,7 @@
     <string name="vc_more_detail">"محرك صوت الهاتف والنبرة والخدمات عبر الإنترنت"</string>
     <string name="vc_get">"تنزيل %1$d م.ب"</string>
     <string name="vc_show_all">"عرض كل الأصوات (%1$d)"</string>
+    <string name="vc_show_fewer">"عرض أصوات أقل"</string>
     <string name="vc_downloaded">"الأصوات المنزّلة"</string>
     <string name="vc_none">"لا أصوات هنا. جرّب لغة أو فلترًا آخر."</string>
     <string name="vc_online_now">"يقرأ الآن صوت عبر الإنترنت"</string>

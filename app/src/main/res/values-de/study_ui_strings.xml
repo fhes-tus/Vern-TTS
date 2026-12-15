@@ -12,4 +12,9 @@
     <string name="study_ui_level_passing">Die meisten Antworten waren richtig.</string>
     <string name="study_ui_level_review">Eine Wiederholung lohnt sich.</string>
     <string name="study_ui_level_unplayed">Noch nicht gemacht.</string>
+    <string name="study_hub_study_a_book">Ein Buch lernen</string>
+    <string name="study_hub_make">Etwas erstellen</string>
+    <string name="study_hub_by_book">Nach Buch</string>
+    <string name="study_hub_a_to_z">A–Z</string>
+    <string name="study_hub_saved_count">%1$s gespeichert</string>
 </resources>

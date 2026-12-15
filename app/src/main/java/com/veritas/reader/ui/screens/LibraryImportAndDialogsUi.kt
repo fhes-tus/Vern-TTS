@@ -45,6 +45,8 @@ import com.veritas.reader.FlashcardProgress
 import com.veritas.reader.FlashcardSet
 import com.veritas.reader.GeneralNote
 import com.veritas.reader.PasteFlashcardsDialog
+import com.veritas.reader.restoreStreak
+import kotlinx.coroutines.launch
 import com.veritas.reader.PasteQuizDialog
 import com.veritas.reader.QuizPlayerDialog
 import com.veritas.reader.QuizSet
@@ -440,9 +442,19 @@ internal fun LibraryDialogsAndSheetsHost(
     }
 
     if (showHomeSidebar) {
+        val sidebarContext = androidx.compose.ui.platform.LocalContext.current.applicationContext
         HomeSidebarDialog(
             name = welcomeName,
             snapshot = readerTrackerSnapshot,
+            libraryCount = uiState.documents.size,
+            collectionsCount = uiState.readingListCatalog.lists.size,
+            historyCount = uiState.readingHistory.size,
+            onRestoreStreak = {
+                kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.Dispatchers.IO).launch {
+                    runCatching { com.veritas.reader.DocumentRepository(sidebarContext).restoreStreak() }
+                    com.veritas.reader.ReadingSessionTracker.get(sidebarContext).flush()
+                }
+            },
             onDismiss = { onDismissHomeSidebar() },
             onOpenLibrary = {
                 onNavigateToTab(VeritasHomeTab.LIBRARY)

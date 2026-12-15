@@ -1,8 +1,9 @@
 package com.veritas.reader.ui.screens
 
+import androidx.compose.material.icons.outlined.Lock
+import androidx.compose.ui.graphics.luminance
 import androidx.annotation.StringRes
 import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.core.FastOutLinearInEasing
 import androidx.compose.animation.core.MutableTransitionState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.snap
@@ -76,7 +77,12 @@ internal fun HomeSidebarDialog(
     onOpenSettings: () -> Unit,
     onOpenReadingLists: () -> Unit = {},
     onOpenReadingHistory: () -> Unit = {},
-    onOpenSyncCenter: () -> Unit = {}
+    onOpenSyncCenter: () -> Unit = {},
+    // Used by the contents-page layout tried on 15 December 2026 (kept in the scratchpad); the old menu ignores them.
+    @Suppress("UNUSED_PARAMETER") libraryCount: Int = 0,
+    @Suppress("UNUSED_PARAMETER") collectionsCount: Int? = null,
+    @Suppress("UNUSED_PARAMETER") historyCount: Int? = null,
+    @Suppress("UNUSED_PARAMETER") onRestoreStreak: () -> Unit = {}
 ) {
     val visibility = remember { MutableTransitionState(false).apply { targetState = true } }
     val startDirection = if (LocalLayoutDirection.current == LayoutDirection.Rtl) 1 else -1
@@ -88,7 +94,7 @@ internal fun HomeSidebarDialog(
     // blocks Home. Finish the exit and scrim together, without a second window fade.
     val closeDuration = if (VeritasMotion.scheme.reduceMotion) 120 else 180
     val exitSpatial = if (VeritasMotion.scheme.reduceMotion) snap<androidx.compose.ui.unit.IntOffset>()
-        else tween(closeDuration, easing = FastOutLinearInEasing)
+        else tween(closeDuration, easing = com.veritas.reader.ui.VernEaseDrawer) // ease-out: an ease-in exit lags just as you watch
     val scrimAlpha by animateFloatAsState(if (visibility.targetState) 1f else 0f,
         tween(closeDuration), label = "sidebarClosingScrim")
     LaunchedEffect(visibility.isIdle, visibility.currentState, visibility.targetState) {
@@ -122,11 +128,11 @@ internal fun HomeSidebarDialog(
                 enter = slideInHorizontally(
                     initialOffsetX = { startDirection * it },
                     animationSpec = spatial
-                ) + fadeIn(effects),
+                ), // A panel that slides needs no fade as well; the scrim behind it fades.
                 exit = slideOutHorizontally(
                     targetOffsetX = { startDirection * it },
                     animationSpec = exitSpatial
-                ) + fadeOut(tween(closeDuration)),
+                ),
                 modifier = Modifier.align(Alignment.CenterStart)
             ) {
                 VernBar(
@@ -164,15 +170,18 @@ internal fun HomeSidebarDialog(
                         ReaderTrackerSidebarCard(snapshot = snapshot, onOpenStats = onOpenStats)
                         Box(Modifier.padding(horizontal = PageMargin)) {
                             SheetGroup {
-                                SidebarItem(R.string.l10n_your_library, Icons.AutoMirrored.Filled.MenuBook, onOpenLibrary)
-                                SidebarItem(R.string.ui_reading_insights, Icons.Filled.Insights, onOpenStats)
-                                SidebarItem(R.string.l10n_reading_history, Icons.Outlined.History, onOpenReadingHistory)
-                                SidebarItem(R.string.l10n_sync_backup, Icons.Filled.Sync, onOpenSyncCenter)
+                                SidebarItem(R.string.l10n_your_library, Icons.AutoMirrored.Filled.MenuBook, 0, onOpenLibrary)
+                                SidebarItem(R.string.ui_reading_insights, Icons.Filled.Insights, 1, onOpenStats)
+                                SidebarItem(R.string.l10n_reading_history, Icons.Outlined.History, 2, onOpenReadingHistory)
+                                SidebarItem(R.string.l10n_sync_backup, Icons.Filled.Sync, 3, onOpenSyncCenter)
                             }
                         }
                         Spacer(Modifier.weight(1f))
-                        Text(menuString(R.string.ui_your_library_stored_locally_vern), Modifier.padding(horizontal = PageMargin),
-                            style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Row(Modifier.padding(horizontal = PageMargin), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                            Icon(Icons.Outlined.Lock, null, Modifier.size(14.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                            Text(menuString(R.string.ui_your_library_stored_locally_vern),
+                                style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        }
                     }
                 }
                 }
@@ -180,9 +189,21 @@ internal fun HomeSidebarDialog(
         }
     }
 
+// The Settings hues (owner liked them, 15 December 2026), so the menu and Settings read as one set.
+private val menuHues = listOf(0xFF1A5FD0, 0xFF7A4BE0, 0xFF0D8578, 0xFFC2336B).map { androidx.compose.ui.graphics.Color(it) }
+private val menuHuesDark = listOf(0xFF6FA3FF, 0xFFB79BFF, 0xFF5FD0C2, 0xFFFF8DB5).map { androidx.compose.ui.graphics.Color(it) }
+
+/** A menu row with its icon on a tile of its own colour. High Contrast keeps the theme's colours. */
 @Composable
-private fun SidebarItem(@StringRes title: Int, icon: ImageVector, onClick: () -> Unit) = SheetItem(
-    menuString(title), leading = { Icon(icon, null, Modifier.size(22.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant) }, onClick = onClick)
+private fun SidebarItem(@StringRes title: Int, icon: ImageVector, index: Int, onClick: () -> Unit) = SheetItem(
+    menuString(title), leading = {
+        val dark = MaterialTheme.colorScheme.background.luminance() < .5f
+        val hue = if (com.veritas.reader.ui.kit.VernMaterial.highContrast) MaterialTheme.colorScheme.onSurface
+            else (if (dark) menuHuesDark else menuHues)[index % menuHues.size]
+        Box(Modifier.size(36.dp).background(hue.copy(alpha = if (dark) .18f else .12f), com.veritas.reader.VeritasPackStyle.compactShape()), Alignment.Center) {
+            Icon(icon, null, Modifier.size(20.dp), tint = hue)
+        }
+    }, onClick = onClick)
 
 /** The week's reading, drawn on the page: the streak, how many books, and the chart. */
 @Composable
@@ -195,12 +216,19 @@ internal fun ReaderTrackerSidebarCard(snapshot: ReaderTrackerSnapshot, onOpenSta
         streak >= 3 -> R.string.insights_consistency_pro
         else -> R.string.insights_daily_habit
     }
-    Column(Modifier.padding(horizontal = PageMargin), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+    // On a soft card of its own, so the week reads as one thing apart from the menu.
+    Box(Modifier.padding(horizontal = PageMargin)) { InsightsDetailCard(cardKey = "side-rhythm") {
+    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
         SectionHeader(menuString(R.string.ui_reading_rhythm), action = menuString(R.string.ui_insights), onAction = onOpenStats)
-        Text(listOfNotNull(
-            if (streak >= 2) "🔥 " + menuString(R.string.home_day_streak, localizedUiValue(streak)) else null, menuString(tier),
-            menuString(R.string.l10n_dynamic_217, localizedUiValue(snapshot.documentsReadThisWeek))
-        ).joinToString(" · "), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        WeeklyReadingBarsPager(snapshot.weeklyHistory, barHeight = 50.dp)
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+            if (streak >= 2) StreakFlame()
+            Text(listOfNotNull(
+                if (streak >= 2) menuString(R.string.home_day_streak, localizedUiValue(streak)) else null, menuString(tier),
+                menuString(R.string.l10n_dynamic_217, localizedUiValue(snapshot.documentsReadThisWeek))
+            ).joinToString(" · "), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+        // Reading and listening, which is what the heading promises; the time the app was open is in Insights.
+        WeeklyReadingBarsPager(snapshot.readingWeeks.ifEmpty { snapshot.weeklyHistory }, barHeight = 50.dp, chartLabel = menuString(R.string.ui_reading_rhythm))
     }
+    } }
 }

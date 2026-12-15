@@ -1,5 +1,6 @@
 package com.veritas.reader.ui.screens
 
+import com.veritas.reader.ui.coverClick
 import com.veritas.reader.vernScatteredCard
 
 import androidx.compose.animation.core.animateFloatAsState
@@ -69,7 +70,8 @@ internal fun VeritasHomeHeroCard(
     onOpen: (SavedDocument) -> Unit,
     onClear: (SavedDocument) -> Unit,
     onAddContent: () -> Unit,
-    onPreviewClassic: (ClassicBookEntry) -> Unit
+    onPreviewClassic: (ClassicBookEntry) -> Unit,
+    onShowDetails: (SavedDocument) -> Unit = onOpen
 ) {
     val doc = continueDocument
     val onCardColor = colors.content
@@ -110,14 +112,17 @@ internal fun VeritasHomeHeroCard(
                         Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
                             Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(16.dp),
                                 verticalAlignment = Alignment.Top) {
-                                BookCover(doc, Modifier.width(112.dp).bookCoverMotion("hero-${doc.id}").clickable { onOpen(doc) }, elevation = 8.dp)
+                                // The cover opens the book's details; its name and the buttons open the book.
+                                BookCover(doc, Modifier.width(112.dp).bookCoverMotion("hero-${doc.id}").coverClick(
+                                    menuString(R.string.ui_book_summary_details)) { onShowDetails(doc) }, elevation = 8.dp)
                                 Column(Modifier.weight(1f).fillMaxHeight(), verticalArrangement = Arrangement.SpaceBetween) {
                                     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                                         // End padding leaves room for the dismiss button in the corner.
                                         Text(menuString(R.string.ui_continue_reading), style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.SemiBold,
                                             color = labelColor, modifier = Modifier.padding(top = 2.dp, end = 32.dp))
                                         Text(doc.title, style = MaterialTheme.typography.titleLarge.asBookTitle(),
-                                            color = onCardColor, maxLines = if (below) 3 else 2, overflow = TextOverflow.Ellipsis)
+                                            color = onCardColor, maxLines = if (below) 3 else 2, overflow = TextOverflow.Ellipsis,
+                                            modifier = Modifier.clickable { onOpen(doc) })
                                     }
                                     Column(Modifier.padding(top = 8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                                         val read = if (index <= 0) menuString(R.string.ui_ready_to_begin)
@@ -125,6 +130,7 @@ internal fun VeritasHomeHeroCard(
                                         Text(listOf(doc.sourceLabel, read).filter { it.isNotBlank() }.joinToString(" · "), style = MaterialTheme.typography.labelMedium,
                                             color = colors.secondaryContent, maxLines = 1, overflow = TextOverflow.Ellipsis)
                                         LinearProgressIndicator(progress = { progress }, modifier = Modifier.fillMaxWidth().height(5.dp),
+                                            active = com.veritas.reader.PlaybackStateStore.isPlaying && com.veritas.reader.PlaybackStateStore.activeDocumentId == doc.id,
                                             color = colors.progress, trackColor = colors.progress.copy(alpha = 0.18f))
                                         if (!below) HeroReadingActions(doc, onOpen, colors, beside = true)
                                     }

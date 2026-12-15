@@ -283,7 +283,7 @@ object DocumentExtractor {
             "PPTX" -> extractPptx(readAllBytes(context, uri), pptxOptions, foregroundBudgetMillis)
             "PPT" -> PptLegacyExtractor.extract(readAllBytes(context, uri))
             "EPUB" -> extractEpub(readAllBytes(context, uri))
-            else -> extractPlainText(context, uri, textOptions, validated.format == ImportFormat.HTML)
+            else -> extractPlainText(context, uri, textOptions, validated.format == ImportFormat.HTML, validated.name.ifBlank { displayName })
         }
 
         val text = extracted.text.normalizeExtractedText()
@@ -555,13 +555,16 @@ object DocumentExtractor {
         context: Context,
         uri: Uri,
         options: TextImportOptions,
-        htmlish: Boolean
+        htmlish: Boolean,
+        fileName: String = ""
     ): ExtractionBody {
         val bytes = readAllBytes(context, uri, ImportFilePolicy.byteLimit(ImportFormat.TEXT))
         if (bytes.isEmpty()) return ExtractionBody("")
         val decoded = TextImportDecoder.decode(bytes, options, isHtml = htmlish)
         ImportFilePolicy.validateText(decoded.text)
-        val text = if (htmlish) htmlishToText(decoded.text) else normalizePlainTextParagraphs(decoded.text)
+        // Subtitles and Markdown lose their markup first (ImportTextCleanup), so it is not read aloud.
+        val text = if (htmlish) htmlishToText(decoded.text)
+            else normalizePlainTextParagraphs(ImportTextCleanup.forFile(fileName, decoded.text))
         return ExtractionBody(text, decoded.diagnostics)
     }
 
@@ -880,7 +883,7 @@ object DocumentExtractor {
     }
 
     private fun htmlishToText(html: String): String {
-        val withTables = convertHtmlTablesToMarkdown(html)
+        val withTables = convertHtmlTablesToMarkdown(ImportTextCleanup.htmlBeforeTags(html))
         val withoutNoise = withTables
             .replace(Regex("(?is)<(script|style|svg|math)[^>]*>.*?</\\1>"), " ")
             .replace(Regex("(?i)<br\\s*/?>"), "\n")

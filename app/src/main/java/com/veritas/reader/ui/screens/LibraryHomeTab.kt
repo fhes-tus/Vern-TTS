@@ -1,5 +1,6 @@
 package com.veritas.reader.ui.screens
 
+import com.veritas.reader.ui.animateVeritasItem
 import androidx.compose.foundation.gestures.detectVerticalDragGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -269,7 +270,8 @@ internal fun LibraryHomeTab(
                                 onOpenDocument,
                                 onClearContinueDocument,
                                 onShowImportSheet,
-                                onPreviewClassic = { previewClassicBook = it }
+                                onPreviewClassic = { previewClassicBook = it },
+                                onShowDetails = onShowDetails
                             )
                         }
                         Column(
@@ -312,7 +314,8 @@ internal fun LibraryHomeTab(
                             onOpenDocument,
                             onClearContinueDocument,
                             onShowImportSheet,
-                            onPreviewClassic = { previewClassicBook = it }
+                            onPreviewClassic = { previewClassicBook = it },
+                            onShowDetails = onShowDetails
                         )
                     }
                 }
@@ -368,7 +371,7 @@ internal fun LibraryHomeTab(
                             contentPadding = PaddingValues(horizontal = baseGutter, vertical = 8.dp),
                             horizontalArrangement = Arrangement.spacedBy(18.dp)
                         ) {
-                            items(recentBooks, key = { it.id }) { doc -> HomeRecentBookGridItem(doc, { onOpenDocument(doc) }, Modifier.width(112.dp)) }
+                            items(recentBooks, key = { it.id }) { doc -> HomeRecentBookGridItem(doc, { onOpenDocument(doc) }, animateVeritasItem().width(112.dp)) { onShowDetails(doc) } }
                         }
                     }
                 }

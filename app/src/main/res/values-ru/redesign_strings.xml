@@ -43,6 +43,7 @@
     <string name="vc_more_detail">"Голосовой движок, тон и онлайн-сервисы"</string>
     <string name="vc_get">"Скачать %1$d МБ"</string>
     <string name="vc_show_all">"Показать все голоса (%1$d)"</string>
+    <string name="vc_show_fewer">"Показать меньше голосов"</string>
     <string name="vc_downloaded">"Скачанные голоса"</string>
     <string name="vc_none">"Здесь нет голосов. Выберите другой язык или фильтр."</string>
     <string name="vc_online_now">"Читает онлайн-голос"</string>

@@ -54,6 +54,8 @@ class VeritasPdfViewerActivity : AppCompatActivity() {
     internal var playPauseControl: TextView? = null
     internal var rotateControl: TextView? = null
     internal var isSyncEnabled = true
+    /** What the Compose bars show (PdfViewerChrome.kt). */
+    internal val pdfChrome = PdfChromeState()
     internal var syncPill: LinearLayout? = null
     internal var syncLabel: TextView? = null
     internal var highlightJob: Job? = null
@@ -155,12 +157,16 @@ class VeritasPdfViewerActivity : AppCompatActivity() {
         colorAccentButton = scheme.primary.toArgb()
 
         val documentId = intent.getStringExtra(EXTRA_DOCUMENT_ID).orEmpty()
-        val metadata = repository.findDocument(documentId)
-        val uri = metadata?.let { repository.originalUri(it) }
-        if (metadata == null || uri == null) {
-            showFallback("The original PDF is no longer available.")
-            return
+        // Finding the book can rebuild its sentence index, so it happens off the main thread (15 December 2026).
+        lifecycleScope.launch {
+            val found = withContext(Dispatchers.IO) {
+                repository.findDocument(documentId)?.let { book -> repository.originalUri(book)?.let { book to it } }
+            }
+            if (found == null) showFallback(getString(R.string.ov_pdf_missing)) else openViewer(found.first, found.second)
         }
+    }
+
+    private fun openViewer(metadata: SavedDocument, uri: android.net.Uri) {
         document = metadata
         buildLayout(metadata.title.ifBlank { getString(R.string.app_name) })
         lifecycleScope.launch {
@@ -188,7 +194,7 @@ class VeritasPdfViewerActivity : AppCompatActivity() {
             schedulePdfViewLookup(fragment)
             showPdfGesturesPopupIfNeeded()
         }.onFailure { error ->
-            showFallback("Vern could not open this PDF viewer: ${error.message ?: "unknown error"}")
+            showFallback(getString(R.string.ov_pdf_failed))
         }
     }
 
@@ -288,6 +294,7 @@ class VeritasPdfViewerActivity : AppCompatActivity() {
         val newTone = PaperToneMode.fromString(settings.paperToneMode)
         if (newTone != paperToneMode) {
             paperToneMode = newTone
+            pdfChrome.tone.value = newTone
             applyPaperToneMode()
         }
         updateRotateIcon()
@@ -426,6 +433,7 @@ class VeritasPdfViewerActivity : AppCompatActivity() {
 
     override fun onConfigurationChanged(newConfig: android.content.res.Configuration) {
         super.onConfigurationChanged(newConfig)
+        pdfChrome.landscape.value = newConfig.orientation == android.content.res.Configuration.ORIENTATION_LANDSCAPE
         updateRotateIcon()
     }
 
@@ -554,13 +562,19 @@ class VeritasPdfViewerActivity : AppCompatActivity() {
 
 
 
+    /**
+     * Follows the voice: the highlight moves when the spoken sentence or the playing state changes. Before
+     * 15 December 2026 this checked every 0.9 s, playing or not.
+     */
     private fun startHighlightUpdates() {
         if (highlightJob?.isActive == true) return
         highlightJob = lifecycleScope.launch {
-            while (true) {
+            androidx.compose.runtime.snapshotFlow {
+                listOf(PlaybackStateStore.isPlaying, PlaybackStateStore.activeDocumentId, PlaybackStateStore.currentIndex,
+                    PlaybackStateStore.currentSentenceStart, PlaybackStateStore.currentSentenceEnd)
+            }.collect {
                 updateSentenceHighlight()
                 updatePlaybackControls()
-                delay(900)
             }
         }
     }
@@ -603,6 +617,8 @@ class VeritasPdfViewerActivity : AppCompatActivity() {
                     found.addOnViewportChangedListener(object : PdfView.OnViewportChangedListener {
                         override fun onViewportChanged(firstVisiblePage: Int, visiblePagesCount: Int,
                             pageLocations: android.util.SparseArray<android.graphics.RectF>, zoomLevel: Float) {
+                            pdfChrome.page.intValue = firstVisiblePage
+                            runCatching { found.pdfDocument?.pageCount }.getOrNull()?.let { pdfChrome.pageCount.intValue = it }
                             val pageWidth = pageLocations[firstVisiblePage]?.width() ?: return
                             pdfVisiblePagesCount = visiblePagesCount
                             if (zoomLevel > 0f) for (index in 0 until pageLocations.size()) {

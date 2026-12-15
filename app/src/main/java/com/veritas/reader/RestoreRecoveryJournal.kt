@@ -59,5 +59,6 @@ internal object RestoreRecoveryJournal {
             check(editor.commit()) { "Could not recover preferences after interrupted restore." }
         })
         database.delete("restore_commits", null, null)
+        ReadingSessionStore.invalidate()
     }
 }

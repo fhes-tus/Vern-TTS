@@ -178,7 +178,8 @@ internal fun estimatedReadMinutes(document: SavedDocument): Int {
     } else {
         document.chunkCount * 17
     }
-    return (wordCount / 200).coerceAtLeast(1)
+    // The reader's own speed once Vern has measured it (ReadingPace), 200 words a minute until then.
+    return (wordCount / (ReadingPace.wordsPerMinute ?: ReadingPace.DEFAULT_WORDS_PER_MINUTE)).coerceAtLeast(1)
 }
 
 internal fun estimatedRemainingReadMinutes(document: SavedDocument): Int =

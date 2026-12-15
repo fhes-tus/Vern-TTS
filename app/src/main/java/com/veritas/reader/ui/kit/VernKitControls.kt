@@ -2,6 +2,8 @@
 
 package com.veritas.reader.ui.kit
 
+import androidx.compose.animation.core.animateFloat
+
 import androidx.compose.ui.graphics.Path
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateDpAsState
@@ -312,13 +314,21 @@ internal fun trackFill(): Color =
     if (VernMaterial.soft()) VernMaterial.well() else lerp(VernMaterial.page(), MaterialTheme.colorScheme.onSurface, .14f)
 
 @Composable
+/**
+ * [active] marks progress that is moving right now, such as the book being read aloud. In the Material You pack that
+ * progress is a travelling wave, as Material draws it; everything else, and every other pack, is a plain bar.
+ */
 fun LinearProgressIndicator(
     progress: () -> Float, modifier: Modifier = Modifier,
-    color: Color = MaterialTheme.colorScheme.primary, trackColor: Color = Color.Unspecified
+    color: Color = MaterialTheme.colorScheme.primary, trackColor: Color = Color.Unspecified, active: Boolean = false
 ) {
     val value = progress().let { if (it.isNaN()) 0f else it.coerceIn(0f, 1f) }
     val track = if (trackColor == Color.Unspecified) trackFill() else trackColor
-    val wavy = VeritasPackStyle.currentPackId() == "material_you" && !VernMaterial.highContrast
+    val wavy = active && VeritasPackStyle.currentPackId() == "material_you" && !VernMaterial.highContrast
+    val still = com.veritas.reader.ui.LocalVeritasMotion.current.reduceMotion
+    val phase = if (wavy && !still) androidx.compose.animation.core.rememberInfiniteTransition(label = "progressWave").animateFloat(0f, 1f,
+        androidx.compose.animation.core.infiniteRepeatable(androidx.compose.animation.core.tween(1300, easing = androidx.compose.animation.core.LinearEasing)),
+        label = "progressWavePhase").value else 0f
     Canvas(
         modifier.semantics(mergeDescendants = true) { progressBarRangeInfo = ProgressBarRangeInfo(value, 0f..1f) }
             .defaultMinSize(minWidth = 40.dp, minHeight = 5.dp)
@@ -336,7 +346,7 @@ fun LinearProgressIndicator(
                 moveTo(x(0f), size.height / 2)
                 while (at < end) {
                     at = minOf(at + 2f, end)
-                    lineTo(x(at), size.height / 2 + kotlin.math.sin(at / 22.dp.toPx() * 2f * Math.PI.toFloat()) * 2.6.dp.toPx())
+                    lineTo(x(at), size.height / 2 + kotlin.math.sin((at / 22.dp.toPx() - phase) * 2f * Math.PI.toFloat()) * 2.6.dp.toPx())
                 }
             }
             drawPath(wave, color, style = Stroke(size.height * .8f, cap = StrokeCap.Round))

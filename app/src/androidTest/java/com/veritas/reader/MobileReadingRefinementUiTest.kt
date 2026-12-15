@@ -1,5 +1,6 @@
 package com.veritas.reader
 
+import androidx.compose.runtime.remember
 import android.graphics.Bitmap
 import android.graphics.pdf.PdfDocument
 import android.net.Uri
@@ -133,7 +134,8 @@ class MobileReadingRefinementUiTest {
         var zoomed by mutableStateOf(false)
         rule.setContent { MaterialTheme {
             Box(Modifier.width(320.dp).height(480.dp)) {
-                OriginalPdfPager(Uri.fromFile(file), page, 3, null, ReaderSettings(pageTurnStyle = style), zoomed, null) { page = it }
+                val source = remember { PdfPageSource(InstrumentationRegistry.getInstrumentation().targetContext, Uri.fromFile(file)) }
+                OriginalPdfPager(source, page, 3, null, ReaderSettings(pageTurnStyle = style), if (zoomed) 2f else 1f, 320, null) { page = it }
             }
         } }
         try {

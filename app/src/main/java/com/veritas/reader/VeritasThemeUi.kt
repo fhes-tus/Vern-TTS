@@ -463,15 +463,18 @@ internal fun veritasSoftScheme(base: ColorScheme, amoled: Boolean): ColorScheme 
     val clay = when {
         dark && amoled -> Color.Black
         dark -> blendColors(Color(0xFF26282D), base.primary, .035f)
-        else -> blendColors(Color(0xFFE4E8E7), base.background, .45f)
+        // One cool, neutral clay whatever the accent, as in design-refs/neumorphic (owner, 15 December 2026); the
+        // theme shows in its accents only.
+        else -> blendColors(Color(0xFFE6E9EF), base.primary, .02f)
     }
     // A black page cannot show a shadow, so cards there are lifted by tone as well.
     val card = if (dark && amoled) blendColors(Color(0xFF15161A), base.primary, .03f) else clay
     val lifted = blendColors(card, Color.White, if (dark) .035f else .30f)
     val sunk = blendColors(card, Color.Black, if (dark) .16f else .045f)
-    val ink = if (dark) Color(0xFFF1F1F3) else blendColors(Color(0xFF1B1D24), base.onSurface, .4f)
+    // Soft slate ink rather than black, which looks cut out of clay.
+    val ink = if (dark) Color(0xFFF1F1F3) else blendColors(Color(0xFF2F3440), base.onSurface, .2f)
     val quiet = com.veritas.reader.ui.kit.readableInk(
-        if (dark) Color(0xFFB9BCC4) else blendColors(Color(0xFF555A66), base.onSurfaceVariant, .4f), sunk, 5f)
+        if (dark) Color(0xFFB9BCC4) else Color(0xFF6B7180), sunk, 4.6f)
     fun tint(color: Color) = blendColors(card, color, if (dark) .20f else .16f)
     return veritasReadableInk(base.copy(
         background = clay, onBackground = ink, surface = card, onSurface = ink,

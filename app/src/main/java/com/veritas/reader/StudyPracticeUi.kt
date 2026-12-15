@@ -77,6 +77,8 @@ import com.veritas.reader.ui.screens.CompactStat
 import com.veritas.reader.ui.screens.PageMargin
 import com.veritas.reader.ui.screens.SheetGroup
 import com.veritas.reader.ui.screens.SheetHeading
+import com.veritas.reader.ui.screens.PagedSheet
+import com.veritas.reader.ui.screens.SheetHeader
 import com.veritas.reader.ui.screens.asBookTitle
 import com.veritas.reader.ui.screens.localizedUiValue
 import com.veritas.reader.ui.screens.menuString
@@ -90,17 +92,15 @@ internal fun PasteFlashcardsDialog(
     var pasted by rememberSaveable { mutableStateOf("") }
     var setName by rememberSaveable { mutableStateOf("") }
     val parsed = remember(pasted) { AiResultParser.parseFlashcards(pasted) }
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text(menuString(R.string.ui_add_flashcard_set)) },
-        confirmButton = {
-            Button(onClick = { onImport(setName, parsed) }, enabled = parsed.isNotEmpty()) {
-                Text(if (parsed.isEmpty()) menuString(R.string.ui_import) else menuString(R.string.l10n_dynamic_200, localizedUiValue(parsed.size)))
-            }
-        },
-        dismissButton = { TextButton(onClick = onDismiss) { Text(menuString(R.string.ui_cancel)) } },
-        text = {
-            Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+    PagedSheet("paste-flashcards-sheet", Unit, onBack = null, onDismiss = onDismiss, footer = {
+        Button(onClick = { onImport(setName, parsed) }, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp), enabled = parsed.isNotEmpty()) {
+            Text(if (parsed.isEmpty()) menuString(R.string.ui_import) else menuString(R.string.l10n_dynamic_200, localizedUiValue(parsed.size)))
+        }
+    }) {
+        SheetHeader(menuString(R.string.ui_add_flashcard_set), trailing = {
+            IconButton(onDismiss) { Icon(Icons.Filled.Close, menuString(R.string.ui_cancel)) }
+        })
+        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 OutlinedTextField(
                     value = setName,
                     onValueChange = { setName = it },
@@ -131,9 +131,8 @@ internal fun PasteFlashcardsDialog(
                     color = if (parsed.isEmpty()) MaterialTheme.colorScheme.onSurfaceVariant else VernMaterial.ink(),
                     style = MaterialTheme.typography.bodySmall
                 )
-            }
         }
-    )
+    }
 }
 
 @Composable
@@ -157,24 +156,23 @@ internal fun PasteQuizDialog(
         return
     }
 
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text(menuString(R.string.ui_take_a_pasted_quiz)) },
-        confirmButton = {
-            Button(
-                onClick = {
-                    val created = QuizSet(title = "Pasted Quiz", questions = parsed)
-                    onSaveQuiz?.invoke(created)
-                    quizSet = created
-                },
-                enabled = parsed.isNotEmpty()
-            ) {
-                Text(if (parsed.isEmpty()) menuString(R.string.ui_start_quiz) else menuString(R.string.l10n_dynamic_054, localizedUiValue(parsed.size)))
-            }
-        },
-        dismissButton = { TextButton(onClick = onDismiss) { Text(menuString(R.string.ui_cancel)) } },
-        text = {
-            Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+    PagedSheet("paste-quiz-sheet", Unit, onBack = null, onDismiss = onDismiss, footer = {
+        Button(
+            onClick = {
+                val created = QuizSet(title = "Pasted Quiz", questions = parsed)
+                onSaveQuiz?.invoke(created)
+                quizSet = created
+            },
+            modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp),
+            enabled = parsed.isNotEmpty()
+        ) {
+            Text(if (parsed.isEmpty()) menuString(R.string.ui_start_quiz) else menuString(R.string.l10n_dynamic_054, localizedUiValue(parsed.size)))
+        }
+    }) {
+        SheetHeader(menuString(R.string.ui_take_a_pasted_quiz), trailing = {
+            IconButton(onDismiss) { Icon(Icons.Filled.Close, menuString(R.string.ui_cancel)) }
+        })
+        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Text(
                     menuString(R.string.ui_paste_the_ai_app_s_quiz_reply_below_q_a_b_c_d_answer_format),
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -197,9 +195,8 @@ internal fun PasteQuizDialog(
                     color = if (parsed.isEmpty()) MaterialTheme.colorScheme.onSurfaceVariant else VernMaterial.ink(),
                     style = MaterialTheme.typography.bodySmall
                 )
-            }
         }
-    )
+    }
 }
 
 /** The top of a practice session: leave, what is being practised, and how far along it is. */
@@ -337,7 +334,7 @@ internal fun QuizPlayerDialog(
                             .then(if (scrollWholeQuiz) Modifier else Modifier.weight(1f).verticalScroll(rememberScrollState())),
                         verticalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterVertically)
                     ) {
-                        if (percentage >= 80) Text("🏆", style = MaterialTheme.typography.displayMedium)
+                        if (percentage >= 80) com.veritas.reader.ui.screens.AwardMark(Modifier.align(Alignment.CenterHorizontally), size = 56.dp)
                         Text(
                             text = when {
                                 percentage == 100 -> menuString(R.string.ui_flawless_mastery)

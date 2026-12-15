@@ -108,3 +108,12 @@ internal fun rememberLoopPhase(periodMillis: Int, running: Boolean = true): Stat
     }
     return remember { derivedStateOf { phase.value % 1f } }
 }
+
+/**
+ * Where on the screen the next book page should grow from, as fractions of the screen: set by a tap on the mini
+ * player so the Listen page rises out of it. Used once by the next opening, then cleared.
+ */
+internal object PageOpenOrigin {
+    @Volatile var fraction: androidx.compose.ui.geometry.Offset? = null
+    fun take(): androidx.compose.ui.geometry.Offset? = fraction.also { fraction = null }
+}

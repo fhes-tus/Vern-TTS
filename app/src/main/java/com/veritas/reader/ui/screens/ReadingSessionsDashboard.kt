@@ -29,6 +29,8 @@ import com.veritas.reader.VernDialog as Dialog
 import androidx.compose.ui.window.DialogProperties
 import com.veritas.reader.*
 import com.veritas.reader.R
+import com.veritas.reader.restoreStreak
+import com.veritas.reader.saveReadingGoal
 import com.veritas.reader.ui.VeritasSleekSlider
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
@@ -144,6 +146,19 @@ internal fun ReadingSessionsDashboardDialog(snapshot: ReaderTrackerSnapshot, doc
             .groupBy { it.manualDate ?: java.time.Instant.ofEpochMilli(it.startedAt).atZone(ZoneId.systemDefault()).toLocalDate() }
             .toSortedMap(reverseOrder())
     }
+    var editingGoal by remember { mutableStateOf(false) }
+    var range by rememberSaveable { mutableStateOf(com.veritas.reader.InsightsRange.WEEK) }
+    var calendarOpen by rememberSaveable { mutableStateOf(false) }
+    fun refreshAfter(write: () -> Unit) {
+        scope.launch {
+            runCatching { withContext(Dispatchers.IO) { write() } }
+            tracker.flush() // reloads the snapshot
+        }
+    }
+    if (editingGoal) ReadingGoalSheet(snapshot.goal?.goal, onSave = { goal ->
+        editingGoal = false
+        refreshAfter { repository.saveReadingGoal(goal) }
+    }, onDismiss = { editingGoal = false })
     val overviewScroll = rememberLazyListState()
     val booksScroll = rememberLazyListState()
     val historyScroll = rememberLazyListState()
@@ -165,21 +180,24 @@ internal fun ReadingSessionsDashboardDialog(snapshot: ReaderTrackerSnapshot, doc
                 PageHeader(menuString(R.string.ui_reading_insights)) {
                     IconButton(onClick = ::dismissDashboard, enabled = !savingSession && !savingTimer) { Icon(Icons.Default.Close, menuString(R.string.ui_close_insights)) }
                 }
-                Row(Modifier.fillMaxWidth().padding(horizontal = PageMargin), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                // Small links: the Overview carries its own Week/Month/Year chips (owner approved, 15 December 2026).
+                Row(Modifier.fillMaxWidth().padding(horizontal = PageMargin - 12.dp)) {
                     listOf(R.string.filter_overview, R.string.l10n_books, R.string.filter_history).forEachIndexed { index, label ->
-                        FilterChip(selected = tab == index, onClick = { tab = index }, label = { Text(menuString(label)) })
+                        com.veritas.reader.ui.kit.TextButton(onClick = { tab = index }, modifier = Modifier.testTag("insights-tab-$index")) {
+                            Text(menuString(label), fontWeight = if (tab == index) androidx.compose.ui.text.font.FontWeight.Bold else androidx.compose.ui.text.font.FontWeight.Normal,
+                                color = if (tab == index) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant)
+                        }
                     }
                 }
                 LazyColumn(Modifier.weight(1f).testTag("insights-content"), state = when (tab) { 0 -> overviewScroll; 1 -> booksScroll; else -> historyScroll }, contentPadding = PaddingValues(horizontal = PageMargin, vertical = 16.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
                     if (tab == 0) {
-                        item { InsightsStreaksCard(snapshot, weekKeys) }
-                        item { InsightsWeeklyAppCard(snapshot, weekStart) }
-                        item {
-                            CalendarHeatMap(snapshot.activeDateKeys, readingMillisByDate = snapshot.readingMillisByDate,
-                                summary = { periodKeys, periodLabel ->
-                                    InsightsReadingRings(snapshot, weekKeys, periodKeys, periodLabel)
-                                })
-                        }
+                        insightsOverview(
+                            snapshot = snapshot, documents = documentsById, range = range, onRangeChange = { range = it },
+                            calendarOpen = calendarOpen, onToggleCalendar = { calendarOpen = !calendarOpen },
+                            onRestore = { refreshAfter { repository.restoreStreak() } }, onEditGoal = { editingGoal = true },
+                            onOpenBook = { doc -> onDismiss(); onOpenDocument(doc) },
+                            calendar = { CalendarHeatMap(snapshot.activeDateKeys, readingMillisByDate = snapshot.readingMillisByDate) }
+                        )
                     } else if (tab == 1) {
                         item(key = "books-summary") {
                             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {

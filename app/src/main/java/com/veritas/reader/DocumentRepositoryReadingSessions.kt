@@ -1,56 +1,106 @@
 package com.veritas.reader
 
+import android.content.ContentValues
+import android.database.sqlite.SQLiteDatabase
 import org.json.JSONArray
+import org.json.JSONObject
 import java.time.LocalDate
 import java.time.ZoneId
 import java.util.UUID
 
+/** Where sessions were kept before 15 December 2026: one JSON text in the settings file, read at every start. */
 internal const val READING_SESSIONS_KEY = "reading_sessions_v1"
 
-fun DocumentRepository.loadReadingSessions(): List<ReadingSession> =
-    ReadingSessionCache.sessions(prefs.getString(READING_SESSIONS_KEY, null))
+fun DocumentRepository.loadReadingSessions(): List<ReadingSession> = ReadingSessionStore.all(this)
 
 /**
- * Years of sessions take seconds to parse, and a launch asks for them from several threads at once.
- * The stored text is the key, so any change to it is read again. Never take another lock in here.
+ * Sessions live in the library database, one row each, so saving a checkpoint writes one row instead of rewriting
+ * every session. The list is kept in memory after the first read and changed in place by each write.
+ * Never take [DocumentRepository.LIBRARY_WRITE_LOCK] in here: writers already hold it when they call in.
  */
-internal object ReadingSessionCache {
-    private var raw: String? = null
-    private var parsed: List<ReadingSession> = emptyList()
+internal object ReadingSessionStore {
+    private const val TABLE = "reading_sessions"
+    private var owner: VeritasDatabaseHelper? = null
+    private var cached: List<ReadingSession>? = null
 
-    @Synchronized fun sessions(stored: String?): List<ReadingSession> {
-        if (stored == null) return emptyList()
-        if (stored != raw) {
-            val array = runCatching { JSONArray(stored) }.getOrDefault(JSONArray())
-            parsed = (0 until array.length()).mapNotNull { array.optJSONObject(it)?.let(ReadingSession::fromJson) }
-                .distinctBy { it.id }.sortedByDescending { it.startedAt }
-            raw = stored
-        }
-        return parsed
+    @Synchronized fun all(repository: DocumentRepository): List<ReadingSession> {
+        cached?.takeIf { owner === repository.dbHelper }?.let { return it }
+        val db = open(repository)
+        val sessions = db.rawQuery("SELECT json FROM $TABLE", null).use { cursor ->
+            buildList { while (cursor.moveToNext()) runCatching { ReadingSession.fromJson(JSONObject(cursor.getString(0))) }.getOrNull()?.let(::add) }
+        }.distinctBy { it.id }.sortedByDescending { it.startedAt }
+        cached = sessions
+        return sessions
+    }
+
+    @Synchronized fun put(repository: DocumentRepository, session: ReadingSession) {
+        val db = open(repository)
+        db.insertWithOnConflict(TABLE, null, row(session), SQLiteDatabase.CONFLICT_REPLACE)
+        cached = cached?.let { list -> (list.filterNot { it.id == session.id } + session).sortedByDescending { it.startedAt } }
+    }
+
+    @Synchronized fun replaceAll(repository: DocumentRepository, sessions: List<ReadingSession>) {
+        val db = open(repository)
+        db.beginTransaction()
+        try {
+            db.delete(TABLE, null, null)
+            sessions.forEach { db.insertWithOnConflict(TABLE, null, row(it), SQLiteDatabase.CONFLICT_REPLACE) }
+            db.setTransactionSuccessful()
+        } finally { db.endTransaction() }
+        // Read again next time: a restore can still roll this transaction back.
+        cached = null
+    }
+
+    /** Forget the copy in memory, as after a restore that was rolled back. */
+    @Synchronized fun invalidate() { cached = null }
+
+    private fun row(session: ReadingSession) = ContentValues().apply {
+        put("id", session.id); put("started_at", session.startedAt); put("json", session.toJson().toString())
+    }
+
+    private fun open(repository: DocumentRepository): SQLiteDatabase {
+        if (owner !== repository.dbHelper) { owner = repository.dbHelper; cached = null }
+        val db = repository.dbHelper.writableDatabase
+        db.execSQL("CREATE TABLE IF NOT EXISTS $TABLE (id TEXT PRIMARY KEY, started_at INTEGER NOT NULL, json TEXT NOT NULL)")
+        moveOutOfSettings(repository, db)
+        return db
+    }
+
+    /**
+     * Copies sessions still in the settings file into the table, keeping any row already there, then removes them
+     * from the settings file. Runs whenever the old key is present, so a restore of an old backup is moved too.
+     */
+    private fun moveOutOfSettings(repository: DocumentRepository, db: SQLiteDatabase) {
+        val stored = repository.prefs.getString(READING_SESSIONS_KEY, null) ?: return
+        val array = runCatching { JSONArray(stored) }.getOrDefault(JSONArray())
+        db.beginTransaction()
+        try {
+            for (i in 0 until array.length()) {
+                val session = array.optJSONObject(i)?.let(ReadingSession::fromJson) ?: continue
+                db.insertWithOnConflict(TABLE, null, row(session), SQLiteDatabase.CONFLICT_IGNORE)
+            }
+            db.setTransactionSuccessful()
+        } finally { db.endTransaction() }
+        // Only once the rows are safely in the database; if this fails the copy is simply made again.
+        repository.prefs.edit().remove(READING_SESSIONS_KEY).commit()
+        cached = null
     }
 }
 
 internal fun DocumentRepository.saveReadingSessions(sessions: List<ReadingSession>) = synchronized(DocumentRepository.LIBRARY_WRITE_LOCK) {
-    val previous = prefs.getString(READING_SESSIONS_KEY, null)
-    val updated = JSONArray().apply {
-        sessions.distinctBy { it.id }.forEach { put(it.toJson()) }
-    }.toString()
-    if (!prefs.edit().putString(READING_SESSIONS_KEY, updated).commit()) {
-        // A failed commit can still publish the attempted value to in-process readers.
-        prefs.edit().putString(READING_SESSIONS_KEY, previous).commit()
-        error("Could not save reading sessions")
-    }
+    ReadingSessionStore.replaceAll(this, pruneEmptyReadingSessions(sessions.distinctBy { it.id }))
+}
+
+/** A closed session that never measured any time says nothing, and every one is parsed on each launch. */
+internal fun pruneEmptyReadingSessions(sessions: List<ReadingSession>): List<ReadingSession> = sessions.filterNot {
+    it.closedReason != null && !it.manual && it.correctedMillis == null && it.measuredMillis == 0L
 }
 
 internal fun DocumentRepository.putReadingSession(session: ReadingSession) = synchronized(DocumentRepository.LIBRARY_WRITE_LOCK) {
-    val sessions = loadReadingSessions().toMutableList()
-    val index = sessions.indexOfFirst { it.id == session.id }
-    if (index < 0) sessions.add(session) else {
-        val existing = sessions[index]
-        // Never overwrite a deliberate correction while a measured session is still running.
-        sessions[index] = session.copy(correctedMillis = existing.correctedMillis, excluded = existing.excluded)
-    }
-    saveReadingSessions(sessions)
+    val existing = loadReadingSessions().firstOrNull { it.id == session.id }
+    // Never overwrite a deliberate correction while a measured session is still running.
+    ReadingSessionStore.put(this, if (existing == null) session
+        else session.copy(correctedMillis = existing.correctedMillis, excluded = existing.excluded))
 }
 
 fun DocumentRepository.correctReadingSession(id: String, durationMillis: Long?, excluded: Boolean = false) = synchronized(DocumentRepository.LIBRARY_WRITE_LOCK) {
@@ -61,7 +111,7 @@ fun DocumentRepository.correctReadingSession(id: String, durationMillis: Long?, 
     val correction = durationMillis?.coerceIn(0, 86_400_000) ?: session.correctedMillis.takeIf { excluded }
     sessions[index] = session.copy(correctedMillis = correction,
         excluded = excluded, modifiedAt = System.currentTimeMillis())
-    saveReadingSessions(sessions)
+    ReadingSessionStore.put(this, sessions[index])
 }
 
 fun DocumentRepository.addManualReadingSession(document: SavedDocument, mode: ReadingSessionMode, startedAt: Long, durationMillis: Long) {

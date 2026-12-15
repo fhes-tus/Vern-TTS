@@ -175,9 +175,10 @@ private class Relief(val light: Int, val dark: Int)
 
 private fun reliefFor(clay: Color): Relief {
     val night = clay.luminance() < .3f
-    return if (night) Relief(Color.White.copy(alpha = .075f).toArgb(), Color.Black.copy(alpha = .62f).toArgb())
-    else Relief(Color.White.copy(alpha = .85f).toArgb(),
-        lerp(clay, Color(0xFF3A3F4D), .55f).copy(alpha = .42f).toArgb())
+    // A full white light from the top left and a cool blue-grey shade, the classic soft-UI pair (design-refs/neumorphic).
+    return if (night) Relief(Color.White.copy(alpha = .085f).toArgb(), Color.Black.copy(alpha = .66f).toArgb())
+    else Relief(Color.White.copy(alpha = .96f).toArgb(),
+        lerp(clay, Color(0xFF8C97AE), .78f).copy(alpha = .62f).toArgb())
 }
 
 internal fun Outline.toNativePath(): NativePath = when (this) {
@@ -200,15 +201,17 @@ internal fun Modifier.softRaised(shape: Shape, fill: Color, lift: Dp = 5.dp, cla
     val outline = shape.createOutline(size, layoutDirection, this)
     val path = outline.toNativePath()
     val relief = reliefFor(clay)
-    val offset = min(lift.toPx(), size.minDimension / 5f)
-    val blur = offset * 2f
+    val offset = min(lift.toPx(), size.minDimension / 4.5f)
+    // Wide, soft light and shade: the shape rises out of the page instead of sitting on two blurs.
+    val blur = offset * 2.5f
     val light = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = fill.copy(alpha = 1f).toArgb(); setShadowLayer(blur, -offset, -offset, relief.light) }
     val dark = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = fill.copy(alpha = 1f).toArgb(); setShadowLayer(blur, offset, offset, relief.dark) }
     val night = clay.luminance() < .3f
     // An accent key keeps its colour; only the plain clay is bright enough to show a highlight.
     val accent = contrast(fill, clay) > 1.35f
+    // The face is the clay itself with only a breath of sheen; a strong gradient read as plastic.
     val face = Brush.linearGradient(listOf(
-        lerp(fill, Color.White, if (night || accent) .05f else .30f), fill, lerp(fill, Color.Black, if (night) .08f else if (accent) .045f else .018f)))
+        lerp(fill, Color.White, if (night || accent) .04f else .08f), fill, lerp(fill, Color.Black, if (night) .06f else if (accent) .04f else .02f)))
     onDrawBehind {
         drawIntoCanvas { canvas ->
             canvas.nativeCanvas.drawPath(path, dark)

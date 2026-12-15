@@ -101,8 +101,10 @@ internal fun VernGlassWindow(modifier: Modifier = Modifier, content: @Composable
 @Composable
 internal fun Modifier.windowGlass(shape: Shape, tint: Float = .66f): Modifier {
     val surface = MaterialTheme.colorScheme.surface
-    // Whatever was on top when this opened is what it lies over.
-    val behind = remember { windowLayers.lastOrNull() }
+    // It lies over the windows that were open when it opened. One of them may be closing, such as the menu this was
+    // chosen from: once that is gone, the window under it shows through instead of nothing.
+    val opened = remember { windowLayers.toList() }
+    val behind = opened.lastOrNull { it in windowLayers }
     if (behind == null) return glassPane(shape, surface, strength = 2.4f)
     val density = LocalDensity.current
     val corner = (shape as? CornerBasedShape)?.topStart?.toPx(Size(4000f, 4000f), density) ?: 0f

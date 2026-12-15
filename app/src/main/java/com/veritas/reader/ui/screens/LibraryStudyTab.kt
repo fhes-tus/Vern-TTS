@@ -1,8 +1,17 @@
 package com.veritas.reader.ui.screens
 
+import com.veritas.reader.ui.animateVeritasItem
+import com.veritas.reader.ui.expandTurn
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.foundation.gestures.detectVerticalDragGestures
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -17,7 +26,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ContentPaste
 import androidx.compose.material.icons.filled.Delete
@@ -62,10 +70,7 @@ import com.veritas.reader.documentNoteStableKey
 import com.veritas.reader.parseVocabularyNoteContent
 import com.veritas.reader.ui.ReaderUi
 import com.veritas.reader.ui.kit.DropdownMenu
-import com.veritas.reader.ui.kit.FilterChip
 import com.veritas.reader.R
-import androidx.compose.ui.layout.boundsInParent
-import androidx.compose.ui.layout.onGloballyPositioned
 import com.veritas.reader.ui.kit.TextButton
 
 /** Stands in for a book whose notes or words outlived it. */
@@ -226,6 +231,33 @@ internal fun LibraryStudyTab(
     val notesOnly = remember(filteredAnnotatedDocuments) {
         filteredAnnotatedDocuments.filter { markedDoc -> markedDoc.annotations.any { it.type == AnnotationType.NOTE } || markedDoc.documentNote.isNotBlank() }
     }
+    // Bookmarks, booknotes and words show everything together first, newest first or A to Z; "By book" groups them.
+    var grouping by rememberSaveable { mutableStateOf(STUDY_ALL) }
+    val bookPageId = annotationFilter.takeIf { it.startsWith(STUDY_BOOK_PAGE) }?.removePrefix(STUDY_BOOK_PAGE)
+    // Sections of a book's page the reader opened or closed, reset for each book.
+    var bookSections by remember(bookPageId) { mutableStateOf<Set<String>>(emptySet()) }
+    val booksById = remember(documents) { documents.associateBy { it.id } }
+    val studyBooks = remember(booksById, flashcardSets, uiState.quizzes, vocabDocs, annotatedDocuments) {
+        val saved = mutableMapOf<String, Int>()
+        fun add(id: String?, count: Int) { if (id != null && id in booksById && count > 0) saved[id] = (saved[id] ?: 0) + count }
+        flashcardSets.forEach { add(it.book(booksById)?.id, it.cards.size) }
+        uiState.quizzes.forEach { add(it.documentId, 1) }
+        vocabDocs.forEach { (doc, _, entries) -> add(doc.id, entries.size) }
+        annotatedDocuments.forEach { add(it.document.id, it.annotations.size + if (it.documentNote.isBlank()) 0 else 1) }
+        saved.map { (id, count) -> StudyBook(booksById.getValue(id), count) }.sortedByDescending { it.document.updatedAt }
+    }
+    val allBookmarkGroups = remember(bookmarksOnly) {
+        bookmarksOnly.flatMap { marked -> groupBookmarks(marked.document, marked.annotations.filter { it.type == AnnotationType.BOOKMARK }) }
+            .sortedByDescending { group -> group.annotations.maxOf { it.updatedAt } }
+    }
+    val allNoteGroups = remember(notesOnly) {
+        notesOnly.flatMap { marked -> groupNotes(marked.document, marked.annotations.filter { it.type == AnnotationType.NOTE }) }
+            .sortedByDescending { group -> group.annotations.maxOf { it.updatedAt } }
+    }
+    val allWords = remember(vocabDocs) {
+        vocabDocs.flatMap { (doc, _, entries) -> entries.map { doc to it } }.sortedBy { it.second.word.lowercase() }
+    }
+    fun sentenceOf(document: SavedDocument): (Int) -> String? = { index -> loadedDocSentences[document.id]?.second?.getOrNull(index) }
 
                                 BoxWithConstraints(modifier.fillMaxSize()) {
                                 // Decks are rows, so a phone shows one column of them.
@@ -272,26 +304,17 @@ internal fun LibraryStudyTab(
                                         }
                                     }
 
-                                    item(key = "study-category-filter-chips") {
-                                        val chipScroll = rememberScrollState()
-                                        // Where the selected chip sits in the row. A section opened from the overview may be off the edge.
-                                        var selectedChip by remember { mutableStateOf<androidx.compose.ui.geometry.Rect?>(null) }
-                                        LaunchedEffect(annotationFilter, selectedChip, chipScroll.viewportSize) {
-                                            val chip = selectedChip ?: return@LaunchedEffect
-                                            if (chipScroll.viewportSize > 0) chipScroll.animateScrollTo((chip.center.x - chipScroll.viewportSize / 2f).toInt().coerceIn(0, chipScroll.maxValue))
-                                        }
-                                        Row(
-                                            modifier = Modifier.pageBleed().horizontalScroll(chipScroll).padding(horizontal = PageMargin).padding(bottom = 8.dp),
-                                            horizontalArrangement = Arrangement.spacedBy(8.dp)
-                                        ) {
-                                            val filterOptions = listOf("Overview", "Bookmarks", "Booknotes", "Vocab", "Dictionary", "Flashcards", "Quizzes", "History")
-                                            filterOptions.forEach { option ->
-                                                FilterChip(
-                                                    selected = annotationFilter == option,
-                                                    onClick = { onAnnotationFilterChange(option) },
-                                                    label = { Text(localizedCatalogLabel(option)) },
-                                                    modifier = if (annotationFilter == option) Modifier.onGloballyPositioned { selectedChip = it.boundsInParent() } else Modifier)
+                                    // Every section is its own page under the overview, with a way back.
+                                    if (annotationFilter != "Overview") item(key = "study-page-title") {
+                                        val title = bookPageId?.let { id -> documents.firstOrNull { it.id == id }?.title }
+                                            ?: localizedCatalogLabel(annotationFilter)
+                                        Row(Modifier.fillMaxWidth().padding(bottom = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                                            IconButton(onClick = { onAnnotationFilterChange("Overview") }, modifier = Modifier.offset(x = (-12).dp).testTag("study-page-back")) {
+                                                Icon(Icons.AutoMirrored.Filled.ArrowBack, menuString(R.string.ui_back))
                                             }
+                                            Text(title, style = MaterialTheme.typography.titleLarge, color = MaterialTheme.colorScheme.onBackground,
+                                                maxLines = 2, overflow = TextOverflow.Ellipsis,
+                                                modifier = Modifier.weight(1f).offset(x = (-4).dp).semantics { heading() }.testTag("study-page-title"))
                                         }
                                     }
 
@@ -316,12 +339,41 @@ internal fun LibraryStudyTab(
                                                 onImportQuiz = onShowPasteQuiz,
                                                 onCreateWithAi = onOpenAiStudyTools,
                                                 onSetupAi = onShowGeminiApiKeyDialog,
-                                                onExportStudyGuide = { showStudyGuideBookPicker = true }
+                                                onExportStudyGuide = { showStudyGuideBookPicker = true },
+                                                books = studyBooks,
+                                                onOpenBook = { onAnnotationFilterChange(STUDY_BOOK_PAGE + it.id) }
                                             )
                                         }
                                     }
 
                                     when (annotationFilter) {
+                STUDY_BOOK_PAGE + bookPageId -> bookPageId?.let { id ->
+                    val doc = booksById[id]
+                    if (doc == null) item(key = "study-book-missing") {
+                        StudyBookEmptyState(menuString(R.string.study_ui_removed_book), "", documents.isNotEmpty(),
+                            onGoToLibrary = { onNavigateToTab(VeritasHomeTab.LIBRARY) }, onImportFile = onImportFile)
+                    } else {
+                        val marked = annotatedDocuments.firstOrNull { it.document.id == id }
+                        studyBookPage(
+                            document = doc,
+                            sets = flashcardSets.filter { it.book(booksById)?.id == id },
+                            quizzes = uiState.quizzes.filter { it.documentId == id },
+                            annotations = marked?.annotations.orEmpty(),
+                            documentNote = marked?.documentNote.orEmpty(),
+                            words = vocabDocs.firstOrNull { it.first.id == id }?.third.orEmpty(),
+                            sentenceText = sentenceOf(doc),
+                            onOpenDocument = onOpenDocument,
+                            onOpenDocumentAt = onOpenDocumentAt,
+                            onOpenFlashcardViewer = onOpenFlashcardViewer,
+                            onPlayQuiz = onPlayQuiz,
+                            onDeleteAnnotations = onDeleteAnnotations,
+                            onRemoveVocabularyWord = onRemoveVocabularyWord,
+                            onRefreshVocabularyMeaning = onRefreshVocabularyMeaning,
+                            toggled = bookSections,
+                            onToggle = { key -> bookSections = if (key in bookSections) bookSections - key else bookSections + key }
+                        )
+                    }
+                }
                 "Dictionary" -> item(key = "study-dictionary") {
                     OfflineDictionaryPanel(onSaved = { onRefreshMainPage() })
                 }
@@ -332,7 +384,17 @@ internal fun LibraryStudyTab(
                                 onGoToLibrary = { onNavigateToTab(VeritasHomeTab.LIBRARY) }, onImportFile = onImportFile)
                         }
                     } else {
-                        bookmarksOnly.forEach { markedDocument ->
+                        item(key = "study-grouping") { StudyGrouping(menuString(R.string.ui_all), grouping) { grouping = it } }
+                        if (grouping == STUDY_ALL) items(allBookmarkGroups, key = { "all-bookmark-${it.document.id}-${it.id}" }) { group ->
+                            Box(animateVeritasItem()) {
+                            BookmarkGroupCard(group, sentenceOf(group.document), { onOpenDocumentAt(group.document, it) },
+                                { onDeleteAnnotations(group.annotations.map { it.stableKey }.toSet()) }) {
+                                PassageSource(group.document, sentenceLabel(group.startSentence, group.endSentence)) {
+                                    onOpenDocumentAt(group.document, group.startSentence)
+                                }
+                            }
+                            }
+                        } else bookmarksOnly.forEach { markedDocument ->
                             val doc = markedDocument.document
                             val docBookmarks = markedDocument.annotations.filter { it.type == AnnotationType.BOOKMARK }
                             val groups = groupBookmarks(doc, docBookmarks)
@@ -359,7 +421,27 @@ internal fun LibraryStudyTab(
                                 onGoToLibrary = { onNavigateToTab(VeritasHomeTab.LIBRARY) }, onImportFile = onImportFile)
                         }
                     } else {
-                        notesOnly.forEach { markedDocument ->
+                        item(key = "study-grouping") { StudyGrouping(menuString(R.string.ui_all), grouping) { grouping = it } }
+                        if (grouping == STUDY_ALL) {
+                            items(notesOnly.filter { it.documentNote.isNotBlank() }, key = { "all-document-note-${it.document.id}" }) { marked ->
+                                Box(animateVeritasItem()) {
+                                val doc = marked.document
+                                StudyRow(doc, doc.title, menuString(R.string.ui_general_document_note),
+                                    Modifier.clickable(role = Role.Button) { onOpenDocumentAt(doc, doc.currentIndex.coerceAtLeast(0)) },
+                                    note = marked.documentNote.take(240))
+                                }
+                            }
+                            items(allNoteGroups, key = { "all-note-${it.document.id}-${it.id}" }) { group ->
+                                Box(animateVeritasItem()) {
+                                NoteGroupCard(group, sentenceOf(group.document), { onOpenDocumentAt(group.document, it) },
+                                    { onDeleteAnnotations(group.annotations.map { it.stableKey }.toSet()) }) {
+                                    PassageSource(group.document, sentenceLabel(group.startSentence, group.endSentence)) {
+                                        onOpenDocumentAt(group.document, group.startSentence)
+                                    }
+                                }
+                                }
+                            }
+                        } else notesOnly.forEach { markedDocument ->
                             val doc = markedDocument.document
                             item(key = "marks-notes-${doc.id}") {
                                 AnnotationDocumentCard(
@@ -397,7 +479,15 @@ internal fun LibraryStudyTab(
                                 onGoToLibrary = { onNavigateToTab(VeritasHomeTab.LIBRARY) }, onImportFile = onImportFile)
                         }
                     } else {
-                        vocabDocs.forEach { (doc, _, entries) ->
+                        item(key = "study-grouping") { StudyGrouping(menuString(R.string.study_hub_a_to_z), grouping) { grouping = it } }
+                        if (grouping == STUDY_ALL) itemsIndexed(allWords, key = { index, (doc, entry) -> "word-$index-${doc.id}-${entry.word}" }) { _, (doc, entry) ->
+                            Box(animateVeritasItem()) {
+                            VocabularyEntryRow(entry, doc, onOpenDocumentAt, onRemoveVocabularyWord, onRefreshVocabularyMeaning)
+                            }
+                        } else {
+                        // Words from books that were removed are kept together, under one heading, instead of one "Deleted Book" each.
+                        val (keptVocab, removedVocab) = vocabDocs.partition { (doc, _, _) -> doc.id == com.veritas.reader.DICTIONARY_VOCAB_ID || doc.id in booksById }
+                        keptVocab.forEach { (doc, _, entries) ->
                             val isExpanded = (doc.id in toggledVocabDocIds) != (vocabDocs.size == 1)
                             item(key = "vocab-doc-${doc.id}") {
                                 val toggle = {
@@ -469,6 +559,19 @@ internal fun LibraryStudyTab(
                                     }
                                 }
                             }
+                        }
+                        if (removedVocab.isNotEmpty()) item(key = "vocab-removed") {
+                            val open = "removed" in toggledVocabDocIds
+                            val toggle = { toggledVocabDocIds = if (open) toggledVocabDocIds - "removed" else toggledVocabDocIds + "removed" }
+                            StudyRow(null, menuString(R.string.study_ui_removed_book),
+                                menuString(R.string.l10n_dynamic_213, localizedUiValue(removedVocab.sumOf { it.third.size })),
+                                Modifier.clickable(onClick = toggle)) { ExpandIcon(open, toggle) }
+                            if (open) Column(Modifier.padding(bottom = 16.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+                                removedVocab.forEach { (doc, _, entries) ->
+                                    entries.forEach { VocabularyEntryRow(it, doc, onOpenDocumentAt, onRemoveVocabularyWord, onRefreshVocabularyMeaning) }
+                                }
+                            }
+                        }
                         }
                     }
                 }
@@ -544,7 +647,7 @@ internal fun LibraryStudyTab(
 @Composable
 internal fun ExpandIcon(expanded: Boolean, onClick: () -> Unit) {
     IconButton(onClick = onClick) {
-        Icon(if (expanded) Icons.Filled.KeyboardArrowUp else Icons.Filled.KeyboardArrowDown,
-            menuString(if (expanded) R.string.ui_collapse else R.string.ui_expand), tint = MaterialTheme.colorScheme.onSurfaceVariant)
+        Icon(Icons.Filled.KeyboardArrowDown, menuString(if (expanded) R.string.ui_collapse else R.string.ui_expand),
+            Modifier.expandTurn(expanded), tint = MaterialTheme.colorScheme.onSurfaceVariant)
     }
 }
