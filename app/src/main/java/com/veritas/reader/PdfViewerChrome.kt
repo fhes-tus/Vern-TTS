@@ -85,7 +85,9 @@ internal fun VeritasPdfViewerActivity.pdfDock(): ComposeView = ComposeView(this)
                     finish()
                 },
                 onText = { finish() },
-                onToggleOrientation = { rotateViewer() }
+                onToggleOrientation = { rotateViewer() },
+                vertical = state.landscape.value,
+                compactPageLabel = if (count > 0) localNumber(state.page.intValue + 1) + "/" + localNumber(count) else ""
             )
             if (state.showSettings.value) ViewerTextSheet(ViewerSettings(
                 paperTone = state.tone.value,

@@ -134,6 +134,12 @@
     <string name="highlight_sheet_title_existing">书签选项</string>
     <string name="highlight_pick_colour">选择高亮颜色</string>
     <string name="colour_pink">粉色</string>
+    <string name="listen_hint_title">收听手势</string>
+    <string name="listen_hint_cover">• 点按封面切换到文字\n• 点按播放跟着听</string>
+    <string name="listen_hint_text">• 点按一次：显示封面\n• 点按两次：从该句开始播放\n• 长按：选择句子分享</string>
+    <string name="listen_hint_got_it">知道了</string>
+    <string name="listen_narration_mode">旁白模式</string>
+    <string name="listen_select_for_quote">选为引用</string>
     <plurals name="notif_streak_title">
         <item quantity="other">你连续 %d 天的阅读记录即将中断</item>
     </plurals>

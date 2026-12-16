@@ -625,7 +625,7 @@ fun AudioModeScreen(
                                 )
                                 listOf(
                                     Triple(menuString(R.string.ui_bookmarks), Icons.Outlined.Bookmarks, onOpenBookmarks),
-                                    Triple("Narration mode", Icons.Outlined.TheaterComedy, onOpenNarrationStudio),
+                                    Triple(menuString(R.string.listen_narration_mode), Icons.Outlined.TheaterComedy, onOpenNarrationStudio),
                                     Triple(menuString(R.string.ui_export_audio), Icons.Outlined.FileDownload, onExportAudio)
                                 ).forEach { (label, icon, action) ->
                                     DropdownMenuItem(
@@ -645,7 +645,7 @@ fun AudioModeScreen(
                 // Discreet First-Time Discoverability Hints (independent session "Remove" vs persistent "Don't show again")
                 if (showCoverTapHint) {
                     ListenNavigationDiscoveryHint(
-                        message = "• Tap cover to switch to read view\n• Tap play to listen along",
+                        message = menuString(R.string.listen_hint_cover),
                         testTagPrefix = "listen-cover-hint",
                         onRemoveForSession = {
                             ListenNavigationHintSessionState.coverTapHintDismissedThisSession = true
@@ -658,7 +658,7 @@ fun AudioModeScreen(
                     )
                 } else if (showGalleryReturnHint) {
                     ListenNavigationDiscoveryHint(
-                        message = "• Single tap: Show book cover\n• Double tap: Play from sentence\n• Long press: Select sentence to share",
+                        message = menuString(R.string.listen_hint_text),
                         testTagPrefix = "listen-read-hint",
                         onRemoveForSession = {
                             ListenNavigationHintSessionState.galleryReturnHintDismissedThisSession = true
@@ -1278,7 +1278,7 @@ private fun ListenNavigationDiscoveryHint(
                         )
                     }
                     Text(
-                        text = "Listen Gestures",
+                        text = menuString(R.string.listen_hint_title),
                         style = MaterialTheme.typography.titleSmall,
                         fontWeight = FontWeight.SemiBold,
                         color = scheme.onSurface
@@ -1334,7 +1334,7 @@ private fun ListenNavigationDiscoveryHint(
                     contentPadding = PaddingValues(horizontal = 8.dp, vertical = 2.dp)
                 ) {
                     Text(
-                        text = "Got it",
+                        text = menuString(R.string.listen_hint_got_it),
                         style = MaterialTheme.typography.labelMedium,
                         fontWeight = FontWeight.Bold,
                         color = VernMaterial.ink()
@@ -1664,7 +1664,7 @@ private fun ListenSentenceList(
                                         onSentenceDoubleClick(index)
                                     }
                                 },
-                                onLongClickLabel = "Select for quote",
+                                onLongClickLabel = menuString(R.string.listen_select_for_quote),
                                 onLongClick = { onSentenceLongClick(index) }
                             ),
                         style = MaterialTheme.typography.bodyLarge.copy(fontSize = fontSizeSp.sp, lineHeight = (fontSizeSp * 1.5f).sp, fontFamily = LocalListenFontFamily.current),
@@ -1829,7 +1829,7 @@ private fun ListenTableRowCard(
             .combinedClickable(
                 onClick = onClick,
                 onDoubleClick = onDoubleClick,
-                onLongClickLabel = "Select for quote",
+                onLongClickLabel = menuString(R.string.listen_select_for_quote),
                 onLongClick = onLongClick
             )
     ) {

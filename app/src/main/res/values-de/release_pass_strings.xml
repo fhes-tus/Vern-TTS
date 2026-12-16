@@ -134,6 +134,12 @@
     <string name="highlight_sheet_title_existing">Lesezeichen-Optionen</string>
     <string name="highlight_pick_colour">Markierungsfarbe wählen</string>
     <string name="colour_pink">Rosa</string>
+    <string name="listen_hint_title">Gesten beim Zuhören</string>
+    <string name="listen_hint_cover">• Tippe auf das Cover, um zum Text zu wechseln\n• Tippe auf Wiedergabe, um mitzuhören</string>
+    <string name="listen_hint_text">• Einmal tippen: Buchcover zeigen\n• Zweimal tippen: ab diesem Satz abspielen\n• Gedrückt halten: Satz zum Teilen auswählen</string>
+    <string name="listen_hint_got_it">Verstanden</string>
+    <string name="listen_narration_mode">Erzählmodus</string>
+    <string name="listen_select_for_quote">Für ein Zitat auswählen</string>
     <plurals name="notif_streak_title">
         <item quantity="one">Deine Serie von %d Tag ist in Gefahr</item>
         <item quantity="other">Deine Serie von %d Tagen ist in Gefahr</item>

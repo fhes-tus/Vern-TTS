@@ -42,11 +42,15 @@ internal fun VeritasPdfViewerActivity.updatePdfSwipeViewport() {
     val original = pdfDefaultViewportMargins ?: android.graphics.Rect(params.leftMargin, params.topMargin,
         params.rightMargin, params.bottomMargin).also { pdfDefaultViewportMargins = it }
     val swipe = pdfChromeSettings.pdfNavigationMode == "swipe"
+    // In landscape the dock stands at the right edge, so it takes width there instead of height below.
+    val upright = pdfChrome.landscape.value
     val top = original.top + if (swipe) (toolbarChrome?.height ?: 0) + 8.dp else 0
-    val bottom = original.bottom + if (swipe) (bottomChrome?.height ?: 0) + 8.dp else 0
-    if (params.topMargin != top || params.bottomMargin != bottom) {
+    val bottom = original.bottom + if (swipe && !upright) (bottomChrome?.height ?: 0) + 8.dp else 0
+    val right = original.right + if (swipe && upright) (bottomChrome?.width ?: 0) else 0
+    if (params.topMargin != top || params.bottomMargin != bottom || params.rightMargin != right) {
         params.topMargin = top
         params.bottomMargin = bottom
+        params.rightMargin = right
         container.layoutParams = params
     }
 }

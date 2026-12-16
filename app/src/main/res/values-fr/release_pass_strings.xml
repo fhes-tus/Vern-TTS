@@ -134,6 +134,12 @@
     <string name="highlight_sheet_title_existing">Options du signet</string>
     <string name="highlight_pick_colour">Choisissez une couleur de surlignage</string>
     <string name="colour_pink">Rose</string>
+    <string name="listen_hint_title">Gestes d’écoute</string>
+    <string name="listen_hint_cover">• Touchez la couverture pour voir le texte\n• Touchez Lecture pour écouter</string>
+    <string name="listen_hint_text">• Un appui : afficher la couverture\n• Deux appuis : lire à partir de cette phrase\n• Appui long : choisir une phrase à partager</string>
+    <string name="listen_hint_got_it">Compris</string>
+    <string name="listen_narration_mode">Mode narration</string>
+    <string name="listen_select_for_quote">Sélectionner pour une citation</string>
     <plurals name="notif_streak_title">
         <item quantity="one">Votre série de %d jour est en danger</item>
         <item quantity="many">Votre série de %d jours est en danger</item>

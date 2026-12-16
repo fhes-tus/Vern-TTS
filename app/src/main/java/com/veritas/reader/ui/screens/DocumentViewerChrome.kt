@@ -5,6 +5,8 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.outlined.WaterDrop
+import androidx.compose.material.icons.outlined.Description
+import androidx.compose.material.icons.filled.Headphones
 import androidx.compose.material.icons.outlined.BookmarkBorder
 import androidx.compose.material.icons.outlined.EditNote
 import androidx.compose.material.icons.outlined.RecordVoiceOver
@@ -141,9 +143,11 @@ internal fun ViewerTopBar(
     }
 }
 
+/** A header button: the dock's round button in the active look (raised, glass or tonal), a little smaller. */
 @Composable
-private fun BarCircle(chrome: DockChrome, label: String, tag: String, onClick: () -> Unit, content: @Composable () -> Unit) =
-    DockCircle(onClick, chrome, label, Modifier.size(42.dp).testTag(tag), content)
+internal fun BarCircle(chrome: DockChrome, label: String, tag: String?, onClick: () -> Unit, modifier: Modifier = Modifier,
+    content: @Composable () -> Unit) =
+    DockCircle(onClick, chrome, label, modifier.size(42.dp).then(if (tag != null) Modifier.testTag(tag) else Modifier), content)
 
 /**
  * The viewer's dock (owner, 15 December 2026): play, the Original | Listen pill (Listen opens the Listen page), the
@@ -163,11 +167,38 @@ internal fun ViewerDock(
     onListen: () -> Unit,
     onText: () -> Unit,
     onToggleOrientation: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    /** Landscape: the buttons stand upright at the right edge (owner, 16 December 2026). */
+    vertical: Boolean = false,
+    /** "12/40" for the upright dock's narrow page capsule. */
+    compactPageLabel: String = pageLabel
 ) {
     val scheme = MaterialTheme.colorScheme
     val chrome = rememberDockChrome()
     val onDock = scheme.onSurface
+    if (vertical) {
+        DockRail(isPlaying || isPreparing, compactPageLabel, canGoPrevious, canGoNext, onPrevious, onNext, chrome,
+            modifier.testTag("viewer-dock")) {
+            DockPlayButton(isPlaying, isPreparing, chrome, onPlayPause, Modifier.testTag("viewer-play"))
+            UprightModePill(
+                position = 0f,
+                first = Triple(androidx.compose.ui.graphics.vector.rememberVectorPainter(androidx.compose.material.icons.Icons.Outlined.Description),
+                    menuString(R.string.ui_original), true),
+                second = Triple(androidx.compose.ui.graphics.vector.rememberVectorPainter(androidx.compose.material.icons.Icons.Filled.Headphones),
+                    menuString(R.string.ui_listen), false),
+                onFirst = {}, onSecond = onListen, chrome = chrome,
+                modifier = Modifier.width(48.dp).height(112.dp),
+                tags = "viewer-mode-original" to "viewer-mode-listen"
+            )
+            DockCircle(onText, chrome, menuString(R.string.ui_text), Modifier.testTag("viewer-text")) {
+                Icon(painterResource(R.drawable.ic_m3_book), null, tint = onDock, modifier = Modifier.size(20.dp))
+            }
+            DockCircle(onToggleOrientation, chrome, menuString(R.string.ui_switch_to_portrait), Modifier.testTag("viewer-orientation")) {
+                Icon(Icons.Filled.StayCurrentPortrait, null, tint = onDock, modifier = Modifier.size(20.dp))
+            }
+        }
+        return
+    }
     val insets = WindowInsets.navigationBars.union(WindowInsets.displayCutout.only(WindowInsetsSides.Bottom + WindowInsetsSides.Horizontal))
     Box(modifier.fillMaxWidth().windowInsetsPadding(insets).padding(horizontal = 16.dp, vertical = 10.dp).testTag("viewer-dock"),
         contentAlignment = Alignment.Center) {
@@ -343,8 +374,12 @@ internal fun ViewerMoreSheet(actions: List<ViewerAction>, onDismiss: () -> Unit)
 
 /** Slides a bar off its edge when hidden, as the reader's bars do. */
 @Composable
-internal fun Modifier.viewerBarSlide(visible: Boolean, fromTop: Boolean): Modifier {
+internal fun Modifier.viewerBarSlide(visible: Boolean, fromTop: Boolean, fromEnd: Boolean = false): Modifier {
     val offset by animateFloatAsState(if (visible) 0f else 1f, VeritasMotion.spatial(), label = "viewerBar")
     val alpha by animateFloatAsState(if (visible) 1f else 0f, VeritasMotion.effectsFast(), label = "viewerBarAlpha")
-    return graphicsLayer { translationY = offset * size.height * (if (fromTop) -1f else 1f); this.alpha = alpha }
+    // The upright dock (landscape) leaves to the right, the others up or down.
+    return graphicsLayer {
+        if (fromEnd) translationX = offset * size.width else translationY = offset * size.height * (if (fromTop) -1f else 1f)
+        this.alpha = alpha
+    }
 }

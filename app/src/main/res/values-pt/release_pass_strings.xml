@@ -134,6 +134,12 @@
     <string name="highlight_sheet_title_existing">Opções do marcador</string>
     <string name="highlight_pick_colour">Escolha uma cor de destaque</string>
     <string name="colour_pink">Rosa</string>
+    <string name="listen_hint_title">Gestos de escuta</string>
+    <string name="listen_hint_cover">• Toque na capa para ver o texto\n• Toque em Reproduzir para ouvir</string>
+    <string name="listen_hint_text">• Um toque: mostrar a capa\n• Dois toques: tocar a partir da frase\n• Tocar e segurar: escolher uma frase para compartilhar</string>
+    <string name="listen_hint_got_it">Entendi</string>
+    <string name="listen_narration_mode">Modo de narração</string>
+    <string name="listen_select_for_quote">Selecionar para uma citação</string>
     <plurals name="notif_streak_title">
         <item quantity="one">Sua sequência de %d dia está em risco</item>
         <item quantity="many">Sua sequência de %d dias está em risco</item>

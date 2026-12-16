@@ -2,6 +2,8 @@ package com.veritas.reader.ui.screens
 
 import com.veritas.reader.ui.kit.glassPane
 import androidx.compose.material.icons.outlined.Description
+import androidx.compose.material.icons.filled.Headphones
+import androidx.compose.ui.semantics.selected
 import android.widget.Toast
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
@@ -163,11 +165,40 @@ internal fun ReaderDock(
     onNext: () -> Unit,
     onModeChange: (ReaderMode) -> Unit,
     onOpenTools: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    /** Landscape: the same buttons stand upright at the right edge (owner, 16 December 2026). */
+    vertical: Boolean = false
 ) {
     val scheme = MaterialTheme.colorScheme
     val chrome = rememberDockChrome()
     val onDock = scheme.onSurface
+    val context = LocalContext.current
+    val isLandscape = LocalConfiguration.current.orientation == android.content.res.Configuration.ORIENTATION_LANDSCAPE
+    val toggleOrientation = {
+        (context as? android.app.Activity)?.requestedOrientation = if (isLandscape) {
+            android.content.pm.ActivityInfo.SCREEN_ORIENTATION_PORTRAIT
+        } else {
+            android.content.pm.ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE
+        }
+    }
+    if (vertical) {
+        DockRail(
+            playing = isPlaying || isPreparing,
+            pageLabel = compactPageLabel(pageIndex, pageCount),
+            canGoPrevious = canGoPrevious, canGoNext = canGoNext, onPrevious = onPrevious, onNext = onNext,
+            chrome = chrome, modifier = modifier.testTag("reader-dock-rail")
+        ) {
+            DockPlayButton(isPlaying, isPreparing, chrome, onPlayPause, Modifier.testTag("reader-dock-play"))
+            ReadListenPill(readerMode, onModeChange, Modifier.width(48.dp).height(112.dp), chrome, vertical = true)
+            DockCircle({ onModeChange(ReaderMode.ORIGINAL) }, chrome, menuString(R.string.ui_original), Modifier.testTag("reader-dock-original")) {
+                Icon(Icons.Outlined.Description, contentDescription = null, tint = onDock, modifier = Modifier.size(20.dp))
+            }
+            DockCircle(toggleOrientation, chrome, menuString(R.string.ui_switch_to_portrait), Modifier.testTag("reader-dock-orientation")) {
+                Icon(Icons.Filled.StayCurrentPortrait, contentDescription = null, tint = onDock, modifier = Modifier.size(20.dp))
+            }
+        }
+        return
+    }
     val safeInsets = WindowInsets.navigationBars.union(
         WindowInsets.displayCutout.only(WindowInsetsSides.Bottom + WindowInsetsSides.Horizontal)
     )
@@ -274,17 +305,8 @@ internal fun ReaderDock(
                     Icon(Icons.Outlined.Description, contentDescription = null, tint = onDock, modifier = Modifier.size(20.dp))
                 }
 
-                val context = LocalContext.current
-                val isLandscape = LocalConfiguration.current.orientation ==
-                    android.content.res.Configuration.ORIENTATION_LANDSCAPE
                 DockCircle(
-                    onClick = {
-                        (context as? android.app.Activity)?.requestedOrientation = if (isLandscape) {
-                            android.content.pm.ActivityInfo.SCREEN_ORIENTATION_PORTRAIT
-                        } else {
-                            android.content.pm.ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE
-                        }
-                    },
+                    onClick = toggleOrientation,
                     chrome = chrome,
                     contentDescription = menuString(
                         if (isLandscape) R.string.ui_switch_to_portrait else R.string.ui_switch_to_landscape
@@ -300,6 +322,73 @@ internal fun ReaderDock(
                 }
             }
         }
+    }
+}
+
+/** True in landscape, where the docks stand upright at the right edge (owner, 16 December 2026). */
+@Composable
+internal fun dockAsRail(): Boolean =
+    LocalConfiguration.current.orientation == android.content.res.Configuration.ORIENTATION_LANDSCAPE
+
+/** Room a page leaves at its right edge for the upright dock: the 48 dp buttons and their margins. */
+internal val DockRailSpace = 76.dp
+
+/** "12/40" in the language's digits, for the upright dock's narrow page capsule. */
+@Composable
+internal fun compactPageLabel(pageIndex: Int, pageCount: Int): String =
+    localizedUiValue(pageIndex + 1) + "/" + localizedUiValue(pageCount.coerceAtLeast(1))
+
+/**
+ * The dock standing upright at the right edge, vertically centred: its buttons one under the other, and while
+ * something plays a slim capsule beside them with previous, the page and next, as the horizontal dock's bar above.
+ */
+@Composable
+internal fun DockRail(
+    playing: Boolean,
+    pageLabel: String,
+    canGoPrevious: Boolean,
+    canGoNext: Boolean,
+    onPrevious: () -> Unit,
+    onNext: () -> Unit,
+    chrome: DockChrome,
+    modifier: Modifier = Modifier,
+    buttons: @Composable androidx.compose.foundation.layout.ColumnScope.() -> Unit
+) {
+    val onDock = MaterialTheme.colorScheme.onSurface
+    val insets = WindowInsets.navigationBars.union(WindowInsets.displayCutout)
+        .only(WindowInsetsSides.End + WindowInsetsSides.Vertical)
+    Row(
+        modifier.fillMaxHeight().windowInsetsPadding(insets).padding(end = 12.dp, top = 8.dp, bottom = 8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(8.dp)
+    ) {
+        AnimatedVisibility(
+            visible = playing,
+            enter = fadeIn(VeritasMotion.effectsFast()) + androidx.compose.animation.slideInHorizontally(VeritasMotion.spatialFast()) { it / 2 },
+            exit = fadeOut(VeritasMotion.effectsFast()) + androidx.compose.animation.slideOutHorizontally(VeritasMotion.spatialFast()) { it / 2 }
+        ) {
+            Column(
+                Modifier.width(44.dp).dockSurface(CircleShape, chrome).padding(vertical = 4.dp).testTag("dock-rail-playback"),
+                horizontalAlignment = Alignment.CenterHorizontally
+            ) {
+                IconButton(onClick = onPrevious, enabled = canGoPrevious) {
+                    Icon(painterResource(R.drawable.ic_m3_chevron_left), menuString(R.string.ui_previous),
+                        tint = onDock.copy(alpha = if (canGoPrevious) 1f else .35f), modifier = Modifier.size(20.dp).graphicsLayer { rotationZ = 90f })
+                }
+                Text(pageLabel, style = MaterialTheme.typography.labelSmall, color = onDock.copy(alpha = .85f), maxLines = 1,
+                    textAlign = TextAlign.Center, modifier = Modifier.padding(vertical = 2.dp))
+                IconButton(onClick = onNext, enabled = canGoNext) {
+                    Icon(painterResource(R.drawable.ic_m3_chevron_right), menuString(R.string.ui_next),
+                        tint = onDock.copy(alpha = if (canGoNext) 1f else .35f), modifier = Modifier.size(20.dp).graphicsLayer { rotationZ = 90f })
+                }
+            }
+        }
+        Column(
+            Modifier.width(48.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            content = buttons
+        )
     }
 }
 
@@ -327,7 +416,9 @@ internal fun rememberDockChrome(): DockChrome {
 @Composable
 internal fun Modifier.dockSurface(shape: androidx.compose.ui.graphics.Shape, chrome: DockChrome): Modifier =
     if (chrome.glass) veritasPlayerGlassBackdrop(shape, true, outline = false)
-    else if (chrome.paneGlass) glassPane(shape, strength = 2.2f, lift = 4.dp)
+    // No picture to blur (the PDF viewer draws its pages outside Compose): clear glass that lets the page show
+    // through, with the pack's light rim, rather than the near-solid pane it was (owner, 16 December 2026).
+    else if (chrome.paneGlass) glassPane(shape, strength = 1.15f, lift = 4.dp)
     else shadow(chrome.elevation, shape).vernCard(shape, chrome.fill, lift = 4.dp)
 
 /** The dock's play button: a [DockCircle] whose play or pause icon is drawn in the theme's accent. */
@@ -390,11 +481,26 @@ internal fun ReadListenPill(
     readerMode: ReaderMode,
     onModeChange: (ReaderMode) -> Unit,
     modifier: Modifier = Modifier,
-    chrome: DockChrome = rememberDockChrome()
+    chrome: DockChrome = rememberDockChrome(),
+    /** Upright, for the landscape dock: the halves one above the other, shown as icons, since words do not fit. */
+    vertical: Boolean = false
 ) {
     val scheme = MaterialTheme.colorScheme
     val listen = readerMode == ReaderMode.LISTEN
     val position by animateFloatAsState(if (listen) 1f else 0f, VeritasMotion.spatial(), label = "readListenIndicator")
+    if (vertical) {
+        UprightModePill(
+            position = position,
+            first = Triple(painterResource(R.drawable.ic_m3_book), menuString(R.string.ui_read), !listen),
+            second = Triple(androidx.compose.ui.graphics.vector.rememberVectorPainter(Icons.Filled.Headphones), menuString(R.string.ui_listen), listen),
+            onFirst = { if (listen) onModeChange(ReaderMode.TEXT) },
+            onSecond = { if (!listen) onModeChange(ReaderMode.LISTEN) },
+            chrome = chrome,
+            modifier = modifier,
+            tags = "reader-dock-mode-${ReaderMode.TEXT.name}" to "reader-dock-mode-${ReaderMode.LISTEN.name}"
+        )
+        return
+    }
     androidx.compose.foundation.layout.BoxWithConstraints(
         modifier = modifier.dockSurface(CircleShape, chrome).padding(4.dp)
     ) {
@@ -431,6 +537,40 @@ internal fun ReadListenPill(
                         maxLines = 1
                     )
                 }
+            }
+        }
+    }
+}
+
+/** A two-way pill standing upright: the accent mark slides between the top and bottom halves, each an icon. */
+@Composable
+internal fun UprightModePill(
+    position: Float,
+    first: Triple<androidx.compose.ui.graphics.painter.Painter, String, Boolean>,
+    second: Triple<androidx.compose.ui.graphics.painter.Painter, String, Boolean>,
+    onFirst: () -> Unit,
+    onSecond: () -> Unit,
+    chrome: DockChrome,
+    modifier: Modifier = Modifier,
+    tags: Pair<String, String>? = null
+) {
+    val scheme = MaterialTheme.colorScheme
+    androidx.compose.foundation.layout.BoxWithConstraints(modifier.dockSurface(CircleShape, chrome).padding(4.dp)) {
+        val half = maxHeight / 2
+        Box(Modifier.height(half).fillMaxWidth().graphicsLayer { translationY = position * half.toPx() }
+            .clip(CircleShape).background(scheme.primary))
+        Column(Modifier.fillMaxSize()) {
+            listOf(Triple(first, onFirst, tags?.first), Triple(second, onSecond, tags?.second)).forEach { (item, action, tag) ->
+                val (painter, label, selected) = item
+                val tint by animateColorAsState(if (selected) scheme.onPrimary else scheme.onSurface.copy(alpha = .75f),
+                    VeritasMotion.effectsFast(), label = "uprightPillIcon")
+                Box(
+                    Modifier.weight(1f).fillMaxWidth().clip(CircleShape)
+                        .clickable(onClickLabel = label, onClick = action)
+                        .semantics { contentDescription = label; this.selected = selected }
+                        .then(if (tag != null) Modifier.testTag(tag) else Modifier),
+                    contentAlignment = Alignment.Center
+                ) { Icon(painter, null, tint = tint, modifier = Modifier.size(20.dp)) }
             }
         }
     }

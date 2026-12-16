@@ -835,7 +835,10 @@ internal fun ActualDocumentView(
                 zoomScale = 1f
                 zoomOffset = Offset.Zero
             },
-            modifier = Modifier.align(Alignment.BottomCenter).viewerBarSlide(bottomBarVisible, fromTop = false)
+            modifier = if (isLandscape) Modifier.align(Alignment.CenterEnd).viewerBarSlide(bottomBarVisible, fromTop = false, fromEnd = true)
+                else Modifier.align(Alignment.BottomCenter).viewerBarSlide(bottomBarVisible, fromTop = false),
+            vertical = isLandscape,
+            compactPageLabel = com.veritas.reader.ui.screens.compactPageLabel(pageIndex, pageCount)
         )
         if (showViewerSettings) ViewerTextSheet(ViewerSettings(
             paperTone = paperToneMode,

@@ -134,6 +134,12 @@
     <string name="highlight_sheet_title_existing">बुकमार्क विकल्प</string>
     <string name="highlight_pick_colour">हाइलाइट का रंग चुनें</string>
     <string name="colour_pink">गुलाबी</string>
+    <string name="listen_hint_title">सुनने के इशारे</string>
+    <string name="listen_hint_cover">• पाठ पर जाने के लिए कवर पर टैप करें\n• साथ सुनने के लिए चलाएँ दबाएँ</string>
+    <string name="listen_hint_text">• एक बार टैप: किताब का कवर दिखाएँ\n• दो बार टैप: उस वाक्य से चलाएँ\n• दबाकर रखें: साझा करने के लिए वाक्य चुनें</string>
+    <string name="listen_hint_got_it">समझ गया</string>
+    <string name="listen_narration_mode">कथा मोड</string>
+    <string name="listen_select_for_quote">उद्धरण के लिए चुनें</string>
     <plurals name="notif_streak_title">
         <item quantity="one">आपकी %d दिन की लगातार पढ़ाई टूटने वाली है</item>
         <item quantity="other">आपकी %d दिनों की लगातार पढ़ाई टूटने वाली है</item>

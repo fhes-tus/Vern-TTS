@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.windowInsetsPadding
 
 import android.widget.Toast
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -126,30 +127,26 @@ internal fun ReaderTopAppBar(
             shadowElevation = if (topBarVisible) 3.dp else 0.dp
         ) {
             Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.TopCenter) {
-            BoxWithConstraints(Modifier.widthIn(max = 760.dp).fillMaxWidth()
+            // The header's buttons are the round buttons of the active look, as in the PDF and original viewers
+            // (owner, 16 December 2026): glass in Liquid Glass, raised in Neumorphic, tonal in the other packs.
+            val chrome = rememberDockChrome()
+            val ink = MaterialTheme.colorScheme.onSurface
+            Box(Modifier.widthIn(max = 760.dp).fillMaxWidth()
                 .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal))
-                .padding(horizontal = 12.dp, vertical = 6.dp)) {
+                .padding(horizontal = 12.dp, vertical = 8.dp)) {
                 val actions: @Composable () -> Unit = {
                     // Tt (text size, line spacing and the other reading settings) sits here (owner, 15 December 2026);
                     // Original moved to the bottom dock.
-                    IconButton(
-                        onClick = onOpenTextSettings,
-                        modifier = Modifier.testTag("reader-dock-tools")
-                    ) {
-                        Icon(
-                            Icons.Outlined.TextFields,
-                            contentDescription = com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.reader_dock_tools),
-                            modifier = Modifier.size(22.dp), tint = MaterialTheme.colorScheme.onSurface
-                        )
+                    BarCircle(chrome, menuString(com.veritas.reader.R.string.reader_dock_tools), "reader-dock-tools", onOpenTextSettings) {
+                        Icon(Icons.Outlined.TextFields, null, Modifier.size(20.dp), tint = ink)
                     }
-                    IconButton(
-                        onClick = { onToggleSearch(!showSearch) },
-                        modifier = Modifier.testTag("reader-header-search")
-                    ) { Icon(Icons.Outlined.Search, contentDescription = com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.ui_search), modifier = Modifier.size(22.dp), tint = MaterialTheme.colorScheme.onSurface) }
+                    BarCircle(chrome, menuString(com.veritas.reader.R.string.ui_search), "reader-header-search", { onToggleSearch(!showSearch) }) {
+                        Icon(Icons.Outlined.Search, null, Modifier.size(20.dp), tint = ink)
+                    }
                     Box {
-                        IconButton(
-                            onClick = { internalShowTools = true; onShowToolsChange(true) }
-                        ) { Icon(Icons.Outlined.Pending, contentDescription = com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.ui_more), modifier = Modifier.size(22.dp), tint = MaterialTheme.colorScheme.onSurface) }
+                        BarCircle(chrome, menuString(com.veritas.reader.R.string.ui_more), "reader-header-more", { internalShowTools = true; onShowToolsChange(true) }) {
+                            Icon(Icons.Outlined.Pending, null, Modifier.size(20.dp), tint = ink)
+                        }
                         ReaderToolsMenu(
                             readerSettings = state.readerSettings,
                             onReadingSettingsChange = onReadingSettingsChange,
@@ -198,23 +195,13 @@ onOpenAskAi = onOpenAskAi,
                         )
                     }
                 }
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                IconButton(onClick = onBackToLibrary) {
-                    Icon(
-                        imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                        contentDescription = com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.ui_back),
-                        modifier = Modifier.size(22.dp), tint = MaterialTheme.colorScheme.onSurface
-                    )
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                BarCircle(chrome, menuString(com.veritas.reader.R.string.ui_back), "reader-header-back", onBackToLibrary) {
+                    Icon(Icons.AutoMirrored.Filled.ArrowBack, null, Modifier.size(20.dp), tint = ink)
                 }
-                IconButton(
-                    onClick = onOpenOutline,
-                    modifier = Modifier.outlineRevealAnchor(onOutlinePositioned)
-                ) {
-                    Icon(
-                        painter = painterResource(id = R.drawable.ic_m3_toc),
-                        contentDescription = com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.ui_outline),
-                        modifier = Modifier.size(22.dp), tint = MaterialTheme.colorScheme.onSurface
-                    )
+                BarCircle(chrome, menuString(com.veritas.reader.R.string.ui_outline), "reader-header-outline", onOpenOutline,
+                    Modifier.outlineRevealAnchor(onOutlinePositioned)) {
+                    Icon(painterResource(id = R.drawable.ic_m3_toc), null, Modifier.size(20.dp), tint = ink)
                 }
                 Text(
                     document.title,

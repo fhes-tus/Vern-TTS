@@ -19,6 +19,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
@@ -578,6 +579,7 @@ fun ReaderScreen(
     }
 
     val isCollapsible = state.readerSettings.collapsibleReaderBars
+    val dockRail = dockAsRail()
     var topBarVisible by rememberSaveable(isCollapsible) { mutableStateOf(true) }
     var bottomBarVisible by rememberSaveable(isCollapsible) { mutableStateOf(true) }
 
@@ -655,6 +657,8 @@ fun ReaderScreen(
                         .recordVeritasBackdrop(effectiveBackdrop, isTransitionSettled && glassEnabled)
                         .background(canvasBg)
                         .padding(top = animatedTopPadding.coerceAtLeast(0.dp))
+                        // Landscape: the dock stands at the right edge, so the page stops short of it.
+                        .padding(end = if (dockRail) DockRailSpace else 0.dp)
                 ) {
                     if (document.chunks.isEmpty()) {
                         Box(
@@ -915,14 +919,14 @@ fun ReaderScreen(
                     // 3. Floating Bottom Player Panel (Collapsible overlay; does not reserve permanent layout height)
                     Box(
                         modifier = Modifier
-                            .align(Alignment.BottomCenter)
-                            .fillMaxWidth()
-                            .graphicsLayer { translationY = bottomBarOffset }
+                            .align(if (dockRail) Alignment.CenterEnd else Alignment.BottomCenter)
+                            .then(if (dockRail) Modifier.fillMaxHeight() else Modifier.fillMaxWidth())
+                            .graphicsLayer { if (dockRail) translationX = bottomBarOffset else translationY = bottomBarOffset }
                             .testTag("reader-bottom-controls")
                     ) {
                         Column(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalAlignment = Alignment.CenterHorizontally
+                            modifier = if (dockRail) Modifier.fillMaxHeight() else Modifier.fillMaxWidth(),
+                            horizontalAlignment = if (dockRail) Alignment.End else Alignment.CenterHorizontally
                         ) {
                             AnimatedVisibility(
                                 visible = isPlaying && (isTablePlaying || isFigurePlaying),
@@ -975,7 +979,8 @@ fun ReaderScreen(
                             onPrevious = onPrevious,
                             onNext = onNext,
                             onModeChange = onReaderModeChange,
-                            onOpenTools = { showControlsSheet = true }
+                            onOpenTools = { showControlsSheet = true },
+                            vertical = dockRail
                         )
                     }
 

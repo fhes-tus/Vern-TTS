@@ -134,6 +134,12 @@
     <string name="highlight_sheet_title_existing">Параметры закладки</string>
     <string name="highlight_pick_colour">Выберите цвет выделения</string>
     <string name="colour_pink">Розовый</string>
+    <string name="listen_hint_title">Жесты прослушивания</string>
+    <string name="listen_hint_cover">• Нажмите на обложку, чтобы перейти к тексту\n• Нажмите «Воспроизвести», чтобы слушать</string>
+    <string name="listen_hint_text">• Одно нажатие: показать обложку\n• Двойное нажатие: читать с этого предложения\n• Долгое нажатие: выбрать предложение для отправки</string>
+    <string name="listen_hint_got_it">Понятно</string>
+    <string name="listen_narration_mode">Режим озвучивания</string>
+    <string name="listen_select_for_quote">Выбрать для цитаты</string>
     <plurals name="notif_streak_title">
         <item quantity="one">Ваша серия из %d дня под угрозой</item>
         <item quantity="few">Ваша серия из %d дней под угрозой</item>

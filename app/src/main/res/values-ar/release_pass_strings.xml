@@ -134,6 +134,12 @@
     <string name="highlight_sheet_title_existing">خيارات الإشارة المرجعية</string>
     <string name="highlight_pick_colour">اختر لون التمييز</string>
     <string name="colour_pink">وردي</string>
+    <string name="listen_hint_title">إيماءات الاستماع</string>
+    <string name="listen_hint_cover">• اضغط على الغلاف للانتقال إلى النص\n• اضغط تشغيل للاستماع</string>
+    <string name="listen_hint_text">• نقرة واحدة: إظهار غلاف الكتاب\n• نقرتان: التشغيل من تلك الجملة\n• ضغط مطوّل: تحديد جملة لمشاركتها</string>
+    <string name="listen_hint_got_it">حسنًا</string>
+    <string name="listen_narration_mode">وضع الرواية</string>
+    <string name="listen_select_for_quote">تحديد للاقتباس</string>
     <plurals name="notif_streak_title">
         <item quantity="zero">سلسلة قراءتك (%d يوم) معرضة للانقطاع</item>
         <item quantity="one">سلسلة قراءتك (يوم واحد) معرضة للانقطاع</item>

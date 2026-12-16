@@ -60,10 +60,10 @@ internal fun VeritasPdfViewerActivity.buildLayout(title: String) {
         }
 
         val controlsOuter = FrameLayout(this).apply {
-            layoutParams = FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.WRAP_CONTENT, Gravity.BOTTOM)
-            addView(pdfDock(), FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.WRAP_CONTENT))
+            addView(pdfDock())
         }
         bottomChrome = controlsOuter
+        placePdfDock()
 
         root.addView(fragmentContainer)
         root.addView(toolbar)
@@ -92,6 +92,23 @@ internal fun VeritasPdfViewerActivity.buildLayout(title: String) {
             view.setPadding(20.dp + safe.left, 6.dp, 20.dp + safe.right, safe.bottom + 10.dp)
             insets
         }
+    }
+
+    /**
+     * The dock's place: along the bottom in portrait, standing upright at the right edge in landscape
+     * (owner, 16 December 2026). Called when the viewer is built and whenever the phone turns.
+     */
+    internal fun VeritasPdfViewerActivity.placePdfDock() {
+        val dock = bottomChrome as? FrameLayout ?: return
+        val landscape = pdfChrome.landscape.value
+        val wrap = FrameLayout.LayoutParams.WRAP_CONTENT
+        val match = FrameLayout.LayoutParams.MATCH_PARENT
+        dock.layoutParams = if (landscape) FrameLayout.LayoutParams(wrap, match, Gravity.END or Gravity.CENTER_VERTICAL)
+            else FrameLayout.LayoutParams(match, wrap, Gravity.BOTTOM)
+        dock.getChildAt(0)?.layoutParams = if (landscape) FrameLayout.LayoutParams(wrap, match) else FrameLayout.LayoutParams(match, wrap)
+        dock.translationX = 0f
+        dock.translationY = 0f
+        updatePdfSwipeViewport()
     }
 
     internal fun VeritasPdfViewerActivity.configureSystemBars() {

@@ -434,6 +434,7 @@ class VeritasPdfViewerActivity : AppCompatActivity() {
     override fun onConfigurationChanged(newConfig: android.content.res.Configuration) {
         super.onConfigurationChanged(newConfig)
         pdfChrome.landscape.value = newConfig.orientation == android.content.res.Configuration.ORIENTATION_LANDSCAPE
+        placePdfDock()
         updateRotateIcon()
     }
 
@@ -600,8 +601,8 @@ class VeritasPdfViewerActivity : AppCompatActivity() {
                     pdfDefaultMinZoom = found.minZoom
                     updatePdfSwipeViewport()
                     listOfNotNull(toolbarChrome, bottomChrome).forEach { chrome ->
-                        chrome.addOnLayoutChangeListener { _, _, top, _, bottom, _, oldTop, _, oldBottom ->
-                            if (bottom - top != oldBottom - oldTop) updatePdfSwipeViewport()
+                        chrome.addOnLayoutChangeListener { _, left, top, right, bottom, oldLeft, oldTop, oldRight, oldBottom ->
+                            if (bottom - top != oldBottom - oldTop || right - left != oldRight - oldLeft) updatePdfSwipeViewport()
                         }
                     }
                     found.addOnLayoutChangeListener { _, left, top, right, bottom, oldLeft, oldTop, oldRight, oldBottom ->
@@ -751,7 +752,7 @@ class VeritasPdfViewerActivity : AppCompatActivity() {
     internal fun showChrome(keepVisible: Boolean = false) {
         chromeVisible = true
         toolbarChrome?.let { animateChrome(it, offscreenY = -it.height.toFloat()) }
-        bottomChrome?.let { animateChrome(it, offscreenY = it.height.toFloat()) }
+        bottomChrome?.let { animateDock(it) }
         syncPlaybackLoadingMotion()
         chromeHideJob?.cancel()
         if (!keepVisible) scheduleChromeAutoHide()
@@ -764,33 +765,40 @@ class VeritasPdfViewerActivity : AppCompatActivity() {
         if (chromeMenuOpen || panelExpanded || !chromeVisible) return
         chromeVisible = false
         toolbarChrome?.let { animateChrome(it, offscreenY = -it.height.toFloat()) }
-        bottomChrome?.let { animateChrome(it, offscreenY = it.height.toFloat()) }
+        bottomChrome?.let { animateDock(it) }
         syncPlaybackLoadingMotion()
     }
 
-    private fun animateChrome(bar: View, offscreenY: Float) {
+    /** The dock leaves downwards, or to the right while it stands upright in landscape. */
+    private fun animateDock(dock: View) =
+        if (pdfChrome.landscape.value) animateChrome(dock, offscreenY = dock.width.toFloat(), alongX = true)
+        else animateChrome(dock, offscreenY = dock.height.toFloat())
+
+    private fun animateChrome(bar: View, offscreenY: Float, alongX: Boolean = false) {
         val showing = chromeVisible
         val reduced = pdfChromeSettings.reduceMotion
         val offset = if (reduced) 0f else offscreenY
         bar.animate().cancel()
         bar.importantForAccessibility = if (showing) View.IMPORTANT_FOR_ACCESSIBILITY_AUTO
             else View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS
+        fun place(value: Float) { if (alongX) bar.translationX = value else bar.translationY = value }
+        val current = if (alongX) bar.translationX else bar.translationY
         if (showing && bar.visibility != View.VISIBLE) {
-            bar.translationY = offset
+            place(offset)
             bar.alpha = 0f
             bar.visibility = View.VISIBLE
         }
-        if (reduced) bar.translationY = 0f
+        if (reduced) place(0f)
         val targetAlpha = if (showing) 1f else 0f
         val targetOffset = if (showing) 0f else offset
-        if (!ValueAnimator.areAnimatorsEnabled() || (bar.alpha == targetAlpha && bar.translationY == targetOffset)) {
+        if (!ValueAnimator.areAnimatorsEnabled() || (bar.alpha == targetAlpha && current == targetOffset)) {
             bar.alpha = targetAlpha
-            bar.translationY = targetOffset
+            place(targetOffset)
             bar.visibility = if (showing) View.VISIBLE else View.INVISIBLE
             return
         }
         bar.animate()
-            .translationY(targetOffset)
+            .apply { if (alongX) translationX(targetOffset).translationY(0f) else translationY(targetOffset).translationX(0f) }
             .alpha(targetAlpha)
             .setDuration(if (reduced) 120L else if (showing) 220L else 155L)
             .setInterpolator(DecelerateInterpolator())

@@ -134,6 +134,12 @@
     <string name="highlight_sheet_title_existing">Bookmark options</string>
     <string name="highlight_pick_colour">Choose a highlight colour</string>
     <string name="colour_pink">Pink</string>
+    <string name="listen_hint_title">Listen gestures</string>
+    <string name="listen_hint_cover">• Tap the cover to switch to the text\n• Tap play to listen along</string>
+    <string name="listen_hint_text">• Tap once: show the book cover\n• Tap twice: play from that sentence\n• Press and hold: select a sentence to share</string>
+    <string name="listen_hint_got_it">Got it</string>
+    <string name="listen_narration_mode">Narration mode</string>
+    <string name="listen_select_for_quote">Select for a quote</string>
     <plurals name="notif_streak_title">
         <item quantity="one">Your %d-day streak is at risk</item>
         <item quantity="other">Your %d-day streak is at risk</item>

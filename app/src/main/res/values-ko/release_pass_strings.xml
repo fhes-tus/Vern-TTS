@@ -134,6 +134,12 @@
     <string name="highlight_sheet_title_existing">북마크 옵션</string>
     <string name="highlight_pick_colour">하이라이트 색상을 선택하세요</string>
     <string name="colour_pink">분홍</string>
+    <string name="listen_hint_title">듣기 제스처</string>
+    <string name="listen_hint_cover">• 표지를 누르면 텍스트로 전환됩니다\n• 재생을 누르면 함께 들을 수 있습니다</string>
+    <string name="listen_hint_text">• 한 번 누르기: 책 표지 보기\n• 두 번 누르기: 그 문장부터 재생\n• 길게 누르기: 공유할 문장 선택</string>
+    <string name="listen_hint_got_it">확인</string>
+    <string name="listen_narration_mode">내레이션 모드</string>
+    <string name="listen_select_for_quote">인용문으로 선택</string>
     <plurals name="notif_streak_title">
         <item quantity="other">%d일 연속 독서 기록이 끊길 위험이 있습니다</item>
     </plurals>
