@@ -533,7 +533,7 @@ class ReaderViewModel(application: Application) : AndroidViewModel(application) 
         }
     }
 
-    fun stopAndForgetPlayback(message: String = "Stopped.") {
+    fun stopAndForgetPlayback(message: String = com.veritas.reader.AppText.get(getApplication(), com.veritas.reader.R.string.pb_stopped)) {
         stopServicePlayback()
         PlaybackStateStore.reset()
         PlaybackStateStore.queueCount = uiState.value.queuedDocuments.size
@@ -614,7 +614,7 @@ class ReaderViewModel(application: Application) : AndroidViewModel(application) 
         PlaybackStateStore.sourceLabel = readerDocument.sourceLabel
         PlaybackStateStore.currentIndex = safeIndex
         PlaybackStateStore.chunkCount = readerDocument.chunks.size
-        PlaybackStateStore.statusMessage = "Ready."
+        PlaybackStateStore.statusMessage = ""
         PlaybackStateStore.queueCount = uiState.value.queuedDocuments.size
     }
     internal suspend fun loadReaderDocument(metadata: SavedDocument): ReaderDocument = withContext(Dispatchers.IO) {

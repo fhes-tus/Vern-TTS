@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="l10n_widget_0" formatted="false">"Conjuntos de tarjetas"</string>
-    <string name="l10n_widget_1" formatted="false">"Aún no hay tarjetas 📚"</string>
+    <string name="l10n_widget_1" formatted="false">"Aún no hay tarjetas"</string>
     <string name="l10n_widget_2" formatted="false">"Crea o importa tarjetas en Estudio"</string>
     <string name="l10n_widget_3" formatted="false">"Elegir conjunto de tarjetas 📚"</string>
     <string name="l10n_widget_4" formatted="false">"Repasar ›"</string>

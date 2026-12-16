@@ -418,7 +418,7 @@ class VeritasPdfViewerActivity : AppCompatActivity() {
         runCatching {
             fragment.isTextSearchActive = !fragment.isTextSearchActive
         }.onFailure {
-            Toast.makeText(this, "Search is not available for this PDF.", Toast.LENGTH_SHORT).show()
+            Toast.makeText(this, com.veritas.reader.AppText.get(this, com.veritas.reader.R.string.toast_pdf_search_unavailable), Toast.LENGTH_SHORT).show()
         }
     }
 
@@ -440,7 +440,7 @@ class VeritasPdfViewerActivity : AppCompatActivity() {
     internal fun openOriginal() {
         val metadata = document ?: return
         val uri = repository.originalUri(metadata) ?: run {
-            Toast.makeText(this, "Could not prepare the file for opening.", Toast.LENGTH_SHORT).show()
+            Toast.makeText(this, com.veritas.reader.AppText.get(this, com.veritas.reader.R.string.toast_file_prepare_failed), Toast.LENGTH_SHORT).show()
             return
         }
         val intent = Intent(Intent.ACTION_VIEW).apply {

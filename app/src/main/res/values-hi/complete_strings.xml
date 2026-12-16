@@ -307,7 +307,7 @@
     <string name="ui_manual_importers_ai_settings" formatted="false">"मैन्युअल आयातक और AI सेटिंग"</string>
     <string name="ui_manual_session" formatted="false">"मैन्युअल सत्र"</string>
     <string name="ui_mark_finished" formatted="false">"पूरा चिह्नित करें"</string>
-    <string name="ui_mastered" formatted="false">"महारत हासिल 🏆"</string>
+    <string name="ui_mastered" formatted="false">"महारत हासिल"</string>
     <string name="ui_mastered_100" formatted="false">"100% महारत"</string>
     <string name="ui_missed" formatted="false">"छूटा हुआ"</string>
     <string name="ui_month" formatted="false">"महीना"</string>
@@ -397,7 +397,7 @@
     <string name="ui_opens_your_chosen_assistant_or_the_share_menu_your_draft_stays_he" formatted="false">"चुना सहायक या साझा मेनू खोलता है। लौटने पर आपका ड्राफ़्ट यहाँ रहेगा।"</string>
     <string name="ui_order" formatted="false">"क्रम:"</string>
     <string name="ui_original_document_view" formatted="false">"मूल दस्तावेज़ दृश्य"</string>
-    <string name="ui_original_document_view_is_unavailable" formatted="false">"⚠️ मूल दस्तावेज़ दृश्य उपलब्ध नहीं"</string>
+    <string name="ui_original_document_view_is_unavailable" formatted="false">"मूल दस्तावेज़ दृश्य उपलब्ध नहीं"</string>
     <string name="ui_original_image_view" formatted="false">"मूल चित्र दृश्य"</string>
     <string name="ui_original_view" formatted="false">"मूल दृश्य"</string>
     <string name="ui_others" formatted="false">"अन्य"</string>
@@ -535,7 +535,7 @@
     <string name="ui_rewind_20_words" formatted="false">"20 शब्द पीछे जाएं"</string>
     <string name="ui_rotate_view_90" formatted="false">"दृश्य घुमाएं (90°)"</string>
     <string name="ui_rsvp_speed_reader" formatted="false">"RSVP तेज़ पठन"</string>
-    <string name="ui_rsvp_speed_reader_8bf1641" formatted="false">"⚡ RSVP तेज़ पठन"</string>
+    <string name="ui_rsvp_speed_reader_8bf1641" formatted="false">"RSVP तेज़ पठन"</string>
     <string name="ui_sample_question_1" formatted="false">"उदाहरण प्रश्न 1"</string>
     <string name="ui_sanctuary_001" formatted="false">"आश्रय · 001"</string>
     <string name="ui_save_note" formatted="false">"नोट सहेजें"</string>

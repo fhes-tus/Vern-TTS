@@ -47,7 +47,7 @@
     <string name="dict_page">صفحة %1$d</string>
     <string name="quote_sentence_label">الجملة %1$d</string>
     <string name="quote_text_subtraction">نص الاقتباس (حذف فقط)</string>
-    <string name="quote_subtraction_hint">احذف النص لاختصار الاقتباس • تُضاف نقاط الحذف (...) تلقائيًا</string>
+    <string name="quote_subtraction_hint">احذف النص لاختصار الاقتباس • تُضاف نقاط الحذف (…) تلقائيًا</string>
     <string name="dict_save_vocabs">حفظ في المفردات</string>
     <string name="dict_saved_vocabs">تم الحفظ في المفردات</string>
     <string name="dict_saving_vocabs">جارٍ الحفظ…</string>

@@ -45,7 +45,7 @@ fun openAppBatterySettings(context: Context) {
     for (intent in routes) {
         if (runCatching { context.startActivity(intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); true }.getOrDefault(false)) return
     }
-    android.widget.Toast.makeText(context, "Open phone Settings → Apps → Vern → Battery.", android.widget.Toast.LENGTH_LONG).show()
+    android.widget.Toast.makeText(context, com.veritas.reader.AppText.get(context, com.veritas.reader.R.string.toast_battery_settings), android.widget.Toast.LENGTH_LONG).show()
 }
 
 fun requestIgnoreBatteryOptimizations(context: Context) {

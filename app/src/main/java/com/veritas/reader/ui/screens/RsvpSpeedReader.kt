@@ -445,7 +445,7 @@ internal fun RsvpSpeedReaderContent(document: ReaderDocument, initialSentenceInd
                             )
                         }
                         if (audioNarration && PlaybackStateStore.activeDocumentId == document.id) Text(
-                            if (preparing) com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.ui_preparing_audio) else PlaybackStateStore.statusMessage,
+                            if (preparing) com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.ui_preparing_audio) else PlaybackStateStore.statusMessage.ifBlank { com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.pb_ready) },
                             style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                 }

@@ -94,7 +94,7 @@ internal fun MainCatalogAndToolsDialogsHost(
         } catch (cancelled: kotlinx.coroutines.CancellationException) {
             throw cancelled
         } catch (_: Exception) {
-            Result.failure(IllegalStateException(context.getString(R.string.study_ai_book_load_failed)))
+            Result.failure(IllegalStateException(AppText.get(context, R.string.study_ai_book_load_failed)))
         }
     }
 
@@ -206,7 +206,7 @@ internal fun MainCatalogAndToolsDialogsHost(
                 },
                 onCopyText = { label, text -> copyTextToClipboard(context, label, text) },
                 onSaveAiResultAsNote = { result, onComplete ->
-                    viewModel.saveAiStudyNote(context.getString(R.string.study_ai_note_title, document.title), result, onComplete)
+                    viewModel.saveAiStudyNote(AppText.get(context, R.string.study_ai_note_title, document.title), result, onComplete)
                 },
                 onImportFlashcards = { name, cards ->
                     viewModel.importFlashcards(document.id ?: "pasted", name, cards)

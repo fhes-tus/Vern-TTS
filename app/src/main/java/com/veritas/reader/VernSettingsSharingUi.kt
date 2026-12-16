@@ -86,7 +86,7 @@ internal fun VernSettingsSharingActions(busy: Boolean, onReview: (Uri) -> Unit) 
                             clipData = ClipData.newRawUri("Vern settings", uri)
                             addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
                         }
-                        context.startActivity(Intent.createChooser(send, context.getString(R.string.vern_settings_share_action)))
+                        context.startActivity(Intent.createChooser(send, AppText.get(context, R.string.vern_settings_share_action)))
                     } catch (cancelled: CancellationException) {
                         throw cancelled
                     } catch (_: Exception) {

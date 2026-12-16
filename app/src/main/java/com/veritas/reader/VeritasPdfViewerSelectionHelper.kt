@@ -150,7 +150,7 @@ private fun VeritasPdfViewerActivity.appendVocabularyWord(word: String, explanat
                             note = text
                         )
                         withContext(Dispatchers.Main) {
-                            Toast.makeText(activity, "Note saved.", Toast.LENGTH_SHORT).show()
+                            Toast.makeText(activity, com.veritas.reader.AppText.get(activity, com.veritas.reader.R.string.toast_note_saved), Toast.LENGTH_SHORT).show()
                         }
                     }
                 }
@@ -176,6 +176,6 @@ private fun VeritasPdfViewerActivity.jumpToSelection(match: PdfSelectionMatch?) 
         putExtra(PlaybackActions.EXTRA_CHAR_OFFSET, match.charOffset)
     }
     startService(PlaybackCommandSecurity.authorize(this, intent))
-    Toast.makeText(this, "Reading from selection", Toast.LENGTH_SHORT).show()
+    Toast.makeText(this, com.veritas.reader.AppText.get(this, com.veritas.reader.R.string.toast_reading_from_selection), Toast.LENGTH_SHORT).show()
     updatePlaybackControls()
 }

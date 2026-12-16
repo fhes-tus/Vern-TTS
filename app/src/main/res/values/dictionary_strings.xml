@@ -47,7 +47,7 @@
     <string name="dict_page">Page %1$d</string>
     <string name="quote_sentence_label">Sentence %1$d</string>
     <string name="quote_text_subtraction">Quote text (subtraction only)</string>
-    <string name="quote_subtraction_hint">Delete text to condense quote • Ellipses (...) added automatically</string>
+    <string name="quote_subtraction_hint">Delete text to condense quote • Ellipses (…) added automatically</string>
     <string name="dict_save_vocabs">Save to vocabs</string>
     <string name="dict_saved_vocabs">Saved to vocabs</string>
     <string name="dict_saving_vocabs">Saving…</string>

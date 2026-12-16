@@ -178,7 +178,7 @@ fun BookCatalogBrowserDialog(
                 throw cancelled
             } catch (error: Exception) {
                 withContext(Dispatchers.Main) {
-                    android.widget.Toast.makeText(context, error.message ?: "Could not download this book.", android.widget.Toast.LENGTH_LONG).show()
+                    android.widget.Toast.makeText(context, com.veritas.reader.AppText.get(context, com.veritas.reader.R.string.toast_book_download_failed), android.widget.Toast.LENGTH_LONG).show()
                 }
             } finally {
                 downloaded?.delete()

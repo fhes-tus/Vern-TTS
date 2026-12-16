@@ -743,7 +743,7 @@ internal fun ActualDocumentView(
         }
 
         // 2. Top bar and dock drawn like the reader's (owner approved, 15 December 2026): DocumentViewerChrome.kt.
-        val pageLabel = resources.getString(R.string.reader_dock_page, pageIndex + 1, pageCount.coerceAtLeast(1))
+        val pageLabel = resources.getString(R.string.reader_dock_page, com.veritas.reader.ui.screens.localizedUiValue(pageIndex + 1), com.veritas.reader.ui.screens.localizedUiValue(pageCount.coerceAtLeast(1)))
         ViewerTopBar(
             title = document.title,
             subtitle = listOf(pageLabel, document.sourceLabel).filter { it.isNotBlank() }.joinToString(" · "),

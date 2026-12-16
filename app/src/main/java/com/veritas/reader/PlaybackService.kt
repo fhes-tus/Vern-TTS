@@ -306,7 +306,7 @@ class PlaybackService : MediaSessionService() {
             PlaybackActions.ACTION_SPEAK_SELECTION -> handleSpeakSelection(intent.extras)
             PlaybackActions.ACTION_UPDATE_PLAYBACK_SETTINGS -> handlePlaybackSettingsUpdate(intent.extras)
             PlaybackActions.ACTION_SET_SLEEP_TIMER -> handleSetSleepTimer(intent.extras)
-            PlaybackActions.ACTION_CANCEL_SLEEP_TIMER -> cancelSleepTimer("Sleep timer cancelled.")
+            PlaybackActions.ACTION_CANCEL_SLEEP_TIMER -> cancelSleepTimer(pbText(R.string.pb_sleep_cancelled))
             // ACTION_MEDIA_BUTTON is intentionally NOT handled here. MediaSessionService's
             // super.onStartCommand() already routes hardware/Bluetooth media keys through the
             // MediaSession to this service's Player (VeritasMediaSessionPlayer), which maps
@@ -357,14 +357,14 @@ class PlaybackService : MediaSessionService() {
         pendingJumpCharOffset = charOffset
         PlaybackStateStore.isPlaying = true
         PlaybackStateStore.isForegroundActive = true
-        PlaybackStateStore.statusMessage = "Preparing playback…"
+        PlaybackStateStore.showStatus(pbText(R.string.pb_preparing), PlaybackStatusKind.PREPARING)
         if (!requestAudioFocus()) {
-            pauseSpeech("Playback is waiting for audio focus. Tap Play to retry.")
+            pauseSpeech(pbText(R.string.pb_waiting_focus))
             return
         }
         startForegroundNow()
         runCatching { ensureTtsReadyAndSpeak() }.onFailure {
-            handleTtsFailure("Could not start the voice. Try again or choose another voice.")
+            handleTtsFailure(pbText(R.string.pb_voice_start_failed))
         }
     }
 
@@ -409,7 +409,7 @@ class PlaybackService : MediaSessionService() {
         veritasAudioBuffer?.flush()
         PlaybackStateStore.isPlaying = false
         if (!requestAudioFocus()) {
-            finishSelection("Another app is using the sound. Try again in a moment.")
+            finishSelection(pbText(R.string.pb_sound_busy))
             return
         }
         ensureTtsReadyAndSpeakSelection(selection)
@@ -427,7 +427,7 @@ class PlaybackService : MediaSessionService() {
             cancelSpeechParts()
             tts?.stop()
             abandonAudioFocus()
-            PlaybackStateStore.statusMessage = "Playback settings updated."
+            PlaybackStateStore.statusMessage = pbText(R.string.pb_settings_updated)
         }
         applyRequestedDelivery(extras)
         if (!transientPlaybackSettings) activeDocument?.let { repository.saveDocVoiceMemory(it.id, PlaybackStateStore.rate, PlaybackStateStore.pitch) }
@@ -451,7 +451,7 @@ class PlaybackService : MediaSessionService() {
         }.getOrNull()
 
         if (request == null) {
-            cancelSleepTimer("Sleep timer could not be started.")
+            cancelSleepTimer(pbText(R.string.pb_sleep_failed))
             return
         }
 
@@ -464,9 +464,9 @@ class PlaybackService : MediaSessionService() {
         )
         scheduleSleepTimerFromStore()
         PlaybackStateStore.statusMessage = if (stopAtEndOfSection) {
-            "Sleep timer set to stop at end of section."
+            pbText(R.string.pb_sleep_end_of_section)
         } else {
-            "Sleep timer set for ${VeritasSleepTimerFormatter.formatDuration(request.durationMillis)}."
+            pbText(R.string.pb_sleep_set_for, VeritasSleepTimerFormatter.formatDuration(this, request.durationMillis))
         }
         updateMediaSessionState()
         refreshForegroundNotification()
@@ -480,7 +480,7 @@ class PlaybackService : MediaSessionService() {
                 loaded.chunkCount == doc.chunkCount && loaded.partial == doc.partial
         } == true
         if (doc == null) {
-            PlaybackStateStore.statusMessage = "Could not find this saved reading."
+            PlaybackStateStore.showStatus(pbText(R.string.pb_reading_missing), PlaybackStatusKind.PROBLEM)
             return false
         }
 
@@ -522,7 +522,7 @@ class PlaybackService : MediaSessionService() {
         }
 
         if (chunks.isEmpty()) {
-            PlaybackStateStore.statusMessage = "No readable sentences were found."
+            PlaybackStateStore.showStatus(pbText(R.string.pb_no_sentences), PlaybackStatusKind.PROBLEM)
             return false
         }
 
@@ -731,7 +731,7 @@ class PlaybackService : MediaSessionService() {
                         return@post
                     }
                     clearQueuedChunk()
-                    handleTtsFailure("Voice engine failed. Try another sentence.", utteranceId)
+                    handleTtsFailure(pbText(R.string.pb_engine_failed_sentence), utteranceId)
                 }
             }
 
@@ -747,10 +747,10 @@ class PlaybackService : MediaSessionService() {
                         return@post
                     }
                     val errorMsg = when (errorCode) {
-                        TextToSpeech.ERROR_NETWORK -> "Network error. Check internet connection."
-                        TextToSpeech.ERROR_NETWORK_TIMEOUT -> "Network timeout. Try a local voice."
-                        TextToSpeech.ERROR_OUTPUT -> "Audio output error. Check device volume."
-                        else -> "Voice engine error (code $errorCode). Try another voice."
+                        TextToSpeech.ERROR_NETWORK -> pbText(R.string.pb_network_error)
+                        TextToSpeech.ERROR_NETWORK_TIMEOUT -> pbText(R.string.pb_network_timeout)
+                        TextToSpeech.ERROR_OUTPUT -> pbText(R.string.pb_output_error)
+                        else -> pbText(R.string.pb_engine_error_code, errorCode)
                     }
                     handleTtsFailure(errorMsg, utteranceId)
                 }
@@ -781,7 +781,7 @@ class PlaybackService : MediaSessionService() {
         persistProgress(PlaybackStateStore.currentIndex)
         clearResumePoint()
         runCatching { tts?.stop() }
-        PlaybackStateStore.statusMessage = message
+        PlaybackStateStore.showStatus(message, PlaybackStatusKind.PROBLEM)
         updateMediaSessionState()
         leaveForeground()
         abandonAudioFocus()
@@ -847,7 +847,7 @@ class PlaybackService : MediaSessionService() {
         } else if (narrationSettings.enabled) {
             readingAs(parts.first().role)
         } else {
-            "Reading in background."
+            pbText(R.string.pb_reading)
         }
         speechParts = if (parts.size > 1) SpeechPartSequence(parts, false, CHUNK_UTTERANCE_PREFIX) else null
         val utteranceId = speechParts?.utteranceId ?: "$CHUNK_UTTERANCE_PREFIX${UUID.randomUUID()}"
@@ -862,7 +862,7 @@ class PlaybackService : MediaSessionService() {
     private fun boundedSpeechParts(segment: SpeechSegment): List<SpeechSegment>? = try {
         SpeechPlan.split(segment, if (usesCloudVoice()) 800 else SpeechInputBudget.limit(segment.family, TextToSpeech.getMaxSpeechInputLength()))
     } catch (_: IllegalArgumentException) {
-        handleTtsFailure("This voice cannot read an unusually long combined character in the text.")
+        handleTtsFailure(pbText(R.string.pb_long_character))
         null
     }
 
@@ -929,7 +929,7 @@ class PlaybackService : MediaSessionService() {
         if (!usesCloudVoice() && segment.family == SpeechEngineFamily.ANDROID &&
             (effectiveRate != activeTtsRate || effectivePitch != activeTtsPitch)) {
             if (tts?.let { VoiceConfigurator.applyDelivery(it, effectiveRate, effectivePitch) } != true) {
-                handleTtsFailure("The speech engine could not apply the selected speed or pitch.", utterance)
+                handleTtsFailure(pbText(R.string.pb_speed_pitch_failed), utterance)
                 return
             }
             activeTtsRate = effectiveRate
@@ -1052,7 +1052,7 @@ class PlaybackService : MediaSessionService() {
                     clearResumePoint()
                     advanceAfterSection()
                 } else {
-                    handleTtsFailure("Voice playback failed. Try again or select another voice in Voice Studio.", utterance)
+                    handleTtsFailure(pbText(R.string.pb_voice_failed), utterance)
                 }
             }
             return
@@ -1068,7 +1068,7 @@ class PlaybackService : MediaSessionService() {
         val result = tts?.speak(speakText, queueMode, ttsParams(utterance), utterance)
             ?: TextToSpeech.ERROR
         if (result == TextToSpeech.ERROR) {
-            handleTtsFailure("The voice engine rejected this passage.", utterance)
+            handleTtsFailure(pbText(R.string.pb_passage_rejected), utterance)
         } else if (!selection && silenceMs == 0L) {
             maybePrequeueNext(index)
         }
@@ -1085,7 +1085,7 @@ class PlaybackService : MediaSessionService() {
         if (speakText.isBlank()) { finishSelection(); return }
         val parts = boundedSpeechParts(segment) ?: return
         if (parts.isEmpty()) { finishSelection(); return }
-        PlaybackStateStore.statusMessage = "Reading selected text."
+        PlaybackStateStore.statusMessage = pbText(R.string.pb_reading_selection)
         updateMediaSessionState()
         refreshForegroundNotification()
         val sequence = SpeechPartSequence(parts, true, SELECTION_UTTERANCE_PREFIX)
@@ -1093,7 +1093,7 @@ class PlaybackService : MediaSessionService() {
         playResolvedSpeechPart(parts.first(), requireNotNull(sequence.utteranceId), selection = true)
     }
 
-    private fun finishSelection(message: String = "Selected text finished.") {
+    private fun finishSelection(message: String = pbText(R.string.pb_selection_finished)) {
         PlaybackStateStore.finishPreparing()
         PlaybackStateStore.voiceAmplitude = 0f
         PlaybackStateStore.statusMessage = message
@@ -1166,7 +1166,7 @@ class PlaybackService : MediaSessionService() {
             if (PlaybackStateStore.autoPlayQueue) {
                 playNextQueuedOrFinish(completedId, completedCurrent = true)
             } else {
-                finishPlayback("Finished reading.")
+                finishPlayback(pbText(R.string.pb_finished))
             }
         }
     }
@@ -1176,7 +1176,7 @@ class PlaybackService : MediaSessionService() {
         PlaybackStateStore.queueCount = repository.loadQueueDocuments().size
         if (next == null) {
             if (!completedCurrent) pauseSpeech()
-            finishPlayback(if (completedCurrent) "Finished reading. Queue is empty." else "Queue is empty.")
+            finishPlayback(pbText(if (completedCurrent) R.string.pb_finished_queue_empty else R.string.pb_queue_empty))
             return
         }
 
@@ -1187,12 +1187,12 @@ class PlaybackService : MediaSessionService() {
     private fun continueWithQueued(next: SavedDocument, startIndex: Int, completedCurrent: Boolean) {
         if (!loadDocument(next.id, startIndex)) {
             if (!completedCurrent) pauseSpeech()
-            finishPlayback("Could not open the next queued item.")
+            finishPlayback(pbText(R.string.pb_next_queued_failed))
             return
         }
 
         PlaybackStateStore.isPlaying = true
-        PlaybackStateStore.statusMessage = "Auto-playing next in queue."
+        PlaybackStateStore.statusMessage = pbText(R.string.pb_next_queued)
         startForegroundNow()
         ensureTtsReadyAndSpeak()
     }
@@ -1243,7 +1243,7 @@ class PlaybackService : MediaSessionService() {
         }
     }
 
-    internal fun pauseSpeech(message: String = "Paused.") {
+    internal fun pauseSpeech(message: String = pbText(R.string.pb_paused)) {
         cancelPendingDocumentLoad()
         pendingSpeak = false
         pendingSelectionText = null
@@ -1278,7 +1278,7 @@ class PlaybackService : MediaSessionService() {
         // Do NOT call abandonAudioFocus() here
     }
 
-    internal fun stopSpeechAndService(message: String = "Stopped.") {
+    internal fun stopSpeechAndService(message: String = pbText(R.string.pb_stopped)) {
         cancelPendingDocumentLoad()
         pausedDueToTransientFocusLoss = false
         pendingSpeak = false

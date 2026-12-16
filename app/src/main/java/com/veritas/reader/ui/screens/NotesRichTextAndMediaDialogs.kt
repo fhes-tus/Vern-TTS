@@ -629,7 +629,7 @@ internal fun openVideoFile(context: Context, path: String) {
     try {
         val file = File(path)
         if (!file.exists()) {
-            Toast.makeText(context, "Video file not found", Toast.LENGTH_SHORT).show()
+            Toast.makeText(context, com.veritas.reader.AppText.get(context, com.veritas.reader.R.string.toast_video_missing), Toast.LENGTH_SHORT).show()
             return
         }
         val uri = com.veritas.reader.SafeFileSharing.uri(
@@ -644,7 +644,7 @@ internal fun openVideoFile(context: Context, path: String) {
         context.startActivity(Intent.createChooser(intent, "Play video"))
     } catch (e: Exception) {
         e.printStackTrace()
-        Toast.makeText(context, "Cannot open video: ${e.localizedMessage}", Toast.LENGTH_SHORT).show()
+        Toast.makeText(context, com.veritas.reader.AppText.get(context, com.veritas.reader.R.string.toast_video_open_failed), Toast.LENGTH_SHORT).show()
     }
 }
 
@@ -653,7 +653,7 @@ internal fun openDocumentFile(context: Context, path: String, displayName: Strin
         val source = android.net.Uri.parse(path)
         val file = if (source.scheme == "file") File(source.path.orEmpty()) else File(path)
         if (source.scheme != "content" && !file.exists()) {
-            Toast.makeText(context, "File not found", Toast.LENGTH_SHORT).show()
+            Toast.makeText(context, com.veritas.reader.AppText.get(context, com.veritas.reader.R.string.toast_file_missing), Toast.LENGTH_SHORT).show()
             return
         }
         val uri = if (source.scheme == "content") source else com.veritas.reader.SafeFileSharing.uri(
@@ -672,7 +672,7 @@ internal fun openDocumentFile(context: Context, path: String, displayName: Strin
         context.startActivity(Intent.createChooser(intent, "Open file"))
     } catch (e: Exception) {
         e.printStackTrace()
-        Toast.makeText(context, "Cannot open file: ${e.localizedMessage}", Toast.LENGTH_SHORT).show()
+        Toast.makeText(context, com.veritas.reader.AppText.get(context, com.veritas.reader.R.string.toast_file_open_failed), Toast.LENGTH_SHORT).show()
     }
 }
 
@@ -693,6 +693,6 @@ internal fun shareMediaFile(context: Context, path: String, mimeType: String) {
         context.startActivity(Intent.createChooser(intent, "Share"))
     } catch (e: Exception) {
         e.printStackTrace()
-        Toast.makeText(context, "Failed to share: ${e.localizedMessage}", Toast.LENGTH_SHORT).show()
+        Toast.makeText(context, com.veritas.reader.AppText.get(context, com.veritas.reader.R.string.toast_share_failed), Toast.LENGTH_SHORT).show()
     }
 }

@@ -270,7 +270,7 @@ internal fun ViewerTextSheet(settings: ViewerSettings, onDismiss: () -> Unit) {
                 SheetIcon(Icons.Outlined.WaterDrop, menuString(R.string.ui_paper_tone)) {
                     val next = settings.paperTone.next()
                     settings.onPaperTone(next)
-                    android.widget.Toast.makeText(context, context.getString(R.string.reader_paper_tone_selected, context.getString(next.labelRes())),
+                    android.widget.Toast.makeText(context, com.veritas.reader.AppText.get(context, R.string.reader_paper_tone_selected, com.veritas.reader.AppText.get(context, next.labelRes())),
                         android.widget.Toast.LENGTH_SHORT).show()
                 }
                 SheetIcon(Icons.Outlined.BookmarkBorder, menuString(R.string.ui_bookmarks)) { closeThen(settings.onBookmarks) }

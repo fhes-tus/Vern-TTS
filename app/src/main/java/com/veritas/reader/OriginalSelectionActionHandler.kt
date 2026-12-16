@@ -107,24 +107,24 @@ internal fun OriginalSelectionBookmarkSheet(viewModel: ReaderViewModel) {
     ModalBottomSheet(onDismissRequest = { PlaybackStateStore.pendingBookmarkSelection = null },
         sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
         Column(Modifier.fillMaxWidth().navigationBarsPadding().padding(24.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
-            Text(if (existing.isEmpty()) "Highlight passage" else "Bookmark options", style = MaterialTheme.typography.titleMedium)
-            Text("Select a highlight color")
+            Text(com.veritas.reader.ui.screens.menuString(if (existing.isEmpty()) R.string.highlight_sheet_title else R.string.highlight_sheet_title_existing), style = MaterialTheme.typography.titleMedium)
+            Text(com.veritas.reader.ui.screens.menuString(R.string.highlight_pick_colour))
             FlowRow(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                listOf("#FFE082" to "Yellow", "#A5D6A7" to "Green", "#90CAF9" to "Blue", "#F48FB1" to "Pink",
-                    "#B39DDB" to "Purple", "#FFCC80" to "Orange").forEach { (hex, name) ->
+                listOf("#FFE082" to R.string.settings_option_yellow, "#A5D6A7" to R.string.settings_option_green, "#90CAF9" to R.string.settings_option_blue,
+                    "#F48FB1" to R.string.colour_pink, "#B39DDB" to R.string.settings_option_purple, "#FFCC80" to R.string.settings_option_orange).forEach { (hex, nameId) ->
                     TextButton(onClick = {
                         viewModel.addBookmarkGroup(indexes, hex)
                         PlaybackStateStore.pendingBookmarkSelection = null
                     }) {
                         Box(Modifier.size(24.dp).background(Color(android.graphics.Color.parseColor(hex)), CircleShape))
-                        Spacer(Modifier.width(6.dp)); Text(name)
+                        Spacer(Modifier.width(6.dp)); Text(com.veritas.reader.ui.screens.menuString(nameId))
                     }
                 }
             }
             if (existing.isNotEmpty()) TextButton(onClick = {
                 existing.map { it.chunkIndex }.distinct().forEach { viewModel.toggleBookmark(it) }
                 PlaybackStateStore.pendingBookmarkSelection = null
-            }) { Text("Remove bookmark") }
+            }) { Text(com.veritas.reader.ui.screens.menuString(R.string.l10n_remove_bookmark)) }
         }
     }
 }

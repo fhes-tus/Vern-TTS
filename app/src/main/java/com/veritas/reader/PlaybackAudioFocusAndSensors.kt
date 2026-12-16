@@ -28,14 +28,14 @@ internal fun PlaybackService.requestAudioFocus(): Boolean {
         when (focusChange) {
             android.media.AudioManager.AUDIOFOCUS_LOSS -> {
                 pausedDueToTransientFocusLoss = false
-                pauseSpeech("Paused - audio focus lost.")
+                pauseSpeech(pbText(R.string.pb_paused_focus_lost))
             }
             android.media.AudioManager.AUDIOFOCUS_LOSS_TRANSIENT -> {
                 if (PlaybackStateStore.isPlaying) {
                     pausedDueToTransientFocusLoss = true
-                    pauseSpeechTransiently("Paused - interrupted.")
+                    pauseSpeechTransiently(pbText(R.string.pb_paused_interrupted))
                 } else if (speechParts?.selection == true || pendingSelectionText != null) {
-                    pauseSpeech("Paused - interrupted.")
+                    pauseSpeech(pbText(R.string.pb_paused_interrupted))
                 }
             }
             android.media.AudioManager.AUDIOFOCUS_GAIN -> {
@@ -128,7 +128,7 @@ internal fun PlaybackService.onShakeDetected() {
         )
         scheduleSleepTimerFromStore()
         vibrateShake()
-        PlaybackStateStore.statusMessage = "Sleep timer extended by 10 min ⏳"
+        PlaybackStateStore.statusMessage = pbText(R.string.pb_sleep_extended)
         updateMediaSessionState()
         refreshForegroundNotification()
     }
@@ -212,8 +212,8 @@ internal fun PlaybackService.fireSleepTimer() {
     repository.clearSleepTimerState()
     PlaybackStateStore.clearSleepTimer()
     when (action) {
-        VeritasSleepTimerAction.PAUSE -> pauseSpeech("Sleep timer paused playback.")
-        VeritasSleepTimerAction.STOP  -> stopSpeechAndService("Sleep timer stopped playback.")
+        VeritasSleepTimerAction.PAUSE -> pauseSpeech(pbText(R.string.pb_sleep_paused))
+        VeritasSleepTimerAction.STOP  -> stopSpeechAndService(pbText(R.string.pb_sleep_stopped))
     }
     // Only now: raising it earlier would end the fade with a burst at full volume.
     applySleepVolume(1f)

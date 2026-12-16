@@ -684,7 +684,7 @@ internal fun VeritasReaderApp(
                                 )
                                 if (match != null) {
                                     viewModel.moveTo(match.chunkIndex, autoPlay = true, forcePlaybackStart = true, charOffset = match.charOffset)
-                                } else android.widget.Toast.makeText(context, "This selection could not be located in the extracted text.", android.widget.Toast.LENGTH_SHORT).show()
+                                } else android.widget.Toast.makeText(context, com.veritas.reader.AppText.get(context, com.veritas.reader.R.string.toast_selection_not_found), android.widget.Toast.LENGTH_SHORT).show()
                             }
                         },
                         initialPaperToneMode = PaperToneMode.fromString(uiState.readerSettings.paperToneMode),

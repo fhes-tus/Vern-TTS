@@ -47,7 +47,7 @@
     <string name="dict_page">第 %1$d 页</string>
     <string name="quote_sentence_label">句子 %1$d</string>
     <string name="quote_text_subtraction">引文内容（仅限精简）</string>
-    <string name="quote_subtraction_hint">删除文本以精简引文 • 省略号 (...) 会自动补齐</string>
+    <string name="quote_subtraction_hint">删除文本以精简引文 • 省略号 (…) 会自动补齐</string>
     <string name="dict_save_vocabs">保存到词汇本</string>
     <string name="dict_saved_vocabs">已保存到词汇本</string>
     <string name="dict_saving_vocabs">正在保存…</string>

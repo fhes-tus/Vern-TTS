@@ -307,7 +307,7 @@
     <string name="ui_manual_importers_ai_settings" formatted="false">"手动导入与 AI 设置"</string>
     <string name="ui_manual_session" formatted="false">"手动记录"</string>
     <string name="ui_mark_finished" formatted="false">"标为已读完"</string>
-    <string name="ui_mastered" formatted="false">"已掌握 🏆"</string>
+    <string name="ui_mastered" formatted="false">"已掌握"</string>
     <string name="ui_mastered_100" formatted="false">"100% 掌握"</string>
     <string name="ui_missed" formatted="false">"未完成"</string>
     <string name="ui_month" formatted="false">"月"</string>
@@ -397,7 +397,7 @@
     <string name="ui_opens_your_chosen_assistant_or_the_share_menu_your_draft_stays_he" formatted="false">"打开所选助手或分享菜单。返回时草稿仍会保留。"</string>
     <string name="ui_order" formatted="false">"顺序："</string>
     <string name="ui_original_document_view" formatted="false">"原始文档视图"</string>
-    <string name="ui_original_document_view_is_unavailable" formatted="false">"⚠️ 原始文档视图不可用"</string>
+    <string name="ui_original_document_view_is_unavailable" formatted="false">"原始文档视图不可用"</string>
     <string name="ui_original_image_view" formatted="false">"原始图片视图"</string>
     <string name="ui_original_view" formatted="false">"原始视图"</string>
     <string name="ui_others" formatted="false">"其他"</string>
@@ -535,7 +535,7 @@
     <string name="ui_rewind_20_words" formatted="false">"后退 20 个词"</string>
     <string name="ui_rotate_view_90" formatted="false">"旋转视图（90°）"</string>
     <string name="ui_rsvp_speed_reader" formatted="false">"RSVP 速读器"</string>
-    <string name="ui_rsvp_speed_reader_8bf1641" formatted="false">"⚡ RSVP 速读器"</string>
+    <string name="ui_rsvp_speed_reader_8bf1641" formatted="false">"RSVP 速读器"</string>
     <string name="ui_sample_question_1" formatted="false">"示例问题 1"</string>
     <string name="ui_sanctuary_001" formatted="false">"静谧之所 · 001"</string>
     <string name="ui_save_note" formatted="false">"保存笔记"</string>

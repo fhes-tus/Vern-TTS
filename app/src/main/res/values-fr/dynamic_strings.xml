@@ -96,7 +96,7 @@
     <string name="l10n_dynamic_095">"Phrase %1$s — toucher pour ouvrir"</string>
     <string name="l10n_dynamic_096">"Ouverture de « %1$s »…"</string>
     <string name="l10n_dynamic_097">"Toucher pour aller à %1$s"</string>
-    <string name="l10n_dynamic_098">"🔥 Jours actifs : %1$s en %2$s"</string>
+    <string name="l10n_dynamic_098">"Jours actifs : %1$s en %2$s"</string>
     <string name="l10n_dynamic_099">"Aucun jour de lecture en %1$s"</string>
     <string name="l10n_dynamic_100">"Régularité : %1$s%%"</string>
     <string name="l10n_dynamic_101">"Lecture : %1$s min"</string>

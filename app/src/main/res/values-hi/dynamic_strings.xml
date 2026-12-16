@@ -96,7 +96,7 @@
     <string name="l10n_dynamic_095">"वाक्य %1$s — खोलने के लिए दबाएं"</string>
     <string name="l10n_dynamic_096">"“%1$s” खुल रहा है…"</string>
     <string name="l10n_dynamic_097">"%1$s पर जाने के लिए दबाएं"</string>
-    <string name="l10n_dynamic_098">"🔥 %2$s में %1$s सक्रिय दिन"</string>
+    <string name="l10n_dynamic_098">"%2$s में %1$s सक्रिय दिन"</string>
     <string name="l10n_dynamic_099">"%1$s में पठन दिन नहीं हैं"</string>
     <string name="l10n_dynamic_100">"नियमितता: %1$s%%"</string>
     <string name="l10n_dynamic_101">"पठन: %1$s मिनट"</string>

@@ -188,7 +188,7 @@ internal fun InsightsReviewCard(year: Boolean = false) {
     val title = menuString(if (year) R.string.iv_review_year else R.string.iv_review_month)
     val labels = ReviewLabels(menuString(R.string.iv_review_read), menuString(R.string.iv_review_heard), menuString(R.string.iv_review_days),
         menuString(R.string.iv_review_finished), menuString(R.string.iv_review_streak), menuString(R.string.iv_review_hour), menuString(R.string.iv_review_most))
-    val periodName = if (year) period else today.month.getDisplayName(TextStyle.FULL_STANDALONE, Locale.getDefault()) + " " + today.year
+    val periodName = if (year) period else today.month.getDisplayName(TextStyle.FULL_STANDALONE, androidx.compose.ui.platform.LocalConfiguration.current.locales[0]) + " " + today.year
     val scheme = MaterialTheme.colorScheme
     InsightsDetailCard(title, cardKey = "review") {
         val r = review

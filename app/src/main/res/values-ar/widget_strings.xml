@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="l10n_widget_0" formatted="false">"مجموعات البطاقات"</string>
-    <string name="l10n_widget_1" formatted="false">"لا توجد بطاقات بعد 📚"</string>
+    <string name="l10n_widget_1" formatted="false">"لا توجد بطاقات بعد"</string>
     <string name="l10n_widget_2" formatted="false">"أنشئ بطاقات أو استوردها في الدراسة"</string>
     <string name="l10n_widget_3" formatted="false">"اختيار مجموعة بطاقات 📚"</string>
     <string name="l10n_widget_4" formatted="false">"مراجعة ‹"</string>

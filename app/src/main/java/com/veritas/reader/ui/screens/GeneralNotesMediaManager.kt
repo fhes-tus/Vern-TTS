@@ -80,11 +80,11 @@ internal fun rememberGeneralNotesMediaManager(
             val newPath = recordFilePath
             if (!newPath.isNullOrBlank() && File(newPath).exists()) {
                 onInsertAttachment(NoteBlock.Audio(newPath))
-                Toast.makeText(context, "Voice memo inserted in note", Toast.LENGTH_SHORT).show()
+                Toast.makeText(context, com.veritas.reader.AppText.get(context, com.veritas.reader.R.string.toast_memo_inserted), Toast.LENGTH_SHORT).show()
             }
         } catch (e: Exception) {
             e.printStackTrace()
-            Toast.makeText(context, "Failed to stop recording: ${e.localizedMessage}", Toast.LENGTH_SHORT).show()
+            Toast.makeText(context, com.veritas.reader.AppText.get(context, com.veritas.reader.R.string.toast_recording_stop_failed), Toast.LENGTH_SHORT).show()
         } finally {
             recordFilePath?.let(com.veritas.reader.ManagedMediaLeases::release)
             recordFilePath = null
@@ -108,7 +108,7 @@ internal fun rememberGeneralNotesMediaManager(
                 val f = File(path)
                 if (f.exists()) f.delete()
             }
-            Toast.makeText(context, "Recording discarded", Toast.LENGTH_SHORT).show()
+            Toast.makeText(context, com.veritas.reader.AppText.get(context, com.veritas.reader.R.string.toast_recording_discarded), Toast.LENGTH_SHORT).show()
         } catch (e: Exception) {
             e.printStackTrace()
         } finally {
@@ -166,10 +166,10 @@ internal fun rememberGeneralNotesMediaManager(
                 }
             }
 
-            Toast.makeText(context, "Recording started...", Toast.LENGTH_SHORT).show()
+            Toast.makeText(context, com.veritas.reader.AppText.get(context, com.veritas.reader.R.string.toast_recording_started), Toast.LENGTH_SHORT).show()
         } catch (e: Exception) {
             e.printStackTrace()
-            Toast.makeText(context, "Failed to start recording: ${e.localizedMessage}", Toast.LENGTH_SHORT).show()
+            Toast.makeText(context, com.veritas.reader.AppText.get(context, com.veritas.reader.R.string.toast_recording_start_failed), Toast.LENGTH_SHORT).show()
         }
     }
 
@@ -179,7 +179,7 @@ internal fun rememberGeneralNotesMediaManager(
         if (isGranted) {
             startRecording(recordingInsertTargetIndex)
         } else {
-            Toast.makeText(context, "Microphone permission is required to record audio notes", Toast.LENGTH_SHORT).show()
+            Toast.makeText(context, com.veritas.reader.AppText.get(context, com.veritas.reader.R.string.toast_mic_required), Toast.LENGTH_SHORT).show()
         }
     }
 
@@ -190,12 +190,12 @@ internal fun rememberGeneralNotesMediaManager(
             try {
                 val file = com.veritas.reader.NoteAttachmentStore.copy(context, uri, video)
                 onInsertAttachment(if (video) NoteBlock.Video(file.absolutePath) else NoteBlock.Image(file.absolutePath))
-                Toast.makeText(context, if (video) "Video attached to note" else "Image inserted in note", Toast.LENGTH_SHORT).show()
+                Toast.makeText(context, com.veritas.reader.AppText.get(context, if (video) com.veritas.reader.R.string.toast_video_attached else com.veritas.reader.R.string.toast_image_inserted), Toast.LENGTH_SHORT).show()
             } catch (cancelled: kotlinx.coroutines.CancellationException) {
                 throw cancelled
             } catch (failure: Exception) {
                 android.util.Log.e("Notes", "Could not attach media", failure)
-                Toast.makeText(context, "Could not attach media: ${failure.localizedMessage}", Toast.LENGTH_SHORT).show()
+                Toast.makeText(context, com.veritas.reader.AppText.get(context, com.veritas.reader.R.string.toast_attach_media_failed), Toast.LENGTH_SHORT).show()
             } finally { isImporting = false }
         }
     }
@@ -216,7 +216,7 @@ internal fun rememberGeneralNotesMediaManager(
                 } catch (cancelled: kotlinx.coroutines.CancellationException) {
                     throw cancelled
                 } catch (failure: Exception) {
-                    Toast.makeText(context, "Could not attach photo: ${failure.localizedMessage}", Toast.LENGTH_SHORT).show()
+                    Toast.makeText(context, com.veritas.reader.AppText.get(context, com.veritas.reader.R.string.toast_attach_photo_failed), Toast.LENGTH_SHORT).show()
                 } finally { isImporting = false }
             }
         }
@@ -232,12 +232,12 @@ internal fun rememberGeneralNotesMediaManager(
             try {
                 val (file, name, size) = com.veritas.reader.NoteAttachmentStore.copyDocument(context, uri)
                 onInsertAttachment(NoteBlock.File(path = file.absolutePath, fileName = name, sizeBytes = size))
-                Toast.makeText(context, "Attached: $name", Toast.LENGTH_SHORT).show()
+                Toast.makeText(context, com.veritas.reader.AppText.get(context, com.veritas.reader.R.string.toast_attached, name), Toast.LENGTH_SHORT).show()
             } catch (cancelled: kotlinx.coroutines.CancellationException) {
                 throw cancelled
             } catch (failure: Exception) {
                 android.util.Log.e("Notes", "Could not attach file", failure)
-                Toast.makeText(context, "Could not attach file: ${failure.localizedMessage}", Toast.LENGTH_SHORT).show()
+                Toast.makeText(context, com.veritas.reader.AppText.get(context, com.veritas.reader.R.string.toast_attach_file_failed), Toast.LENGTH_SHORT).show()
             } finally { isImporting = false }
         }
     }
@@ -325,7 +325,7 @@ internal fun rememberGeneralNotesMediaManager(
             }
         } catch (e: Exception) {
             e.printStackTrace()
-            Toast.makeText(context, "Playback error: ${e.localizedMessage}", Toast.LENGTH_SHORT).show()
+            Toast.makeText(context, com.veritas.reader.AppText.get(context, com.veritas.reader.R.string.toast_audio_play_failed), Toast.LENGTH_SHORT).show()
         }
     }
 
@@ -394,7 +394,7 @@ internal fun rememberGeneralNotesMediaManager(
                     } catch (failure: Exception) {
                         pendingPhoto?.let { com.veritas.reader.NoteCameraCapture.discard(context, it) }
                         pendingPhoto = null
-                        Toast.makeText(context, "Could not open camera", Toast.LENGTH_SHORT).show()
+                        Toast.makeText(context, com.veritas.reader.AppText.get(context, com.veritas.reader.R.string.toast_camera_failed), Toast.LENGTH_SHORT).show()
                     }
                 }
             },

@@ -47,7 +47,7 @@ internal fun VeritasPdfViewerActivity.pdfTopBar(title: String): ComposeView = Co
             ViewerTopBar(
                 title = title,
                 subtitle = listOfNotNull(
-                    if (count > 0) getString(R.string.reader_dock_page, page, count) else null, "PDF"
+                    if (count > 0) getString(R.string.reader_dock_page, localNumber(page), localNumber(count)) else null, "PDF"
                 ).joinToString(" · "),
                 onBack = { finish() },
                 onContents = { showTableOfContentsDialog() },
@@ -69,7 +69,7 @@ internal fun VeritasPdfViewerActivity.pdfDock(): ComposeView = ComposeView(this)
             ViewerDock(
                 isPlaying = PlaybackStateStore.isPlaying,
                 isPreparing = PlaybackStateStore.isPreparingFor(document?.id),
-                pageLabel = if (count > 0) getString(R.string.reader_dock_page, state.page.intValue + 1, count) else "",
+                pageLabel = if (count > 0) getString(R.string.reader_dock_page, localNumber(state.page.intValue + 1), localNumber(count)) else "",
                 canGoPrevious = PlaybackStateStore.currentIndex > 0,
                 canGoNext = PlaybackStateStore.chunkCount == 0 || PlaybackStateStore.currentIndex < PlaybackStateStore.chunkCount - 1,
                 isLandscape = state.landscape.value,

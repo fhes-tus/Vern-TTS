@@ -113,7 +113,7 @@ internal fun PlaybackService.handleTtsInit(status: Int) {
         tts?.shutdown(); tts = null; ttsReady = false
         releaseVoiceShaping()
         if (pendingPartStart != null && partVoice?.let(::replaceMissingCastVoice) == true) return
-        handleTtsFailure("The selected voice engine could not initialize. Open Voice Studio to choose another engine.")
+        handleTtsFailure(pbText(R.string.pb_engine_init_failed))
         return
     }
     tts?.setAudioAttributes(readerPlaybackAudioAttributes())

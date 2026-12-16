@@ -307,7 +307,7 @@
     <string name="ui_manual_importers_ai_settings" formatted="false">"الاستيراد اليدوي وإعدادات الذكاء الاصطناعي"</string>
     <string name="ui_manual_session" formatted="false">"جلسة يدوية"</string>
     <string name="ui_mark_finished" formatted="false">"تحديد كمكتمل"</string>
-    <string name="ui_mastered" formatted="false">"متقن 🏆"</string>
+    <string name="ui_mastered" formatted="false">"متقن"</string>
     <string name="ui_mastered_100" formatted="false">"إتقان 100%"</string>
     <string name="ui_missed" formatted="false">"فائت"</string>
     <string name="ui_month" formatted="false">"شهر"</string>
@@ -397,7 +397,7 @@
     <string name="ui_opens_your_chosen_assistant_or_the_share_menu_your_draft_stays_he" formatted="false">"يفتح مساعدك المختار أو قائمة المشاركة. تبقى مسودتك هنا عند العودة."</string>
     <string name="ui_order" formatted="false">"الترتيب:"</string>
     <string name="ui_original_document_view" formatted="false">"عرض المستند الأصلي"</string>
-    <string name="ui_original_document_view_is_unavailable" formatted="false">"⚠️ عرض المستند الأصلي غير متاح"</string>
+    <string name="ui_original_document_view_is_unavailable" formatted="false">"عرض المستند الأصلي غير متاح"</string>
     <string name="ui_original_image_view" formatted="false">"عرض الصورة الأصلية"</string>
     <string name="ui_original_view" formatted="false">"العرض الأصلي"</string>
     <string name="ui_others" formatted="false">"أخرى"</string>
@@ -535,7 +535,7 @@
     <string name="ui_rewind_20_words" formatted="false">"الرجوع 20 كلمة"</string>
     <string name="ui_rotate_view_90" formatted="false">"تدوير العرض (90°)"</string>
     <string name="ui_rsvp_speed_reader" formatted="false">"قارئ RSVP السريع"</string>
-    <string name="ui_rsvp_speed_reader_8bf1641" formatted="false">"⚡ قارئ RSVP السريع"</string>
+    <string name="ui_rsvp_speed_reader_8bf1641" formatted="false">"قارئ RSVP السريع"</string>
     <string name="ui_sample_question_1" formatted="false">"مثال سؤال 1"</string>
     <string name="ui_sanctuary_001" formatted="false">"ملاذ · 001"</string>
     <string name="ui_save_note" formatted="false">"حفظ الملاحظة"</string>

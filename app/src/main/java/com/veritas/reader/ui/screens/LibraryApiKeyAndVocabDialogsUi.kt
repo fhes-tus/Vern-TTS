@@ -208,7 +208,7 @@ internal fun GeminiApiKeyDialog(onDismiss: () -> Unit) {
                             testResult = try {
                                 val draft = com.veritas.reader.AiStudyProfile.create(selectedProvider, modelDraft, endpointDraft, keyDraft)
                                 GeminiStudyService.testProfile(draft)
-                                context.getString(R.string.study_with_key_works)
+                                com.veritas.reader.AppText.get(context, R.string.study_with_key_works)
                             } catch (cancelled: kotlinx.coroutines.CancellationException) {
                                 throw cancelled
                             } catch (invalid: IllegalArgumentException) {
@@ -259,7 +259,7 @@ internal fun GeminiApiKeyDialog(onDismiss: () -> Unit) {
                         } catch (error: IllegalArgumentException) {
                             saveError = error.message
                         } catch (_: Exception) {
-                            saveError = context.getString(R.string.study_ai_save_failed)
+                            saveError = com.veritas.reader.AppText.get(context, R.string.study_ai_save_failed)
                         } finally {
                             saving = false
                         }

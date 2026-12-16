@@ -518,7 +518,7 @@ fun GeneralNotesEditor(
                             set(Calendar.SECOND, 0)
                         }
                         if (cal.timeInMillis <= System.currentTimeMillis()) {
-                            Toast.makeText(context, "Pick a time in the future", Toast.LENGTH_SHORT).show()
+                            Toast.makeText(context, com.veritas.reader.AppText.get(context, com.veritas.reader.R.string.toast_pick_future_time), Toast.LENGTH_SHORT).show()
                         } else {
                             changeReminder(cal.timeInMillis)
                         }
@@ -542,7 +542,7 @@ fun GeneralNotesEditor(
 
     fun performSave() {
         if (mediaManager.isImporting) {
-            Toast.makeText(context, "Wait for the attachment to finish, then save.", Toast.LENGTH_SHORT).show()
+            Toast.makeText(context, com.veritas.reader.AppText.get(context, com.veritas.reader.R.string.toast_wait_attachment), Toast.LENGTH_SHORT).show()
             return
         }
         if (mediaManager.isRecording) mediaManager.onToggleRecording()
@@ -674,7 +674,7 @@ fun GeneralNotesEditor(
                         mutateActiveText { VeritasNoteEditing.toggleTaskCheckbox(it) }
                     } else {
                         if (!isChecklist && blocks.any { it !is NoteBlock.Text }) {
-                            Toast.makeText(context, "Use task checkboxes in this note to keep its attachments.", Toast.LENGTH_SHORT).show()
+                            Toast.makeText(context, com.veritas.reader.AppText.get(context, com.veritas.reader.R.string.toast_checklist_attachments), Toast.LENGTH_SHORT).show()
                         } else {
                             pushHistory()
                             if (!isChecklist) {

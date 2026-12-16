@@ -266,16 +266,16 @@ internal fun VeritasPdfViewerActivity.loadPdfMetadataAndLinks(uri: Uri) {
             }
             runCatching {
                 activity.startActivity(intent)
-                Toast.makeText(this, "Opening link: ${hit.url}", Toast.LENGTH_SHORT).show()
+                Toast.makeText(this, AppText.get(this, R.string.toast_opening_link), Toast.LENGTH_SHORT).show()
             }.onFailure {
-                Toast.makeText(this, "Could not open link: ${hit.url}", Toast.LENGTH_SHORT).show()
+                Toast.makeText(this, com.veritas.reader.AppText.get(this, com.veritas.reader.R.string.toast_link_failed), Toast.LENGTH_SHORT).show()
             }
             return true
         }
 
         if (hit.targetPageIndex != null) {
             navigateToPdfPage(hit.targetPageIndex)
-            Toast.makeText(this, "Jumped to page ${hit.targetPageIndex + 1}", Toast.LENGTH_SHORT).show()
+            Toast.makeText(this, AppText.get(this, R.string.toast_jumped_to_page, localNumber(hit.targetPageIndex + 1)), Toast.LENGTH_SHORT).show()
             return true
         }
 
@@ -347,7 +347,7 @@ internal fun VeritasPdfViewerActivity.loadPdfMetadataAndLinks(uri: Uri) {
                         dismissOutline()
                         if (!link.url.isNullOrBlank()) {
                             runCatching { startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(link.url))) }
-                                .onFailure { Toast.makeText(activity, "Could not open link: ${link.url}", Toast.LENGTH_SHORT).show() }
+                                .onFailure { Toast.makeText(activity, com.veritas.reader.AppText.get(activity, com.veritas.reader.R.string.toast_link_failed), Toast.LENGTH_SHORT).show() }
                         } else link.targetPageIndex?.let { navigateToPdfPage(it) }
                     }
                 )

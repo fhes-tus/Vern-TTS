@@ -81,7 +81,7 @@ internal fun openOriginalDocument(
     if (original == null) {
         Toast.makeText(
             context,
-            "No stored original is available for this reading.",
+            com.veritas.reader.AppText.get(context, com.veritas.reader.R.string.toast_no_original),
             Toast.LENGTH_SHORT
         ).show()
         return
@@ -90,7 +90,7 @@ internal fun openOriginalDocument(
         com.veritas.reader.SafeFileSharing.uri(context, "${context.packageName}.fileprovider", original)
     }.getOrNull()
     if (uri == null) {
-        Toast.makeText(context, "Could not prepare the original file.", Toast.LENGTH_SHORT).show()
+        Toast.makeText(context, com.veritas.reader.AppText.get(context, com.veritas.reader.R.string.toast_original_prepare_failed), Toast.LENGTH_SHORT).show()
         return
     }
     val intent = Intent(Intent.ACTION_VIEW).apply {
@@ -100,7 +100,7 @@ internal fun openOriginalDocument(
     runCatching {
         context.startActivity(Intent.createChooser(intent, "Open original document"))
     }.onFailure {
-        Toast.makeText(context, "No app can open this original document.", Toast.LENGTH_SHORT)
+        Toast.makeText(context, com.veritas.reader.AppText.get(context, com.veritas.reader.R.string.toast_no_app_for_original), Toast.LENGTH_SHORT)
             .show()
     }
 }
@@ -109,7 +109,7 @@ internal fun openAllFilesAccessSettings(context: Context) {
     if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R) {
         Toast.makeText(
             context,
-            "All Files access is already available on this Android version.",
+            com.veritas.reader.AppText.get(context, com.veritas.reader.R.string.toast_all_files_already),
             Toast.LENGTH_SHORT
         ).show()
         return
@@ -126,7 +126,7 @@ internal fun openAllFilesAccessSettings(context: Context) {
             .onFailure {
                 Toast.makeText(
                     context,
-                    "Could not open All Files access settings.",
+                    com.veritas.reader.AppText.get(context, com.veritas.reader.R.string.toast_all_files_settings_failed),
                     Toast.LENGTH_LONG
                 ).show()
             }

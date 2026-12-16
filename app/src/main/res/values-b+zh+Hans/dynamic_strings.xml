@@ -96,7 +96,7 @@
     <string name="l10n_dynamic_095">"句子 %1$s — 点按打开"</string>
     <string name="l10n_dynamic_096">"正在打开“%1$s”…"</string>
     <string name="l10n_dynamic_097">"点按跳转到 %1$s"</string>
-    <string name="l10n_dynamic_098">"🔥 %2$s 活跃 %1$s 天"</string>
+    <string name="l10n_dynamic_098">"%2$s 活跃 %1$s 天"</string>
     <string name="l10n_dynamic_099">"%1$s 暂无阅读日"</string>
     <string name="l10n_dynamic_100">"坚持率 %1$s%%"</string>
     <string name="l10n_dynamic_101">"阅读 %1$s 分钟"</string>

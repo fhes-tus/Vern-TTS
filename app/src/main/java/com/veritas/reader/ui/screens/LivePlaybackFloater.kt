@@ -53,7 +53,8 @@ internal fun LivePlaybackFloater(document: SavedDocument, onOpen: () -> Unit, on
     val count = PlaybackStateStore.chunkCount
     val index = PlaybackStateStore.currentIndex.coerceIn(0, (count - 1).coerceAtLeast(0))
     val status = PlaybackStateStore.statusMessage
-    val needsStatus = listOf("Preparing", "Could not", "No readable", "Error", "Failed", "Loading").any { status.startsWith(it, ignoreCase = true) }
+    // Decided by the kind of status, not its words, which are in the reader's language.
+    val needsStatus = status.isNotBlank() && PlaybackStateStore.statusKind != PlaybackStatusKind.INFO
     val progress = expansion.coerceIn(0f, 1f)
     val packShape = VeritasPackStyle.cardShape()
     val playerHeight = VeritasPackStyle.libraryPlayerHeight

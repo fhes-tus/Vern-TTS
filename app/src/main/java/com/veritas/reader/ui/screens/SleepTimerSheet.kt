@@ -126,7 +126,7 @@ fun SleepTimerSheet(
                                 } else {
                                     menuString(
                                         R.string.reader_dock_timer_left,
-                                        VeritasSleepTimerFormatter.formatRemaining(runningTimer.remainingMillis(tickerNow))
+                                        VeritasSleepTimerFormatter.formatRemaining(androidx.compose.ui.platform.LocalContext.current, runningTimer.remainingMillis(tickerNow))
                                     )
                                 },
                                 style = MaterialTheme.typography.titleMedium,
@@ -179,7 +179,7 @@ fun SleepTimerSheet(
                         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(SheetSeam)) {
                             row.forEach { duration ->
                                 val isSelected = customMinutes.isEmpty() && selectedDurationMillis == duration
-                                val label = VeritasSleepTimerFormatter.formatDuration(duration)
+                                val label = VeritasSleepTimerFormatter.formatDuration(androidx.compose.ui.platform.LocalContext.current, duration)
                                 SheetTile(
                                     modifier = Modifier.weight(1f).semantics { selected = isSelected },
                                     label = label,

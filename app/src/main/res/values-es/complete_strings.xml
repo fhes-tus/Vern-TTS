@@ -307,7 +307,7 @@
     <string name="ui_manual_importers_ai_settings" formatted="false">"Importadores manuales y ajustes de IA"</string>
     <string name="ui_manual_session" formatted="false">"Sesión manual"</string>
     <string name="ui_mark_finished" formatted="false">"Marcar como terminado"</string>
-    <string name="ui_mastered" formatted="false">"Dominado 🏆"</string>
+    <string name="ui_mastered" formatted="false">"Dominado"</string>
     <string name="ui_mastered_100" formatted="false">"Dominado al 100%"</string>
     <string name="ui_missed" formatted="false">"Omitido"</string>
     <string name="ui_month" formatted="false">"Mes"</string>
@@ -397,7 +397,7 @@
     <string name="ui_opens_your_chosen_assistant_or_the_share_menu_your_draft_stays_he" formatted="false">"Abre tu asistente o el menú de compartir. Tu borrador seguirá aquí al volver."</string>
     <string name="ui_order" formatted="false">"Orden:"</string>
     <string name="ui_original_document_view" formatted="false">"Vista del documento original"</string>
-    <string name="ui_original_document_view_is_unavailable" formatted="false">"⚠️ Vista original no disponible"</string>
+    <string name="ui_original_document_view_is_unavailable" formatted="false">"Vista original no disponible"</string>
     <string name="ui_original_image_view" formatted="false">"Vista de imagen original"</string>
     <string name="ui_original_view" formatted="false">"Vista original"</string>
     <string name="ui_others" formatted="false">"Otros"</string>
@@ -535,7 +535,7 @@
     <string name="ui_rewind_20_words" formatted="false">"Retroceder 20 palabras"</string>
     <string name="ui_rotate_view_90" formatted="false">"Girar vista (90°)"</string>
     <string name="ui_rsvp_speed_reader" formatted="false">"Lector rápido RSVP"</string>
-    <string name="ui_rsvp_speed_reader_8bf1641" formatted="false">"⚡ Lector rápido RSVP"</string>
+    <string name="ui_rsvp_speed_reader_8bf1641" formatted="false">"Lector rápido RSVP"</string>
     <string name="ui_sample_question_1" formatted="false">"Pregunta de ejemplo 1"</string>
     <string name="ui_sanctuary_001" formatted="false">"REFUGIO · 001"</string>
     <string name="ui_save_note" formatted="false">"Guardar nota"</string>

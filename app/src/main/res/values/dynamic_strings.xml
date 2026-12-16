@@ -38,7 +38,7 @@
     <string name="l10n_dynamic_035">"✨ Generated %1$s Flashcards"</string>
     <string name="l10n_dynamic_036">"🎯 Created %1$s Exam Questions"</string>
     <string name="l10n_dynamic_037">"Sample 1 of %1$s"</string>
-    <string name="l10n_dynamic_038">"... (+%1$s more options)"</string>
+    <string name="l10n_dynamic_038">"… (+%1$s more options)"</string>
     <string name="l10n_dynamic_039">"%1$s · API key saved"</string>
     <string name="l10n_dynamic_040">"%1$s • Page %2$s of %3$s"</string>
     <string name="l10n_dynamic_041">"%1$s In-App"</string>
@@ -51,7 +51,7 @@
     <string name="l10n_dynamic_048">"%1$s / 300 words"</string>
     <string name="l10n_dynamic_049">"▶️ Playing memo %1$s (%2$ss)"</string>
     <string name="l10n_dynamic_050">"🎙️ Voice memo %1$s (%2$ss)"</string>
-    <string name="l10n_dynamic_051">"🔴 Recording memo... (%1$ss)"</string>
+    <string name="l10n_dynamic_051">"🔴 Recording memo… (%1$ss)"</string>
     <string name="l10n_dynamic_052">"Sentence %1$s: %2$s"</string>
     <string name="l10n_dynamic_053">"+ %1$s more selected sentences"</string>
     <string name="l10n_dynamic_054">"Start quiz (%1$s)"</string>
@@ -94,9 +94,9 @@
     <string name="l10n_dynamic_093">"%1$s cards"</string>
     <string name="l10n_dynamic_094">"Are you sure you want to delete \"%1$s\"? This action cannot be undone."</string>
     <string name="l10n_dynamic_095">"Sentence %1$s — tap to open"</string>
-    <string name="l10n_dynamic_096">"Opening \"%1$s\"..."</string>
+    <string name="l10n_dynamic_096">"Opening \"%1$s\"…"</string>
     <string name="l10n_dynamic_097">"Tap to jump to %1$s"</string>
-    <string name="l10n_dynamic_098">"🔥 %1$s active days in %2$s"</string>
+    <string name="l10n_dynamic_098">"%1$s active days in %2$s"</string>
     <string name="l10n_dynamic_099">"No reading days yet in %1$s"</string>
     <string name="l10n_dynamic_100">"%1$s%% consistency"</string>
     <string name="l10n_dynamic_101">"%1$s min reading"</string>
@@ -138,7 +138,7 @@
     <string name="l10n_dynamic_137">"%1$s of %2$s"</string>
     <string name="l10n_dynamic_138">"Attached Voice Memos (%1$s)"</string>
     <string name="l10n_dynamic_139">"🎙️ Memo %1$s (%2$ss)"</string>
-    <string name="l10n_dynamic_140">"🔴 Recording memo... (%1$ss)"</string>
+    <string name="l10n_dynamic_140">"🔴 Recording memo… (%1$ss)"</string>
     <string name="l10n_dynamic_141">"Current sentence: %1$s"</string>
     <string name="l10n_dynamic_142">"Sentence %1$s"</string>
     <string name="l10n_dynamic_143">"🎙️ Memo %1$s"</string>

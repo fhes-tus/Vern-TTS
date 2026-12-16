@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="l10n_widget_0" formatted="false">"Flashcard Sets"</string>
-    <string name="l10n_widget_1" formatted="false">"No flashcards yet 📚"</string>
+    <string name="l10n_widget_1" formatted="false">"No flashcards yet"</string>
     <string name="l10n_widget_2" formatted="false">"Create or import cards in Study Hub"</string>
     <string name="l10n_widget_3" formatted="false">"Select Flashcard Set 📚"</string>
     <string name="l10n_widget_4" formatted="false">"Review ›"</string>

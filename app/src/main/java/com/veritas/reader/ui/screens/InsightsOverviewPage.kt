@@ -102,7 +102,7 @@ internal fun LazyListScope.insightsOverview(
     }
     item(key = "bars") {
         val bars = InsightsPeriods.bars(range, today, snapshot.readingMillisByDate)
-        val locale = Locale.getDefault()
+        val locale = androidx.compose.ui.platform.LocalConfiguration.current.locales[0]
         val now = when (range) {
             InsightsRange.WEEK -> today.dayOfWeek.value - 1
             InsightsRange.MONTH -> (today.dayOfMonth - 1) / 7

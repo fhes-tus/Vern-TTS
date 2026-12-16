@@ -426,7 +426,7 @@ object VoiceManager {
                     kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Main) {
                         android.widget.Toast.makeText(
                             context.applicationContext,
-                            "Voice model not downloaded yet. Please download in Settings.",
+                            com.veritas.reader.AppText.get(context.applicationContext, com.veritas.reader.R.string.toast_voice_not_downloaded),
                             android.widget.Toast.LENGTH_LONG
                         ).show()
                     }
@@ -477,7 +477,7 @@ object VoiceManager {
                     kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Main) {
                         android.widget.Toast.makeText(
                             context.applicationContext,
-                            "Voice synthesis failed. Ensure model files are downloaded.",
+                            com.veritas.reader.AppText.get(context.applicationContext, com.veritas.reader.R.string.toast_voice_preview_failed),
                             android.widget.Toast.LENGTH_LONG
                         ).show()
                     }

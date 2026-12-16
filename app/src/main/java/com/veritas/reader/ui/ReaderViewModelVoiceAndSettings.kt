@@ -95,7 +95,7 @@ fun ReaderViewModel.saveNotesSettings(update: NotesSettings) {
                 _uiState.update { state ->
                     if (state.notesSettings == normalized) state.copy(notesSettings = previous) else state
                 }
-                withContext(Dispatchers.Main) { android.widget.Toast.makeText(getApplication(), "Could not save Notes preferences. Please try again.", android.widget.Toast.LENGTH_LONG).show() }
+                withContext(Dispatchers.Main) { android.widget.Toast.makeText(getApplication(), com.veritas.reader.AppText.get(getApplication(), com.veritas.reader.R.string.toast_notes_prefs_failed), android.widget.Toast.LENGTH_LONG).show() }
             }
         }
     }
@@ -208,7 +208,7 @@ fun ReaderViewModel.saveVoiceSettings(update: VoiceSettings) {
                 _uiState.update { it.copy(voiceSettings = saved) }
                 PlaybackStateStore.rate = saved.preferredRate
                 PlaybackStateStore.pitch = saved.preferredPitch
-                PlaybackStateStore.statusMessage = "Voice updated: ${saved.displayName}."
+                PlaybackStateStore.statusMessage = com.veritas.reader.AppText.get(getApplication(), com.veritas.reader.R.string.pb_voice_updated, saved.displayName)
                 sendPlaybackIntent(
                     context = getApplication(),
                     action = PlaybackActions.ACTION_UPDATE_PLAYBACK_SETTINGS,

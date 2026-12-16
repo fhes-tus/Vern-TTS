@@ -27,7 +27,7 @@ internal fun ReaderViewModel.importSharedNote(share: IncomingShare): kotlinx.cor
         previousShare?.join()
         generalNoteSaveJob?.join()
         val context = getApplication<Application>()
-        if (share.uris.isNotEmpty()) Toast.makeText(context, "Saving shared attachments…", Toast.LENGTH_SHORT).show()
+        if (share.uris.isNotEmpty()) Toast.makeText(context, com.veritas.reader.AppText.get(context, com.veritas.reader.R.string.toast_saving_shared), Toast.LENGTH_SHORT).show()
         val ownedFiles = mutableListOf<File>()
         var persisted = false
         try {
@@ -76,7 +76,7 @@ internal fun ReaderViewModel.importSharedNote(share: IncomingShare): kotlinx.cor
             throw cancelled
         } catch (failure: Exception) {
             android.util.Log.e("Notes", "Could not import shared note", failure)
-            Toast.makeText(context, "Could not save shared content. Please share it again.", Toast.LENGTH_LONG).show()
+            Toast.makeText(context, com.veritas.reader.AppText.get(context, com.veritas.reader.R.string.toast_shared_save_failed), Toast.LENGTH_LONG).show()
         } finally {
             if (!persisted) withContext(NonCancellable + Dispatchers.IO) { ownedFiles.forEach { it.delete() } }
         }

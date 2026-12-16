@@ -259,7 +259,7 @@
     <string name="ui_create_notebooks_to_organise_your_notes_a_note_can_belong_to_more" formatted="false">"Create notebooks to organise your notes. A note can belong to more than one."</string>
     <string name="ui_create_something_new" formatted="false">"Create something new"</string>
     <string name="ui_create_with_ai" formatted="false">"Create with AI"</string>
-    <string name="ui_creating_audio_from_this_reading" formatted="false">"Creating audio from this reading..."</string>
+    <string name="ui_creating_audio_from_this_reading" formatted="false">"Creating audio from this reading…"</string>
     <string name="ui_creating_notebook" formatted="false">"Creating notebook…"</string>
     <string name="ui_credit_the_author_narrator_or_character_who_said_it" formatted="false">"Credit the author, narrator or character who said it."</string>
     <string name="ui_current_reading_is_in_this_list" formatted="false">"Current reading is in this collection"</string>
@@ -509,7 +509,7 @@
     <string name="ui_jump" formatted="false">"Jump"</string>
     <string name="ui_jump_to_page" formatted="false">"Jump to Page"</string>
     <string name="ui_jump_to_page_8a8ded9" formatted="false">"Jump to page"</string>
-    <string name="ui_jump_to_page_c8b54ed" formatted="false">"Jump to page..."</string>
+    <string name="ui_jump_to_page_c8b54ed" formatted="false">"Jump to page…"</string>
     <string name="ui_keep_editing" formatted="false">"Keep editing"</string>
     <string name="ui_keep_your_reading_space_up_to_date" formatted="false">"Keep your reading space up to date."</string>
     <string name="ui_keys_are_saved_locally_on_your_device_only" formatted="false">" Keys are saved locally on your device only."</string>
@@ -539,7 +539,7 @@
     <string name="ui_loading" formatted="false">"Loading…"</string>
     <string name="ui_loading_8f26c65" formatted="false">"Loading"</string>
     <string name="ui_loading_illustration" formatted="false">"Loading illustration…"</string>
-    <string name="ui_loading_voice_models" formatted="false">"Loading voice models..."</string>
+    <string name="ui_loading_voice_models" formatted="false">"Loading voice models…"</string>
     <string name="ui_local_library_no_ads_offline_voices" formatted="false">"🔒 LOCAL LIBRARY · NO ADS · OFFLINE VOICES"</string>
     <string name="ui_made_better_together" formatted="false">"Made better together"</string>
     <string name="ui_make_a_copy" formatted="false">"Make a Copy"</string>
@@ -549,7 +549,7 @@
     <string name="ui_manual_importers_ai_settings" formatted="false">"Manual Importers &amp; AI Settings"</string>
     <string name="ui_manual_session" formatted="false">"Manual session"</string>
     <string name="ui_mark_finished" formatted="false">"Mark finished"</string>
-    <string name="ui_mastered" formatted="false">"Mastered 🏆"</string>
+    <string name="ui_mastered" formatted="false">"Mastered"</string>
     <string name="ui_mastered_100" formatted="false">"Mastered 100%"</string>
     <string name="ui_match" formatted="false">"Match"</string>
     <string name="ui_match_case" formatted="false">"Match case"</string>
@@ -704,13 +704,13 @@
     <string name="ui_open_source_licenses" formatted="false">"Open Source Licenses"</string>
     <string name="ui_open_study_tools" formatted="false">"Open study tools"</string>
     <string name="ui_open_text_editor_to_correct_text" formatted="false">"Open text editor to correct text"</string>
-    <string name="ui_opening_document" formatted="false">"Opening document..."</string>
+    <string name="ui_opening_document" formatted="false">"Opening document…"</string>
     <string name="ui_opening_folder" formatted="false">"Opening folder."</string>
     <string name="ui_opens_your_chosen_assistant_or_the_share_menu_your_draft_stays_he" formatted="false">"Opens your chosen assistant or the share menu. Your draft stays here when you return."</string>
     <string name="ui_order" formatted="false">"Order:"</string>
     <string name="ui_original" formatted="false">"Original"</string>
     <string name="ui_original_document_view" formatted="false">"Original Document View"</string>
-    <string name="ui_original_document_view_is_unavailable" formatted="false">"⚠️ original document view is unavailable"</string>
+    <string name="ui_original_document_view_is_unavailable" formatted="false">"original document view is unavailable"</string>
     <string name="ui_original_image_view" formatted="false">"Original Image View"</string>
     <string name="ui_original_passage" formatted="false">"Original passage"</string>
     <string name="ui_original_pdf_navigation" formatted="false">"Original PDF navigation"</string>
@@ -733,12 +733,12 @@
     <string name="ui_paste_ai_reply_add_cards" formatted="false">"Paste AI reply → add cards"</string>
     <string name="ui_paste_ai_response_here" formatted="false">"Paste AI response here"</string>
     <string name="ui_paste_cards" formatted="false">"Paste cards"</string>
-    <string name="ui_paste_flashcards_quiz_or_study_notes" formatted="false">"Paste flashcards, quiz, or study notes..."</string>
+    <string name="ui_paste_flashcards_quiz_or_study_notes" formatted="false">"Paste flashcards, quiz, or study notes…"</string>
     <string name="ui_paste_loose_text_a_document_snippet_or_email_contents_below" formatted="false">"Paste loose text, a document snippet, or email contents below:"</string>
     <string name="ui_paste_quiz" formatted="false">"Paste quiz"</string>
     <string name="ui_paste_text" formatted="false">"Paste Text"</string>
     <string name="ui_paste_text_e6f8612" formatted="false">"Paste text"</string>
-    <string name="ui_paste_text_here" formatted="false">"Paste text here..."</string>
+    <string name="ui_paste_text_here" formatted="false">"Paste text here…"</string>
     <string name="ui_paste_text_or_url" formatted="false">"Paste text or URL"</string>
     <string name="ui_paste_the_ai_app_s_quiz_reply_below_q_a_b_c_d_answer_format" formatted="false">"Paste the AI app\'s quiz reply below (Q: / A) B) C) D) / Answer: format)."</string>
     <string name="ui_paste_the_ai_app_s_reply_below_cards_are_detected_from_q_a_or_fro" formatted="false">"Paste the AI app\'s reply below. Cards are detected from Q:/A: (or Front:/Back:) pairs."</string>
@@ -773,7 +773,7 @@
     <string name="ui_powerpoint_slide_view" formatted="false">"PowerPoint Slide View"</string>
     <string name="ui_ppt" formatted="false">"PPT"</string>
     <string name="ui_preparing_audio" formatted="false">"Preparing audio…"</string>
-    <string name="ui_preparing_export" formatted="false">"Preparing export..."</string>
+    <string name="ui_preparing_export" formatted="false">"Preparing export…"</string>
     <string name="ui_preparing_image" formatted="false">"Preparing image…"</string>
     <string name="ui_preparing_page_illustrations" formatted="false">"Preparing page illustrations…"</string>
     <string name="ui_preview" formatted="false">"Preview"</string>
@@ -930,7 +930,7 @@
     <string name="ui_rich_colors_from_your_selected_theme" formatted="false">"Rich colors from your selected theme"</string>
     <string name="ui_rotate_view_90" formatted="false">"Rotate View (90°)"</string>
     <string name="ui_rsvp_speed_reader" formatted="false">"RSVP Speed Reader"</string>
-    <string name="ui_rsvp_speed_reader_8bf1641" formatted="false">"⚡ RSVP Speed Reader"</string>
+    <string name="ui_rsvp_speed_reader_8bf1641" formatted="false">"RSVP Speed Reader"</string>
     <string name="ui_sample" formatted="false">"Sample"</string>
     <string name="ui_sample_question_1" formatted="false">"Sample Question 1"</string>
     <string name="ui_sanctuary_001" formatted="false">"SANCTUARY · 001"</string>
@@ -952,16 +952,16 @@
     <string name="ui_search" formatted="false">"Search"</string>
     <string name="ui_search_books" formatted="false">"Search books"</string>
     <string name="ui_search_f54fbca" formatted="false">"Search…"</string>
-    <string name="ui_search_features_e_g_read_out_loud_dark_mode_pdf" formatted="false">"Search features (e.g. read out loud, dark mode, pdf)..."</string>
-    <string name="ui_search_files" formatted="false">"Search files..."</string>
+    <string name="ui_search_features_e_g_read_out_loud_dark_mode_pdf" formatted="false">"Search features (e.g. read out loud, dark mode, pdf)…"</string>
+    <string name="ui_search_files" formatted="false">"Search files…"</string>
     <string name="ui_search_in_book" formatted="false">"Search in book"</string>
-    <string name="ui_search_in_document" formatted="false">"Search in document..."</string>
+    <string name="ui_search_in_document" formatted="false">"Search in document…"</string>
     <string name="ui_search_library" formatted="false">"Search library"</string>
     <string name="ui_search_links" formatted="false">"Search links"</string>
     <string name="ui_search_notes" formatted="false">"Search notes"</string>
     <string name="ui_search_quizzes_by_title_or_book" formatted="false">"Search quizzes by title or book…"</string>
     <string name="ui_search_voices" formatted="false">"Search voices"</string>
-    <string name="ui_search_voices_or_languages" formatted="false">"Search voices or languages..."</string>
+    <string name="ui_search_voices_or_languages" formatted="false">"Search voices or languages…"</string>
     <string name="ui_searching_every_document" formatted="false">"Searching every document…"</string>
     <string name="ui_see_all" formatted="false">"See all →"</string>
     <string name="ui_see_all_2941c5c" formatted="false">"See all"</string>
@@ -1236,7 +1236,7 @@
     <string name="ui_word_replacements_before_playback" formatted="false">"Word replacements before playback"</string>
     <string name="ui_work_with_a_passage_from_your_reading_or_send_it_to_an_assistant" formatted="false">"Work with a passage from your reading, or send it to an assistant you already use."</string>
     <string name="ui_workflow_steps" formatted="false">"Workflow Steps"</string>
-    <string name="ui_working_on_backup_file" formatted="false">"Working on backup file..."</string>
+    <string name="ui_working_on_backup_file" formatted="false">"Working on backup file…"</string>
     <string name="ui_write_note" formatted="false">"Write Note"</string>
     <string name="ui_write_note_96dcbf1" formatted="false">"Write note"</string>
     <string name="ui_write_notes_about_this_document" formatted="false">"Write notes about this document"</string>

@@ -179,6 +179,8 @@ internal fun CalendarHeatMap(
                 }
 
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    // The streak's mark is the app's fire icon, not an emoji in the text (owner, 15 December 2026).
+                    if (activeDaysInMonth > 0) StreakFlame(Modifier.padding(top = 1.dp))
                     Text(
                         if (activeDaysInMonth > 0) menuString(R.string.l10n_dynamic_098, localizedUiValue(activeDaysInMonth), localizedUiValue(currentMonthData.name))
                         else menuString(R.string.l10n_dynamic_099, localizedUiValue(currentMonthData.name)),

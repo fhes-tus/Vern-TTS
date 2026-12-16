@@ -216,13 +216,13 @@ internal fun ReaderDock(
                                 now = System.currentTimeMillis()
                             }
                         }
-                        val pageLabel = menuString(R.string.reader_dock_page, pageIndex + 1, pageCount.coerceAtLeast(1))
+                        val pageLabel = menuString(R.string.reader_dock_page, localizedUiValue(pageIndex + 1), localizedUiValue(pageCount.coerceAtLeast(1)))
                         val timerLabel = when {
                             sleepTimer == null || !sleepTimer.isActive(now) -> null
                             sleepTimer.stopAtEndOfSection -> menuString(R.string.reader_dock_timer_end_of_section)
                             else -> menuString(
                                 R.string.reader_dock_timer_left,
-                                com.veritas.reader.VeritasSleepTimerFormatter.formatRemaining(sleepTimer.remainingMillis(now))
+                                com.veritas.reader.VeritasSleepTimerFormatter.formatRemaining(androidx.compose.ui.platform.LocalContext.current, sleepTimer.remainingMillis(now))
                             )
                         }
                         Text(
@@ -510,7 +510,7 @@ internal fun ReaderControlsSheet(
                     onPaperToneModeChange(next)
                     Toast.makeText(
                         context,
-                        context.resources.getString(R.string.reader_paper_tone_selected, context.getString(paperToneLabel(next))),
+                        com.veritas.reader.AppText.get(context, R.string.reader_paper_tone_selected, com.veritas.reader.AppText.get(context, paperToneLabel(next))),
                         Toast.LENGTH_SHORT
                     ).show()
                 }
@@ -1346,7 +1346,7 @@ internal fun ReaderVoiceListSheet(
                                 menuString(R.string.settings_get_voice_size, com.veritas.reader.tts.VoiceModelManager.downloadSizeMb(model).toInt()),
                                 style = MaterialTheme.typography.labelSmall, color = scheme.onSurfaceVariant
                             )
-                            voice.requiresNetwork -> Text("Online", style = MaterialTheme.typography.labelSmall, color = scheme.onSurfaceVariant)
+                            voice.requiresNetwork -> Text(menuString(R.string.vc_online), style = MaterialTheme.typography.labelSmall, color = scheme.onSurfaceVariant)
                         }
                     }
                     when {

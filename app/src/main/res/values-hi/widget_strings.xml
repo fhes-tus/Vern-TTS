@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="l10n_widget_0" formatted="false">"फ़्लैशकार्ड सेट"</string>
-    <string name="l10n_widget_1" formatted="false">"अभी फ़्लैशकार्ड नहीं हैं 📚"</string>
+    <string name="l10n_widget_1" formatted="false">"अभी फ़्लैशकार्ड नहीं हैं"</string>
     <string name="l10n_widget_2" formatted="false">"अध्ययन में कार्ड बनाएं या आयात करें"</string>
     <string name="l10n_widget_3" formatted="false">"फ़्लैशकार्ड सेट चुनें 📚"</string>
     <string name="l10n_widget_4" formatted="false">"दोहराएं ›"</string>

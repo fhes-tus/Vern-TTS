@@ -226,22 +226,25 @@ internal object NoteSharing {
     }
 
     private fun prepareAndShare(context: Context, prepare: () -> Intent) {
-        Toast.makeText(context, "Preparing to share…", Toast.LENGTH_SHORT).show()
+        Toast.makeText(context, com.veritas.reader.AppText.get(context, com.veritas.reader.R.string.toast_preparing_share), Toast.LENGTH_SHORT).show()
         // Tied to the screen that asked: leaving it cancels the preparation instead of sharing later.
         val owner = (context as? androidx.lifecycle.LifecycleOwner)?.lifecycleScope ?: CoroutineScope(Dispatchers.Main)
         owner.launch(Dispatchers.Main) {
             try { launchShare(context, withContext(Dispatchers.IO) { prepare() }, "Share from Vern") }
-            catch (failure: Exception) { Toast.makeText(context, failure.message ?: "Could not prepare sharing", Toast.LENGTH_LONG).show() }
+            catch (failure: Exception) {
+                android.util.Log.w("NoteSharing", "Could not prepare sharing", failure)
+                Toast.makeText(context, com.veritas.reader.AppText.get(context, com.veritas.reader.R.string.toast_share_prepare_failed), Toast.LENGTH_LONG).show()
+            }
         }
     }
 
     private fun launchShare(context: Context, intent: Intent?, title: String) {
         if (intent == null) {
-            Toast.makeText(context, "Nothing available to share", Toast.LENGTH_SHORT).show()
+            Toast.makeText(context, com.veritas.reader.AppText.get(context, com.veritas.reader.R.string.toast_nothing_to_share), Toast.LENGTH_SHORT).show()
             return
         }
         runCatching { context.startActivity(Intent.createChooser(intent, title)) }.onFailure {
-            Toast.makeText(context, "Could not open sharing", Toast.LENGTH_SHORT).show()
+            Toast.makeText(context, com.veritas.reader.AppText.get(context, com.veritas.reader.R.string.toast_share_open_failed), Toast.LENGTH_SHORT).show()
         }
     }
 }

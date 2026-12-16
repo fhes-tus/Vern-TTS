@@ -5,7 +5,7 @@
     <string name="a11y_goal_progress">"매일 목표 진행: %1$s %%"</string>
     <string name="a11y_reading_days">"읽음 일, 월요일부터 일요일: %1$s"</string>
     <string name="a11y_reading_minutes">"독서 분, 월요일부터 일요일 : %1$s"</string>
-    <string name="a11y_day_read" formatted="false">"..."</string>
+    <string name="a11y_day_read" formatted="false">"…"</string>
     <string name="a11y_day_unread" formatted="false">"읽지 않은"</string>
     <string name="language_follow_device_named">"기기 언어 사용 · %1$s"</string>
     <string name="language_device_behavior" formatted="false">"기기 언어를 사용하면 Vern의 언어 설정이 초기화되고 기기의 언어 설정을 따릅니다. 지원되는 언어가 없으면 영어로 표시됩니다. 기기 언어를 변경하면 Vern에도 자동으로 반영됩니다."</string>
@@ -103,7 +103,7 @@
     <string name="cloud_rhvoice" formatted="false">"RHVoice - 선택한 언어를위한 오프라인 음성; 대부분의 무료이며 일부는 유료입니다."</string>
     <string name="cloud_espeak" formatted="false">"eSpeak NG - 컴팩트, 많은 언어, 명확 합성 사운드"</string>
     <string name="cloud_preview_text" formatted="false">"의논하기 Vern. 이것은 당신의 독서 음성의 짧은 시사입니다."</string>
-    <string name="cloud_preview_playing" formatted="false">"클라우드 보이스 미리보기 재생 ..."</string>
+    <string name="cloud_preview_playing" formatted="false">"클라우드 보이스 미리보기 재생 …"</string>
     <string name="cloud_preview_done" formatted="false">"미리보기 완료. 이 음성을 읽을 수 있습니다."</string>
     <string name="cloud_saved" formatted="false">"Cloud 음성을 사용하여 독서를 할 수 있습니다."</string>
     <string name="cloud_stopped" formatted="false">"미리보기가 중단되었습니다. 이미 제출된 텍스트는 여전히 청구 될 수 있습니다."</string>
@@ -123,7 +123,7 @@
     <string name="voice_download_busy" formatted="false">"다운로드 호스트는 바쁜 또는 제한 요청입니다. 대기 및 재시."</string>
     <string name="voice_download_storage" formatted="false">"이 음성을 다운로드하고 설치하기 위해 충분한 공간이 없습니다. 무료 일부 공간과 재시동."</string>
     <string name="voice_download_integrity" formatted="false">"음성 다운로드는 확인되지 않았습니다. 신선한 복사본을 얻는 재시동."</string>
-    <string name="voice_download_retrying" formatted="false">"연결 중단. 재시동 ..."</string>
+    <string name="voice_download_retrying" formatted="false">"연결 중단. 재시동 …"</string>
     <string name="voice_download_title">"다운로드 %1$s?"</string>
     <string name="voice_download_notice">"의약 %1$s MB 다운로드. 설치는 풀기위한 여분의 공간을 필요로한다. 설치 후,이 목소리가 오프라인 작동합니다. %2$s"</string>
     <string name="voice_studio_help" formatted="false">"Studio는 영어 음성을 통해 하나의 패키지를 공유합니다. 표현식 문헌은 다음의 구절이 생성되는 동안 일시 중지될 수 있습니다."</string>
@@ -185,12 +185,12 @@
     <string name="l10n_dynamic_035">"✨ %1$s Flashcards 생성"</string>
     <string name="l10n_dynamic_036">"⁇  %1$s 시험 질문"</string>
     <string name="l10n_dynamic_037">"%1$s의 샘플 1"</string>
-    <string name="l10n_dynamic_038">"... (+ %1$s 더 많은 옵션)"</string>
+    <string name="l10n_dynamic_038">"… (+ %1$s 더 많은 옵션)"</string>
     <string name="l10n_dynamic_039">"%1$s · API 키 저장"</string>
     <string name="l10n_dynamic_040">"%1$s • 페이지 %2$s 의 의 %3$s"</string>
     <string name="l10n_dynamic_041">"%1$s 인앱"</string>
     <string name="l10n_dynamic_042">"%1$s 문장 • ~%2$s 의 말"</string>
-    <string name="l10n_dynamic_043">"%1$s에 대 한 대기 ..."</string>
+    <string name="l10n_dynamic_043">"%1$s에 대 한 대기 …"</string>
     <string name="l10n_dynamic_044">"의 특징 %1$s 의 의 %2$s"</string>
     <string name="l10n_dynamic_045">"중지 및 저장 녹음 ( %1$s s)"</string>
     <string name="l10n_dynamic_046">"의논하기 %1$s 의 의 %2$s"</string>
@@ -198,7 +198,7 @@
     <string name="l10n_dynamic_048">"%1$s / 300 단어"</string>
     <string name="l10n_dynamic_049">"▶️  ⁇ %1$s (%2$ss)의"</string>
     <string name="l10n_dynamic_050">"⁇ ️ 음성 메모 %1$s (%2$ss)의"</string>
-    <string name="l10n_dynamic_051">"✓ 메모 기록 ... ( %1$s s)"</string>
+    <string name="l10n_dynamic_051">"✓ 메모 기록 … ( %1$s s)"</string>
     <string name="l10n_dynamic_052">"의논하기 %1$s: %2$s"</string>
     <string name="l10n_dynamic_053">"+ %1$s 더 많은 선택된 문장"</string>
     <string name="l10n_dynamic_054">"퀴즈 시작 ( %1$s )"</string>
@@ -241,9 +241,9 @@
     <string name="l10n_dynamic_093">"%1$s 카드"</string>
     <string name="l10n_dynamic_094">"\" %1$s\"을 삭제하시겠습니까? 이 동작은 번들 수 없습니다."</string>
     <string name="l10n_dynamic_095">"문장 %1$s - 열려면 탭"</string>
-    <string name="l10n_dynamic_096">"열기 \" %1$s\"..."</string>
+    <string name="l10n_dynamic_096">"열기 \" %1$s\"…"</string>
     <string name="l10n_dynamic_097">"%1$s로 점프 탭"</string>
-    <string name="l10n_dynamic_098">"🔥 %1$s 활동 일 %2$s"</string>
+    <string name="l10n_dynamic_098">"%1$s 활동 일 %2$s"</string>
     <string name="l10n_dynamic_099">"아직 %1$s"</string>
     <string name="l10n_dynamic_100">"%1$s%% 뚱 베어"</string>
     <string name="l10n_dynamic_101">"%1$s 분의 독서"</string>
@@ -285,7 +285,7 @@
     <string name="l10n_dynamic_137">"%1$s 의 의 %2$s"</string>
     <string name="l10n_dynamic_138">"첨부된 음성 메모 ( %1$s )"</string>
     <string name="l10n_dynamic_139">"⁇ ️ ᄒᄒ %1$s (%2$ss)의"</string>
-    <string name="l10n_dynamic_140">"✓ 메모 기록 ... ( %1$s s)"</string>
+    <string name="l10n_dynamic_140">"✓ 메모 기록 … ( %1$s s)"</string>
     <string name="l10n_dynamic_141">"현재 문장: %1$s"</string>
     <string name="l10n_dynamic_142">"문장 %1$s"</string>
     <string name="l10n_dynamic_143">"⁇ ️ %1$s"</string>
@@ -325,12 +325,12 @@
     <string name="l10n_dynamic_177">"%1$s WPM"</string>
     <string name="l10n_dynamic_178">"%1$s • 진행: %2$s%%"</string>
     <string name="l10n_dynamic_179">"(단, %1$s)를 왼쪽으로:"</string>
-    <string name="l10n_dynamic_180" formatted="false">"사용 $1, $2... 캡처된 부품; $0 전체 일치에 대 한 $$ 달러 기호."</string>
+    <string name="l10n_dynamic_180" formatted="false">"사용 $1, $2… 캡처된 부품; $0 전체 일치에 대 한 $$ 달러 기호."</string>
     <string name="l10n_dynamic_182">"새로운 업데이트 가능: %1$s"</string>
     <string name="l10n_dynamic_183">"다운로드 업데이트: %1$s%%"</string>
     <string name="l10n_dynamic_184">"다운로드 실패: %1$s"</string>
     <string name="l10n_dynamic_185">"%1$s %2$s 의 의 %3$s"</string>
-    <string name="l10n_dynamic_186">"%1$s로 이동 ..."</string>
+    <string name="l10n_dynamic_186">"%1$s로 이동 …"</string>
     <string name="l10n_dynamic_187">"%1$s] (1)"</string>
     <string name="l10n_dynamic_188">"의 의 %1$s (%2$s)"</string>
     <string name="l10n_dynamic_189">"의 특징 %1$s 1과 %2$s:"</string>
@@ -350,7 +350,7 @@
     <string name="l10n_dynamic_203">"책갈피: %1$s"</string>
     <string name="l10n_dynamic_204">"저장 항목: %1$s"</string>
     <string name="l10n_dynamic_205">"총 : %1$s %2$s"</string>
-    <string name="l10n_dynamic_206">"%1$s]"</string>
+    <string name="l10n_dynamic_206">"%1$s"</string>
     <string name="l10n_dynamic_207">"카드: %1$s"</string>
     <string name="l10n_dynamic_208">"카드 준비: %1$s"</string>
     <string name="l10n_dynamic_209">"이 장치에서 제거하기 위해 읽기 : %1$s ."</string>
@@ -391,7 +391,7 @@
     <string name="language_follow_device" formatted="false">"기기 언어 사용"</string>
     <string name="language_preview" formatted="false">"미리 보기 번역"</string>
     <string name="language_preview_notice" formatted="false">"번역은 미리 보기 버전입니다. 일부 항목은 영어로 표시될 수 있습니다."</string>
-    <string name="library_resume_progress">"의논하기 %1$d 의 의 %2$d · %3$d%% ..."</string>
+    <string name="library_resume_progress">"의논하기 %1$d 의 의 %2$d · %3$d%% …"</string>
     <string name="reading_goal_target">"대상 : %1$s"</string>
     <string name="reading_less_than_minute" formatted="false">"1분 미만"</string>
     <string name="reading_next_statistic" formatted="false">"다음 읽기 통계"</string>
@@ -455,11 +455,11 @@
     <string name="ui_add_to_vocabulary" formatted="false">"구약에 추가"</string>
     <string name="ui_add_your_first_read" formatted="false">"첫 번째 읽기"</string>
     <string name="ui_added" formatted="false">"의 확장"</string>
-    <string name="ui_adding_attachment" formatted="false">"첨부파일 추가..."</string>
+    <string name="ui_adding_attachment" formatted="false">"첨부파일 추가…"</string>
     <string name="ui_again" formatted="false">"의제정보"</string>
     <string name="ui_ai_app_handoff_flashcards_quizzes" formatted="false">"AI 앱 핸드오프, 플래시 카드 및 퀴즈"</string>
     <string name="ui_ai_assistant_preference" formatted="false">"AI Assistant 설정"</string>
-    <string name="ui_ai_is_preparing_study_materials" formatted="false">"AI는 연구 자료를 준비하고 있습니다 ..."</string>
+    <string name="ui_ai_is_preparing_study_materials" formatted="false">"AI는 연구 자료를 준비하고 있습니다 …"</string>
     <string name="ui_ai_language" formatted="false">"AI 및 언어"</string>
     <string name="ui_ai_output_can_contain_mistakes_keep_the_original_passage_availabl" formatted="false">"AI 출력은 실수를 포함 할 수 있습니다. 생성 된 연구 자료를 사용할 때 원래의 통과를 유지하십시오."</string>
     <string name="ui_ai_provider_key_setup" formatted="false">"AI 공급자 &amp; 열쇠 체제"</string>
@@ -544,7 +544,7 @@
     <string name="ui_browse_files" formatted="false">"파일 찾아보기"</string>
     <string name="ui_browse_storage" formatted="false">"Browse 저장"</string>
     <string name="ui_build_a_playlist_from_your_library" formatted="false">"도서관에서 재생 목록을 작성합니다."</string>
-    <string name="ui_building_outline" formatted="false">"건물 개요 ..."</string>
+    <string name="ui_building_outline" formatted="false">"건물 개요 …"</string>
     <string name="ui_bulleted_list" formatted="false">"관련 상품"</string>
     <string name="ui_cancel" formatted="false">"취소"</string>
     <string name="ui_cancel_download" formatted="false">"다운로드"</string>
@@ -558,7 +558,7 @@
     <string name="ui_chapters_headings_sections" formatted="false">"장, 제목 및 섹션"</string>
     <string name="ui_check_for_the_latest_vern_version" formatted="false">"최신 Vern"</string>
     <string name="ui_check_for_updates" formatted="false">"자주 묻는 질문"</string>
-    <string name="ui_checking_for_updates" formatted="false">"업데이트에 대한 확인 ..."</string>
+    <string name="ui_checking_for_updates" formatted="false">"업데이트에 대한 확인 …"</string>
     <string name="ui_checklist" formatted="false">"의논하기"</string>
     <string name="ui_checklist_toggle" formatted="false">"퀵메뉴"</string>
     <string name="ui_choose_a_pace_you_can_follow_comfortably" formatted="false">"편안하게 따라 할 수있는 속도를 선택하십시오."</string>
@@ -635,8 +635,8 @@
     <string name="ui_create_notebooks_to_organise_your_notes_a_note_can_belong_to_more" formatted="false">"노트를 정리하기 위해 노트북을 만듭니다. 메모는 1 개 이상에 속할 수 있습니다."</string>
     <string name="ui_create_something_new" formatted="false">"새로운 것을 창조하십시오"</string>
     <string name="ui_create_with_ai" formatted="false">"AI로 만든"</string>
-    <string name="ui_creating_audio_from_this_reading" formatted="false">"이 독서에서 오디오를 만들기 ..."</string>
-    <string name="ui_creating_notebook" formatted="false">"노트북 만들기 ..."</string>
+    <string name="ui_creating_audio_from_this_reading" formatted="false">"이 독서에서 오디오를 만들기 …"</string>
+    <string name="ui_creating_notebook" formatted="false">"노트북 만들기 …"</string>
     <string name="ui_credit_the_author_narrator_or_character_who_said_it" formatted="false">"저자, 항해자 또는 문자를 신용하십시오."</string>
     <string name="ui_current_reading_is_in_this_list" formatted="false">"현재 판독은 이 목록에서"</string>
     <string name="ui_current_streak" formatted="false">"현재 streak"</string>
@@ -784,10 +784,10 @@
     <string name="ui_find_or_create_a_notebook" formatted="false">"노트북 찾기"</string>
     <string name="ui_find_replace" formatted="false">"찾기 및 교체"</string>
     <string name="ui_find_vern_online" formatted="false">"의 특징 Vern 의 모든"</string>
-    <string name="ui_finding_more_files" formatted="false">"더 많은 파일 찾기 ..."</string>
+    <string name="ui_finding_more_files" formatted="false">"더 많은 파일 찾기 …"</string>
     <string name="ui_finish" formatted="false">"의 끝"</string>
     <string name="ui_finished" formatted="false">"읽기 완료"</string>
-    <string name="ui_finishing" formatted="false">"의..."</string>
+    <string name="ui_finishing" formatted="false">"의…"</string>
     <string name="ui_first_day_of_reading" formatted="false">"첫날 독서"</string>
     <string name="ui_fit_to_screen" formatted="false">"화면에 적합"</string>
     <string name="ui_flag_question_for_review" formatted="false">"리뷰의 국문"</string>
@@ -882,7 +882,7 @@
     <string name="ui_jump" formatted="false">"뚱 베어"</string>
     <string name="ui_jump_to_page" formatted="false">"으로 이동"</string>
     <string name="ui_jump_to_page_8a8ded9" formatted="false">"으로 이동"</string>
-    <string name="ui_jump_to_page_c8b54ed" formatted="false">"으로 이동 페이지..."</string>
+    <string name="ui_jump_to_page_c8b54ed" formatted="false">"으로 이동 페이지…"</string>
     <string name="ui_keep_editing" formatted="false">"의정부"</string>
     <string name="ui_keep_your_reading_space_up_to_date" formatted="false">"날짜까지 독서 공간을 유지하십시오."</string>
     <string name="ui_keys_are_saved_locally_on_your_device_only" formatted="false">"Keys는 기기에서만 로컬로 저장됩니다."</string>
@@ -907,12 +907,12 @@
     <string name="ui_listen_to_anything_eyes_free" formatted="false">"모든 것을 듣는다. 눈이 없는 것."</string>
     <string name="ui_listening" formatted="false">"의논하기"</string>
     <string name="ui_listening_time" formatted="false">"시간 표시"</string>
-    <string name="ui_lite" formatted="false">"..."</string>
+    <string name="ui_lite" formatted="false">"…"</string>
     <string name="ui_live_preview" formatted="false">"라이브 미리보기"</string>
-    <string name="ui_loading" formatted="false">"의..."</string>
+    <string name="ui_loading" formatted="false">"의…"</string>
     <string name="ui_loading_8f26c65" formatted="false">"의 특징"</string>
-    <string name="ui_loading_illustration" formatted="false">"로딩..."</string>
-    <string name="ui_loading_voice_models" formatted="false">"로딩 음성 모델 ..."</string>
+    <string name="ui_loading_illustration" formatted="false">"로딩…"</string>
+    <string name="ui_loading_voice_models" formatted="false">"로딩 음성 모델 …"</string>
     <string name="ui_local_library_no_ads_offline_voices" formatted="false">"⁇  · NO ADS · OFFLINE VOICES"</string>
     <string name="ui_made_better_together" formatted="false">"더 잘"</string>
     <string name="ui_make_a_copy" formatted="false">"의논하기"</string>
@@ -930,7 +930,7 @@
     <string name="ui_match_changing_text_with_markers_such_as_n_or_text" formatted="false">"[n] 또는 {text}와 같은 마커와 일치 변경 텍스트."</string>
     <string name="ui_match_pattern" formatted="false">"일치 패턴"</string>
     <string name="ui_matches_complete_words_and_phrases" formatted="false">"일치 완전한 단어와 구문."</string>
-    <string name="ui_measuring" formatted="false">"측정 ..."</string>
+    <string name="ui_measuring" formatted="false">"측정 …"</string>
     <string name="ui_menu" formatted="false">"메뉴"</string>
     <string name="ui_minimum_word_gap" formatted="false">"최소 단어 간격"</string>
     <string name="ui_minutes" formatted="false">"의 특징"</string>
@@ -954,7 +954,7 @@
     <string name="ui_move_up_b4f57cd" formatted="false">"뚱 베어"</string>
     <string name="ui_move_up_in_queue" formatted="false">"queue에서 이동"</string>
     <string name="ui_my_library" formatted="false">"내 라이브러리"</string>
-    <string name="ui_n_matches_1_12_use_number_word_or_text_for_example_text_matches_a" formatted="false">"[n] match [1], [12]... {number}, {word} 또는 {text}을 사용하십시오. 예를 들어, _{text}_는 밑줄이 붙은 구문에 일치합니다. 삽입된 단어는 삽입 표시를 대체할 때 별도 유지됩니다."</string>
+    <string name="ui_n_matches_1_12_use_number_word_or_text_for_example_text_matches_a" formatted="false">"[n] match [1], [12]… {number}, {word} 또는 {text}을 사용하십시오. 예를 들어, _{text}_는 밑줄이 붙은 구문에 일치합니다. 삽입된 단어는 삽입 표시를 대체할 때 별도 유지됩니다."</string>
     <string name="ui_name" formatted="false">"이름 *"</string>
     <string name="ui_name_as_it_appears_in_the_book" formatted="false">"이름 책에 표시"</string>
     <string name="ui_name_for_the_home_tab_welcome" formatted="false">"홈 탭의 이름 환영"</string>
@@ -1077,13 +1077,13 @@
     <string name="ui_open_source_licenses" formatted="false">"오픈 소스 라이센스"</string>
     <string name="ui_open_study_tools" formatted="false">"연구 도구"</string>
     <string name="ui_open_text_editor_to_correct_text" formatted="false">"텍스트 편집기를 열고 텍스트를 수정"</string>
-    <string name="ui_opening_document" formatted="false">"문서 열기 ..."</string>
+    <string name="ui_opening_document" formatted="false">"문서 열기 …"</string>
     <string name="ui_opening_folder" formatted="false">"폴더 열기."</string>
     <string name="ui_opens_your_chosen_assistant_or_the_share_menu_your_draft_stays_he" formatted="false">"선택된 조수 또는 공유 메뉴를 엽니다. 이 글을 반환하면 이곳에 새 글이 올라갑니다."</string>
     <string name="ui_order" formatted="false">"순서:"</string>
     <string name="ui_original" formatted="false">"의 의"</string>
     <string name="ui_original_document_view" formatted="false">"원본 문서 보기"</string>
-    <string name="ui_original_document_view_is_unavailable" formatted="false">"⚠️ 원본 문서보기는 사용할 수 없습니다"</string>
+    <string name="ui_original_document_view_is_unavailable" formatted="false">"원본 문서보기는 사용할 수 없습니다"</string>
     <string name="ui_original_image_view" formatted="false">"Original Image View의 특징"</string>
     <string name="ui_original_passage" formatted="false">"원문"</string>
     <string name="ui_original_pdf_navigation" formatted="false">"PDF 버전"</string>
@@ -1106,7 +1106,7 @@
     <string name="ui_paste_ai_reply_add_cards" formatted="false">"Paste AI 대답 → 카드 추가"</string>
     <string name="ui_paste_ai_response_here" formatted="false">"Paste AI 응답 여기"</string>
     <string name="ui_paste_cards" formatted="false">"페이스 북"</string>
-    <string name="ui_paste_flashcards_quiz_or_study_notes" formatted="false">"Paste flashcards, 퀴즈 또는 연구 노트 ..."</string>
+    <string name="ui_paste_flashcards_quiz_or_study_notes" formatted="false">"Paste flashcards, 퀴즈 또는 연구 노트 …"</string>
     <string name="ui_paste_loose_text_a_document_snippet_or_email_contents_below" formatted="false">"Paste 느슨한 텍스트, 문서 스니펫 또는 아래의 이메일 내용:"</string>
     <string name="ui_paste_quiz" formatted="false">"페이스트 퀴즈"</string>
     <string name="ui_paste_text" formatted="false">"관련 항목"</string>
@@ -1125,7 +1125,7 @@
     <string name="ui_performance_per_book_document" formatted="false">"공연/서류"</string>
     <string name="ui_photos_images" formatted="false">"사진 및 이미지"</string>
     <string name="ui_pick_a_document_from_your_library_to_begin" formatted="false">"도서관에서 문서를 시작하려면."</string>
-    <string name="ui_pick_date_time" formatted="false">"날짜 및 시간 ..."</string>
+    <string name="ui_pick_date_time" formatted="false">"날짜 및 시간 …"</string>
     <string name="ui_pick_up_where_you_left_off" formatted="false">"당신이 왼쪽으로 픽업"</string>
     <string name="ui_pick_up_where_you_left_off_with_a_short_review" formatted="false">"짧은 검토로 왼쪽을 픽업."</string>
     <string name="ui_pin" formatted="false">"핀"</string>
@@ -1145,10 +1145,10 @@
     <string name="ui_portable_backup_actions" formatted="false">"휴대용 백업 작업"</string>
     <string name="ui_powerpoint_slide_view" formatted="false">"PowerPoint 슬라이드 뷰"</string>
     <string name="ui_ppt" formatted="false">"의논하기"</string>
-    <string name="ui_preparing_audio" formatted="false">"오디오를 준비 ..."</string>
-    <string name="ui_preparing_export" formatted="false">"수출 준비 ..."</string>
-    <string name="ui_preparing_image" formatted="false">"이미지 준비 ..."</string>
-    <string name="ui_preparing_page_illustrations" formatted="false">"페이지 준비 ..."</string>
+    <string name="ui_preparing_audio" formatted="false">"오디오를 준비 …"</string>
+    <string name="ui_preparing_export" formatted="false">"수출 준비 …"</string>
+    <string name="ui_preparing_image" formatted="false">"이미지 준비 …"</string>
+    <string name="ui_preparing_page_illustrations" formatted="false">"페이지 준비 …"</string>
     <string name="ui_preview" formatted="false">"팟캐스트"</string>
     <string name="ui_preview_book" formatted="false">"미리보기 책"</string>
     <string name="ui_preview_finished" formatted="false">"미리보기"</string>
@@ -1197,7 +1197,7 @@
     <string name="ui_quote_source" formatted="false">"견적문의"</string>
     <string name="ui_rate_your_recall_spaced_repetition" formatted="false">"귀하의 회신률 (Spaced Repetition)"</string>
     <string name="ui_re2_regex_example_0_9_look_around_and_pattern_backreferences_are" formatted="false">"RE2 regex 예제: \\[ [0-9]+)\\]. Look-around 및 패턴 백셋은 지원되지 않습니다. 빈 위치 일치는 무시됩니다."</string>
-    <string name="ui_read" formatted="false">"..."</string>
+    <string name="ui_read" formatted="false">"…"</string>
     <string name="ui_read_aloud_selection" formatted="false">"aloud 선택 읽기"</string>
     <string name="ui_read_at_your_own_pace" formatted="false">"당신의 자신의 속도로 읽기"</string>
     <string name="ui_read_from_here" formatted="false">"읽음"</string>
@@ -1303,7 +1303,7 @@
     <string name="ui_rich_colors_from_your_selected_theme" formatted="false">"선택한 테마의 풍부한 색상"</string>
     <string name="ui_rotate_view_90" formatted="false">"회전 전망 (90°)"</string>
     <string name="ui_rsvp_speed_reader" formatted="false">"RSVP 속도 독자"</string>
-    <string name="ui_rsvp_speed_reader_8bf1641" formatted="false">"⁇  RSVP 속도 리더"</string>
+    <string name="ui_rsvp_speed_reader_8bf1641" formatted="false">"⁇ RSVP 속도 리더"</string>
     <string name="ui_sample" formatted="false">"의논하기"</string>
     <string name="ui_sample_question_1" formatted="false">"샘플 문제 1"</string>
     <string name="ui_sanctuary_001" formatted="false">"· 001"</string>
@@ -1324,18 +1324,18 @@
     <string name="ui_score_mastery_distribution" formatted="false">"점수 및 마스터리 배포"</string>
     <string name="ui_search" formatted="false">"검색"</string>
     <string name="ui_search_books" formatted="false">"책 검색"</string>
-    <string name="ui_search_f54fbca" formatted="false">"의..."</string>
-    <string name="ui_search_features_e_g_read_out_loud_dark_mode_pdf" formatted="false">"검색 기능 (예 : 읽기 , 어두운 모드, PDF) ..."</string>
-    <string name="ui_search_files" formatted="false">"파일 검색..."</string>
+    <string name="ui_search_f54fbca" formatted="false">"의…"</string>
+    <string name="ui_search_features_e_g_read_out_loud_dark_mode_pdf" formatted="false">"검색 기능 (예 : 읽기 , 어두운 모드, PDF) …"</string>
+    <string name="ui_search_files" formatted="false">"파일 검색…"</string>
     <string name="ui_search_in_book" formatted="false">"책에서 검색"</string>
-    <string name="ui_search_in_document" formatted="false">"문서에서 검색..."</string>
+    <string name="ui_search_in_document" formatted="false">"문서에서 검색…"</string>
     <string name="ui_search_library" formatted="false">"검색창구"</string>
     <string name="ui_search_links" formatted="false">"관련 링크"</string>
     <string name="ui_search_notes" formatted="false">"검색 노트"</string>
-    <string name="ui_search_quizzes_by_title_or_book" formatted="false">"제목이나 책에 의해 퀴즈를 검색 ..."</string>
+    <string name="ui_search_quizzes_by_title_or_book" formatted="false">"제목이나 책에 의해 퀴즈를 검색 …"</string>
     <string name="ui_search_voices" formatted="false">"음성 검색"</string>
-    <string name="ui_search_voices_or_languages" formatted="false">"음성 또는 언어 검색 ..."</string>
-    <string name="ui_searching_every_document" formatted="false">"모든 문서 검색..."</string>
+    <string name="ui_search_voices_or_languages" formatted="false">"음성 또는 언어 검색 …"</string>
+    <string name="ui_searching_every_document" formatted="false">"모든 문서 검색…"</string>
     <string name="ui_see_all" formatted="false">"모두 보기 →"</string>
     <string name="ui_see_all_2941c5c" formatted="false">"의 모든 것"</string>
     <string name="ui_see_what_vern_is_using_free_up_space" formatted="false">"의 모든 것 Vern 사용 및 무료 공간"</string>
@@ -1595,7 +1595,7 @@
     <string name="ui_voice_studio_4758e58" formatted="false">"음성 스튜디오 ›"</string>
     <string name="ui_voices" formatted="false">"의논하기"</string>
     <string name="ui_volume" formatted="false">"의논문"</string>
-    <string name="ui_waiting_for_pasted_text" formatted="false">"과거의 텍스트를 기다리고 ..."</string>
+    <string name="ui_waiting_for_pasted_text" formatted="false">"과거의 텍스트를 기다리고 …"</string>
     <string name="ui_web_lookup" formatted="false">"웹 룩업"</string>
     <string name="ui_weekly_app_activity" formatted="false">"주간 앱 활동"</string>
     <string name="ui_weekly_reading" formatted="false">"주간 읽기"</string>
@@ -1608,7 +1608,7 @@
     <string name="ui_word_replacements_before_playback" formatted="false">"재생하기 전에 Word 교체"</string>
     <string name="ui_work_with_a_passage_from_your_reading_or_send_it_to_an_assistant" formatted="false">"읽는에서 통행을 가진 일, 또는 당신이 이미 사용 보조에 그것을 보내십시오."</string>
     <string name="ui_workflow_steps" formatted="false">"작업 흐름 단계"</string>
-    <string name="ui_working_on_backup_file" formatted="false">"백업 파일에 작업 ..."</string>
+    <string name="ui_working_on_backup_file" formatted="false">"백업 파일에 작업 …"</string>
     <string name="ui_write_note" formatted="false">"글쓰기"</string>
     <string name="ui_write_note_96dcbf1" formatted="false">"글쓰기"</string>
     <string name="ui_write_notes_about_this_document" formatted="false">"이 문서에 대한 메모 쓰기"</string>
@@ -1816,7 +1816,7 @@
     <string name="settings_option_natural_everyday_audio_reading_with_standard_timing" formatted="false">"표준 타이밍과 자연의 일상적인 오디오 독서."</string>
     <string name="settings_option_deliberate_pacing_with_grounded_tone_for_deep_comprehension" formatted="false">"깊은 이해를 위해 지상에 놓인 음색을 깔아줍니다."</string>
     <string name="settings_option_fast_energetic_review_with_crisp_consonant_clarity" formatted="false">"crisp consonant 선명도와 빠른 에너지 검토."</string>
-    <string name="settings_option_warm_chest_resonant_narration_for_fiction_and_novels" formatted="false">", 치명적인 달래와 소설을 위한 온난한."</string>
+    <string name="settings_option_warm_chest_resonant_narration_for_fiction_and_novels" formatted="false">"치명적인 달래와 소설을 위한 온난한."</string>
     <string name="settings_option_confident_articulate_delivery_for_academic_and_business_text" formatted="false">"학술 및 비즈니스 텍스트에 대한 명확하고 미립자 배달."</string>
     <string name="settings_option_slow_soothing_mellow_tone_for_quiet_night_time_listening" formatted="false">"천천히, 소싱, mellow tone 조용한 밤 시간 듣습니다."</string>
     <string name="settings_option_blank" formatted="false">"퀵메뉴"</string>
@@ -1963,8 +1963,8 @@
     <string name="settings_get_voice_size">"· %1$d"</string>
     <string name="settings_downloading_percent">"의논하기 %1$d%%"</string>
     <string name="settings_queued" formatted="false">"뚱 베어"</string>
-    <string name="settings_installing" formatted="false">"설치 ..."</string>
-    <string name="settings_downloading" formatted="false">"다운로드 ..."</string>
+    <string name="settings_installing" formatted="false">"설치 …"</string>
+    <string name="settings_downloading" formatted="false">"다운로드 …"</string>
     <string name="settings_voice_preview_failed" formatted="false">"음성이 문장을 끝낼 수 없었다. 설치 또는 연결을 확인한다."</string>
     <string name="settings_colour_state">"%1$d%% 의논하기 %2$d%% 밝기"</string>
     <string name="settings_hue_degrees">"%1$d도"</string>
@@ -2034,7 +2034,7 @@
     <string name="exit_dialog_message">"당신은 응용 프로그램을 닫고 싶습니까?"</string>
     <string name="action_exit">"의정부"</string>
     <string name="l10n_widget_0" formatted="false">"Flashcard 세트"</string>
-    <string name="l10n_widget_1" formatted="false">"아직  ⁇"</string>
+    <string name="l10n_widget_1" formatted="false">"아직 ⁇"</string>
     <string name="l10n_widget_2" formatted="false">"Study Hub에서 카드 생성 또는 수입"</string>
     <string name="l10n_widget_3" formatted="false">"Flashcard 설정 선택하기"</string>
     <string name="l10n_widget_4" formatted="false">"리뷰 ›"</string>

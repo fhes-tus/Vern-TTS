@@ -47,7 +47,7 @@
     <string name="dict_page">Página %1$d</string>
     <string name="quote_sentence_label">Frase %1$d</string>
     <string name="quote_text_subtraction">Texto de la cita (solo recortar)</string>
-    <string name="quote_subtraction_hint">Elimina texto para condensar la cita • Los puntos suspensivos (...) se añaden automáticamente</string>
+    <string name="quote_subtraction_hint">Elimina texto para condensar la cita • Los puntos suspensivos (…) se añaden automáticamente</string>
     <string name="dict_save_vocabs">Guardar en vocabulario</string>
     <string name="dict_saved_vocabs">Guardado en vocabulario</string>
     <string name="dict_saving_vocabs">Guardando…</string>

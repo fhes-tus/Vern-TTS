@@ -95,7 +95,7 @@ object AiPromptLauncher {
             true
         } catch (_: Exception) {
             try { context.startActivity(Intent.createChooser(share.setPackage(null), "Send prompt to assistant")); true }
-            catch (_: Exception) { Toast.makeText(context, "Prompt copied. Open your assistant and paste it.", Toast.LENGTH_LONG).show(); false }
+            catch (_: Exception) { Toast.makeText(context, com.veritas.reader.AppText.get(context, com.veritas.reader.R.string.toast_prompt_copied_paste), Toast.LENGTH_LONG).show(); false }
         }
     }
 
@@ -153,7 +153,7 @@ object AiPromptLauncher {
         val selectedSentences = getSelectedSentences(document, currentIndex, scope, customPageRange)
 
         if (selectedSentences.isEmpty()) {
-            Toast.makeText(context, "No content to share", Toast.LENGTH_SHORT).show()
+            Toast.makeText(context, com.veritas.reader.AppText.get(context, com.veritas.reader.R.string.toast_nothing_to_share), Toast.LENGTH_SHORT).show()
             return false
         }
 
@@ -245,7 +245,7 @@ object AiPromptLauncher {
             return true
         } catch (e: Exception) {
             android.util.Log.e("AiPromptLauncher", "Error sharing markdown to AI: ${e.message}", e)
-            Toast.makeText(context, "Error sharing file: ${e.message}", Toast.LENGTH_SHORT).show()
+            Toast.makeText(context, com.veritas.reader.AppText.get(context, com.veritas.reader.R.string.toast_share_failed), Toast.LENGTH_SHORT).show()
             return false
         }
     }
@@ -422,6 +422,6 @@ object AiPromptLauncher {
     fun copyTextToClipboard(context: Context, label: String, text: String) {
         val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
         clipboard.setPrimaryClip(ClipData.newPlainText(label, text))
-        Toast.makeText(context, "Copied to clipboard.", Toast.LENGTH_SHORT).show()
+        Toast.makeText(context, com.veritas.reader.AppText.get(context, com.veritas.reader.R.string.toast_copied), Toast.LENGTH_SHORT).show()
     }
 }

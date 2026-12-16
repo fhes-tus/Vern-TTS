@@ -47,7 +47,7 @@
     <string name="dict_page">Seite %1$d</string>
     <string name="quote_sentence_label">Satz %1$d</string>
     <string name="quote_text_subtraction">Zitattext (nur Kürzen)</string>
-    <string name="quote_subtraction_hint">Text löschen, um das Zitat zu kürzen • Auslassungspunkte (...) werden automatisch eingefügt</string>
+    <string name="quote_subtraction_hint">Text löschen, um das Zitat zu kürzen • Auslassungspunkte (…) werden automatisch eingefügt</string>
     <string name="dict_save_vocabs">Im Wortschatz speichern</string>
     <string name="dict_saved_vocabs">Im Wortschatz gespeichert</string>
     <string name="dict_saving_vocabs">Wird gespeichert…</string>

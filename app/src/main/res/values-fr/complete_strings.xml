@@ -307,7 +307,7 @@
     <string name="ui_manual_importers_ai_settings" formatted="false">"Importateurs manuels et réglages IA"</string>
     <string name="ui_manual_session" formatted="false">"Session manuelle"</string>
     <string name="ui_mark_finished" formatted="false">"Marquer comme terminé"</string>
-    <string name="ui_mastered" formatted="false">"Maîtrisé 🏆"</string>
+    <string name="ui_mastered" formatted="false">"Maîtrisé"</string>
     <string name="ui_mastered_100" formatted="false">"Maîtrisé à 100%"</string>
     <string name="ui_missed" formatted="false">"Manqué"</string>
     <string name="ui_month" formatted="false">"Mois"</string>
@@ -397,7 +397,7 @@
     <string name="ui_opens_your_chosen_assistant_or_the_share_menu_your_draft_stays_he" formatted="false">"Ouvre l’assistant choisi ou le menu Partager. Votre brouillon reste ici à votre retour."</string>
     <string name="ui_order" formatted="false">"Ordre :"</string>
     <string name="ui_original_document_view" formatted="false">"Vue du document original"</string>
-    <string name="ui_original_document_view_is_unavailable" formatted="false">"⚠️ Vue originale indisponible"</string>
+    <string name="ui_original_document_view_is_unavailable" formatted="false">"Vue originale indisponible"</string>
     <string name="ui_original_image_view" formatted="false">"Vue de l’image originale"</string>
     <string name="ui_original_view" formatted="false">"Vue originale"</string>
     <string name="ui_others" formatted="false">"Autres"</string>
@@ -535,7 +535,7 @@
     <string name="ui_rewind_20_words" formatted="false">"Reculer de 20 mots"</string>
     <string name="ui_rotate_view_90" formatted="false">"Tourner la vue (90°)"</string>
     <string name="ui_rsvp_speed_reader" formatted="false">"Lecture rapide RSVP"</string>
-    <string name="ui_rsvp_speed_reader_8bf1641" formatted="false">"⚡ Lecture rapide RSVP"</string>
+    <string name="ui_rsvp_speed_reader_8bf1641" formatted="false">"Lecture rapide RSVP"</string>
     <string name="ui_sample_question_1" formatted="false">"Exemple de question 1"</string>
     <string name="ui_sanctuary_001" formatted="false">"REFUGE · 001"</string>
     <string name="ui_save_note" formatted="false">"Enregistrer la note"</string>
