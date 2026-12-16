@@ -1,5 +1,6 @@
 package com.veritas.reader.ui.screens
 
+import androidx.compose.animation.animateContentSize
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.font.FontWeight
@@ -118,7 +119,7 @@ internal fun LibraryBottomNavBar(
 @Composable
 private fun MaterialYouNavBar(active: VeritasHomeTab, labels: Boolean, onNavigate: (VeritasHomeTab) -> Unit, modifier: Modifier) {
     val scheme = MaterialTheme.colorScheme
-    Row(modifier.fillMaxWidth().background(scheme.surfaceContainer).navigationBarsPadding().padding(horizontal = 8.dp).heightIn(min = if (labels) 72.dp else 60.dp),
+    Row(modifier.fillMaxWidth().background(scheme.surfaceContainer).navigationBarsPadding().padding(horizontal = 8.dp).heightIn(min = if (labels) 80.dp else 64.dp),
         Arrangement.Center, Alignment.CenterVertically) {
         VeritasHomeTab.orderedDestinations.forEach { tab ->
             val selected = tab == active
@@ -131,7 +132,8 @@ private fun MaterialYouNavBar(active: VeritasHomeTab, labels: Boolean, onNavigat
                     .onGloballyPositioned { OnboardingController.updateBounds("${tab.name.lowercase()}_tab", it) }.padding(vertical = 8.dp),
                 Arrangement.spacedBy(4.dp), Alignment.CenterHorizontally
             ) {
-                Box(Modifier.size(60.dp, 32.dp), Alignment.Center) {
+                // A larger pill behind the open tab's icon (owner, 16 December 2026; was 60 × 32).
+                Box(Modifier.size(76.dp, 40.dp), Alignment.Center) {
                     Box(Modifier.matchParentSize().graphicsLayer { scaleX = .5f + .5f * grow; alpha = grow }.background(scheme.secondaryContainer, RoundedCornerShape(50)))
                     TabIcon(tab, selected, if (selected) scheme.onSecondaryContainer else scheme.onSurfaceVariant)
                 }
@@ -142,35 +144,35 @@ private fun MaterialYouNavBar(active: VeritasHomeTab, labels: Boolean, onNavigat
     }
 }
 
-/** Samsung's bar: a floating pill of plain words. */
+/**
+ * One UI's bar (owner's reference, 16 December 2026): a dark floating bar of icons; the open tab becomes a white pill
+ * with its filled icon and its name to the right, and the other tabs show their icon alone.
+ */
 @Composable
-private fun OneUiNavBar(active: VeritasHomeTab, onNavigate: (VeritasHomeTab) -> Unit, modifier: Modifier, pagerPosition: (() -> Float)?) {
-    val scheme = MaterialTheme.colorScheme
-    val dark = scheme.background.luminance() < .5f
-    val tabs = VeritasHomeTab.orderedDestinations
-    val settled = animateFloatAsState(active.pagerIndex.toFloat(), VeritasMotion.spatial(), label = "oneUiTab")
-    val position = pagerPosition ?: { settled.value }
-    val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
-    Box(modifier.fillMaxWidth().navigationBarsPadding().padding(horizontal = 24.dp, vertical = 8.dp), Alignment.Center) {
-        BoxWithConstraints(Modifier.widthIn(max = 400.dp).fillMaxWidth().shadow(8.dp, RoundedCornerShape(50))
-            .background(if (dark) Color(0xFF26262A) else Color.White, RoundedCornerShape(50)).padding(6.dp)) {
-            val slot = maxWidth / tabs.size
-            Box(Modifier.matchParentSize()) {
-                Box(Modifier.width(slot).fillMaxHeight().testTag("navigation-selection-HOME").graphicsLayer {
-                    val at = (position() - tabs.first().pagerIndex).coerceIn(0f, tabs.size - 1f) * slot.toPx()
-                    translationX = if (rtl) -at else at
-                }.background(if (dark) Color(0xFF45454B) else Color(0xFFE6E8EC), RoundedCornerShape(50)))
-            }
-            Row(Modifier.fillMaxWidth()) {
-                tabs.forEach { tab ->
-                    val selected = tab == active
-                    val name = menuString(tab.labelResource)
-                    Box(Modifier.weight(1f).heightIn(min = 44.dp).clip(RoundedCornerShape(50)).testTag("navigation-tab-${tab.name}")
-                        .selectable(selected, remember { MutableInteractionSource() }, null, role = Role.Tab) { onNavigate(tab) }
-                        .semantics(mergeDescendants = true) { contentDescription = name }
-                        .onGloballyPositioned { OnboardingController.updateBounds("${tab.name.lowercase()}_tab", it) }, Alignment.Center) {
-                        Text(name, style = MaterialTheme.typography.labelLarge, fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
-                            color = if (selected) scheme.onSurface else scheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
+private fun OneUiNavBar(active: VeritasHomeTab, onNavigate: (VeritasHomeTab) -> Unit, modifier: Modifier, @Suppress("UNUSED_PARAMETER") pagerPosition: (() -> Float)?) {
+    val dark = MaterialTheme.colorScheme.background.luminance() < .5f
+    val bar = if (dark) Color(0xFF2B2B33) else Color(0xFF1B1B26)
+    val pill = Color.White
+    val onPill = Color(0xFF17171F)
+    val idle = Color.White.copy(alpha = .66f)
+    Box(modifier.fillMaxWidth().navigationBarsPadding().padding(horizontal = 20.dp, vertical = 8.dp), Alignment.Center) {
+        Row(Modifier.widthIn(max = 420.dp).fillMaxWidth().shadow(10.dp, RoundedCornerShape(50)).background(bar, RoundedCornerShape(50))
+            .padding(horizontal = 8.dp, vertical = 8.dp), Arrangement.SpaceBetween, Alignment.CenterVertically) {
+            VeritasHomeTab.orderedDestinations.forEach { tab ->
+                val selected = tab == active
+                val name = menuString(tab.labelResource)
+                val fill by androidx.compose.animation.animateColorAsState(if (selected) pill else pill.copy(alpha = 0f), VeritasMotion.effects(), label = "oneUiPill")
+                Row(Modifier.clip(RoundedCornerShape(50)).background(fill).testTag("navigation-tab-${tab.name}")
+                    .selectable(selected, remember { MutableInteractionSource() }, null, role = Role.Tab) { onNavigate(tab) }
+                    .semantics(mergeDescendants = true) { contentDescription = name }
+                    .onGloballyPositioned { OnboardingController.updateBounds("${tab.name.lowercase()}_tab", it) }
+                    .animateContentSize(VeritasMotion.spatialFast())
+                    .heightIn(min = 48.dp).padding(horizontal = if (selected) 14.dp else 12.dp),
+                    verticalAlignment = Alignment.CenterVertically) {
+                    TabIcon(tab, selected, if (selected) onPill else idle, 24.dp)
+                    if (selected) {
+                        Spacer(Modifier.width(8.dp))
+                        Text(name, style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold, color = onPill, maxLines = 1)
                     }
                 }
             }
@@ -184,10 +186,9 @@ private fun TabIcon(tab: VeritasHomeTab, selected: Boolean, color: Color, size: 
         VeritasHomeTab.HOME -> if (selected) R.drawable.vern_nav_home_filled else R.drawable.vern_nav_home
         VeritasHomeTab.LIBRARY -> if (selected) R.drawable.vern_nav_newsstand_filled else R.drawable.vern_nav_newsstand
         VeritasHomeTab.NOTES -> if (selected) R.drawable.vern_nav_notebook_filled else R.drawable.vern_nav_notebook
-        VeritasHomeTab.STUDY -> null
+        VeritasHomeTab.STUDY -> if (selected) R.drawable.vern_nav_study_filled else R.drawable.vern_nav_study
     }
-    if (drawable != null) Icon(painterResource(drawable), null, Modifier.size(size), tint = color)
-    else Icon(if (selected) Icons.Filled.Layers else Icons.Outlined.Layers, null, Modifier.size(size), tint = color)
+    Icon(painterResource(drawable), null, Modifier.size(size), tint = color)
 }
 
 @Composable

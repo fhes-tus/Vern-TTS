@@ -440,7 +440,7 @@ internal fun NotesBottomToolbar(
                     FormatToolbarButton(Icons.Filled.MoreVert, menuString(R.string.ui_more_options), onCardColor) { showOverflow = true }
                     DropdownMenu(expanded = showOverflow, onDismissRequest = { showOverflow = false }) {
                         DropdownMenuItem(text = { Text(menuString(R.string.ui_notebooks)) },
-                            leadingIcon = { Icon(painterResource(R.drawable.vern_nav_notebook), null) },
+                            leadingIcon = { Icon(painterResource(R.drawable.ic_vern_journal), null) },
                             onClick = { showOverflow = false; onNotebooks() })
                         DropdownMenuItem(text = { Text(menuString(R.string.ui_share)) },
                             leadingIcon = { Icon(Icons.Filled.Share, null) },

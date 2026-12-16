@@ -425,10 +425,18 @@ fun ModalBottomSheet(
                 val panel = RoundedCornerShape(topStart = 30.dp, topEnd = 30.dp)
                 // A sheet holds reading controls over a page of text: frosted enough that the words behind cannot be read.
                 val sheetFill = MaterialTheme.colorScheme.surface
-                // When the window behind is not the one recorded for the glass (the Listen page, a dialog, the strip
-                // under the navigation bar), the glass has nothing to blur and the words behind showed through sharp
-                // (phone check, 16 December 2026). A near-solid sheet colour sits under it for those places.
-                VernGlassWindow(Modifier.statusBarsPadding().drawBehind { drawOutline(panel.createOutline(size, layoutDirection, this), sheetFill.copy(alpha = .94f)) }.windowGlass(panel, tint = .88f, blurDp = 40f, bentEdge = false).clip(panel)) {
+                val navBottom = WindowInsets.navigationBars.getBottom(androidx.compose.ui.platform.LocalDensity.current).toFloat()
+                // Clear glass again (owner, 16 December 2026: the frosted version looked cloudy). Two places are filled
+                // under it, where nothing is recorded for the glass to blur and the page showed through sharp: a light veil
+                // over the whole sheet (the Listen page and dialogs lie outside the recording) and the strip behind the
+                // navigation bar, faded in above it.
+                VernGlassWindow(Modifier.statusBarsPadding().drawBehind {
+                    drawOutline(panel.createOutline(size, layoutDirection, this), sheetFill.copy(alpha = .28f))
+                    val strip = navBottom + 32.dp.toPx()
+                    drawRect(androidx.compose.ui.graphics.Brush.verticalGradient(listOf(sheetFill.copy(alpha = 0f), sheetFill.copy(alpha = .9f)),
+                        startY = size.height - strip, endY = size.height - navBottom), topLeft = Offset(0f, size.height - strip),
+                        size = androidx.compose.ui.geometry.Size(size.width, strip))
+                }.windowGlass(panel).clip(panel)) {
                     Column(Modifier.navigationBarsPadding()) {
                         if (dragHandle != null) Box(Modifier.align(Alignment.CenterHorizontally)) { dragHandle() }
                         content()
