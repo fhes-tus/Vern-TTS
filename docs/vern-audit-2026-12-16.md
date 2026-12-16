@@ -142,3 +142,21 @@ There are also 555 unused English strings, each existing in 10 languages. Removi
 - **Accessibility:** touch listeners without `performClick` on the reader's text views (`ReaderPageItemView.kt` 1519) and the PDF view (`VeritasPdfViewerActivity.kt` 613), so TalkBack can't activate them as clicks.
 - **WebView with JavaScript** in the translation dialog and the book-catalogue browser. Checked: the translation view only allows HTTPS pages on the translation host, with file and content access off and no JavaScript bridge, so it is fine as it is.
 - **Bulk warnings:** 580 unused resources (strings, drawables, colours), 279 "..." instead of "…", 163 plain `SharedPreferences.edit()` calls that could use KTX, 64 overly long vector paths, and 17 outdated dependencies.
+
+## Status after the release pass (16 December 2026)
+
+Done on `reader-redesign` (commits fc982dc to 492148c). Points 1 and 2 were left as they are by the owner's decision: both passed Play review.
+
+| Finding | What was done |
+|---|---|
+| 3. Main-thread work | Playback reads and splits a book off the main thread; progress saves run on a background writer; voice engines have a suspending readiness check; the original view, first-page cover, memos and cover colours no longer read files while drawing. |
+| 4. Storage | Cache janitor with a limit in Settings → Storage, day-old share files and week-old OCR pages removed, contents lists removed with their book. Notes, lists, queue, history, AI history, study cards and the tracker moved into the database; the library and annotation copies in the settings file are retired. |
+| 5. Size | R8 keeps only the Bouncy Castle classes PDFBox reaches; per-phone-type APKs with `-Pvern.abiSplit=true`; 678 unused strings and 30 images removed. Not measured yet: needs a release build. |
+| Correctness | Status text is translated and the floater reads its kind; unowned coroutines tied to their screen; cancellation no longer swallowed; startup reads in parallel and annotations once; big slide decks OCR one picture at a time; error toasts no longer show exception text. |
+| Networking | One OkHttp client for all callers, IPv4 first, secure-DNS fallback, no repeat of sends, short request log in crash reports. |
+| Identity | Last emoji removed, decorative dividers replaced by spacing, Material top bar, list rows and toggle replaced, PDF add-note uses the reader's note screen, duplicate page buttons removed, theme-aware file and search colours. |
+| English text | Toasts, notifications, PDF exports, share cards, sleep-timer labels and small labels translated in all ten languages; 257 garbled German and Russian strings cleaned. |
+| Dead code | 101 functions, 8 files and the PDF viewer's dead view fields removed. |
+| Lint | Page labels use local digits; resource reads moved off `LocalContext`; locale reads follow the language; missing plural forms added; free-space checks count clearable cache; TalkBack can activate the reader text. |
+
+Not done: the 163 `SharedPreferences.edit()` KTX suggestions, the 64 long vector paths and the 17 outdated libraries (each upgrade is its own risk). The German and Russian translations still need a proper review; only their garbled leftovers were removed.

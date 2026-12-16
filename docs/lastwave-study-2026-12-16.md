@@ -118,3 +118,13 @@ LastWave's own rules (`DESIGN.md`) and how Vern sits against them:
 7. **Memory release on background** and low-RAM settings.
 
 Each item is independent, so they can be done one at a time, as the owner prefers.
+
+## Status after the release pass (16 December 2026)
+
+1. Storage hygiene: done (cache limit, cleaning after start, derived files removed with their book).
+2. Size: narrower R8 rule for Bouncy Castle and per-phone-type APKs done. The voice engine was **not** made an on-demand download: Play Feature Delivery does not reach copies installed from Telegram or GitHub, and their neural voices would stop working.
+3. Notes, lists and history in the database: done, with the library copy in the settings file retired.
+4. Shared network client: done with OkHttp (owner approved), IPv4 first and secure-DNS fallback.
+5. Haptics: on/off feels for switches and checkboxes, a tick for choices, and play/pause. Plain taps stay silent, as Vern decided in August.
+6. Compose stability file: already present; list content types added to the library, Study and notes lists.
+7. Memory release on background and low-RAM settings: done.

@@ -80,11 +80,14 @@ class PlaybackService : MediaSessionService() {
         documentLoadJob = null
         if (activeDocument?.id == documentId && chunks.isNotEmpty()) { then(); return }
         documentLoadJob = serviceScope.launch {
+            // A failure here only means loadDocument reads the book itself and reports what went wrong.
             withContext(Dispatchers.IO) {
-                val doc = repository.findDocument(documentId) ?: return@withContext
-                val text = repository.readText(doc)
-                ReaderTextModelCache.get(doc.id, text, doc.pageCount)
-                preparedText = PreparedText(doc.id, doc.fileName, doc.charCount, text)
+                runCatchingCancellable {
+                    val doc = repository.findDocument(documentId) ?: return@runCatchingCancellable
+                    val text = repository.readText(doc)
+                    ReaderTextModelCache.get(doc.id, text, doc.pageCount)
+                    preparedText = PreparedText(doc.id, doc.fileName, doc.charCount, text)
+                }.onFailure { Log.w(TAG_TTS, "Could not prepare the book off the main thread", it) }
             }
             documentLoadJob = null
             then()

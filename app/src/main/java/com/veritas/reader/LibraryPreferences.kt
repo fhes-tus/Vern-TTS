@@ -130,6 +130,8 @@ internal class LibraryPreferences private constructor(
                     db.endTransaction()
                 }
             } while (synchronized(lock) { values()[key] } != written)
+            // A copy left in the settings file (first read inside a transaction) must never outrank this write later.
+            if (base.contains(key)) base.edit().remove(key).apply()
         }
     }
 

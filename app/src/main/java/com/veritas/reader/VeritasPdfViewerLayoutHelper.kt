@@ -23,7 +23,7 @@ import androidx.core.view.WindowInsetsCompat
 import androidx.lifecycle.lifecycleScope
 import kotlinx.coroutines.launch
 
-private class PdfControlButton(context: android.content.Context) : TextView(context) {
+private class PdfControlButton(context: android.content.Context) : androidx.appcompat.widget.AppCompatTextView(context) {
     override fun getAccessibilityClassName(): CharSequence = android.widget.Button::class.java.name
 }
 
