@@ -1201,12 +1201,12 @@ class PlaybackService : MediaSessionService() {
     }
 
     private fun finishPlayback(message: String) {
+        // Other apps stay quiet for as long as this is held: give it back before anything says playback has ended.
+        abandonAudioFocus()
         PlaybackStateStore.isPlaying = false
         PlaybackStateStore.statusMessage = message
         updateMediaSessionState()
         leaveForeground()
-        // Other apps stay quiet for as long as this is held.
-        abandonAudioFocus()
     }
 
     /** Keeps the notification, showing Play: before Android 13 its buttons are drawn from the notification itself. */

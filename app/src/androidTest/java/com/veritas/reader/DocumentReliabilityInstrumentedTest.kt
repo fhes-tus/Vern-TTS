@@ -238,8 +238,9 @@ class DocumentReliabilityInstrumentedTest {
         val saved = repository.saveEditedDocumentText(doc.id, original, edited)!!
         assertNotEquals(doc.fileName, saved.fileName)
         assertEquals(edited, repository.readText(doc))
-        val fallback = JSONArray(repository.prefs.getString("${DocumentRepository.KEY_DOCUMENTS}__bak", "[]"))
-        assertEquals(saved.fileName, fallback.getJSONObject(0).getString("fileName"))
+        // The database alone names the body; the settings-file copy was retired on 16 December 2026.
+        assertEquals(saved.fileName, repository.findDocument(doc.id)!!.fileName)
+        assertNull(repository.prefs.getString("${DocumentRepository.KEY_DOCUMENTS}__bak", null))
         assertEquals(2, repository.loadAnnotations(doc.id).single().chunkIndex)
         assertEquals("Keep this note", repository.loadAnnotations(doc.id).single().note)
         assertNull(repository.saveEditedDocumentText(doc.id, original, "Stale draft."))
