@@ -431,7 +431,9 @@ internal fun DockPlayButton(
     modifier: Modifier = Modifier
 ) {
     val label = menuString(if (isPlaying) R.string.ui_pause else R.string.ui_play)
-    DockCircle(onPlayPause, chrome, label, modifier) {
+    // Play and pause are the reader's main action: each has its feel (16 December 2026).
+    val haptics = com.veritas.reader.ui.rememberVeritasHaptics()
+    DockCircle({ haptics.toggle(!isPlaying); onPlayPause() }, chrome, label, modifier) {
         PlaybackControlIcon(isPlaying, isPreparing, tint = VernMaterial.ink(MaterialTheme.colorScheme.primary, on = chrome.fill), size = 24.dp)
     }
 }
@@ -501,6 +503,7 @@ internal fun ReadListenPill(
         )
         return
     }
+    val pillHaptics = com.veritas.reader.ui.rememberVeritasHaptics()
     androidx.compose.foundation.layout.BoxWithConstraints(
         modifier = modifier.dockSurface(CircleShape, chrome).padding(4.dp)
     ) {
@@ -525,7 +528,7 @@ internal fun ReadListenPill(
                         .weight(1f)
                         .fillMaxHeight()
                         .clip(CircleShape)
-                        .clickable { if (!selected) onModeChange(mode) }
+                        .clickable { if (!selected) { pillHaptics.select(); onModeChange(mode) } }
                         .testTag("reader-dock-mode-${mode.name}"),
                     contentAlignment = Alignment.Center
                 ) {
@@ -555,6 +558,7 @@ internal fun UprightModePill(
     tags: Pair<String, String>? = null
 ) {
     val scheme = MaterialTheme.colorScheme
+    val haptics = com.veritas.reader.ui.rememberVeritasHaptics()
     androidx.compose.foundation.layout.BoxWithConstraints(modifier.dockSurface(CircleShape, chrome).padding(4.dp)) {
         val half = maxHeight / 2
         Box(Modifier.height(half).fillMaxWidth().graphicsLayer { translationY = position * half.toPx() }
@@ -566,7 +570,7 @@ internal fun UprightModePill(
                     VeritasMotion.effectsFast(), label = "uprightPillIcon")
                 Box(
                     Modifier.weight(1f).fillMaxWidth().clip(CircleShape)
-                        .clickable(onClickLabel = label, onClick = action)
+                        .clickable(onClickLabel = label) { if (!selected) haptics.select(); action() }
                         .semantics { contentDescription = label; this.selected = selected }
                         .then(if (tag != null) Modifier.testTag(tag) else Modifier),
                     contentAlignment = Alignment.Center

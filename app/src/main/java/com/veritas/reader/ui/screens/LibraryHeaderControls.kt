@@ -56,7 +56,7 @@ internal fun LibraryHeaderActions(
             LibraryViewMode.entries.forEach { mode ->
                 DropdownMenuItem({ Text(com.veritas.reader.ui.screens.localizedCatalogLabel(mode.label)) }, { onViewMode(mode); viewMenu = false })
             }
-            HorizontalDivider()
+            Spacer(Modifier.height(8.dp))
             DropdownMenuItem({ Text(com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.ui_collections)) }, { viewMenu = false; onReadingLists() })
             DropdownMenuItem({ Text(com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.ui_reading_history)) }, { viewMenu = false; onReadingHistory() })
         }
@@ -109,7 +109,7 @@ internal fun NotesHeaderActions(
                     leadingIcon = { Icon(Icons.AutoMirrored.Outlined.MenuBook, null) }
                 )
             }
-            HorizontalDivider()
+            Spacer(Modifier.height(8.dp))
             if (!showTrash) DropdownMenuItem({ Text(com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.ui_sort_notes)) }, { menu = false; sortPicker = true }, leadingIcon = { Icon(Icons.AutoMirrored.Filled.Sort, null) })
             DropdownMenuItem({ Text(com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.ui_notes_settings)) }, { menu = false; onSettings() }, leadingIcon = { Icon(Icons.Default.Settings, null) })
             DropdownMenuItem({ Text(com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.ui_app_settings)) }, { menu = false; onAppSettings() }, leadingIcon = { Icon(Icons.Default.Settings, null) })

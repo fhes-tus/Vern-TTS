@@ -1,6 +1,8 @@
 package com.veritas.reader.ui.screens
 
 
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.ui.platform.testTag
 import androidx.compose.material.icons.filled.StayCurrentLandscape
 import androidx.compose.material.icons.filled.StayCurrentPortrait
@@ -45,7 +47,6 @@ import androidx.compose.material.icons.outlined.Translate
 import androidx.compose.material.icons.outlined.ViewCarousel
 import androidx.compose.material3.CardDefaults
 import com.veritas.reader.ui.kit.DropdownMenuItem
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -190,7 +191,7 @@ internal fun ReaderToolsMenu(
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
         }
-        HorizontalDivider(modifier = Modifier.padding(vertical = 6.dp))
+        Spacer(Modifier.height(12.dp))
         Text(
             com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.ui_read),
             modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
@@ -226,7 +227,7 @@ internal fun ReaderToolsMenu(
             onClick = { choose(onOpenReadingHistory) },
             leadingIcon = Icons.Filled.History
         )
-        HorizontalDivider(modifier = Modifier.padding(vertical = 6.dp))
+        Spacer(Modifier.height(12.dp))
         Text(
             com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.ui_study),
             modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
@@ -308,7 +309,7 @@ internal fun ReaderToolsMenu(
             leadingIcon = Icons.Outlined.EditNote,
             onClick = { choose(onOpenTextEditor) }
         )
-        HorizontalDivider(modifier = Modifier.padding(vertical = 6.dp))
+        Spacer(Modifier.height(12.dp))
         Text(
             com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.ui_voice_and_settings),
             modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp),

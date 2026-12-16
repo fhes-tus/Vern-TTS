@@ -368,7 +368,7 @@ internal fun LibraryBooksTab(
             }
         } else {
             if (libraryViewMode == LibraryViewMode.TILES) {
-                itemsIndexed(localDocuments.chunked(columnCount), key = { index, _ -> "grid-row-$index" }) { _, rowDocs ->
+                itemsIndexed(localDocuments.chunked(columnCount), key = { index, _ -> "grid-row-$index" }, contentType = { _, _ -> "book-row" }) { _, rowDocs ->
                     BoxWithConstraints(Modifier.fillMaxWidth()) {
                     val tileWidth = (maxWidth - 16.dp * (columnCount - 1)) / columnCount
                     Row(
@@ -515,7 +515,7 @@ internal fun LibraryBooksTab(
                 }
                 }
             } else {
-                itemsIndexed(localDocuments, key = { _, doc -> doc.id }) { _, doc ->
+                itemsIndexed(localDocuments, key = { _, doc -> doc.id }, contentType = { _, _ -> "book" }) { _, doc ->
                     val isDragging = doc.id == draggingDocId
                     val dragScale by animateFloatAsState(
                         targetValue = if (isDragging && !reduceMotion) 1.04f else 1f,

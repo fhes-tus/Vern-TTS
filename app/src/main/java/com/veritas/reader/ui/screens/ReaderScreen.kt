@@ -762,7 +762,7 @@ fun ReaderScreen(
                                         snapAnimationSpec = VeritasMotion.spatial<Float>()
                                     ),
                                     pageSpacing = 0.dp,
-                                    beyondViewportPageCount = 1,
+                                    beyondViewportPageCount = if (com.veritas.reader.AppMemory.lowRam) 0 else 1,
                                     key = { pageItems.getOrNull(it)?.pageNumber ?: it }
                                 ) { pageIndex ->
                                     if (curlPages) {

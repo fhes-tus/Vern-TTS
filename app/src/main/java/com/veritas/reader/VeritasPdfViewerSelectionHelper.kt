@@ -114,55 +114,6 @@ private fun VeritasPdfViewerActivity.appendVocabularyWord(word: String, explanat
     }
 }
 
-    internal fun VeritasPdfViewerActivity.showAddNoteDialog(sentenceIndex: Int) {
-        val docId = document?.id ?: return
-        val input = android.widget.EditText(this).apply {
-            stylePdfInput(this)
-            hint = "Write sentence note..."
-            setTextColor(colorTextPrimary)
-            setHintTextColor(colorTextSecondary)
-            layoutParams = ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT)
-            setPadding(16.dp, 12.dp, 16.dp, 12.dp)
-        }
-        val container = FrameLayout(this).apply {
-            val padding = 16.dp
-            setPadding(padding, 8.dp, padding, 8.dp)
-            addView(input)
-        }
-        val titleView = TextView(this).apply {
-            text = "Add note to sentence ${sentenceIndex + 1}"
-            setTextColor(colorTextPrimary)
-            textSize = 17f
-            typeface = Typeface.DEFAULT_BOLD
-            setPadding(20.dp, 16.dp, 20.dp, 4.dp)
-        }
-        val dialog = androidx.appcompat.app.AlertDialog.Builder(this)
-            .setCustomTitle(titleView)
-            .setView(container)
-            .setPositiveButton("Save") { _, _ ->
-                val text = input.text.toString().trim()
-                if (text.isNotBlank()) {
-                    lifecycleScope.launch(Dispatchers.IO) {
-                        repository.upsertAnnotation(
-                            documentId = docId,
-                            chunkIndex = sentenceIndex,
-                            type = AnnotationType.NOTE,
-                            note = text
-                        )
-                        withContext(Dispatchers.Main) {
-                            Toast.makeText(activity, com.veritas.reader.AppText.get(activity, com.veritas.reader.R.string.toast_note_saved), Toast.LENGTH_SHORT).show()
-                        }
-                    }
-                }
-            }
-            .setNegativeButton("Cancel", null)
-            .create()
-        dialog.window?.setBackgroundDrawable(ColorDrawable(colorSurface))
-        dialog.show()
-        dialog.getButton(androidx.appcompat.app.AlertDialog.BUTTON_POSITIVE)?.setTextColor(colorPrimary)
-        dialog.getButton(androidx.appcompat.app.AlertDialog.BUTTON_NEGATIVE)?.setTextColor(colorTextSecondary)
-    }
-
 private fun VeritasPdfViewerActivity.jumpToSelection(match: PdfSelectionMatch?) {
     val docId = document?.id ?: return
     if (match == null) {

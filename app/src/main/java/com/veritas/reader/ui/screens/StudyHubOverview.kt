@@ -117,7 +117,7 @@ internal fun StudyHubOverview(
                 SectionHeader(menuString(R.string.study_hub_study_a_book))
                 LazyRow(Modifier.pageBleed(), contentPadding = PaddingValues(horizontal = PageMargin),
                     horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-                    items(books, key = { it.document.id }) { book ->
+                    items(books, key = { it.document.id }, contentType = { "book" }) { book ->
                         Column(animateVeritasItem().width(96.dp).coverClick { onOpenBook(book.document) }
                             .testTag("study-book-${book.document.id}"), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                             BookCover(book.document, Modifier.fillMaxWidth(), elevation = 4.dp)
@@ -220,7 +220,7 @@ internal fun StudyBookPickerDialog(documents: List<SavedDocument>, onSelect: (Sa
         })
         if (documents.isEmpty()) Text(emptyDescription, style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
         else LazyColumn(Modifier.fillMaxWidth()) {
-            items(documents, key = { it.id }) { document ->
+            items(documents, key = { it.id }, contentType = { "document" }) { document ->
                 StudyRow(document, document.title, document.sourceLabel, Modifier.clickable(role = Role.Button) { onSelect(document) })
             }
         }

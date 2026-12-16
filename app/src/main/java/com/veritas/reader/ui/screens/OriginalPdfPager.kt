@@ -99,7 +99,7 @@ private fun TurningPages(
     }
     HorizontalPager(pager, modifier.fillMaxSize()
         .let { if (curl && !zoomed) it.pageCurlDragLock() else it },
-        userScrollEnabled = !zoomed, beyondViewportPageCount = 1,
+        userScrollEnabled = !zoomed, beyondViewportPageCount = if (com.veritas.reader.AppMemory.lowRam) 0 else 1,
         pageSpacing = if (pageTurnStyle == "slide") 16.dp else 0.dp,
         flingBehavior = if (curl) pageCurlFlingBehavior(pager)
         else androidx.compose.foundation.pager.PagerDefaults.flingBehavior(pager,

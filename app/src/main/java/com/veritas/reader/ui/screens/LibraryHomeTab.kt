@@ -371,7 +371,7 @@ internal fun LibraryHomeTab(
                             contentPadding = PaddingValues(horizontal = baseGutter, vertical = 8.dp),
                             horizontalArrangement = Arrangement.spacedBy(18.dp)
                         ) {
-                            items(recentBooks, key = { it.id }) { doc -> HomeRecentBookGridItem(doc, { onOpenDocument(doc) }, animateVeritasItem().width(112.dp)) { onShowDetails(doc) } }
+                            items(recentBooks, key = { it.id }, contentType = { "recent-book" }) { doc -> HomeRecentBookGridItem(doc, { onOpenDocument(doc) }, animateVeritasItem().width(112.dp)) { onShowDetails(doc) } }
                         }
                     }
                 }

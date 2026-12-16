@@ -60,7 +60,7 @@ internal fun NotesHighlights(
             else NotesEmptyState(menuString(R.string.ui_no_matching_highlights), menuString(R.string.ui_try_searching_for_a_different_keyword))
         }
         books.forEach { (book, passages) ->
-            items(passages, key = { "${book.id}:${it.id}" }) { group ->
+            items(passages, key = { "${book.id}:${it.id}" }, contentType = { "passage" }) { group ->
                 var sentences by remember(book.id) { mutableStateOf<Map<Int, ReaderSentence>>(emptyMap()) }
                 LaunchedEffect(book.id, book.updatedAt, selectedIndexes) {
                     // Share one background read per book; retain only the annotated sentences.

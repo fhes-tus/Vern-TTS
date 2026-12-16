@@ -271,14 +271,17 @@ internal fun BookExplorerSheet(query: String, onDismiss: () -> Unit, onBrowse: (
                 style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
             if (query.isNotBlank()) Text(menuString(R.string.book_explorer_search, query, title),
                 Modifier.padding(horizontal = 24.dp, vertical = 8.dp), style = MaterialTheme.typography.labelLarge)
-            FREE_BOOK_SITES.forEach { site ->
-                ListItem(headlineContent = { Text(site.name) },
-                    trailingContent = { Icon(Icons.Filled.OpenInNew, null) },
-                    colors = ListItemDefaults.colors(containerColor = MaterialTheme.colorScheme.surface),
-                    modifier = Modifier.fillMaxWidth().testTag("book_explorer_site_${site.name}").clickable {
-                        onDismiss()
-                        onBrowse(site.url, site.name, query)
-                    })
+            Box(Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) {
+                SheetGroup {
+                    FREE_BOOK_SITES.forEach { site ->
+                        SheetItem(site.name, modifier = Modifier.testTag("book_explorer_site_${site.name}"),
+                            trailing = { Icon(Icons.Filled.OpenInNew, null, tint = MaterialTheme.colorScheme.onSurfaceVariant) },
+                            onClick = {
+                                onDismiss()
+                                onBrowse(site.url, site.name, query)
+                            })
+                    }
+                }
             }
         }
     }

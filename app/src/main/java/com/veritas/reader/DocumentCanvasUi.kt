@@ -1,5 +1,6 @@
 package com.veritas.reader
 
+import androidx.compose.foundation.layout.Spacer
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import androidx.compose.animation.core.Spring
@@ -37,7 +38,6 @@ import androidx.compose.material.icons.automirrored.filled.NavigateNext
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ColorScheme
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -116,70 +116,20 @@ internal fun PresentationSlideCanvas(
             modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 6.dp),
             verticalArrangement = Arrangement.spacedBy(if (isLandscape) 6.dp else 14.dp)
         ) {
-            // Slide Top Bar (Badge + Notes Pill + Prev/Next Buttons)
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+            // The slide number and the turning buttons live in the viewer's bars (16 December 2026); the card keeps
+            // only what is its own: the speaker-notes pill.
+            if (slide.notesLines.isNotEmpty()) {
+                Surface(
+                    modifier = Modifier.clickable { onToggleNotes() },
+                    shape = RoundedCornerShape(8.dp),
+                    color = if (showNotes) MaterialTheme.colorScheme.secondaryContainer else MaterialTheme.colorScheme.surfaceContainerHigh
                 ) {
-                    Surface(
-                        shape = RoundedCornerShape(8.dp),
-                        color = MaterialTheme.colorScheme.primaryContainer
-                    ) {
-                        Text(
-                            text = com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.l10n_dynamic_011, com.veritas.reader.ui.screens.localizedUiValue(slide.number), com.veritas.reader.ui.screens.localizedUiValue(slideCount)),
-                            style = MaterialTheme.typography.labelSmall,
-                            color = MaterialTheme.colorScheme.onPrimaryContainer,
-                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
-                        )
-                    }
-
-                    if (slide.notesLines.isNotEmpty()) {
-                        Surface(
-                            modifier = Modifier.clickable { onToggleNotes() },
-                            shape = RoundedCornerShape(8.dp),
-                            color = if (showNotes) MaterialTheme.colorScheme.secondaryContainer else MaterialTheme.colorScheme.surfaceContainerHigh
-                        ) {
-                            Text(
-                                text = com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.l10n_dynamic_012, com.veritas.reader.ui.screens.localizedUiValue(slide.notesLines.size)),
-                                style = MaterialTheme.typography.labelSmall,
-                                color = if (showNotes) MaterialTheme.colorScheme.onSecondaryContainer else MaterialTheme.colorScheme.onSurfaceVariant,
-                                modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
-                            )
-                        }
-                    }
-                }
-
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(4.dp)
-                ) {
-                    IconButton(
-                        onClick = onPrevSlide,
-                        enabled = slide.number > 1,
-                        modifier = Modifier.size(48.dp)
-                    ) {
-                        Icon(
-                            imageVector = Icons.AutoMirrored.Filled.NavigateBefore,
-                            contentDescription = com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.ui_previous_slide),
-                            modifier = Modifier.size(20.dp)
-                        )
-                    }
-                    IconButton(
-                        onClick = onNextSlide,
-                        enabled = slide.number < slideCount,
-                        modifier = Modifier.size(48.dp)
-                    ) {
-                        Icon(
-                            imageVector = Icons.AutoMirrored.Filled.NavigateNext,
-                            contentDescription = com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.ui_next_slide),
-                            modifier = Modifier.size(20.dp)
-                        )
-                    }
+                    Text(
+                        text = com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.l10n_dynamic_012, com.veritas.reader.ui.screens.localizedUiValue(slide.notesLines.size)),
+                        style = MaterialTheme.typography.labelSmall,
+                        color = if (showNotes) MaterialTheme.colorScheme.onSecondaryContainer else MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
+                    )
                 }
             }
 
@@ -352,52 +302,7 @@ internal fun EpubBookCanvas(
             modifier = Modifier.fillMaxSize().padding(horizontal = if (isLandscape) 14.dp else 22.dp, vertical = 12.dp),
             verticalArrangement = Arrangement.spacedBy(if (isLandscape) 6.dp else 14.dp)
         ) {
-            // Book Header (Badge + Prev/Next buttons)
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Surface(
-                    shape = RoundedCornerShape(8.dp),
-                    color = MaterialTheme.colorScheme.primaryContainer
-                ) {
-                    Text(
-                        text = com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.l10n_dynamic_013, com.veritas.reader.ui.screens.localizedUiValue(chapter.number), com.veritas.reader.ui.screens.localizedUiValue(chapterCount)),
-                        style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.onPrimaryContainer,
-                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
-                    )
-                }
-
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(4.dp)
-                ) {
-                    IconButton(
-                        onClick = onPrevChapter,
-                        enabled = chapter.number > 1,
-                        modifier = Modifier.size(32.dp)
-                    ) {
-                        Icon(
-                            imageVector = Icons.AutoMirrored.Filled.NavigateBefore,
-                            contentDescription = com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.ui_previous_chapter),
-                            modifier = Modifier.size(20.dp)
-                        )
-                    }
-                    IconButton(
-                        onClick = onNextChapter,
-                        enabled = chapter.number < chapterCount,
-                        modifier = Modifier.size(32.dp)
-                    ) {
-                        Icon(
-                            imageVector = Icons.AutoMirrored.Filled.NavigateNext,
-                            contentDescription = com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.ui_next_chapter),
-                            modifier = Modifier.size(20.dp)
-                        )
-                    }
-                }
-            }
+            // The chapter number and turning buttons live in the viewer's bars (16 December 2026).
 
             // Chapter Title & Classic Book Ornament
             Column(
@@ -509,52 +414,7 @@ internal fun DocxDocumentCanvas(
             modifier = Modifier.fillMaxSize().padding(horizontal = if (isLandscape) 14.dp else 20.dp, vertical = 12.dp),
             verticalArrangement = Arrangement.spacedBy(if (isLandscape) 6.dp else 12.dp)
         ) {
-            // Header
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Surface(
-                    shape = RoundedCornerShape(8.dp),
-                    color = MaterialTheme.colorScheme.primaryContainer
-                ) {
-                    Text(
-                        text = com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.l10n_dynamic_014, com.veritas.reader.ui.screens.localizedUiValue(page.pageNumber), com.veritas.reader.ui.screens.localizedUiValue(pageCount)),
-                        style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.onPrimaryContainer,
-                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
-                    )
-                }
-
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(4.dp)
-                ) {
-                    IconButton(
-                        onClick = onPrevPage,
-                        enabled = page.pageNumber > 1,
-                        modifier = Modifier.size(32.dp)
-                    ) {
-                        Icon(
-                            imageVector = Icons.AutoMirrored.Filled.NavigateBefore,
-                            contentDescription = com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.ui_previous_page),
-                            modifier = Modifier.size(20.dp)
-                        )
-                    }
-                    IconButton(
-                        onClick = onNextPage,
-                        enabled = page.pageNumber < pageCount,
-                        modifier = Modifier.size(32.dp)
-                    ) {
-                        Icon(
-                            imageVector = Icons.AutoMirrored.Filled.NavigateNext,
-                            contentDescription = com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.ui_next_page),
-                            modifier = Modifier.size(20.dp)
-                        )
-                    }
-                }
-            }
+            // The page number and turning buttons live in the viewer's bars (16 December 2026).
 
             // Blocks (Scrollable with Selectable text & Speech highlighting)
             val docxList = androidx.compose.runtime.key(docTitle, page.pageNumber) { rememberLazyListState() }
@@ -673,7 +533,7 @@ internal fun DocxDocumentCanvas(
                                                 }
                                             }
                                             if (rowIndex < block.rows.size - 1) {
-                                                HorizontalDivider(modifier = Modifier.padding(vertical = 2.dp), color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.2f))
+                                                Spacer(Modifier.height(6.dp))
                                             }
                                         }
                                     }

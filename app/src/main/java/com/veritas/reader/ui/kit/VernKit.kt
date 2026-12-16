@@ -423,11 +423,12 @@ private fun VernChip(
     val fill by animateColorAsState(
         if (selected && !soft) scheme.primary else VernMaterial.card(), VeritasMotion.effects(), label = "chipFill")
     val ink = if (selected) (if (soft) VernMaterial.ink() else scheme.onPrimary) else scheme.onSurface
+    val haptics = com.veritas.reader.ui.rememberVeritasHaptics()
     VernPanel(
         modifier, shape, if (enabled) fill else fill.copy(alpha = .5f), if (enabled) ink else ink.copy(alpha = .38f),
         lift = 3.dp, source = source, sunk = soft && selected,
         click = if (role == Role.Button) Modifier.clickable(source, ripple(), enabled, role = role, onClick = onClick)
-            else Modifier.selectable(selected, source, ripple(), enabled, role, onClick)
+            else Modifier.selectable(selected, source, ripple(), enabled, role) { haptics.select(); onClick() }
     ) {
         CompositionLocalProvider(LocalTextStyle provides MaterialTheme.typography.labelLarge) {
             Row(
@@ -485,6 +486,7 @@ fun <T> VernSegments(
     }
     // Neumorphic: the chosen option stands up out of the well as clay with accent text (design-refs/neumorphic/02).
     val soft = VernMaterial.soft()
+    val haptics = com.veritas.reader.ui.rememberVeritasHaptics()
     Row(modifier.fillMaxWidth().vernWell(shape).padding(4.dp), Arrangement.spacedBy(4.dp)) {
         options.forEach { option ->
             val current = option == selected
@@ -494,7 +496,10 @@ fun <T> VernSegments(
                 if (!current) Color.Transparent else if (soft) VernMaterial.card() else scheme.primary,
                 if (!current) (if (soft) scheme.onSurfaceVariant else scheme.onSurface) else if (soft) VernMaterial.ink() else scheme.onPrimary,
                 lift = 2.dp, source = source,
-                click = Modifier.selectable(current, source, ripple(), role = Role.RadioButton) { onSelect(option) }
+                click = Modifier.selectable(current, source, ripple(), role = Role.RadioButton) {
+                    if (!current) haptics.select()
+                    onSelect(option)
+                }
             ) {
                 CompositionLocalProvider(LocalTextStyle provides MaterialTheme.typography.labelLarge) {
                     Box(Modifier.heightIn(min = 40.dp).padding(8.dp), Alignment.Center) { label(option) }
@@ -511,6 +516,7 @@ private fun <T> GlassSegments(
 ) {
     val scheme = MaterialTheme.colorScheme
     val at by animateFloatAsState(options.indexOf(selected).coerceAtLeast(0).toFloat(), VeritasMotion.spatialFast(), label = "glassSegments")
+    val glassHaptics = com.veritas.reader.ui.rememberVeritasHaptics()
     val side = if (LocalLayoutDirection.current == LayoutDirection.Rtl) -1f else 1f
     Box(modifier.fillMaxWidth().vernWell(CircleShape).padding(3.dp)) {
         Box(Modifier.matchParentSize()) {
@@ -523,7 +529,10 @@ private fun <T> GlassSegments(
                 val current = option == selected
                 Box(
                     itemModifier(option).weight(1f).clip(CircleShape)
-                        .selectable(current, remember { MutableInteractionSource() }, null, role = Role.RadioButton) { onSelect(option) }
+                        .selectable(current, remember { MutableInteractionSource() }, null, role = Role.RadioButton) {
+                            if (!current) glassHaptics.select()
+                            onSelect(option)
+                        }
                         .heightIn(min = 44.dp).padding(horizontal = 8.dp), Alignment.Center
                 ) {
                     CompositionLocalProvider(LocalTextStyle provides MaterialTheme.typography.labelLarge,

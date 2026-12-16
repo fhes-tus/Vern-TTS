@@ -276,7 +276,7 @@ internal fun OfflineDictionaryPanel(initialQuery: String = "", anchor: Dictionar
                 else menuString(R.string.dict_not_found_online), color = colors.onSurfaceVariant)
             senses.forEachIndexed { index, sense ->
                 Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    HorizontalDivider(color = colors.outlineVariant.copy(alpha = .45f))
+                    Spacer(Modifier.height(8.dp))
                     Row(verticalAlignment = Alignment.Top, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                         Text("${localizedUiValue(index + 1)}.", style = MaterialTheme.typography.bodyLarge, color = colors.onSurfaceVariant)
                         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(8.dp)) {

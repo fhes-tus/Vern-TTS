@@ -84,7 +84,7 @@ internal fun OfflineDictionaryWordList(prefix: String, after: String?, pageNumbe
                                 fontFamily = VeritasUiFont.GAZETTE.fontFamily()))
                             Icon(Icons.AutoMirrored.Outlined.ArrowForward, null, Modifier.size(18.dp), tint = colors.onSurfaceVariant)
                         }
-                        HorizontalDivider(color = colors.outlineVariant.copy(alpha = .4f))
+                        Spacer(Modifier.height(8.dp))
                     }
                 }
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {

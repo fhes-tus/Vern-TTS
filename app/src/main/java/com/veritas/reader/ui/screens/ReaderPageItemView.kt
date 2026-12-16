@@ -68,6 +68,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.graphicsLayer
@@ -244,8 +245,11 @@ internal fun ReaderPageItemView(
         val activeSentenceColor = sentenceBackground.toArgb()
         val highlightColor = highlightBackground.toArgb()
         val feedbackColor = feedbackBackground.toArgb()
-        val searchMatchColor = Color(0xFFFFFD54F).copy(alpha = 0.65f).toArgb()
-        val activeSearchMatchColor = Color(0xFFFFFB300).toArgb()
+        // Search matches stay amber, as readers expect, but follow the paper: solid on light paper, see-through on
+        // dark paper so its light text stays readable (they were fixed yellows on every paper).
+        val darkPaper = canvasBg.luminance() < .4f
+        val searchMatchColor = (if (darkPaper) Color(0xFFFFC107).copy(alpha = .30f) else Color(0xFFFFD54F).copy(alpha = .65f)).toArgb()
+        val activeSearchMatchColor = (if (darkPaper) Color(0xFFFFB300).copy(alpha = .55f) else Color(0xFFFFB300)).toArgb()
 
         val bookmarkedSentenceIndexes = remember(annotations) {
             annotations
@@ -400,14 +404,7 @@ internal fun ReaderPageItemView(
                             }
                         }
 
-                        HorizontalDivider(
-                            modifier = Modifier.padding(vertical = 6.dp),
-                            color = if (paperTone.isWarmPaper) {
-                                Color(0xFF8D6E63).copy(alpha = 0.2f)
-                            } else {
-                                MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.15f)
-                            }
-                        )
+                        Spacer(Modifier.height(12.dp))
 
                         // Scrollable content on page
                         val pageScrollState = rememberScrollState()
@@ -1508,6 +1505,21 @@ private fun ReaderProseBlock(
                     )
                     holder.detector = detector
                     tag = holder
+                    // TalkBack cannot tap through the touch listener below; its "activate" shows or hides the bars,
+                    // as a tap does (16 December 2026). Touch is unchanged.
+                    accessibilityDelegate = object : android.view.View.AccessibilityDelegate() {
+                        override fun onInitializeAccessibilityNodeInfo(host: android.view.View, info: android.view.accessibility.AccessibilityNodeInfo) {
+                            super.onInitializeAccessibilityNodeInfo(host, info)
+                            if (holder.isCollapsible) info.addAction(android.view.accessibility.AccessibilityNodeInfo.AccessibilityAction.ACTION_CLICK)
+                        }
+                        override fun performAccessibilityAction(host: android.view.View, action: Int, args: android.os.Bundle?): Boolean {
+                            if (action == android.view.accessibility.AccessibilityNodeInfo.ACTION_CLICK && holder.isCollapsible) {
+                                holder.onToggleBars()
+                                return true
+                            }
+                            return super.performAccessibilityAction(host, action, args)
+                        }
+                    }
 
                     setOnTouchListener { v, event ->
                         when (event.actionMasked) {

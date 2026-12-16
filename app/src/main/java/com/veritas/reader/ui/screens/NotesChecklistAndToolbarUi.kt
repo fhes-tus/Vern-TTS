@@ -1,11 +1,12 @@
 package com.veritas.reader.ui.screens
 
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.width
 import androidx.compose.material.icons.filled.Check
-import androidx.compose.material3.HorizontalDivider
 import com.veritas.reader.R
 import com.veritas.reader.ui.kit.VernMaterial
 import androidx.compose.material.icons.automirrored.outlined.MenuBook
@@ -71,13 +72,10 @@ import androidx.compose.material3.ButtonDefaults
 import com.veritas.reader.ui.kit.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconToggleButton
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBar
-import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -130,14 +128,15 @@ internal fun NotesTopAppBar(
     onSave: () -> Unit,
     onOpenSettings: () -> Unit = {}
 ) {
-    TopAppBar(
-        title = { },
-        navigationIcon = {
+    // The note's own colour behind its bar, as before; a plain row instead of Material's top app bar.
+    androidx.compose.foundation.layout.Row(
+        Modifier.fillMaxWidth().background(cardBgColor).statusBarsPadding().height(64.dp).padding(horizontal = 4.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
             IconButton(onClick = onBack) {
-                Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = menuString(R.string.ui_back))
+                Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = menuString(R.string.ui_back), tint = onCardColor)
             }
-        },
-        actions = {
+            androidx.compose.foundation.layout.Spacer(Modifier.weight(1f))
             IconButton(onClick = onOpenSettings) { Icon(Icons.Default.Settings, menuString(R.string.ui_notes_settings_cc5a665)) }
             IconButton(onClick = onTogglePin) {
                 Icon(
@@ -188,14 +187,7 @@ internal fun NotesTopAppBar(
                     tint = onCardColor.copy(alpha = 0.8f)
                 )
             }
-        },
-        colors = TopAppBarDefaults.topAppBarColors(
-            containerColor = cardBgColor,
-            titleContentColor = onCardColor,
-            actionIconContentColor = onCardColor.copy(alpha = 0.8f),
-            navigationIconContentColor = onCardColor
-        )
-    )
+    }
 }
 
 val noteColorPalette: List<Pair<String, String?>> = listOf(
@@ -380,7 +372,7 @@ internal fun NotesBottomToolbar(
             .navigationBarsPadding()
             .imePadding()
     ) {
-        HorizontalDivider(color = onCardColor.copy(alpha = .08f))
+        Spacer(Modifier.height(8.dp))
         if (showColorPicker) NotesColorPaletteRow(selectedColorHex = noteColor, onColorSelected = onColorSelected)
 
         val accent = VernMaterial.ink(on = cardBgColor)
@@ -394,11 +386,8 @@ internal fun NotesBottomToolbar(
             menuString(if (isRecording) R.string.ui_stop_recording else R.string.ui_record_audio_9ede70b), recordTint, onClick = onToggleRecording)
 
         @Composable
-        fun ChecklistButton() = IconToggleButton(checked = isChecklist, onCheckedChange = { onToggleChecklist() },
-            colors = IconButtonDefaults.iconToggleButtonColors(contentColor = onCardColor,
-                checkedContainerColor = onCardColor.copy(alpha = .10f), checkedContentColor = accent)) {
-            Icon(if (isChecklist) Icons.Filled.Checklist else Icons.Outlined.Checklist, menuString(R.string.ui_checklist_toggle), Modifier.size(22.dp))
-        }
+        fun ChecklistButton() = FormatToolbarButton(if (isChecklist) Icons.Filled.Checklist else Icons.Outlined.Checklist,
+            menuString(R.string.ui_checklist_toggle), if (isChecklist) accent else onCardColor, active = isChecklist, onClick = onToggleChecklist)
 
         @Composable
         fun Tools(content: @Composable RowScope.() -> Unit) = Row(

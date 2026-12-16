@@ -423,7 +423,7 @@ internal fun LibraryStudyTab(
                     } else {
                         item(key = "study-grouping") { StudyGrouping(menuString(R.string.ui_all), grouping) { grouping = it } }
                         if (grouping == STUDY_ALL) {
-                            items(notesOnly.filter { it.documentNote.isNotBlank() }, key = { "all-document-note-${it.document.id}" }) { marked ->
+                            items(notesOnly.filter { it.documentNote.isNotBlank() }, key = { "all-document-note-${it.document.id}" }, contentType = { "document-note" }) { marked ->
                                 Box(animateVeritasItem()) {
                                 val doc = marked.document
                                 StudyRow(doc, doc.title, menuString(R.string.ui_general_document_note),
@@ -431,7 +431,7 @@ internal fun LibraryStudyTab(
                                     note = marked.documentNote.take(240))
                                 }
                             }
-                            items(allNoteGroups, key = { "all-note-${it.document.id}-${it.id}" }) { group ->
+                            items(allNoteGroups, key = { "all-note-${it.document.id}-${it.id}" }, contentType = { "note-group" }) { group ->
                                 Box(animateVeritasItem()) {
                                 NoteGroupCard(group, sentenceOf(group.document), { onOpenDocumentAt(group.document, it) },
                                     { onDeleteAnnotations(group.annotations.map { it.stableKey }.toSet()) }) {
@@ -613,7 +613,7 @@ internal fun LibraryStudyTab(
                         }
                         val books = documents.associateBy { it.id }
                         // Tile width follows the available pane and text size.
-                        items(flashcardSets.chunked(columns), key = { row -> row.first().setId }) { row ->
+                        items(flashcardSets.chunked(columns), key = { row -> row.first().setId }, contentType = { "flashcard-row" }) { row ->
                             Row(
                                 modifier = Modifier.fillMaxWidth(),
                                 horizontalArrangement = Arrangement.spacedBy(24.dp)

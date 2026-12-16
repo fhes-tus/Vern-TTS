@@ -208,7 +208,7 @@ internal fun ReaderOutlineScreen(
                     }
                 }
                 }
-                HorizontalDivider()
+                Spacer(Modifier.height(8.dp))
                 if (loading) {
                     Box(Modifier.fillMaxWidth().weight(1f), contentAlignment = Alignment.Center) { Text(com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.ui_building_outline)) }
                 } else if (linkTab) {

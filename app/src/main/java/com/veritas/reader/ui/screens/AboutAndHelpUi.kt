@@ -33,7 +33,6 @@ import com.veritas.reader.VernAlertDialog as AlertDialog
 import com.veritas.reader.ui.kit.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -284,7 +283,7 @@ fun OpenSourceLicensesDialog(onDismiss: () -> Unit) {
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
-                HorizontalDivider()
+                Spacer(Modifier.height(8.dp))
                 val licenses = listOf(
                     "Jetpack Compose" to "Apache License 2.0",
                     "Kotlin Standard Library" to "Apache License 2.0",
@@ -377,10 +376,10 @@ fun AboutDialog(uiState: ReaderUi? = null, onCheckForUpdates: () -> Unit = {}, o
                     Column(Modifier.padding(horizontal = 14.dp, vertical = 6.dp)) {
                         AboutOptionRow(menuString(R.string.l10n_contact_the_developer), menuString(R.string.l10n_a_question_an_idea_or_just_hello), Icons.Outlined.Mail,
                             { openEmail(context, "myreader.veritas@gmail.com", "Vern Feedback & Support") })
-                        HorizontalDivider(color = scheme.outlineVariant.copy(alpha = .5f))
+                        Spacer(Modifier.height(8.dp))
                         AboutOptionRow(menuString(R.string.l10n_support_vern), menuString(R.string.l10n_help_this_little_reading_space_grow), Icons.Outlined.FavoriteBorder,
                             { openEmail(context, "myreader.veritas@gmail.com", "Donate to Vern") })
-                        HorizontalDivider(color = scheme.outlineVariant.copy(alpha = .5f))
+                        Spacer(Modifier.height(8.dp))
                         AboutOptionRow(menuString(R.string.l10n_report_an_issue), menuString(R.string.l10n_tell_us_what_could_work_better), Icons.Outlined.BugReport,
                             { openUrl(context, "https://github.com/fhes-tus/Veritas-Reader/issues") })
                     }

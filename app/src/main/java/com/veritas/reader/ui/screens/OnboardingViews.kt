@@ -49,7 +49,6 @@ import androidx.compose.material.icons.outlined.PictureAsPdf
 import androidx.compose.material.icons.outlined.School
 import androidx.compose.material3.*
 import com.veritas.reader.ui.kit.DropdownMenuItem
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -290,7 +289,7 @@ fun RevampedOnboardingFlow(
                         }
                     }
                 }
-                HorizontalDivider(Modifier.padding(horizontal = SetupGutter), color = MaterialTheme.colorScheme.outlineVariant)
+                Spacer(Modifier.height(8.dp))
                 Row(
                     Modifier.fillMaxWidth().padding(horizontal = SetupGutter, vertical = 12.dp),
                     verticalAlignment = Alignment.CenterVertically,

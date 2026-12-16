@@ -90,18 +90,22 @@ internal fun fileIcon(file: VeritasBrowserFile): ImageVector = when {
 
 /** Each kind of file keeps its own colour, so a PDF, a Word file and a slide deck are told apart at a glance. */
 @Composable
-internal fun fileTint(file: VeritasBrowserFile): Color = when {
-    file.name == GO_UP_FILE_NAME -> VernMaterial.ink()
-    file.isDirectory -> Color(0xFFF2994A)
-    else -> when (file.type) {
-        VeritasBrowserTab.PDF -> Color(0xFFE24B4A)
-        VeritasBrowserTab.DOC -> Color(0xFF7C6FFF)
-        VeritasBrowserTab.BOOKS -> Color(0xFF0288D1)
-        VeritasBrowserTab.SLIDES -> Color(0xFFE65100)
-        VeritasBrowserTab.HTML -> Color(0xFF2F80ED)
-        VeritasBrowserTab.OCR -> Color(0xFF00897B)
-        else -> MaterialTheme.colorScheme.secondary
+internal fun fileTint(file: VeritasBrowserFile): Color {
+    val raw = when {
+        file.name == GO_UP_FILE_NAME -> return VernMaterial.ink()
+        file.isDirectory -> Color(0xFFF2994A)
+        else -> when (file.type) {
+            VeritasBrowserTab.PDF -> Color(0xFFE24B4A)
+            VeritasBrowserTab.DOC -> Color(0xFF7C6FFF)
+            VeritasBrowserTab.BOOKS -> Color(0xFF0288D1)
+            VeritasBrowserTab.SLIDES -> Color(0xFFE65100)
+            VeritasBrowserTab.HTML -> Color(0xFF2F80ED)
+            VeritasBrowserTab.OCR -> Color(0xFF00897B)
+            else -> MaterialTheme.colorScheme.secondary
+        }
     }
+    // The same hue, made readable on the card in dark mode and the High Contrast themes.
+    return VernMaterial.ink(raw, on = VernMaterial.card())
 }
 
 @Composable

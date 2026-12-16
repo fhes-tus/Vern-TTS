@@ -344,18 +344,8 @@ fun VeritasSwitch(
     modifier: Modifier = Modifier,
     enabled: Boolean = true
 ) {
-    val haptics = rememberVeritasHaptics()
-    com.veritas.reader.ui.kit.Switch(
-        checked = checked,
-        onCheckedChange = onCheckedChange?.let { callback ->
-            { newValue: Boolean ->
-                haptics.toggle(newValue)
-                callback(newValue)
-            }
-        },
-        modifier = modifier,
-        enabled = enabled
-    )
+    // Since 16 December 2026 every kit switch gives the on/off feel itself; this name stays for its call sites.
+    com.veritas.reader.ui.kit.Switch(checked = checked, onCheckedChange = onCheckedChange, modifier = modifier, enabled = enabled)
 }
 
 /**

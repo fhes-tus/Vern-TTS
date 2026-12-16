@@ -35,6 +35,30 @@ internal class PdfChromeState {
     val panelDocument = mutableStateOf<ReaderDocument?>(null)
     val annotations = mutableStateOf<List<ReaderAnnotation>>(emptyList())
     val noteDraft = mutableStateOf("")
+    /** The sentence whose note is being written, over the PDF; null when no note is open. */
+    val noteSentence = mutableStateOf<Int?>(null)
+    val sentenceNoteDraft = mutableStateOf("")
+    val sentenceNoteAudio = mutableStateOf<Pair<String?, Int>>(null to 0)
+}
+
+/**
+ * Opens the reader's own sentence-note screen over the PDF (16 December 2026; it was an old Android dialog in
+ * English). The book's text and notes are read off the main thread first.
+ */
+internal fun VeritasPdfViewerActivity.openPdfSentenceNote(sentenceIndex: Int) {
+    val metadata = document ?: return
+    lifecycleScope.launch {
+        val (doc, annotations) = withContext(Dispatchers.IO) {
+            (pdfChrome.panelDocument.value ?: buildReaderDocument(metadata, repository.readText(metadata))) to
+                repository.loadAnnotations(metadata.id)
+        }
+        val existing = annotations.firstOrNull { it.chunkIndex == sentenceIndex && it.type == AnnotationType.NOTE }
+        pdfChrome.panelDocument.value = doc
+        pdfChrome.annotations.value = annotations
+        pdfChrome.sentenceNoteDraft.value = existing?.note.orEmpty()
+        pdfChrome.sentenceNoteAudio.value = existing?.audioPath to (existing?.audioDurationSeconds ?: 0)
+        pdfChrome.noteSentence.value = sentenceIndex
+    }
 }
 
 internal fun VeritasPdfViewerActivity.pdfTopBar(title: String): ComposeView = ComposeView(this).apply {
@@ -152,7 +176,7 @@ private fun VeritasPdfViewerActivity.showPdfSentence(index: Int) {
 private fun VeritasPdfViewerActivity.PdfPanels(state: PdfChromeState) {
     val doc = state.panelDocument.value ?: return
     val close = { state.panel.value = null }
-    when (state.panel.value) {
+    when (state.panel.value.takeIf { state.noteSentence.value == null }) {
         "bookmarks" -> com.veritas.reader.ui.screens.BookmarksOverviewDialog(
             document = doc,
             annotations = state.annotations.value,
@@ -171,11 +195,44 @@ private fun VeritasPdfViewerActivity.PdfPanels(state: PdfChromeState) {
                 close()
                 lifecycleScope.launch(Dispatchers.IO) { repository.saveDocumentNote(id, draft) }
             },
-            onAddCurrentNote = { close(); showAddNoteDialog(pdfCurrentSentence()) },
+            onAddCurrentNote = { close(); openPdfSentenceNote(pdfCurrentSentence()) },
             onJumpToSection = { index -> close(); showPdfSentence(index) },
             onExportNotes = { sharePdfNotes(doc, state.annotations.value, state.noteDraft.value) },
             onDismiss = close,
-            onEditSentenceNote = { indexes -> close(); showAddNoteDialog(indexes.first()) }
+            onEditSentenceNote = { indexes -> close(); openPdfSentenceNote(indexes.first()) }
+        )
+    }
+    val noteIndex = state.noteSentence.value
+    if (noteIndex != null) {
+        val closeNote = { state.noteSentence.value = null }
+        com.veritas.reader.SentenceNoteDialog(
+            document = doc,
+            sentenceIndexes = listOf(noteIndex),
+            noteDraft = state.sentenceNoteDraft.value,
+            audioPath = state.sentenceNoteAudio.value.first,
+            audioDuration = state.sentenceNoteAudio.value.second,
+            onNoteChange = { state.sentenceNoteDraft.value = it },
+            onAudioChange = { path, seconds -> state.sentenceNoteAudio.value = path to seconds },
+            onSave = {
+                val id = doc.id
+                val text = state.sentenceNoteDraft.value.trim()
+                val (audio, seconds) = state.sentenceNoteAudio.value
+                closeNote()
+                if (id != null) lifecycleScope.launch(Dispatchers.IO) {
+                    if (text.isBlank() && audio.isNullOrBlank()) repository.removeAnnotation(id, noteIndex, AnnotationType.NOTE)
+                    else repository.upsertAnnotation(id, noteIndex, AnnotationType.NOTE, note = text, audioPath = audio,
+                        audioDurationSeconds = seconds, replaceAudio = true)
+                    withContext(Dispatchers.Main) {
+                        Toast.makeText(this@PdfPanels, AppText.get(this@PdfPanels, R.string.toast_note_saved), Toast.LENGTH_SHORT).show()
+                    }
+                }
+            },
+            onDelete = {
+                val id = doc.id
+                closeNote()
+                if (id != null) lifecycleScope.launch(Dispatchers.IO) { repository.removeAnnotation(id, noteIndex, AnnotationType.NOTE) }
+            },
+            onDismiss = closeNote
         )
     }
 }

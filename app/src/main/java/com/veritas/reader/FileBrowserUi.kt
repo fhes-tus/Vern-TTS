@@ -44,7 +44,6 @@ import androidx.compose.material.icons.outlined.Folder
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import com.veritas.reader.ui.kit.DropdownMenuItem
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -549,7 +548,7 @@ internal fun FileBrowserDialog(
                                         }
                                     )
                                 }
-                                HorizontalDivider()
+                                Spacer(Modifier.height(8.dp))
                                 DropdownMenuItem(
                                     text = { Text(menuString(R.string.ui_refresh_files)) },
                                     onClick = {

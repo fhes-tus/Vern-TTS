@@ -22,7 +22,6 @@ import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.outlined.Delete
 import androidx.compose.material3.CircularProgressIndicator
 import com.veritas.reader.ui.kit.DropdownMenuItem
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -239,7 +238,7 @@ fun VoiceStudioDialog(
                         languagesOpen = false
                         onLanguageSelected(selectedLanguageTag)
                     })
-                    HorizontalDivider()
+                    Spacer(Modifier.height(8.dp))
                     languageTags.forEach { localeTag ->
                         DropdownMenuItem(
                             text = { Text(voiceLanguageLabel(localeTag, currentLocale)) },

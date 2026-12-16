@@ -223,6 +223,9 @@ fun Switch(
     val glass = VernMaterial.glass()
     val source = rememberSource(interactionSource)
     val held by source.collectIsPressedAsState()
+    // On and off each have their own feel (16 December 2026): a state changed, so it is not a plain tap.
+    val haptics = com.veritas.reader.ui.rememberVeritasHaptics()
+    val change: ((Boolean) -> Unit)? = onCheckedChange?.let { action -> { on: Boolean -> haptics.toggle(on); action(on) } }
     val on by animateFloatAsState(if (checked) 1f else 0f, VeritasMotion.spatialFast(), label = "switch")
     // In glass the knob is a wide drop that stretches while it is held.
     val knobWidth by animateDpAsState(if (!glass) 22.dp else if (held) 38.dp else 33.dp, VeritasMotion.spatialFast(), label = "switchKnob")
@@ -236,7 +239,7 @@ fun Switch(
     Box(
         modifier
             .then(if (onCheckedChange != null) Modifier.minimumInteractiveComponentSize()
-                .toggleable(checked, source, null, enabled, Role.Switch, onCheckedChange) else Modifier)
+                .toggleable(checked, source, null, enabled, Role.Switch, change!!) else Modifier)
             .graphicsLayer { alpha = if (enabled) 1f else .42f }
             .size(width, if (oneUi) 28.dp else 30.dp)
             .vernWell(CircleShape, track, depth = 2.dp)
@@ -264,11 +267,15 @@ fun RadioButton(
     val soft = VernMaterial.soft()
     val source = rememberSource(interactionSource)
     val dot by animateFloatAsState(if (selected) 1f else 0f, VeritasMotion.spatialFast(), label = "radio")
+    val haptics = com.veritas.reader.ui.rememberVeritasHaptics()
     val ink = VernMaterial.ink()
     Canvas(
         modifier
             .then(if (onClick != null) Modifier.minimumInteractiveComponentSize()
-                .selectable(selected, source, ripple(bounded = false, radius = 20.dp), enabled, Role.RadioButton, onClick) else Modifier)
+                .selectable(selected, source, ripple(bounded = false, radius = 20.dp), enabled, Role.RadioButton) {
+                    if (!selected) haptics.select()
+                    onClick()
+                } else Modifier)
             .graphicsLayer { alpha = if (enabled) 1f else .42f }
             .padding(2.dp).size(20.dp)
             .then(if (soft) Modifier.vernWell(CircleShape, depth = 2.dp) else Modifier)
@@ -289,10 +296,12 @@ fun Checkbox(
     val shape = RoundedCornerShape(6.dp)
     val off = if (soft) VernMaterial.well() else Color.Transparent
     val fill by animateColorAsState(if (checked) scheme.primary else off, VeritasMotion.effects(), label = "checkbox")
+    val haptics = com.veritas.reader.ui.rememberVeritasHaptics()
+    val change: ((Boolean) -> Unit)? = onCheckedChange?.let { action -> { on: Boolean -> haptics.toggle(on); action(on) } }
     Canvas(
         modifier
             .then(if (onCheckedChange != null) Modifier.minimumInteractiveComponentSize()
-                .toggleable(checked, source, ripple(bounded = false, radius = 20.dp), enabled, Role.Checkbox, onCheckedChange) else Modifier)
+                .toggleable(checked, source, ripple(bounded = false, radius = 20.dp), enabled, Role.Checkbox, change!!) else Modifier)
             .graphicsLayer { alpha = if (enabled) 1f else .42f }
             .padding(2.dp).size(20.dp)
             .then(if (soft) Modifier.vernWell(shape, fill, depth = 2.dp) else Modifier.background(fill, shape)

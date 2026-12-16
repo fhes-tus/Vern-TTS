@@ -13,7 +13,6 @@ import androidx.compose.material.icons.filled.PhotoCamera
 import androidx.compose.material.icons.filled.PhotoLibrary
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
-import androidx.compose.material3.ListItem
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -88,15 +87,16 @@ internal fun ScanImportSourceSheet(onDismiss: () -> Unit, onCapture: () -> Unit,
             verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text(com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.ui_scan_ocr), style = MaterialTheme.typography.titleLarge)
             Text(com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.ui_extract_printed_text_from_a_new_or_existing_photo), style = MaterialTheme.typography.bodyMedium)
-            Surface(onClick = onCapture, shape = MaterialTheme.shapes.large) {
-                ListItem(headlineContent = { Text(com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.ui_take_photo)) },
-                    supportingContent = { Text(com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.ui_capture_a_page_with_your_camera)) },
-                    leadingContent = { Icon(Icons.Filled.PhotoCamera, contentDescription = null) })
-            }
-            Surface(onClick = onChoosePhoto, shape = MaterialTheme.shapes.large) {
-                ListItem(headlineContent = { Text(com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.ui_choose_photo)) },
-                    supportingContent = { Text(com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.ui_select_an_image_from_photos_or_collections)) },
-                    leadingContent = { Icon(Icons.Filled.PhotoLibrary, contentDescription = null) })
+            // The kit's sheet rows, as every other sheet: one group, an icon, a title and a line under it.
+            com.veritas.reader.ui.screens.SheetGroup {
+                com.veritas.reader.ui.screens.SheetItem(
+                    com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.ui_take_photo),
+                    com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.ui_capture_a_page_with_your_camera),
+                    leading = { Icon(Icons.Filled.PhotoCamera, contentDescription = null) }, onClick = onCapture)
+                com.veritas.reader.ui.screens.SheetItem(
+                    com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.ui_choose_photo),
+                    com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.ui_select_an_image_from_photos_or_collections),
+                    leading = { Icon(Icons.Filled.PhotoLibrary, contentDescription = null) }, onClick = onChoosePhoto)
             }
         }
     }
