@@ -150,18 +150,23 @@ private fun MaterialYouNavBar(active: VeritasHomeTab, labels: Boolean, onNavigat
  */
 @Composable
 private fun OneUiNavBar(active: VeritasHomeTab, onNavigate: (VeritasHomeTab) -> Unit, modifier: Modifier, @Suppress("UNUSED_PARAMETER") pagerPosition: (() -> Float)?) {
-    val dark = MaterialTheme.colorScheme.background.luminance() < .5f
-    val bar = if (dark) Color(0xFF2B2B33) else Color(0xFF1B1B26)
-    val pill = Color.White
-    val onPill = Color(0xFF17171F)
-    val idle = Color.White.copy(alpha = .66f)
+    val scheme = MaterialTheme.colorScheme
+    val dark = scheme.background.luminance() < .5f
+    // Matched to the theme (owner, 16 December 2026): a bar a shade off the page — dimmer white in light mode, lifted
+    // grey in dark — and the open tab in a softened theme colour rather than stark white on black.
+    val bar = if (dark) androidx.compose.ui.graphics.lerp(scheme.background, Color.White, .10f)
+        else androidx.compose.ui.graphics.lerp(scheme.background, Color(0xFF8A8FA0), .16f)
+    val pill = androidx.compose.ui.graphics.lerp(bar, scheme.primary, if (dark) .42f else .24f)
+    val onPill = if (dark) androidx.compose.ui.graphics.lerp(scheme.primary, Color.White, .70f)
+        else androidx.compose.ui.graphics.lerp(scheme.primary, Color.Black, .25f)
+    val idle = scheme.onSurfaceVariant
     Box(modifier.fillMaxWidth().navigationBarsPadding().padding(horizontal = 20.dp, vertical = 8.dp), Alignment.Center) {
-        Row(Modifier.widthIn(max = 420.dp).fillMaxWidth().shadow(10.dp, RoundedCornerShape(50)).background(bar, RoundedCornerShape(50))
+        Row(Modifier.widthIn(max = 420.dp).fillMaxWidth().shadow(if (dark) 10.dp else 6.dp, RoundedCornerShape(50)).background(bar, RoundedCornerShape(50))
             .padding(horizontal = 8.dp, vertical = 8.dp), Arrangement.SpaceBetween, Alignment.CenterVertically) {
             VeritasHomeTab.orderedDestinations.forEach { tab ->
                 val selected = tab == active
                 val name = menuString(tab.labelResource)
-                val fill by androidx.compose.animation.animateColorAsState(if (selected) pill else pill.copy(alpha = 0f), VeritasMotion.effects(), label = "oneUiPill")
+                val fill by androidx.compose.animation.animateColorAsState(if (selected) pill else bar.copy(alpha = 0f), VeritasMotion.effects(), label = "oneUiPill")
                 Row(Modifier.clip(RoundedCornerShape(50)).background(fill).testTag("navigation-tab-${tab.name}")
                     .selectable(selected, remember { MutableInteractionSource() }, null, role = Role.Tab) { onNavigate(tab) }
                     .semantics(mergeDescendants = true) { contentDescription = name }
