@@ -396,10 +396,14 @@ object VoiceManager {
                     if (!ttsEngine.awaitReady()) null else ttsEngine.synthesize(text, resolvedRate, resolvedPitch)?.let { it to ttsEngine.sampleRate }
                 }
                 if (synthesized == null) {
+                    // "Not downloaded" only when it is not; a downloaded voice that could not start says so (16 December
+                    // 2026: downloaded voices were reported as missing, usually when the phone was short of memory).
+                    val installed = com.veritas.reader.tts.VoiceModelManager.isVoiceInstalled(context.applicationContext, voiceName)
                     kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Main) {
                         android.widget.Toast.makeText(
                             context.applicationContext,
-                            com.veritas.reader.AppText.get(context.applicationContext, com.veritas.reader.R.string.toast_voice_not_downloaded),
+                            com.veritas.reader.AppText.get(context.applicationContext,
+                                if (installed) com.veritas.reader.R.string.toast_voice_start_failed else com.veritas.reader.R.string.toast_voice_not_downloaded),
                             android.widget.Toast.LENGTH_LONG
                         ).show()
                     }
@@ -457,7 +461,15 @@ object VoiceManager {
                 }
                 } catch (cancelled: kotlinx.coroutines.CancellationException) { throw cancelled }
                 catch (busy: com.veritas.reader.tts.SpeechModelBusyException) { finish(busy.message) }
-                catch (failure: Exception) { finish("Could not play this voice. Check the voice model and try again.") }
+                catch (failure: Exception) {
+                    android.util.Log.w("VoiceManager", "Voice preview failed for $voiceName", failure)
+                    finish("Could not play this voice. Check the voice model and try again.")
+                    kotlinx.coroutines.withContext(kotlinx.coroutines.NonCancellable + kotlinx.coroutines.Dispatchers.Main) {
+                        android.widget.Toast.makeText(context.applicationContext,
+                            com.veritas.reader.AppText.get(context.applicationContext, com.veritas.reader.R.string.toast_voice_start_failed),
+                            android.widget.Toast.LENGTH_LONG).show()
+                    }
+                }
             }
             return
         }

@@ -388,7 +388,8 @@ private fun VoiceNowCard(name: String, detail: String, settings: VoiceSettings, 
     }
 }
 
-private const val VOICES_SHOWN = 4
+// Three per engine before "Show all" (owner, 16 December 2026).
+private const val VOICES_SHOWN = 3
 
 /**
  * Voices by where they come from, the one in use first. A package that is not on the phone yet is one row, because

@@ -417,9 +417,10 @@ fun ModalBottomSheet(
             val hold = remember { SheetScrollGuard() }
             val content: @Composable ColumnScope.() -> Unit = { Column(Modifier.nestedScroll(hold)) { content() } }
             if (!glass) content() else {
-                // The sheet floats clear of the edges, with its corners following the screen's.
-                val panel = RoundedCornerShape(34.dp)
-                VernGlassWindow(Modifier.statusBarsPadding().padding(start = 8.dp, end = 8.dp, bottom = 8.dp).windowGlass(panel).clip(panel)) {
+                // The sheet meets the screen's sides and bottom, as in the other packs; floating clear of the edges
+                // made it look cut off from the page (owner, 16 December 2026).
+                val panel = RoundedCornerShape(topStart = 30.dp, topEnd = 30.dp)
+                VernGlassWindow(Modifier.statusBarsPadding().windowGlass(panel).clip(panel)) {
                     Column(Modifier.navigationBarsPadding()) {
                         if (dragHandle != null) Box(Modifier.align(Alignment.CenterHorizontally)) { dragHandle() }
                         content()

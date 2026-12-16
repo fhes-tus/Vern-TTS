@@ -88,7 +88,7 @@ internal data class TranslationRequest(
     val by: TranslatedBy
 )
 
-internal enum class TranslatedBy { PHONE, VERN, ANOTHER_APP }
+internal enum class TranslatedBy { PHONE, VERN, GOOGLE, ANOTHER_APP }
 
 internal enum class TranslationStage { IDLE, NEEDS_DOWNLOAD, PREPARING, TRANSLATING, DONE, STOPPED }
 
@@ -128,13 +128,18 @@ internal class TranslationRun {
         job = scope.launch(Dispatchers.Main.immediate) {
             try {
                 if (current.by == TranslatedBy.VERN) translateInVern(app, current)
+                else if (current.by == TranslatedBy.GOOGLE) translateWithGoogle(current)
                 else if (!translateOnPhone(app, current, download)) return@launch
                 stage = TranslationStage.DONE
             } catch (cancelled: CancellationException) {
                 throw cancelled
             } catch (failure: Exception) {
                 android.util.Log.w("Translation", "Translation stopped", failure)
-                message = if (failure is AiException) aiProblemMessage(app, failure) else app.getString(phoneProblem(failure))
+                message = when {
+                    failure is AiException -> aiProblemMessage(app, failure)
+                    current.by == TranslatedBy.GOOGLE -> AppText.get(app, R.string.translate_google_failed)
+                    else -> app.getString(phoneProblem(failure))
+                }
                 stage = TranslationStage.STOPPED
             } finally {
                 percent = null
@@ -183,6 +188,14 @@ internal class TranslationRun {
             // The numbering came back wrong: do these one at a time instead of guessing.
             else if (batch.size == 1) throw AiException(AiProblem.UNUSABLE)
             else batch.forEach { index -> put(index, ask(listOf(index))?.single() ?: throw AiException(AiProblem.UNUSABLE)) }
+        }
+    }
+
+    /** Google Translate, shown in Vern: each paragraph that is not done yet (16 December 2026). */
+    private suspend fun translateWithGoogle(request: TranslationRequest) {
+        stage = TranslationStage.TRANSLATING
+        parts.indices.filter { parts[it].translation == null }.forEach { index ->
+            put(index, GoogleWebTranslate.translate(parts[index].original, request.source, request.target).ifBlank { parts[index].original })
         }
     }
 

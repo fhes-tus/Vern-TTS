@@ -1,5 +1,6 @@
 package com.veritas.reader.ui.screens
 
+import androidx.compose.ui.res.painterResource
 import androidx.compose.material.icons.outlined.Lock
 import androidx.compose.ui.graphics.luminance
 import androidx.annotation.StringRes
@@ -170,10 +171,11 @@ internal fun HomeSidebarDialog(
                         ReaderTrackerSidebarCard(snapshot = snapshot, onOpenStats = onOpenStats)
                         Box(Modifier.padding(horizontal = PageMargin)) {
                             SheetGroup {
-                                SidebarItem(R.string.l10n_your_library, Icons.AutoMirrored.Filled.MenuBook, 0, onOpenLibrary)
-                                SidebarItem(R.string.ui_reading_insights, Icons.Filled.Insights, 1, onOpenStats)
-                                SidebarItem(R.string.l10n_reading_history, Icons.Outlined.History, 2, onOpenReadingHistory)
-                                SidebarItem(R.string.l10n_sync_backup, Icons.Filled.Sync, 3, onOpenSyncCenter)
+                                // The same mark as the Library tab in the navigation bar (owner, 16 December 2026).
+                                SidebarItem(R.string.l10n_your_library, painterResource(R.drawable.vern_nav_newsstand_filled), 0, onOpenLibrary)
+                                SidebarItem(R.string.ui_reading_insights, androidx.compose.ui.graphics.vector.rememberVectorPainter(Icons.Filled.Insights), 1, onOpenStats)
+                                SidebarItem(R.string.l10n_reading_history, androidx.compose.ui.graphics.vector.rememberVectorPainter(Icons.Outlined.History), 2, onOpenReadingHistory)
+                                SidebarItem(R.string.l10n_sync_backup, androidx.compose.ui.graphics.vector.rememberVectorPainter(Icons.Filled.Sync), 3, onOpenSyncCenter)
                             }
                         }
                         Spacer(Modifier.weight(1f))
@@ -195,7 +197,7 @@ private val menuHuesDark = listOf(0xFF6FA3FF, 0xFFB79BFF, 0xFF5FD0C2, 0xFFFF8DB5
 
 /** A menu row with its icon on a tile of its own colour. High Contrast keeps the theme's colours. */
 @Composable
-private fun SidebarItem(@StringRes title: Int, icon: ImageVector, index: Int, onClick: () -> Unit) = SheetItem(
+private fun SidebarItem(@StringRes title: Int, icon: androidx.compose.ui.graphics.painter.Painter, index: Int, onClick: () -> Unit) = SheetItem(
     menuString(title), leading = {
         val dark = MaterialTheme.colorScheme.background.luminance() < .5f
         val hue = if (com.veritas.reader.ui.kit.VernMaterial.highContrast) MaterialTheme.colorScheme.onSurface

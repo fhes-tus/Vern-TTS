@@ -97,6 +97,12 @@ internal fun VernGlassWindow(modifier: Modifier = Modifier, content: @Composable
     )
 }
 
+/**
+ * True where the page behind a sheet is not drawn by Compose (the PDF viewer's pages are an Android view), so glass
+ * has nothing to blur and would let the page's text show through. Sheets there use the solid pane instead.
+ */
+internal val LocalGlassBehindUnavailable = androidx.compose.runtime.staticCompositionLocalOf { false }
+
 /** The glass of a sheet, menu or dialog. [tint] is how much of the surface colour keeps its text readable. */
 @Composable
 internal fun Modifier.windowGlass(shape: Shape, tint: Float = .66f): Modifier {
@@ -105,7 +111,7 @@ internal fun Modifier.windowGlass(shape: Shape, tint: Float = .66f): Modifier {
     // chosen from: once that is gone, the window under it shows through instead of nothing.
     val opened = remember { windowLayers.toList() }
     val behind = opened.lastOrNull { it in windowLayers }
-    if (behind == null) return glassPane(shape, surface, strength = 2.4f)
+    if (behind == null || LocalGlassBehindUnavailable.current) return glassPane(shape, surface, strength = 2.4f)
     val density = LocalDensity.current
     val corner = (shape as? CornerBasedShape)?.topStart?.toPx(Size(4000f, 4000f), density) ?: 0f
     return drawBackdrop(

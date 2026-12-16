@@ -67,6 +67,7 @@ import androidx.compose.material.icons.filled.FormatSize
 import androidx.compose.material.icons.filled.Fullscreen
 import androidx.compose.material.icons.filled.FullscreenExit
 import androidx.compose.material.icons.filled.Pause
+import androidx.compose.material.icons.outlined.Palette
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Share
 import androidx.compose.material.icons.filled.SkipNext
@@ -109,6 +110,7 @@ import androidx.compose.ui.input.nestedscroll.NestedScrollSource
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.asImageBitmap
@@ -435,6 +437,11 @@ fun AudioModeScreen(
     }
     BackHandler(quoteSelection.isNotEmpty() && !showQuotePreview) { quoteSelection = emptyList() }
     var toolsExpanded by remember { mutableStateOf(false) }
+    var showLookSheet by remember { mutableStateOf(false) }
+    val look = rememberListenLook()
+    val listenCover = rememberListenCover("${documentId ?: title}:${coverFile?.absolutePath}:${coverFile?.lastModified()}",
+        look.backdrop != ListenBackdropStyle.THEME)
+    val backdropDrift = rememberBackdropDrift(look.backdrop == ListenBackdropStyle.COVER_COLOURS && !com.veritas.reader.ui.LocalVeritasMotion.current.reduceMotion)
     var showTextSize by remember { mutableStateOf(false) }
     var ratesExpanded by remember { mutableStateOf(false) }
     var scrub by remember(documentId) { mutableStateOf<Float?>(null) }
@@ -490,7 +497,8 @@ fun AudioModeScreen(
             quoteSelection = next
             if (next.isEmpty()) showQuotePreview = false
         } catch (error: IllegalArgumentException) {
-            android.widget.Toast.makeText(context, error.message, android.widget.Toast.LENGTH_SHORT).show()
+            val message = (error as? com.veritas.reader.QuoteProblem)?.messageRes ?: com.veritas.reader.R.string.quote_problem_readable
+            android.widget.Toast.makeText(context, com.veritas.reader.AppText.get(context, message), android.widget.Toast.LENGTH_SHORT).show()
         }
     }
     if (quoteSelection.isNotEmpty()) {
@@ -551,7 +559,10 @@ fun AudioModeScreen(
             val isLandscapeSplit = maxWidth >= 600.dp && maxWidth > maxHeight
             Canvas(Modifier.fillMaxSize().recordVeritasBackdrop(backdrop, glass)) {
                 drawRect(scheme.background)
-                if (glass) {
+                if (look.backdrop != ListenBackdropStyle.THEME) {
+                    drawListenBackdrop(look.backdrop, listenCover, scheme.background, scheme.primary, scheme.tertiary,
+                        scheme.background.luminance() < .5f, backdropDrift)
+                } else if (glass) {
                     drawRect(
                         Brush.radialGradient(
                             listOf(scheme.primary.copy(alpha = .14f), Color.Transparent),
@@ -610,6 +621,15 @@ fun AudioModeScreen(
                                         toolsExpanded = false
                                         showRead = true
                                         if (quoteSelection.isEmpty()) selectQuoteSentence(index)
+                                    }
+                                )
+                                DropdownMenuItem(
+                                    text = { Text(menuString(R.string.listen_look_title)) },
+                                    leadingIcon = { Icon(Icons.Outlined.Palette, null) },
+                                    modifier = Modifier.testTag("listen-look"),
+                                    onClick = {
+                                        toolsExpanded = false
+                                        showLookSheet = true
                                     }
                                 )
                                 // Timer, voice and full screen already have buttons on this page;
@@ -990,6 +1010,7 @@ fun AudioModeScreen(
             onSelect = onListenFontChange
         )
     }
+    if (showLookSheet) ListenLookSheet(onDismiss = { showLookSheet = false })
     if (showSpeedSheet) {
         ListenSpeedPitchSheet(rate, pitch, onRateChange, onPitchChange, onDismiss = { showSpeedSheet = false })
     }
@@ -1107,7 +1128,8 @@ private fun ListenPlayerControlsPanel(
         // Retained Listening player sentence progress / seek slider
         Column {
             val readingPositionLabel = menuString(com.veritas.reader.R.string.ui_reading_progress)
-            VeritasSleekSlider(
+            ListenSeekbar(
+                ListenLook.seekbar,
                 position,
                 onScrubChange,
                 modifier = Modifier.semantics {
@@ -1123,14 +1145,11 @@ private fun ListenPlayerControlsPanel(
                     }
                 },
                 valueRange = 0f..lastIndex.coerceAtLeast(1).toFloat(),
-                stepIncrement = 1f,
                 enabled = totalChunks > 1,
-                sliderHeight = if (compactVertical) 34.dp else 40.dp,
-                trackHeight = 3.dp,
-                thumbSize = 14.dp,
-                wavy = true,
-                isPlaying = isPlaying,
-                onValueChangeFinished = onScrubFinished
+                playing = isPlaying,
+                height = if (compactVertical) 34.dp else 40.dp,
+                onValueChangeFinished = onScrubFinished,
+                seed = title.hashCode()
             )
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                 val currentPosition = if (totalChunks > 0) position.roundToInt() + 1 else 0
@@ -1149,48 +1168,64 @@ private fun ListenPlayerControlsPanel(
                 )
             }
         }
+        // The player buttons in the style chosen in Listen look (16 December 2026).
+        val buttonStyle = ListenLook.buttons
+        val skipSize = if (compactVertical) 52.dp else 60.dp
+        val playHeight = if (compactVertical) 56.dp else 64.dp
+        val squareShape = RoundedCornerShape(if (compactVertical) 18.dp else 22.dp)
+        val playDescription = if (preparing) {
+            com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.l10n_cancel_starting_playback)
+        } else if (isPlaying) {
+            com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.ui_pause)
+        } else {
+            com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.ui_play)
+        }
+        val playLabel = if (preparing) {
+            com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.l10n_starting)
+        } else if (isPlaying) {
+            com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.ui_pause)
+        } else {
+            com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.ui_play)
+        }
         Row(
             Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(14.dp),
+            horizontalArrangement = if (buttonStyle == ListenButtonStyle.ROUND) Arrangement.spacedBy(28.dp, Alignment.CenterHorizontally)
+                else Arrangement.spacedBy(14.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
+            val skipShape = if (buttonStyle == ListenButtonStyle.SQUARE) squareShape else RoundedCornerShape(50)
+            val skipModifier = if (buttonStyle == ListenButtonStyle.SQUARE) Modifier.weight(1f).height(playHeight) else Modifier.size(skipSize)
             ListenControl(
                 Icons.Default.SkipPrevious,
                 com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.ui_previous_sentence),
                 glass,
-                Modifier.size(if (compactVertical) 52.dp else 60.dp),
+                skipModifier,
+                shape = skipShape,
                 onClick = onPrevious
             )
             ListenControl(
                 if (isPlaying) Icons.Default.Pause else Icons.Default.PlayArrow,
-                if (preparing) {
-                    com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.l10n_cancel_starting_playback)
-                } else if (isPlaying) {
-                    com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.ui_pause)
-                } else {
-                    com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.ui_play)
-                },
+                playDescription,
                 glass,
-                Modifier
-                    .weight(1f)
-                    .height(if (compactVertical) 56.dp else 64.dp),
-                label = if (preparing) {
-                    com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.l10n_starting)
-                } else if (isPlaying) {
-                    com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.ui_pause)
-                } else {
-                    com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.ui_play)
+                when (buttonStyle) {
+                    ListenButtonStyle.CLASSIC -> Modifier.weight(1f).height(playHeight)
+                    ListenButtonStyle.ROUND -> Modifier.size(if (compactVertical) 68.dp else 80.dp)
+                    ListenButtonStyle.SQUARE -> Modifier.weight(1.4f).height(playHeight)
                 },
+                // The round play button is the icon alone, so the circle stays a circle.
+                label = if (buttonStyle == ListenButtonStyle.ROUND) null else playLabel,
                 playback = true,
                 preparing = preparing,
                 emphasized = true,
+                shape = if (buttonStyle == ListenButtonStyle.SQUARE) squareShape else RoundedCornerShape(50),
                 onClick = onPlayPause
             )
             ListenControl(
                 Icons.Default.SkipNext,
                 com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.ui_next_sentence),
                 glass,
-                Modifier.size(if (compactVertical) 52.dp else 60.dp),
+                skipModifier,
+                shape = skipShape,
                 onClick = onNext
             )
         }
@@ -1916,17 +1951,17 @@ private fun ListenControl(
     playback: Boolean = false,
     preparing: Boolean = false,
     emphasized: Boolean = false,
+    shape: androidx.compose.ui.graphics.Shape = RoundedCornerShape(50),
     onClick: () -> Unit
 ) {
     val scheme = MaterialTheme.colorScheme
-    val shape = RoundedCornerShape(50)
     val interaction = remember { MutableInteractionSource() }
     Surface(
         onClick = onClick,
         modifier = modifier
             .pressScale(interaction, .97f)
             .veritasGlassBackdrop(shape, glass, surfaceOpacity = .28f)
-            .semantics { if (!playback) contentDescription = description },
+            .semantics { if (!playback || label == null) contentDescription = description },
         shape = shape,
         interactionSource = interaction,
         color = if (glass) Color.Transparent else if (emphasized) scheme.primary else VernCard.color(scheme.background),

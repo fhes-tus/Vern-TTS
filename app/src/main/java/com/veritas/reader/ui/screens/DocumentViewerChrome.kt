@@ -298,14 +298,14 @@ internal fun ViewerTextSheet(settings: ViewerSettings, onDismiss: () -> Unit) {
         Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal = 24.dp).padding(bottom = 20.dp)
             .testTag("viewer-tt-sheet"), verticalArrangement = Arrangement.spacedBy(16.dp)) {
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
-                SheetIcon(Icons.Outlined.WaterDrop, menuString(R.string.ui_paper_tone)) {
+                SheetIcon(Icons.Outlined.WaterDrop, hueIndex = 0, label = menuString(R.string.ui_paper_tone)) {
                     val next = settings.paperTone.next()
                     settings.onPaperTone(next)
                     android.widget.Toast.makeText(context, com.veritas.reader.AppText.get(context, R.string.reader_paper_tone_selected, com.veritas.reader.AppText.get(context, next.labelRes())),
                         android.widget.Toast.LENGTH_SHORT).show()
                 }
-                SheetIcon(Icons.Outlined.BookmarkBorder, menuString(R.string.ui_bookmarks)) { closeThen(settings.onBookmarks) }
-                SheetIcon(Icons.Outlined.EditNote, menuString(R.string.reader_dock_book_notes)) { closeThen(settings.onBookNotes) }
+                SheetIcon(Icons.Outlined.BookmarkBorder, hueIndex = 3, label = menuString(R.string.ui_bookmarks)) { closeThen(settings.onBookmarks) }
+                SheetIcon(Icons.Outlined.EditNote, hueIndex = 2, label = menuString(R.string.reader_dock_book_notes)) { closeThen(settings.onBookNotes) }
             }
             SheetGroup {
                 Row(Modifier.height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(SheetGroupSeam)) {

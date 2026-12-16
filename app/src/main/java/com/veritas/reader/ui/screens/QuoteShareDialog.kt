@@ -4,6 +4,8 @@ import androidx.compose.material.icons.outlined.Restore
 import android.content.Intent
 import android.graphics.Bitmap
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
@@ -151,11 +153,15 @@ internal fun QuoteShareDialog(visible: Boolean, quote: String, title: String, do
     val displayedQuote = remember(activeQuote) { RichTextFormatter.transform(activeQuote).text.text }
     val spec = QuoteCardSpec(activeQuote, book?.title ?: getBookAndAuthor(title).first, credit, palette, book?.cover)
     val preview by produceState<QuotePreview?>(null, spec) {
+        // While the text is being edited, draw once it settles instead of a full-size picture per key press.
+        if (value != null) kotlinx.coroutines.delay(150)
         value = try {
             QuotePreview(spec, withContext(Dispatchers.IO) { QuoteCardRenderer.render(context, spec) })
         } catch (cancelled: CancellationException) {
             throw cancelled
-        } catch (error: Exception) { QuotePreview(spec, null, error.message ?: "Could not create this quote image.") }
+        } catch (error: Exception) {
+            QuotePreview(spec, null, AppText.get(context, (error as? com.veritas.reader.QuoteProblem)?.messageRes ?: R.string.quote_problem_image))
+        }
     }
     val current = preview?.takeIf { it.spec == spec }
     Dialog(onDismissRequest = { if (!sharing) onDismiss() },
@@ -180,18 +186,18 @@ internal fun QuoteShareDialog(visible: Boolean, quote: String, title: String, do
                 }
                 Box(Modifier.weight(1f, fill = false).fillMaxWidth().heightIn(min = 120.dp), contentAlignment = Alignment.Center) {
                     if (current?.image != null) Image(current.image.asImageBitmap(),
-                        contentDescription = "Quote image preview: $displayedQuote. Source: ${credit.ifBlank { spec.title }}",
+                        contentDescription = menuString(R.string.quote_preview_description, displayedQuote, credit.ifBlank { spec.title }),
                         modifier = Modifier.fillMaxSize().testTag("quote-image-preview"), contentScale = ContentScale.Fit)
                     else if (current?.error != null) Text(current.error, color = MaterialTheme.colorScheme.error)
                     else CircularProgressIndicator()
                 }
                 Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     quotePalettes.forEach { option ->
+                        // Each chip shows its colour, with a tick in the card's own ink on the one chosen.
                         FilterChip(selected = palette.id == option.id, enabled = !sharing,
                             onClick = { paletteId = option.id; shareError = null },
-                            label = { Text(option.name) }, modifier = Modifier.testTag("quote-color-${option.id}"),
-                            leadingIcon = if (palette.id == option.id) { { Icon(Icons.Filled.Check, contentDescription = null,
-                                modifier = Modifier.size(18.dp), tint = Color(option.ink)) } } else null)
+                            label = { Text(menuString(option.label)) }, modifier = Modifier.testTag("quote-color-${option.id}"),
+                            leadingIcon = { PaletteSwatch(option, palette.id == option.id) })
                     }
                 }
                 if (initialSentences.size > 1) {
@@ -243,10 +249,13 @@ internal fun QuoteShareDialog(visible: Boolean, quote: String, title: String, do
                         try {
                             val file = withContext(Dispatchers.IO) { QuoteCardRenderer.save(context, image) }
                             if (onShareReady != null) onShareReady(file)
-                            else context.startActivity(Intent.createChooser(quoteShareIntent(context, file), "Share quote"))
+                            else context.startActivity(Intent.createChooser(quoteShareIntent(context, file), AppText.get(context, R.string.ui_share_quote)))
                         } catch (cancelled: CancellationException) {
                             throw cancelled
-                        } catch (error: Exception) { shareError = "Could not share the image: ${error.message ?: "Please try again."}" }
+                        } catch (error: Exception) {
+                            android.util.Log.w("QuoteShare", "Could not share the quote image", error)
+                            shareError = AppText.get(context, R.string.toast_share_failed)
+                        }
                         finally { sharing = false }
                     }
                 }, enabled = book != null && current?.image != null && !sharing, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
@@ -257,4 +266,14 @@ internal fun QuoteShareDialog(visible: Boolean, quote: String, title: String, do
             }
         }
     }
+}
+
+/** A small round sample of a card colour, its accent as a ring, and a tick when chosen. */
+@Composable
+internal fun PaletteSwatch(palette: QuotePalette, chosen: Boolean) {
+    androidx.compose.foundation.layout.Box(
+        Modifier.size(20.dp).background(Color(palette.background), androidx.compose.foundation.shape.CircleShape)
+            .border(2.dp, Color(palette.accent), androidx.compose.foundation.shape.CircleShape),
+        contentAlignment = Alignment.Center
+    ) { if (chosen) Icon(Icons.Filled.Check, null, Modifier.size(14.dp), tint = Color(palette.ink)) }
 }

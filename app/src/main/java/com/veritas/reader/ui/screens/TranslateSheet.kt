@@ -209,7 +209,8 @@ internal fun TranslateSheet(
         else -> savedTranslator
     }
     val assistant = aiAssistantOptions.firstOrNull { it.id == translator }
-    val staysInVern = translator == ON_PHONE || translator == IN_VERN
+    // Google Translate is shown in Vern too, since 16 December 2026.
+    val staysInVern = translator == ON_PHONE || translator == IN_VERN || translator == GOOGLE
     val translatorLabel = when (translator) {
         ON_PHONE -> menuString(R.string.translate_phone)
         IN_VERN -> menuString(R.string.study_with_in_vern, providerLabel)
@@ -226,7 +227,6 @@ internal fun TranslateSheet(
         source != null && source == target && staysInVern -> menuString(R.string.translate_same_language, languageName(target))
         translator == ON_PHONE && source != null && source !in DeviceMenuTranslation.languages ->
             menuString(R.string.translate_not_on_phone, languageName(source))
-        translator == GOOGLE && body.length > TranslationLauncher.GOOGLE_LIMIT -> menuString(R.string.translate_google_too_long)
         else -> null
     }
     val ready = problem == null && body.isNotBlank() && (translator != ON_PHONE || source != null)
@@ -235,6 +235,7 @@ internal fun TranslateSheet(
         document.id, document.title, translationParts(body), source, target, when (translator) {
             ON_PHONE -> TranslatedBy.PHONE
             IN_VERN -> TranslatedBy.VERN
+            GOOGLE -> TranslatedBy.GOOGLE
             else -> TranslatedBy.ANOTHER_APP
         }
     )
@@ -592,7 +593,7 @@ private fun ColumnScope.TranslationResult(
                 }
                 item {
                     // Google requires its mark beside translations made by its phone model.
-                    if (request.by == TranslatedBy.PHONE) {
+                    if (request.by == TranslatedBy.PHONE || request.by == TranslatedBy.GOOGLE) {
                         Image(painterResource(R.drawable.menu_translation_google), stringResource(R.string.menu_translation_attribution),
                             Modifier.height(24.dp))
                     } else Spacer(Modifier.height(1.dp))

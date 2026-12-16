@@ -647,9 +647,9 @@ internal fun ReaderControlsSheet(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceEvenly
             ) {
-                SheetIcon(Icons.Outlined.Bolt, menuString(R.string.ui_rsvp_speed_reader)) { closeThen(onOpenRsvp) }
-                SheetIcon(Icons.Outlined.Palette, menuString(R.string.ui_appearance)) { closeThen(onOpenAppearance) }
-                SheetIcon(Icons.Outlined.WaterDrop, menuString(R.string.ui_paper_tone)) {
+                SheetIcon(Icons.Outlined.Bolt, hueIndex = 4, label = menuString(R.string.ui_rsvp_speed_reader)) { closeThen(onOpenRsvp) }
+                SheetIcon(Icons.Outlined.Palette, hueIndex = 1, label = menuString(R.string.ui_appearance)) { closeThen(onOpenAppearance) }
+                SheetIcon(Icons.Outlined.WaterDrop, hueIndex = 0, label = menuString(R.string.ui_paper_tone)) {
                     val next = nextPaperTone(PaperToneMode.fromString(readerSettings.paperToneMode))
                     onPaperToneModeChange(next)
                     Toast.makeText(
@@ -658,8 +658,8 @@ internal fun ReaderControlsSheet(
                         Toast.LENGTH_SHORT
                     ).show()
                 }
-                SheetIcon(Icons.Outlined.BookmarkBorder, menuString(R.string.ui_bookmarks)) { closeThen(onOpenBookmarks) }
-                SheetIcon(Icons.Outlined.EditNote, menuString(R.string.reader_dock_book_notes)) { closeThen(onOpenBookNotes) }
+                SheetIcon(Icons.Outlined.BookmarkBorder, hueIndex = 3, label = menuString(R.string.ui_bookmarks)) { closeThen(onOpenBookmarks) }
+                SheetIcon(Icons.Outlined.EditNote, hueIndex = 2, label = menuString(R.string.reader_dock_book_notes)) { closeThen(onOpenBookNotes) }
             }
 
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -1131,9 +1131,11 @@ internal fun ListenTextSheet(
 }
 
 @Composable
-internal fun SheetIcon(icon: ImageVector, label: String, onClick: () -> Unit) {
-    IconButton(onClick = onClick, modifier = Modifier.size(48.dp)) {
-        Icon(icon, contentDescription = label, tint = MaterialTheme.colorScheme.onSurface, modifier = Modifier.size(24.dp))
+internal fun SheetIcon(icon: ImageVector, label: String, hueIndex: Int = 0, onClick: () -> Unit) {
+    // The reader tools in Settings' colourful style (owner, 16 December 2026): a tile of its own colour.
+    Box(Modifier.size(52.dp).clip(com.veritas.reader.VeritasPackStyle.compactShape()).clickable(onClickLabel = label, onClick = onClick)
+        .semantics { contentDescription = label }, contentAlignment = Alignment.Center) {
+        ColourfulIcon(icon, hueIndex, tile = 44.dp, glyph = 24.dp)
     }
 }
 

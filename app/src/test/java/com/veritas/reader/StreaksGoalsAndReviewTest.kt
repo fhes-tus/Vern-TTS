@@ -85,4 +85,11 @@ class StreaksGoalsAndReviewTest {
         assertEquals(21, review.peakHour)
         assertEquals(1, ReadingReviews.build("2026", sessions, setOf("2026-11-30"), emptyList(), utc).daysRead)
     }
+
+    @Test fun reviewCountsDaysKeptFromBeforeSessions() {
+        val review = ReadingReviews.build("2026-12", emptyList(), setOf("2026-12-03"), emptyList(), utc,
+            legacyMillisByDate = mapOf("2026-12-03" to 25 * 60_000L, "2026-11-29" to 60_000L))
+        assertEquals(25 * 60_000L, review.readingMillis)
+        assertEquals(25 * 60_000L, review.totalMillis)
+    }
 }

@@ -2123,3 +2123,21 @@ Owner approved everything in `docs/vern-audit-2026-12-16.md` and `docs/lastwave-
     - `NotesLoadingInstrumentedTest` (5) needs its own `.notesload.checks` build; run there, 5 pass. That test app was removed afterwards.
     - `QuoteSharingInstrumentedTest.listenLongPressSelectsFive…` fails: it taps "Read" expecting the old Listen transcript button, which the redesign replaced with the Read | Listen switch. Not changed in this pass; left failing with the other old-layout UI tests.
   - The preview app was updated with the latest debug build. The 3.1.0 release APK sent earlier does not have the `finishPlayback` reorder.
+
+### Owner's 16 December list: icons, sheets, voices, history, translation, Listen look (2026-12-16)
+
+Owner's list from the phone screenshots, done while the phone was away. Kept as 3.1.0 (56) at the owner's request.
+
+- Icons: the side menu's Library uses the real library icon (`vern_nav_newsstand_filled`); new spiral notebook icon (`ic_vern_notebook.xml`) for Notes; `ColourfulIcon` (Settings' six hues; One UI bare, High Contrast in theme colours) on Home's Discover and Add, Study's make-something rows and the reader and document tools sheets.
+- Sheets: Liquid Glass sheets meet the screen's sides and bottom (no floating gaps). In the PDF viewer, whose sheets have no Compose page behind them, glass falls back to a solid glass pane (`LocalGlassBehindUnavailable`), so PDF text no longer shows through.
+- Voices: the voice list shows 3 voices before "Show all". Kitten adds a pause after a full stop (340 ms) or comma (150 ms), scaled by speed (`kittenSentenceGapMs`). A voice that is downloaded but cannot start (Kokoro skips loading under 150 MB free memory) now says so instead of "not downloaded".
+- Playback: a partial wake lock is held while reading aloud and dropped on pause, stop, finish and failure (long silent gaps with the screen off). With neural voices, whose position is estimated, pausing remembers a point two words back.
+- History: tracker keeps 3,700 days and 5,000 finishes (was 370 and 500); a book finished again more than 30 days later counts again; duplicates are dropped on load; the month and year review counts days kept from before sessions were recorded (it showed "nothing read" for them). Durations use the reader's language and digits (ICU); "Corrected · original", the export chooser and export errors are translated.
+- Review picture: a sheet with a preview and the quote card colours (plus Theme); drawn off the main thread, local digits.
+- Quote sharing: errors are translated (`QuoteProblem`), colour names translated with a swatch on each chip, preview waits 150 ms while typing, chooser title and share error translated.
+- Google Translate: the dictionary's page translation and the Translate sheet's Google option translate inside Vern (`GoogleWebTranslate`, `translate.googleapis.com`, 4,000-character pieces) with Google attribution, retry and an "open Google Translate" fallback; the WebView is gone.
+- Storage page: total, a bar split by use, each use with its share and size (largest first, empty ones dimmed), free space on the phone, cleanup actions with coloured icons.
+- Listen look (`ListenLook.kt`): seek bar Plain / Wavy / Waveform (drawn here; bars near the voice sway while it speaks), play buttons Classic / Round / Soft square, background Theme / Cover colours (slow drift, still with reduce motion) / Blurred cover (box blur of a 48 px copy, all Android versions). In Settings → Appearance → Listening player look and in the Listen page's ⋯ menu. Ideas from the LastWave study; no LastWave code.
+- LastWave "voices": LastWave has no speech voices; its "voices" are lyric singers in duet lyrics, so there was nothing to bring over for multiple voices.
+- New tests: `KittenSentenceGapTest`, `ResumeBackUpTest`, `GoogleWebTranslateTest`, a legacy-days case in `StreaksGoalsAndReviewTest`; `OfflineVoicesDeviceCheckTest` (instrumented: downloads Kitten, Piper Amy and Kokoro Heart in the checks app and logs load time and real-time factor) written but not run, as the phone was away.
+- Renders (Robolectric harness): Storage, Insights review sheet and Listen in all looks in Neumorphic light and Material You dark. Liquid Glass cannot be drawn there; the glass sheet and PDF changes have not been seen.

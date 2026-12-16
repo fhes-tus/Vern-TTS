@@ -97,7 +97,10 @@ internal fun PlaybackService.rememberPausePoint() {
     }
     resumeDocumentId = docId
     resumeChunkIndex = index
-    resumeCharOffset = normalizeResumeOffset(text, spokenCharOffset)
+    // A neural voice's place is estimated from how much audio has played, so it can run a word or two ahead of the
+    // voice. Resume two words earlier so nothing is skipped (16 December 2026); a word-by-word engine is exact.
+    val pausedAt = if (spokenOffsetEstimated) backUpWords(text, spokenCharOffset, 2) else spokenCharOffset
+    resumeCharOffset = normalizeResumeOffset(text, pausedAt)
     resumeWordCount = spokenWordCount
     repository.savePersistedResumePoint(docId, index, resumeCharOffset, spokenWordCount)
 }
@@ -116,6 +119,16 @@ internal fun PlaybackService.resumeOffsetForCurrentChunk(text: String, index: In
     }
     if (docId != resumeDocumentId || index != resumeChunkIndex || resumeWordCount < RESUME_WORD_THRESHOLD) return 0
     return normalizeResumeOffset(text, resumeCharOffset).takeIf { it in 1 until text.length } ?: 0
+}
+
+/** The start of the word [words] words before [offset] in [text] (or the start of the text). */
+internal fun backUpWords(text: String, offset: Int, words: Int): Int {
+    var at = offset.coerceIn(0, text.length)
+    repeat(words) {
+        while (at > 0 && text[at - 1].isWhitespace()) at--
+        while (at > 0 && !text[at - 1].isWhitespace()) at--
+    }
+    return at
 }
 
 internal fun PlaybackService.normalizeResumeOffset(text: String, offset: Int): Int {

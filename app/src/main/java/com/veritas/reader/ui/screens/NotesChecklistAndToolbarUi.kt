@@ -1,5 +1,6 @@
 package com.veritas.reader.ui.screens
 
+import androidx.compose.ui.res.painterResource
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.RowScope
@@ -439,7 +440,7 @@ internal fun NotesBottomToolbar(
                     FormatToolbarButton(Icons.Filled.MoreVert, menuString(R.string.ui_more_options), onCardColor) { showOverflow = true }
                     DropdownMenu(expanded = showOverflow, onDismissRequest = { showOverflow = false }) {
                         DropdownMenuItem(text = { Text(menuString(R.string.ui_notebooks)) },
-                            leadingIcon = { Icon(Icons.AutoMirrored.Outlined.MenuBook, null) },
+                            leadingIcon = { Icon(painterResource(R.drawable.ic_vern_notebook), null) },
                             onClick = { showOverflow = false; onNotebooks() })
                         DropdownMenuItem(text = { Text(menuString(R.string.ui_share)) },
                             leadingIcon = { Icon(Icons.Filled.Share, null) },

@@ -28,6 +28,7 @@ import androidx.compose.ui.unit.dp
 import com.veritas.reader.VernDialog as Dialog
 import androidx.compose.ui.window.DialogProperties
 import com.veritas.reader.*
+import com.veritas.reader.AppText
 import com.veritas.reader.R
 import com.veritas.reader.restoreStreak
 import com.veritas.reader.saveReadingGoal
@@ -235,7 +236,7 @@ internal fun ReadingSessionsDashboardDialog(snapshot: ReaderTrackerSnapshot, doc
                                 androidx.compose.foundation.layout.FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                                     (listOf(0, 15, 30, 45, 60) + listOf(goal).filter { it > 0 }).distinct().sorted().forEach { minutes ->
                                         FilterChip(selected = goal == minutes, onClick = { onGoalMinutesChange(minutes) },
-                                            label = { Text(if (minutes == 0) menuString(R.string.ui_off) else "${minutes}m") })
+                                            label = { Text(if (minutes == 0) menuString(R.string.ui_off) else formatTrackerDuration(minutes * 60_000L)) })
                                     }
                                 }
                             }
@@ -284,8 +285,8 @@ internal fun ReadingSessionsDashboardDialog(snapshot: ReaderTrackerSnapshot, doc
                                         .putExtra(android.content.Intent.EXTRA_STREAM, uri)
                                         .addFlags(android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION)
                                     intent.clipData = android.content.ClipData.newRawUri("Reading sessions", uri)
-                                    context.startActivity(android.content.Intent.createChooser(intent, "Export reading history"))
-                                } catch (error: Exception) { if (error is kotlinx.coroutines.CancellationException) throw error; csvError = error.message }
+                                    context.startActivity(android.content.Intent.createChooser(intent, AppText.get(context, R.string.insights_export_history)))
+                                } catch (error: Exception) { if (error is kotlinx.coroutines.CancellationException) throw error; android.util.Log.w("Vern", "Reading history export failed", error); csvError = AppText.get(context, R.string.insights_export_failed) }
                             } }
                             SheetGroup {
                                 SheetItem(menuString(R.string.ui_add_manual_session), enabled = documents.isNotEmpty(), onClick = { manual = true })

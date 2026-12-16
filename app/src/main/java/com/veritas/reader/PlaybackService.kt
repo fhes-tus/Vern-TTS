@@ -103,6 +103,20 @@ class PlaybackService : MediaSessionService() {
         return pending
     }
 
+    /**
+     * Keeps the processor awake while Vern reads (16 December 2026). Between two sentences a neural voice is still
+     * making the next one while nothing plays; with the screen off Android could put the processor to sleep there,
+     * and the reader heard long pauses. Renewed at every sentence with a time limit, released on pause and stop.
+     */
+    private val playbackWakeLock by lazy {
+        (getSystemService(POWER_SERVICE) as android.os.PowerManager)
+            .newWakeLock(android.os.PowerManager.PARTIAL_WAKE_LOCK, "Vern:reading-aloud").apply { setReferenceCounted(false) }
+    }
+
+    internal fun holdPlaybackWakeLock() = runCatching { playbackWakeLock.acquire(15 * 60_000L) }
+
+    internal fun releasePlaybackWakeLock() = runCatching { if (playbackWakeLock.isHeld) playbackWakeLock.release() }
+
     /** Saves the place off the main thread, in order, and outliving the service if it stops. */
     internal fun persistProgress(index: Int) {
         val doc = activeDocument ?: return
@@ -212,6 +226,8 @@ class PlaybackService : MediaSessionService() {
         clearQueuedChunk()
     }
     internal var spokenCharOffset = 0
+    /** True when [spokenCharOffset] is estimated from audio length (neural voices), not reported word by word. */
+    internal var spokenOffsetEstimated = false
     internal var spokenWordCount = 0
     internal var resumeDocumentId: String? = null
     internal var resumeChunkIndex = -1
@@ -717,6 +733,7 @@ class PlaybackService : MediaSessionService() {
                                 absoluteEnd, SpeechPositionTiming.WORD_RANGE, utteranceId.orEmpty())
                         }
                         spokenCharOffset = absoluteStart
+                        spokenOffsetEstimated = false
                         spokenWordCount = wordCountBefore(activeChunkSpeechText, absoluteStart)
                         updateCurrentSentenceBounds(absoluteStart)
                         if (SpeechSanitizer.isTableRow(activeChunkSpeechText)) {
@@ -772,6 +789,7 @@ class PlaybackService : MediaSessionService() {
     }
 
     internal fun handleTtsFailure(message: String, utteranceId: String? = null) {
+        releasePlaybackWakeLock()
         Log.w(TAG, "$message utterance=$utteranceId")
         pausedDueToTransientFocusLoss = false
         ReadingSessionTracker.get(applicationContext).playbackRequested(false)
@@ -798,6 +816,7 @@ class PlaybackService : MediaSessionService() {
     }
 
     internal fun speakCurrent() {
+        holdPlaybackWakeLock()
         ReadingSessionTracker.get(applicationContext).audioEnded()
         cancelSpeechParts()
         // Progressive imports may have published more pages since the previous
@@ -952,6 +971,7 @@ class PlaybackService : MediaSessionService() {
             activeChunkBaseOffset = resumeOffset
             activeSpokenText = mappedSpeech
             spokenCharOffset = (resumeOffset + mappedSpeech.sourceOffset(0)).coerceIn(0, rawChunkText.length)
+            spokenOffsetEstimated = false
             spokenWordCount = wordCountBefore(rawChunkText, spokenCharOffset)
             updateCurrentSentenceBounds(spokenCharOffset)
         }
@@ -1041,6 +1061,7 @@ class PlaybackService : MediaSessionService() {
                         PlaybackStateStore.speechPosition = SpeechPosition(documentId, index, start, end,
                             SpeechPositionTiming.ESTIMATED_PCM, utterance)
                         spokenCharOffset = start
+                        spokenOffsetEstimated = true
                         spokenWordCount = wordCountBefore(rawChunkText, start)
                     }
                 }
@@ -1201,6 +1222,7 @@ class PlaybackService : MediaSessionService() {
     }
 
     private fun finishPlayback(message: String) {
+        releasePlaybackWakeLock()
         // Other apps stay quiet for as long as this is held: give it back before anything says playback has ended.
         abandonAudioFocus()
         PlaybackStateStore.isPlaying = false
@@ -1247,6 +1269,7 @@ class PlaybackService : MediaSessionService() {
     }
 
     internal fun pauseSpeech(message: String = pbText(R.string.pb_paused)) {
+        releasePlaybackWakeLock()
         cancelPendingDocumentLoad()
         pendingSpeak = false
         pendingSelectionText = null
@@ -1264,6 +1287,7 @@ class PlaybackService : MediaSessionService() {
     }
 
     internal fun pauseSpeechTransiently(message: String) {
+        releasePlaybackWakeLock()
         pendingSpeak = false
         pendingSelectionText = null
         rememberPausePoint()
@@ -1282,6 +1306,7 @@ class PlaybackService : MediaSessionService() {
     }
 
     internal fun stopSpeechAndService(message: String = pbText(R.string.pb_stopped)) {
+        releasePlaybackWakeLock()
         cancelPendingDocumentLoad()
         pausedDueToTransientFocusLoss = false
         pendingSpeak = false
@@ -1303,6 +1328,7 @@ class PlaybackService : MediaSessionService() {
     }
 
     override fun onDestroy() {
+        releasePlaybackWakeLock()
         speechMeter.clear()
         ReadingSessionTracker.get(applicationContext).playbackRequested(false)
         PlaybackStateStore.finishPreparing()

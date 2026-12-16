@@ -191,7 +191,7 @@ internal fun InsightsSessionCard(session: ReadingSession, document: SavedDocumen
                 if (session.closedReason == null) SessionStatus(menuString(R.string.l10n_in_progress), VernMaterial.ink())
                 if (session.manual) SessionStatus(menuString(R.string.l10n_manual_entry))
                 if (session.excluded) SessionStatus(menuString(R.string.l10n_excluded_from_totals), scheme.error)
-                if (session.correctedMillis != null) SessionStatus("Corrected · original ${formatTrackerDuration(session.measuredMillis)}")
+                if (session.correctedMillis != null) SessionStatus(menuString(R.string.insights_corrected_original, formatTrackerDuration(session.measuredMillis)))
             }
         }
     }

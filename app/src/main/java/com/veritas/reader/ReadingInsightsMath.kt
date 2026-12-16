@@ -102,8 +102,10 @@ data class ReadingReview(
 
 object ReadingReviews {
     fun build(period: String, sessions: List<ReadingSession>, readingDays: Set<String>, completions: List<ReaderTrackerCompletion>,
-        zone: ZoneId = ZoneId.systemDefault()): ReadingReview {
-        var reading = 0L
+        zone: ZoneId = ZoneId.systemDefault(), legacyMillisByDate: Map<String, Long> = emptyMap()): ReadingReview {
+        // Days kept from before sessions were recorded count as reading, as the Insights totals count them (16 December 2026;
+        // the review left them out, so a month read on an older Vern showed "nothing read").
+        var reading = legacyMillisByDate.filterKeys { it.startsWith(period) }.values.sum()
         var listening = 0L
         val byBook = mutableMapOf<String, Pair<String, Long>>()
         val inPeriod = sessions.filter { session -> session.millisByDate().keys.any { it.startsWith(period) } }

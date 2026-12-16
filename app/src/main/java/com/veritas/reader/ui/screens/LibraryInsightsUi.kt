@@ -39,10 +39,20 @@ internal fun shareGeneralNote(context: Context, note: GeneralNote) {
     NoteSharing.share(context, note)
 }
 
-internal fun formatTrackerDuration(millis: Long): String {
+/** "1h 15m" in the reader's language and digits ("١ س ١٥ د" in Arabic; 16 December 2026, was English letters everywhere). */
+internal fun formatTrackerDuration(millis: Long, locale: java.util.Locale = java.util.Locale.getDefault()): String {
     val minutes = (millis / 60_000L).coerceAtLeast(0L)
     val hours = minutes / 60L
     val remaining = minutes % 60L
+    runCatching {
+        val format = android.icu.text.MeasureFormat.getInstance(locale, android.icu.text.MeasureFormat.FormatWidth.NARROW)
+        val parts = buildList {
+            if (hours > 0L) add(android.icu.util.Measure(hours, android.icu.util.MeasureUnit.HOUR))
+            if (remaining > 0L || hours == 0L) add(android.icu.util.Measure(remaining, android.icu.util.MeasureUnit.MINUTE))
+        }
+        return format.formatMeasures(*parts.toTypedArray())
+    }
+    // Plain JVM tests have no ICU.
     return when {
         hours > 0L && remaining > 0L -> "${hours}h ${remaining}m"
         hours > 0L -> "${hours}h"

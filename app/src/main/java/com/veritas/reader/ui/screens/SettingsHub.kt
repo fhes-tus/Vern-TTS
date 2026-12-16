@@ -8,6 +8,19 @@ import androidx.compose.runtime.derivedStateOf
 import android.os.SystemClock
 import androidx.annotation.StringRes
 import androidx.compose.foundation.background
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.material.icons.outlined.MenuBook
+import androidx.compose.material.icons.automirrored.outlined.Article
+import androidx.compose.material.icons.outlined.Backup
+import androidx.compose.material.icons.outlined.Image
+import androidx.compose.material.icons.outlined.Description
+import androidx.compose.material.icons.filled.Autorenew
+import androidx.compose.material.icons.filled.CleaningServices
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.draw.clip
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
@@ -163,6 +176,7 @@ fun SettingsHubDialog(
     var showAboutDialog by remember { mutableStateOf(false) }
     var showCustomization by remember { mutableStateOf(false) }
     var showAppLanguage by remember { mutableStateOf(false) }
+    var showListenLook by remember { mutableStateOf(false) }
     val batteryExempt = rememberBatteryOptimizationIgnored()
 
     SettingsPage(menuString(R.string.ui_settings), onDismiss, overlay = {
@@ -185,6 +199,8 @@ fun SettingsHubDialog(
             SettingsRowSpec(menuString(R.string.ui_display_theme), "", Icons.Outlined.Palette, onOpenReaderSettings),
             SettingsRowSpec(menuString(R.string.ui_customization), menuString(R.string.ui_icon_colours_startup_motion_funky_cards),
                 Icons.Outlined.AutoAwesome, { showCustomization = true }),
+            SettingsRowSpec(menuString(R.string.listen_look_title), menuString(R.string.listen_look_summary),
+                Icons.Outlined.GraphicEq, { showListenLook = true }),
             SettingsRowSpec(menuString(R.string.ui_accessibility), menuString(R.string.ui_reading_goal_reduce_motion_contrast),
                 Icons.Outlined.Accessibility, onOpenAccessibility),
             SettingsRowSpec(menuString(R.string.ui_background_playback),
@@ -223,6 +239,7 @@ fun SettingsHubDialog(
     if (showAppLanguage) {
         AppLanguageDialog(onDismiss = { showAppLanguage = false })
     }
+    if (showListenLook) ListenLookSheet(onDismiss = { showListenLook = false })
     if (showCustomization) {
         CustomizationSettingsDialog(uiState.readerSettings, onSaveCustomization, { showCustomization = false })
     }
@@ -328,24 +345,8 @@ fun StorageDialog(
         if (breakdown == null) {
             Text(menuString(R.string.ui_measuring), color = MaterialTheme.colorScheme.onSurfaceVariant)
         } else {
-            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                Text(menuString(R.string.settings_storage_summary, formatVeritasBytes(breakdown.totalBytes), breakdown.documentCount),
-                    style = MaterialTheme.typography.titleLarge)
-                SheetGroup {
-                    listOf(
-                        R.string.storage_originals to breakdown.originalsBytes,
-                        R.string.storage_text to breakdown.textBytes,
-                        R.string.storage_covers to breakdown.coversBytes,
-                        R.string.storage_database to breakdown.databaseBytes,
-                        R.string.storage_cache to breakdown.cacheBytes,
-                        R.string.ui_voices to breakdown.voiceBytes,
-                        R.string.dict_title to breakdown.dictionaryBytes,
-                        R.string.ui_notes to breakdown.noteMediaBytes,
-                        R.string.ui_automatic_weekly_backups to breakdown.backupBytes,
-                        R.string.storage_other_app_data to breakdown.otherBytes
-                    ).forEach { (label, bytes) -> InfoItem(menuString(label), formatVeritasBytes(bytes)) }
-                }
-            }
+            // Redesigned 16 December 2026: one picture of where the space goes, the largest first, then what can be freed.
+            StorageOverview(breakdown)
             SettingsSection(
                 menuString(R.string.ui_free_up_space),
                 if (candidates.isEmpty()) menuString(R.string.ui_smart_cleanup_removes_original_files_of_fully_read_or_90_day_dorm)
@@ -355,11 +356,13 @@ fun StorageDialog(
                     SheetItem(
                         if (candidates.isEmpty()) menuString(R.string.ui_nothing_to_clean_up)
                         else menuString(R.string.settings_smart_cleanup, formatVeritasBytes(candidates.sumOf { it.second })),
-                        enabled = !cleaning && candidates.isNotEmpty(), onClick = { selected = candidates.map { it.first.id }.toSet() })
+                        enabled = !cleaning && candidates.isNotEmpty(), onClick = { selected = candidates.map { it.first.id }.toSet() },
+                        leading = { ColourfulIcon(androidx.compose.material.icons.Icons.Filled.CleaningServices, 2) })
                     if (onClearCache != null) SheetItem(
                         if (breakdown.cacheBytes <= 0L) menuString(R.string.ui_temporary_cache_is_clean)
                         else menuString(R.string.settings_clear_cache, formatVeritasBytes(breakdown.cacheBytes)),
-                        enabled = !cleaning && breakdown.cacheBytes > 0L, onClick = onClearCache)
+                        enabled = !cleaning && breakdown.cacheBytes > 0L, onClick = onClearCache,
+                        leading = { ColourfulIcon(androidx.compose.material.icons.Icons.Filled.Autorenew, 4) })
                 }
             }
             val storageContext = androidx.compose.ui.platform.LocalContext.current
@@ -409,6 +412,63 @@ fun StorageDialog(
                 }
             }
         )
+    }
+}
+
+private class StoragePart(@StringRes val label: Int, val bytes: Long, val icon: ImageVector, val hue: Int)
+
+/** The total, a bar split by what uses the space, and each part with its share, largest first. */
+@Composable
+private fun StorageOverview(breakdown: StorageBreakdown) {
+    val context = LocalContext.current
+    val free = remember { runCatching { android.os.StatFs(context.filesDir.absolutePath).availableBytes }.getOrNull() }
+    val icons = androidx.compose.material.icons.Icons.Outlined
+    val parts = listOf(
+        StoragePart(R.string.storage_originals, breakdown.originalsBytes, icons.Description, 0),
+        StoragePart(R.string.storage_text, breakdown.textBytes, androidx.compose.material.icons.Icons.AutoMirrored.Outlined.Article, 1),
+        StoragePart(R.string.storage_covers, breakdown.coversBytes, icons.Image, 3),
+        StoragePart(R.string.storage_database, breakdown.databaseBytes, icons.Storage, 2),
+        StoragePart(R.string.storage_cache, breakdown.cacheBytes, androidx.compose.material.icons.Icons.Filled.Autorenew, 4),
+        StoragePart(R.string.ui_voices, breakdown.voiceBytes, icons.RecordVoiceOver, 5),
+        StoragePart(R.string.dict_title, breakdown.dictionaryBytes, icons.MenuBook, 1),
+        StoragePart(R.string.ui_notes, breakdown.noteMediaBytes, icons.EditNote, 3),
+        StoragePart(R.string.ui_automatic_weekly_backups, breakdown.backupBytes, icons.Backup, 0),
+        StoragePart(R.string.storage_other_app_data, breakdown.otherBytes, icons.Folder, -1)
+    ).sortedByDescending { it.bytes }
+    val total = breakdown.totalBytes.coerceAtLeast(1L)
+    val percent = java.text.NumberFormat.getPercentInstance(androidx.compose.ui.platform.LocalConfiguration.current.locales[0])
+    SheetGroup { Column(Modifier.fillMaxWidth().sheetRow().padding(18.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        Text(formatVeritasBytes(breakdown.totalBytes), style = MaterialTheme.typography.displaySmall, color = MaterialTheme.colorScheme.onSurface,
+            modifier = Modifier.testTag("storage-total"))
+        Text(menuString(R.string.settings_storage_summary, formatVeritasBytes(breakdown.totalBytes), breakdown.documentCount),
+            style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Row(Modifier.fillMaxWidth().height(12.dp).clip(androidx.compose.foundation.shape.RoundedCornerShape(6.dp))
+            .background(MaterialTheme.colorScheme.surfaceVariant)) {
+            parts.filter { it.bytes > 0L }.forEach { part ->
+                Box(Modifier.weight((part.bytes.toFloat() / total).coerceAtLeast(.004f)).fillMaxHeight().background(if (part.hue < 0) MaterialTheme.colorScheme.outline else vernIconHue(part.hue)))
+            }
+        }
+        if (free != null && free > 0L) Text(menuString(R.string.storage_phone_free, formatVeritasBytes(free)),
+            style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+    } }
+    SheetGroup {
+        parts.forEach { part ->
+            val empty = part.bytes <= 0L
+            Row(Modifier.fillMaxWidth().sheetRow().heightIn(min = 60.dp).padding(horizontal = 16.dp, vertical = 10.dp)
+                .graphicsLayer { alpha = if (empty) .5f else 1f }
+                .clearAndSetSemantics { contentDescription = context.getString(part.label) + ", " + formatVeritasBytes(part.bytes) },
+                horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
+                if (part.hue < 0) Box(Modifier.size(36.dp).background(MaterialTheme.colorScheme.surfaceVariant, com.veritas.reader.VeritasPackStyle.compactShape()), Alignment.Center) {
+                    Icon(part.icon, null, Modifier.size(20.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                } else ColourfulIcon(part.icon, part.hue, tile = 36.dp, glyph = 20.dp)
+                Column(Modifier.weight(1f)) {
+                    Text(menuString(part.label), style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurface)
+                    if (!empty) Text(percent.format(part.bytes.toDouble() / total), style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+                Text(formatVeritasBytes(part.bytes), style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+        }
     }
 }
 

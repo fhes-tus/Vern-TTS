@@ -1401,8 +1401,10 @@ class DocumentRepository(context: Context, internal val dbHelper: VeritasDatabas
         internal const val KEY_QUEST_CELEBRATED = "quest_celebrated"
         internal const val KEY_TRACKER_DAYS = "reader_tracker_days"
         internal const val KEY_TRACKER_COMPLETIONS = "reader_tracker_completions"
-        internal const val MAX_TRACKER_DAYS = 370
-        internal const val MAX_TRACKER_COMPLETIONS = 500
+        // Ten years of days and finished books (16 December 2026; it was 370 days and 500 books, so a yearly review
+        // or a long streak lost its start). They live in the database store now, so size is not a concern.
+        internal const val MAX_TRACKER_DAYS = 3700
+        internal const val MAX_TRACKER_COMPLETIONS = 5000
         internal const val MAX_TRACKER_SESSION_MILLIS = 12L * 60L * 60L * 1000L
     }
 }

@@ -134,14 +134,14 @@ internal fun StudyHubOverview(
                 SheetGroup {
                     SheetItem(menuString(R.string.study_ai_workspace), menuString(R.string.study_ai_workspace_description),
                         Modifier.testTag("study-ai-workspace"), enabled = !state.isGeneratingAiStudy,
-                        leading = { ToolIcon(Icons.Outlined.AutoAwesome) }, onClick = onCreateWithAi) {
+                        leading = { ColourfulIcon(Icons.Outlined.AutoAwesome, 1) }, onClick = onCreateWithAi) {
                         IconButton(onClick = onSetupAi) { Icon(Icons.Outlined.Settings, menuString(R.string.ui_ai_settings), tint = MaterialTheme.colorScheme.onSurfaceVariant) }
                     }
                     SheetItem(menuString(R.string.dict_title), modifier = Modifier.testTag("study-dictionary-entry"),
-                        leading = { ToolIcon(painterResource(R.drawable.ic_m3_dictionary)) }, onClick = { onSelectSection("Dictionary") })
-                    SheetItem(menuString(R.string.ui_paste_cards), leading = { ToolIcon(Icons.Outlined.Style) }, onClick = onImportFlashcards)
-                    SheetItem(menuString(R.string.ui_paste_quiz), leading = { ToolIcon(Icons.Outlined.Quiz) }, onClick = onImportQuiz)
-                    SheetItem(menuString(R.string.ui_export_study_guide_pdf), leading = { ToolIcon(Icons.Outlined.PictureAsPdf) }, onClick = onExportStudyGuide)
+                        leading = { ColourfulIcon(painterResource(R.drawable.ic_m3_dictionary), 0) }, onClick = { onSelectSection("Dictionary") })
+                    SheetItem(menuString(R.string.ui_paste_cards), leading = { ColourfulIcon(Icons.Outlined.Style, 2) }, onClick = onImportFlashcards)
+                    SheetItem(menuString(R.string.ui_paste_quiz), leading = { ColourfulIcon(Icons.Outlined.Quiz, 4) }, onClick = onImportQuiz)
+                    SheetItem(menuString(R.string.ui_export_study_guide_pdf), leading = { ColourfulIcon(Icons.Outlined.PictureAsPdf, 3) }, onClick = onExportStudyGuide)
                 }
             }
             Column(Modifier.width(panelWidth).testTag("study-materials-panel"), verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -170,11 +170,7 @@ internal fun StudyHubOverview(
     }
 }
 
-@Composable
-private fun ToolIcon(icon: ImageVector) = ToolIcon(rememberVectorPainter(icon))
 
-@Composable
-private fun ToolIcon(icon: Painter) = Icon(icon, null, tint = inkOnCard(MaterialTheme.colorScheme.primary))
 
 /** Cards pasted in by hand belong to no book. */
 internal fun FlashcardSet.book(books: Map<String, SavedDocument>): SavedDocument? = cards.firstNotNullOfOrNull { books[it.documentId] }

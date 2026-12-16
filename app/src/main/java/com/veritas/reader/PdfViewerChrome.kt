@@ -64,7 +64,7 @@ internal fun VeritasPdfViewerActivity.openPdfSentenceNote(sentenceIndex: Int) {
 internal fun VeritasPdfViewerActivity.pdfTopBar(title: String): ComposeView = ComposeView(this).apply {
     setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnViewTreeLifecycleDestroyed)
     setContent {
-        VeritasTheme {
+        VeritasTheme { androidx.compose.runtime.CompositionLocalProvider(com.veritas.reader.ui.kit.LocalGlassBehindUnavailable provides true) {
             val state = pdfChrome
             val page = state.page.intValue + 1
             val count = state.pageCount.intValue
@@ -80,13 +80,13 @@ internal fun VeritasPdfViewerActivity.pdfTopBar(title: String): ComposeView = Co
                 onMore = { state.showMore.value = true }
             )
         }
-    }
+    }}
 }
 
 internal fun VeritasPdfViewerActivity.pdfDock(): ComposeView = ComposeView(this).apply {
     setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnViewTreeLifecycleDestroyed)
     setContent {
-        VeritasTheme {
+        VeritasTheme { androidx.compose.runtime.CompositionLocalProvider(com.veritas.reader.ui.kit.LocalGlassBehindUnavailable provides true) {
             val state = pdfChrome
             val activity = this@pdfDock
             val count = state.pageCount.intValue
@@ -139,7 +139,7 @@ internal fun VeritasPdfViewerActivity.pdfDock(): ComposeView = ComposeView(this)
             )) { state.showMore.value = false }
             PdfPanels(state)
         }
-    }
+    }}
 }
 
 /** Reads what the Bookmarks or Book notes panel shows, off the main thread, then opens it over the PDF. */

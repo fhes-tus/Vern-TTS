@@ -129,7 +129,8 @@ fun DocumentRepository.loadReaderTrackerSnapshot(nowMillis: Long = System.curren
         measuredReadingMillisByDate = reading,
         listeningMillisByDate = listening,
         legacyReadingMillisByDate = legacy,
-        completionDates = completions.associate { it.documentId to it.completedAt },
+        // The latest finish of each book.
+        completionDates = completions.sortedBy { it.completedAt }.associate { it.documentId to it.completedAt },
         readingWeeks = readingWeeks,
         restoredDateKeys = restored,
         restoreGap = ReaderTrackerMath.restorableGap(streakDays, todayKey),
@@ -181,13 +182,16 @@ fun DocumentRepository.saveReadingGoal(goal: ReadingGoal?) {
 /** A month ("2026-12") or a year ("2026") of reading for the review card. */
 fun DocumentRepository.readingReview(period: String): ReadingReview {
     val snapshot = loadReaderTrackerSnapshot()
-    return ReadingReviews.build(period, snapshot.sessions, snapshot.activeDateKeys, loadTrackerCompletions())
+    return ReadingReviews.build(period, snapshot.sessions, snapshot.activeDateKeys, loadTrackerCompletions(),
+        legacyMillisByDate = snapshot.legacyReadingMillisByDate)
 }
 
 internal fun DocumentRepository.recordDocumentCompletion(documentId: String, title: String, nowMillis: Long) {
     if (documentId.isBlank()) return
     val completions = loadTrackerCompletions().toMutableList()
-    if (completions.none { it.documentId == documentId }) {
+    // A book read again later counts again (it counted once, ever): a new finish more than 30 days after the last.
+    val last = completions.filter { it.documentId == documentId }.maxOfOrNull { it.completedAt }
+    if (last == null || nowMillis - last > 30L * 86_400_000L) {
         completions.add(ReaderTrackerCompletion(documentId = documentId, title = title, completedAt = nowMillis))
         saveTrackerCompletions(completions)
     }
@@ -221,7 +225,7 @@ internal fun DocumentRepository.loadTrackerCompletions(): List<ReaderTrackerComp
     val seen = mutableSetOf<String>()
     for (i in 0 until array.length()) {
         val completion = array.optJSONObject(i)?.let(ReaderTrackerCompletion::fromJson) ?: continue
-        if (completion.documentId.isNotBlank() && seen.add(completion.documentId)) completions.add(completion)
+        if (completion.documentId.isNotBlank() && seen.add(completion.documentId + "@" + trackerDateKey(completion.completedAt))) completions.add(completion)
     }
     return completions
 }
@@ -229,7 +233,7 @@ internal fun DocumentRepository.loadTrackerCompletions(): List<ReaderTrackerComp
 internal fun DocumentRepository.saveTrackerCompletions(completions: List<ReaderTrackerCompletion>) {
     val array = JSONArray()
     completions.sortedByDescending { it.completedAt }
-        .distinctBy { it.documentId }
+        .distinctBy { it.documentId + "@" + trackerDateKey(it.completedAt) }
         .take(DocumentRepository.MAX_TRACKER_COMPLETIONS)
         .forEach { array.put(it.toJson()) }
     prefs.edit { putString(DocumentRepository.KEY_TRACKER_COMPLETIONS, array.toString()) }

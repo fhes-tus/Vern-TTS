@@ -382,9 +382,9 @@ internal fun LibraryHomeTab(
                     SheetGroup {
                         SheetItem(menuString(com.veritas.reader.R.string.l10n_explore_the_classics), menuString(com.veritas.reader.R.string.l10n_find_your_next_read),
                             Modifier.onGloballyPositioned { OnboardingController.updateBounds("classics_catalog_card", it) },
-                            leading = { Icon(Icons.AutoMirrored.Filled.LibraryBooks, null, tint = inkOnCard(scheme.primary)) }, onClick = onOpenClassicsCatalog)
+                            leading = { ColourfulIcon(Icons.AutoMirrored.Filled.LibraryBooks, 0) }, onClick = onOpenClassicsCatalog)
                         if (documents.isNotEmpty() || showWeeklyPick) SheetItem(menuString(com.veritas.reader.R.string.ui_add_a_book_or_document),
-                            leading = { Icon(Icons.Filled.Add, null, tint = inkOnCard(scheme.primary)) }, onClick = onShowImportSheet)
+                            leading = { ColourfulIcon(Icons.Filled.Add, 2) }, onClick = onShowImportSheet)
                     }
                 }
             }
