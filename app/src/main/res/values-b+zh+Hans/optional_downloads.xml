@@ -13,7 +13,5 @@
     <string name="voice_delete_failed">"无法删除语音。请暂停朗读，等待语音试听或导出结束，并取消该语音的下载后重试。"</string>
     <string name="voice_cancel_download">"取消下载"</string>
     <string name="voice_shared_package_size">"总计 %1$s MB · 包含全部 %2$d 种语音"</string>
-    <string name="voice_download_package">"下载语音包"</string>
-    <string name="voice_individual_downloads">"每种语音单独下载"</string>
     <string name="voice_choose_individual">"选择语音"</string>
 </resources>

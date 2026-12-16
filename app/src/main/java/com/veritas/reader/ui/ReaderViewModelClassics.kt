@@ -25,13 +25,6 @@ fun ReaderViewModel.downloadClassicBook(book: ClassicBookEntry) {
     ClassicBookDownloadWorker.enqueue(getApplication(), book.id)
 }
 
-fun ReaderViewModel.cancelClassicDownload(book: ClassicBookEntry) {
-    val manager = WorkManager.getInstance(getApplication<Application>())
-    (listOf(book.id) + book.editions.map { "${book.id}:${it.id}" }).forEach {
-        manager.cancelUniqueWork(ClassicBookDownloadWorker.uniqueName(it))
-    }
-}
-
 internal fun ReaderViewModel.observeClassicDownloads() {
     viewModelScope.launch(Dispatchers.IO) {
         var finishedIds: Set<java.util.UUID>? = null

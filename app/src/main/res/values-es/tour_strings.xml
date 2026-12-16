@@ -6,8 +6,6 @@
     <string name="tour_name_input_body">Escribe tu nombre para personalizar el panel y los mensajes.</string>
     <string name="tour_fab_spotlight_title">Misión 1 — Añadir un documento</string>
     <string name="tour_fab_spotlight_body">Toca Añadir para importar PDF, EPUB, archivos de Word o de texto, imágenes o enlaces web.</string>
-    <string name="tour_checklist_spotlight_title">Lista de misiones</string>
-    <string name="tour_checklist_spotlight_body">Esta lista flotante muestra las misiones activas. Complétalas para conocer todas las funciones.</string>
     <string name="tour_classics_spotlight_title">Descubrir</string>
     <string name="tour_classics_spotlight_body">Explora los géneros, desliza las estanterías y añade un título a tu biblioteca.</string>
     <string name="tour_insights_spotlight_title">Estadísticas de lectura</string>

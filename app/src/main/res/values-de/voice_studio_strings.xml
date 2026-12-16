@@ -1,7 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="voice_studio_customize">Anpassen</string>
-    <string name="voice_studio_models_hint">Stimmen zum Offline-Lesen herunterladen</string>
     <string name="voice_studio_phone_more_hint">Eine weitere Sprach-Engine oder Sprache installieren</string>
     <string name="voice_studio_use_language_default">Standardstimme des Telefons für diese Sprache verwenden</string>
     <string name="voice_studio_phone_engine">Sprach-Engine des Telefons</string>

@@ -10,12 +10,7 @@
     <string name="collection_queue_description">"Substitua a fila de reprodução atual por esta coleção na ordem apresentada."</string>
     <string name="collection_replace_queue">"Substituir fila"</string>
     <string name="collection_rename">"Mudar o nome da coleção"</string>
-    <string name="backup_create_json">"Guardar cópia do texto e das definições (.json)"</string>
-    <string name="backup_copy_to_folder">"Guardar uma cópia da biblioteca nesta pasta"</string>
     <string name="backup_choose_file">"Escolher um ficheiro de cópia de segurança"</string>
-    <string name="backup_json_excludes_media">"Este ficheiro contém texto e definições. Escolha a opção ZIP para incluir multimédia."</string>
-    <string name="backup_includes_media">"Esta cópia também inclui os anexos disponíveis das notas, as gravações e a multimédia dos questionários."</string>
-    <string name="backup_save_file">"Guardar ficheiro"</string>
     <string name="backup_shared_folder_description">"Escolha uma pasta acessível nos dois dispositivos, como uma pasta na nuvem. O Vern guarda aí uma cópia de segurança datada. No outro dispositivo, reveja e importe esse ficheiro para o combinar com a biblioteca."</string>
     <string name="speech_generalize_example">"Criar um padrão a partir deste exemplo"</string>
     <string name="speech_syntax_symbol">"Corresponde a um símbolo ou sinal de pontuação."</string>
@@ -24,11 +19,7 @@
     <string name="definition_google_translate">"Google Tradutor"</string>
     <string name="definition_translation_language_hint">"Escolha um idioma disponível no Google Tradutor."</string>
     <string name="definition_translation_unavailable">"Não foi possível carregar o Google Tradutor. Verifique a ligação e tente novamente."</string>
-    <string name="study_handoff_title">"Continuar numa aplicação de IA"</string>
     <string name="study_handoff_open_provider">"Abrir %1$s"</string>
-    <string name="study_handoff_review">"A instrução inclui o trecho selecionado acima. Cole-a no assistente ou anexe o ficheiro se o trecho for longo."</string>
-    <string name="study_handoff_context_count">"%1$d caracteres do livro"</string>
-    <string name="study_handoff_copy_open">"Copiar e abrir"</string>
     <string name="study_handoff_share_file">"Partilhar o ficheiro de instruções"</string>
     <string name="study_handoff_prompt_copied">"Instrução copiada. Cole-a no assistente."</string>
     <string name="study_handoff_share_failed">"Não foi possível partilhar o ficheiro de instruções."</string>
@@ -38,7 +29,6 @@
     <string name="streak_notification_title">"Ativar notificações de lembretes de sequência"</string>
     <string name="streak_notification_description">"Permita que o Vern envie notificações nas definições do Android para receber lembretes de leitura."</string>
     <string name="streak_notification_open">"Abrir definições de notificações"</string>
-    <string name="settings_reader_and_import">"Leitura e importação"</string>
     <string name="settings_restore_defaults">"Restaurar predefinições"</string>
     <string name="settings_restore_defaults_description">"Repor os valores originais das opções desta página?"</string>
     <string name="collection_add_selected">"Adicionar os ficheiros selecionados a uma coleção"</string>
@@ -48,7 +38,6 @@
     <string name="definition_language_examples">"Exemplos: es, fr, zh-CN"</string>
     <string name="study_ai_workspace">"Estudar com IA"</string>
     <string name="study_ai_workspace_description">"Escolha um livro para criar cartões, questionários, resumos ou um guia de estudo."</string>
-    <string name="study_import_material">"Importar material de estudo"</string>
     <string name="storage_clear_app_data">"Limpar dados da aplicação"</string>
     <string name="storage_clear_app_data_description">"A biblioteca local, as notas, o progresso de leitura, as definições e as cópias guardadas no Vern serão apagados permanentemente. Para poder restaurá-los, guarda primeiro uma cópia fora do Vern. O Android fechará o Vern."</string>
     <string name="storage_clear_app_data_failed">"O Android não conseguiu limpar os dados do Vern. Tenta novamente."</string>

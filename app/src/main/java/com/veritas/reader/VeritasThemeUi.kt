@@ -57,13 +57,6 @@ object VeritasPackStyle {
     internal val libraryPlayerHeight = 58.dp
     internal const val readerPlayerHeightDp = 52
 
-    internal fun readerPlayerCornerRadius(packId: String): androidx.compose.ui.unit.Dp =
-        when (VeritasThemePackCatalog.normalizePackId(packId)) {
-            "one_ui" -> 20.dp
-            "material_you", "liquid_glass" -> 32.dp
-            else -> 28.dp
-        }
-
     fun chromeElevation(packId: String): androidx.compose.ui.unit.Dp = when (VeritasThemePackCatalog.normalizePackId(packId)) {
         "liquid_glass" -> 6.dp
         "one_ui" -> 5.dp
@@ -179,15 +172,6 @@ object VeritasPackStyle {
         "one_ui" -> 28.dp
         else -> 26.dp
     }
-
-    @Composable
-    fun bottomNavShape(): RoundedCornerShape {
-        val radius = navigationCornerRadius()
-        return RoundedCornerShape(topStart = radius, topEnd = radius, bottomStart = 0.dp, bottomEnd = 0.dp)
-    }
-
-    @Composable
-    fun bottomNavPadding(): androidx.compose.ui.unit.Dp = 0.dp
 
     @Composable
     fun backgroundBrush(colorScheme: ColorScheme): Brush {
@@ -488,8 +472,6 @@ internal fun veritasSoftScheme(base: ColorScheme, amoled: Boolean): ColorScheme 
         outline = blendColors(card, ink, .38f), outlineVariant = blendColors(card, ink, .12f)
     ))
 }
-
-internal fun veritasAmoledColorScheme(base: ColorScheme): ColorScheme = veritasDarkSurfaceScheme(base, true)
 
 /** One quiet, theme-tinted neutral ladder. AMOLED moves the dark page tone onto cards. */
 internal fun veritasDarkSurfaceScheme(base: ColorScheme, amoled: Boolean): ColorScheme {

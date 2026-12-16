@@ -688,42 +688,6 @@ internal fun DocxDocumentCanvas(
     }
 }
 
-@Composable
-private fun CanvasControlButton(
-    text: String,
-    enabled: Boolean = true,
-    prominent: Boolean = false,
-    onClick: () -> Unit
-) {
-    val interactionSource = remember { MutableInteractionSource() }
-    val pressed by interactionSource.collectIsPressedAsState()
-    val scale by animateFloatAsState(
-        targetValue = if (pressed) 0.90f else 1f,
-        animationSpec = spring(dampingRatio = Spring.DampingRatioMediumBouncy, stiffness = Spring.StiffnessMediumLow),
-        label = "canvasControlBounce"
-    )
-    if (prominent) {
-        Button(
-            onClick = onClick,
-            enabled = enabled,
-            interactionSource = interactionSource,
-            contentPadding = ButtonDefaults.ContentPadding,
-            modifier = Modifier.graphicsLayer(scaleX = scale, scaleY = scale)
-        ) {
-            Text(text)
-        }
-    } else {
-        TextButton(
-            onClick = onClick,
-            enabled = enabled,
-            interactionSource = interactionSource,
-            modifier = Modifier.graphicsLayer(scaleX = scale, scaleY = scale)
-        ) {
-            Text(text)
-        }
-    }
-}
-
 internal const val MIN_CANVAS_ZOOM = 0.75f
 internal const val MAX_CANVAS_ZOOM = 5.0f
 internal const val CANVAS_ZOOM_STEP = 0.25f

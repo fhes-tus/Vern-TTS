@@ -277,9 +277,6 @@ class VeritasHaptics internal constructor(private val haptics: HapticFeedback) {
     /** A long press was recognised. Only for actual long presses. */
     fun longPress() = haptics.performHapticFeedback(HapticFeedbackType.LongPress)
 
-    /** A context menu opened. */
-    fun contextMenu() = haptics.performHapticFeedback(HapticFeedbackType.ContextClick)
-
     /** A drag crossed the point where releasing would commit it. */
     fun threshold() = haptics.performHapticFeedback(HapticFeedbackType.GestureThresholdActivate)
 }
@@ -325,30 +322,6 @@ fun rememberSliderHaptics(
             val notch = (((newValue - start) / span) * notches).roundToInt()
             if (notch != lastNotch.intValue) {
                 lastNotch.intValue = notch
-                haptics.tick()
-            }
-            latest(newValue)
-        }
-    }
-}
-
-/**
- * The integer counterpart of [rememberSliderHaptics], for scrubbers that are
- * already discrete — a page slider, a chapter picker. Ticks whenever the value
- * lands on a different step.
- */
-@Composable
-fun rememberStepHaptics(
-    value: Int,
-    onValueChange: (Int) -> Unit
-): (Int) -> Unit {
-    val haptics = rememberVeritasHaptics()
-    val lastValue = remember { mutableIntStateOf(value) }
-    val latest by rememberUpdatedState(onValueChange)
-    return remember(haptics) {
-        { newValue: Int ->
-            if (newValue != lastValue.intValue) {
-                lastValue.intValue = newValue
                 haptics.tick()
             }
             latest(newValue)

@@ -23,5 +23,4 @@
     <string name="reader_dock_timer_end_of_section">Até o fim da seção</string>
     <string name="reader_dock_system_voice">Voz do sistema</string>
     <string name="reader_paper_aged">Papel envelhecido</string>
-    <string name="reader_paper_tap_for_aged">Toque para papel envelhecido</string>
 </resources>

@@ -1,26 +1,20 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="iv_library_of">"Bibliothek von %1$s"</string>
     <string name="iv_read_and_heard">"gelesen und gehört"</string>
     <string name="iv_up_on_last_week">"▲ %1$s mehr als letzte Woche"</string>
     <string name="iv_down_on_last_week">"▼ %1$s weniger als letzte Woche"</string>
-    <string name="iv_days_of_week">"%1$s/7 Tage"</string>
     <string name="iv_peak_hour">"Du liest meist gegen %1$s"</string>
-    <string name="iv_contents">"Inhalt"</string>
     <string name="iv_streak_days">"%1$s Tage in Folge"</string>
     <string name="iv_restore_streak">"Serie wiederherstellen"</string>
     <string name="iv_restores_left">"Noch %1$s diesen Monat"</string>
-    <string name="iv_streak_broke">"Deine Serie ist gerissen. Verpasste Tage lassen sich wiederherstellen."</string>
     <string name="iv_goal">"Dein Ziel"</string>
     <string name="iv_set_goal">"Leseziel festlegen"</string>
     <string name="iv_goal_books_year">"Bücher dieses Jahr"</string>
     <string name="iv_goal_books_month">"Bücher diesen Monat"</string>
     <string name="iv_goal_minutes_week">"Minuten diese Woche"</string>
-    <string name="iv_goal_progress">"%1$s von %2$s"</string>
     <string name="iv_on_track">"Im Plan"</string>
     <string name="iv_behind">"Im Rückstand"</string>
     <string name="iv_reached">"Erreicht"</string>
-    <string name="iv_goal_target">"Ziel"</string>
     <string name="iv_remove_goal">"Ziel entfernen"</string>
     <string name="iv_review_month">"Dein Lesemonat"</string>
     <string name="iv_review_year">"Dein Lesejahr"</string>
@@ -32,9 +26,7 @@
     <string name="iv_review_streak">"längste Serie"</string>
     <string name="iv_review_hour">"beste Stunde"</string>
     <string name="iv_review_nothing">"In diesem Zeitraum noch nichts gelesen."</string>
-    <string name="iv_reading_bars">"Gelesen und gehört pro Tag"</string>
     <string name="iv_speed">"Du liest etwa %1$s Wörter pro Minute"</string>
-    <string name="iv_streak">"Serie"</string>
     <string name="iv_best_streak">"Bestwert %1$s Tage"</string>
     <string name="iv_when_you_read">"Wann du liest"</string>
     <string name="iv_books_in_period">"Bücher in diesem Zeitraum"</string>
@@ -49,7 +41,6 @@
     <string name="iv_best_day">"Bester Tag"</string>
     <string name="iv_best_week">"Beste Woche"</string>
     <string name="iv_longest_run">"Längste Serie"</string>
-    <string name="iv_overview">"Übersicht"</string>
     <string name="ov_no_original">"Für dieses Buch ist kein Original gespeichert. Importiere die Datei erneut, um das Original zu sehen."</string>
     <string name="ov_slides_failed">"Die Folien konnten nicht geladen werden."</string>
     <string name="ov_epub_failed">"Dieses EPUB-Buch konnte nicht geöffnet werden."</string>

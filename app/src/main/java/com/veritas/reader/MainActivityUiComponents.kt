@@ -89,87 +89,6 @@ fun BrandMark(modifier: Modifier = Modifier, compact: Boolean = false, size: Dp?
 }
 
 @Composable
-fun BouncyTextButton(
-    label: String = "",
-    icon: androidx.compose.ui.graphics.vector.ImageVector? = null,
-    modifier: Modifier = Modifier,
-    enabled: Boolean = true,
-    onClick: () -> Unit
-) {
-    val interactionSource = remember { MutableInteractionSource() }
-    val pressed by interactionSource.collectIsPressedAsState()
-    val scale by animateFloatAsState(
-        targetValue = if (pressed) 0.90f else 1f,
-        animationSpec = spring(
-            dampingRatio = Spring.DampingRatioMediumBouncy,
-            stiffness = Spring.StiffnessMediumLow
-        ),
-        label = "bouncyTextButton"
-    )
-    TextButton(
-        onClick = onClick,
-        enabled = enabled,
-        interactionSource = interactionSource,
-        modifier = modifier.graphicsLayer(scaleX = scale, scaleY = scale)
-    ) {
-        if (icon != null) {
-            BouncyButtonIcon(icon = icon, label = label)
-        } else {
-            Text(label)
-        }
-    }
-}
-
-// Springy scale-morph when a button's icon changes (e.g. play<->pause) - the same
-// motion the home hero card uses, so icon swaps feel consistent app-wide.
-@Composable
-private fun BouncyButtonIcon(icon: androidx.compose.ui.graphics.vector.ImageVector, label: String) {
-    AnimatedContent(
-        targetState = icon,
-        transitionSpec = {
-            (scaleIn(spring(dampingRatio = Spring.DampingRatioMediumBouncy, stiffness = Spring.StiffnessMedium)) + fadeIn(tween(150)))
-                .togetherWith(fadeOut(tween(100)))
-        },
-        label = "bouncyIconMorph"
-    ) { targetIcon ->
-        Icon(imageVector = targetIcon, contentDescription = label.ifBlank { null })
-    }
-}
-
-@Composable
-fun BouncyFilledButton(
-    label: String = "",
-    icon: androidx.compose.ui.graphics.vector.ImageVector? = null,
-    modifier: Modifier = Modifier,
-    enabled: Boolean = true,
-    onClick: () -> Unit
-) {
-    val interactionSource = remember { MutableInteractionSource() }
-    val pressed by interactionSource.collectIsPressedAsState()
-    val scale by animateFloatAsState(
-        targetValue = if (pressed) 0.90f else 1f,
-        animationSpec = spring(
-            dampingRatio = Spring.DampingRatioMediumBouncy,
-            stiffness = Spring.StiffnessMediumLow
-        ),
-        label = "bouncyFilledButton"
-    )
-    Button(
-        onClick = onClick,
-        enabled = enabled,
-        interactionSource = interactionSource,
-        contentPadding = if (icon != null) PaddingValues(12.dp) else ButtonDefaults.ContentPadding,
-        modifier = modifier.graphicsLayer(scaleX = scale, scaleY = scale)
-    ) {
-        if (icon != null) {
-            BouncyButtonIcon(icon = icon, label = label)
-        } else {
-            Text(label)
-        }
-    }
-}
-
-@Composable
 fun VeritasWordmark(modifier: Modifier = Modifier) {
     // Keep the Latin wordmark intact while its surrounding navigation follows the app language.
     androidx.compose.runtime.CompositionLocalProvider(
@@ -200,42 +119,6 @@ fun SoftChip(label: String, emphasis: Boolean = false) {
             label,
             style = MaterialTheme.typography.labelMedium,
             color = if (emphasis) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurfaceVariant)
-    }
-}
-
-@Composable
-fun StatTile(value: String, label: String, modifier: Modifier = Modifier) {
-    Card(
-        modifier = modifier,
-        shape = VeritasPackStyle.cardShape(),
-        colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.surface.copy(
-                alpha = VeritasPackStyle.surfaceAlpha()
-            )
-        )
-    ) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 8.dp, vertical = 10.dp),
-            verticalArrangement = Arrangement.Center,
-            horizontalAlignment = Alignment.CenterHorizontally
-        ) {
-            Text(
-                value,
-                style = MaterialTheme.typography.titleMedium,
-                color = MaterialTheme.colorScheme.onSurface,
-                textAlign = TextAlign.Center,
-                modifier = Modifier.fillMaxWidth()
-            )
-            Text(
-                label,
-                style = MaterialTheme.typography.labelSmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                textAlign = TextAlign.Center,
-                modifier = Modifier.fillMaxWidth()
-            )
-        }
     }
 }
 

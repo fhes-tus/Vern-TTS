@@ -1,7 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="voice_studio_customize">Настроить</string>
-    <string name="voice_studio_models_hint">Скачать голоса для чтения без интернета</string>
     <string name="voice_studio_phone_more_hint">Установить другой речевой движок или язык</string>
     <string name="voice_studio_use_language_default">Использовать голос телефона по умолчанию для этого языка</string>
     <string name="voice_studio_phone_engine">Речевой движок телефона</string>

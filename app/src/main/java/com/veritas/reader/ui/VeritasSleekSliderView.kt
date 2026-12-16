@@ -69,18 +69,6 @@ class VeritasSleekSliderView @JvmOverloads constructor(
     private val trackRect = RectF()
     private val activeTrackRect = RectF()
 
-    fun setSliderColors(primary: Int, surface: Int, outline: Int) {
-        activePaint.color = primary
-        thumbPaint.color = primary
-        thumbBorderPaint.color = surface
-        val alpha = 0.45f
-        val r = Color.red(outline)
-        val g = Color.green(outline)
-        val b = Color.blue(outline)
-        inactivePaint.color = Color.argb((alpha * 255).toInt(), r, g, b)
-        invalidate()
-    }
-
     override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
         val desiredHeight = dp(36) + paddingTop + paddingBottom
         val measuredHeight = resolveSize(desiredHeight, heightMeasureSpec)

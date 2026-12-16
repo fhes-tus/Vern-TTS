@@ -14,12 +14,4 @@
     <string name="library_read_estimate_minutes">लगभग %1$d मि॰</string>
     <string name="library_read_estimate_hours">लगभग %1$d घं॰</string>
     <string name="library_read_estimate_hours_minutes">लगभग %1$d घं॰ %2$d मि॰</string>
-    <plurals name="library_page_count">
-        <item quantity="one">%1$d पेज</item>
-        <item quantity="other">%1$d पेज</item>
-    </plurals>
-    <plurals name="library_sentence_count">
-        <item quantity="one">%1$d वाक्य</item>
-        <item quantity="other">%1$d वाक्य</item>
-    </plurals>
 </resources>

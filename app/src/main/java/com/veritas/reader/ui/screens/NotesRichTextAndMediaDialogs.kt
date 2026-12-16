@@ -570,37 +570,6 @@ internal fun NoteAttachmentMenu(
 }
 
 @Composable
-internal fun ExactAlarmPermissionDialog(
-    onDismiss: () -> Unit
-) {
-    val context = LocalContext.current
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text(menuString(R.string.reminder_exact_title)) },
-        text = { Text(menuString(R.string.reminder_exact_message)) },
-        confirmButton = {
-            TextButton(onClick = {
-                onDismiss()
-                if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.S) {
-                    runCatching {
-                        context.startActivity(
-                            Intent(android.provider.Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM).apply {
-                                data = Uri.parse("package:${context.packageName}")
-                            }
-                        )
-                    }
-                }
-            }) { Text(menuString(R.string.reminder_exact_allow)) }
-        },
-        dismissButton = {
-            TextButton(onClick = onDismiss) {
-                Text(menuString(R.string.reminder_exact_later))
-            }
-        }
-    )
-}
-
-@Composable
 internal fun DeleteNoteConfirmDialog(
     onConfirmDelete: () -> Unit,
     onDismiss: () -> Unit

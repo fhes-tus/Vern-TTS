@@ -308,29 +308,6 @@ data class VeritasReadingListCatalog(
         )
     }
 
-    fun replaceDocuments(
-        listId: String,
-        documentIds: List<String>,
-        now: Long = System.currentTimeMillis()
-    ): VeritasReadingListCatalog = updateList(listId) { list ->
-        val existingAddedAt = list.items.associate { it.documentId to it.addedAt }
-        val nextItems = documentIds.map { it.trim() }
-            .filter { it.isNotBlank() }
-            .distinct()
-            .mapIndexed { index, documentId ->
-                VeritasReadingListItem(
-                    documentId = documentId,
-                    addedAt = existingAddedAt[documentId] ?: now,
-                    position = index
-                )
-            }
-        list.copy(
-            updatedAt = now,
-            sortMode = VeritasReadingListSortMode.MANUAL,
-            items = nextItems
-        )
-    }
-
     fun setSortMode(
         listId: String,
         sortMode: VeritasReadingListSortMode,

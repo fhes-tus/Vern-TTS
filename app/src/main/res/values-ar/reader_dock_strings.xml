@@ -23,5 +23,4 @@
     <string name="reader_dock_timer_end_of_section">حتى نهاية القسم</string>
     <string name="reader_dock_system_voice">صوت النظام</string>
     <string name="reader_paper_aged">ورق قديم</string>
-    <string name="reader_paper_tap_for_aged">انقر للورق القديم</string>
 </resources>

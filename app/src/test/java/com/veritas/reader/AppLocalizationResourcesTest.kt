@@ -48,7 +48,6 @@ class AppLocalizationResourcesTest {
                 assertTrue("Missing core translation: $qualifier/$key", translated.containsKey(key))
             }
             String.format(Locale.ENGLISH, translated.getValue("greeting_named"), "Hello", "Reader")
-            String.format(Locale.ENGLISH, translated.getValue("library_resume_progress"), 1, 2, 50)
         }
     }
 

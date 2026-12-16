@@ -233,10 +233,6 @@ object VoiceModelManager {
         VoiceArchiveCatalog.asset(voice.modelUrl)?.let { voice.copy(downloadSizeMb = it.bytes / 1048576f) } ?: voice
     } }
 
-    fun hasAnyModelInstalled(context: Context): Boolean {
-        return availableVoices.any { isVoiceInstalled(context, it.id) }
-    }
-
     fun getTtsDirectory(context: Context): File {
         val dir = File(context.filesDir, "tts")
         if (!dir.exists()) dir.mkdirs()
@@ -280,10 +276,6 @@ object VoiceModelManager {
         val model = voice.modelBaseName?.let { PiperModelFiles.preferred(dir, it) }
         return model != null && File(dir, "tokens.txt").isFile &&
             File(sharedEspeakDirectory(context), "phontab").isFile
-    }
-
-    fun getInstalledVoices(context: Context): List<OfflineVoiceDescriptor> {
-        return availableVoices.filter { isVoiceInstalled(context, it.id) }
     }
 
     fun needsQualityUpgrade(context: Context, voiceId: String): Boolean {

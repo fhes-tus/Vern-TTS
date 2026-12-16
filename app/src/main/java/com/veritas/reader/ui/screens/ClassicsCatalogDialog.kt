@@ -802,32 +802,6 @@ fun ClassicBookCover(
 }
 
 /**
- * Universal Classics & Public Domain Catalog browser with:
- * - Inclusive curation for all ages, moods, and reading paces.
- * - Grid (Bookstore shelf) vs. List view toggle.
- * - Interactive Book Details Bottom Sheet with quotes, synopses, and 1-tap download/open.
- * - Direct 1-tap "Open" if already downloaded into the library.
- */
-@OptIn(ExperimentalMaterial3Api::class)
-@Composable
-fun ClassicsCatalogDialog(
-    existingDocuments: List<SavedDocument>,
-    onDownloadBook: (ClassicBookEntry) -> Unit,
-    onOpenBook: (SavedDocument) -> Unit = {},
-    onOpenOceanOfPdf: (searchQuery: String) -> Unit = {},
-    onOpenBookBrowser: (url: String, name: String, searchQuery: String) -> Unit = { _, _, q -> onOpenOceanOfPdf(q) },
-    onDismiss: () -> Unit
-) {
-    Dialog(onDismissRequest = onDismiss, properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
-        Surface(color = MaterialTheme.colorScheme.background) {
-            Column(Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding()) {
-                TextButton(onDismiss) { Text(com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.ui_back_to_library)) }
-                ClassicsCatalogContent(existingDocuments, emptyMap(), onDownloadBook, {}, onOpenBook, onOpenBookBrowser)
-            }
-        }
-    }
-}
-/**
  * Universal Classic Book Detail Bottom Sheet showing full synopsis, quote, and direct 1-tap download/open.
  */
 @OptIn(ExperimentalMaterial3Api::class)

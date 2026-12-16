@@ -1,7 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="voice_studio_customize">تخصيص</string>
-    <string name="voice_studio_models_hint">تنزيل أصوات للقراءة دون اتصال</string>
     <string name="voice_studio_phone_more_hint">تثبيت محرك صوت أو لغة أخرى</string>
     <string name="voice_studio_use_language_default">استخدام صوت الهاتف الافتراضي لهذه اللغة</string>
     <string name="voice_studio_phone_engine">محرك صوت الهاتف</string>

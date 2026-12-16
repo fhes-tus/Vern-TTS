@@ -31,29 +31,6 @@ import com.veritas.reader.R
 import com.veritas.reader.ui.kit.OutlinedTextField
 import java.util.Random
 
-/** Sums up the choices and asks for a name before the library opens. */
-@Composable
-fun OnboardingReadyCelebrationScreen(
-    userName: String,
-    onUserNameChange: (String) -> Unit = {},
-    personaTitle: String = "Deep Study",
-    interest: String = "Books & Novels",
-    voiceTitle: String = "Aura",
-    aiTitle: String = "Google Gemini"
-) {
-    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(24.dp)) {
-        OnboardingHeading(menuString(R.string.vern_setup_ready), menuString(R.string.vern_setup_ready_body))
-        OutlinedTextField(userName, onUserNameChange, Modifier.fillMaxWidth(), singleLine = true,
-            label = { Text(menuString(R.string.ui_your_name_optional)) })
-        SheetGroup {
-            InfoItem(menuString(R.string.l10n_discipline), personaTitle)
-            InfoItem(menuString(R.string.l10n_material), interest)
-            InfoItem(menuString(R.string.settings_option_narrator), voiceTitle)
-            InfoItem(menuString(R.string.vern_setup_assistant), aiTitle)
-        }
-    }
-}
-
 /**
  * Particle data model for confetti rendering.
  */

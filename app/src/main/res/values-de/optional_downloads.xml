@@ -13,7 +13,5 @@
     <string name="voice_delete_failed">"Die Stimme konnte nicht gelöscht werden. Pausiere das Lesen, warte auf das Ende von Sprachvorschau oder Audioexport und brich den Download vor einem erneuten Versuch ab."</string>
     <string name="voice_cancel_download">"Download abbrechen"</string>
     <string name="voice_shared_package_size">"Insgesamt %1$s MB · enthält alle %2$d Stimmen"</string>
-    <string name="voice_download_package">"Paket herunterladen"</string>
-    <string name="voice_individual_downloads">"Jede Stimme wird einzeln heruntergeladen"</string>
     <string name="voice_choose_individual">"Stimme auswählen"</string>
 </resources>

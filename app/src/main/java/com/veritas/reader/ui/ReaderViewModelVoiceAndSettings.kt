@@ -101,15 +101,6 @@ fun ReaderViewModel.saveNotesSettings(update: NotesSettings) {
     }
 }
 
-fun ReaderViewModel.refreshPronunciationRules() {
-    viewModelScope.launch(Dispatchers.IO) {
-        val rules = repository.loadPronunciationRules()
-        withContext(Dispatchers.Main) {
-            _uiState.update { it.copy(pronunciationRules = rules) }
-        }
-    }
-}
-
 fun ReaderViewModel.addPronunciationRule() {
     val draft = uiState.value
     if (draft.newRuleFind.isBlank()) return
@@ -251,15 +242,6 @@ fun ReaderViewModel.saveAskAiSettings(update: AskAiSettings) {
                     importMessage = "Ask AI preference updated: ${saved.assistantLabel}."
                 )
             }
-        }
-    }
-}
-
-fun ReaderViewModel.saveAiPromptTemplate(title: String, instruction: String) {
-    viewModelScope.launch(Dispatchers.IO) {
-        val templates = repository.addAiPromptTemplate(title, instruction)
-        withContext(Dispatchers.Main) {
-            _uiState.update { it.copy(aiPromptTemplates = templates) }
         }
     }
 }

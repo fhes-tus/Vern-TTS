@@ -292,28 +292,3 @@ fun VeritasSleekSlider(
     }
 }
 
-@Composable
-fun VeritasThinRoundSlider(
-    value: Float,
-    onValueChange: (Float) -> Unit,
-    valueRange: ClosedFloatingPointRange<Float> = 0f..1f,
-    steps: Int = 0,
-    stepIncrement: Float = 0f,
-    modifier: Modifier = Modifier,
-    enabled: Boolean = true,
-    trackHeight: Dp = 4.dp,
-    thumbSize: Dp = 18.dp
-) {
-    VeritasSleekSlider(
-        value = value,
-        onValueChange = onValueChange,
-        valueRange = valueRange,
-        steps = steps,
-        stepIncrement = stepIncrement,
-        modifier = modifier,
-        enabled = enabled,
-        trackHeight = trackHeight,
-        thumbSize = thumbSize
-    )
-}
-

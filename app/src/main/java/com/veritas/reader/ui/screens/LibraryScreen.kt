@@ -367,9 +367,6 @@ fun LibraryScreen(
         ).associateBy { it.definition.id }
     }
 
-    fun libraryFeature(id: VeritasFeatureId): ResolvedVeritasFeature =
-        libraryFeatures.requireResolvedFeature(id)
-
     val continueDocument by remember(
         documents,
         uiState.dismissedHeroDocId,

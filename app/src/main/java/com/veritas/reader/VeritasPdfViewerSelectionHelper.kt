@@ -177,5 +177,4 @@ private fun VeritasPdfViewerActivity.jumpToSelection(match: PdfSelectionMatch?) 
     }
     startService(PlaybackCommandSecurity.authorize(this, intent))
     Toast.makeText(this, com.veritas.reader.AppText.get(this, com.veritas.reader.R.string.toast_reading_from_selection), Toast.LENGTH_SHORT).show()
-    updatePlaybackControls()
 }

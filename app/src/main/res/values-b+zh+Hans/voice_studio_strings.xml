@@ -1,7 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="voice_studio_customize">自定义</string>
-    <string name="voice_studio_models_hint">下载语音以离线朗读</string>
     <string name="voice_studio_phone_more_hint">安装其他语音引擎或语言</string>
     <string name="voice_studio_use_language_default">使用手机为此语言提供的默认语音</string>
     <string name="voice_studio_phone_engine">手机语音引擎</string>

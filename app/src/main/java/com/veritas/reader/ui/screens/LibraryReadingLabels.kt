@@ -35,11 +35,3 @@ internal fun localizedReadTimeEstimate(totalMinutes: Int): String {
         else -> menuString(R.string.library_read_estimate_hours_minutes, hours, minutes)
     }
 }
-
-@Composable
-internal fun localizedReadingLength(document: SavedDocument): String =
-    if (document.pageCount > 0) {
-        pluralStringResource(R.plurals.library_page_count, document.pageCount, document.pageCount)
-    } else {
-        pluralStringResource(R.plurals.library_sentence_count, document.chunkCount, document.chunkCount)
-    }

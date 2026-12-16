@@ -12,22 +12,11 @@
     <string name="settings_prefer_ocr_when_pdf_text_is_weak" formatted="false">"Prefer OCR when PDF text is weak"</string>
     <string name="settings_force_ocr_for_pdf_import" formatted="false">"Force OCR for PDF import"</string>
     <string name="settings_force_fresh_extraction" formatted="false">"Force fresh extraction"</string>
-    <string name="settings_saved_readings" formatted="false">"Saved Readings"</string>
-    <string name="settings_bookmarks_notes" formatted="false">"Bookmarks &amp; Notes"</string>
-    <string name="settings_reading_queue" formatted="false">"Reading Queue"</string>
-    <string name="settings_pronunciation_rules" formatted="false">"Pronunciation Rules"</string>
-    <string name="settings_flashcards_decks_progress" formatted="false">"Flashcards, Decks &amp; Progress"</string>
-    <string name="settings_included" formatted="false">"Included"</string>
-    <string name="settings_reading_streaks_history" formatted="false">"Reading Streaks &amp; History"</string>
-    <string name="settings_voice_reader_settings" formatted="false">"Voice &amp; Reader Settings"</string>
-    <string name="settings_reading_focus" formatted="false">"Reading &amp; focus"</string>
     <string name="settings_collapsible_reader_bars" formatted="false">"Collapsible reader bars"</string>
     <string name="settings_tap_the_page_to_hide_or_show_reader_controls" formatted="false">"Tap the page to hide or show reader controls."</string>
     <string name="settings_bionic_reading" formatted="false">"Bionic reading"</string>
     <string name="settings_emphasise_the_first_letters_of_each_word" formatted="false">"Emphasise the first letters of each word."</string>
     <string name="settings_section_labels" formatted="false">"Section labels"</string>
-    <string name="settings_show_section_numbers_for_easier_study_and_search" formatted="false">"Show section numbers for easier study and search."</string>
-    <string name="settings_motion_clarity" formatted="false">"Motion &amp; clarity"</string>
     <string name="settings_reduce_motion" formatted="false">"Reduce motion"</string>
     <string name="settings_keep_decorative_animations_still" formatted="false">"Keep decorative animations still."</string>
     <string name="settings_reduce_transparency" formatted="false">"Reduce transparency"</string>
@@ -51,7 +40,6 @@
     <string name="settings_neural_voices_already_interpret_punctuation_naturally" formatted="false">"Neural voices already interpret punctuation naturally"</string>
     <string name="settings_notes_page" formatted="false">"Notes page"</string>
     <string name="settings_display_rich_link_previews" formatted="false">"Display rich link previews"</string>
-    <string name="settings_show_website_cards_in_notes_and_on_the_notes_page" formatted="false">"Show website cards in notes and on the Notes page"</string>
     <string name="settings_layout" formatted="false">"Layout"</string>
     <string name="settings_grid" formatted="false">"Grid"</string>
     <string name="settings_list" formatted="false">"List"</string>

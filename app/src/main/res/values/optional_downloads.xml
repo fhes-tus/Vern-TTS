@@ -13,7 +13,5 @@
     <string name="voice_delete_failed">Could not delete the voice. Pause reading, wait for any voice preview or export to finish, and cancel its download before trying again.</string>
     <string name="voice_cancel_download">Cancel download</string>
     <string name="voice_shared_package_size">%1$s MB total · includes all %2$d voices</string>
-    <string name="voice_download_package">Download package</string>
-    <string name="voice_individual_downloads">Each voice downloads separately</string>
     <string name="voice_choose_individual">Choose a voice</string>
 </resources>

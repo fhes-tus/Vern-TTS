@@ -1,6 +1,5 @@
 <resources>
     <string name="dict_title">Wörterbuch</string>
-    <string name="dict_subtitle">Definitionen, Beispiele &amp; optionales Offline-Englischpaket</string>
     <string name="dict_remove_title">Offline-Wörterbuch entfernen?</string>
     <string name="dict_remove_message">Gespeichertes Vokabular und Beispiele bleiben erhalten. Sie können das Wörterbuch erneut herunterladen.</string>
     <string name="dict_remove_action">Entfernen</string>

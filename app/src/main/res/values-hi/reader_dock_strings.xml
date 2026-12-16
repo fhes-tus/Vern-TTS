@@ -23,5 +23,4 @@
     <string name="reader_dock_timer_end_of_section">सेक्शन के अंत तक</string>
     <string name="reader_dock_system_voice">सिस्टम आवाज़</string>
     <string name="reader_paper_aged">पुराना कागज़</string>
-    <string name="reader_paper_tap_for_aged">पुराने कागज़ के लिए टैप करें</string>
 </resources>

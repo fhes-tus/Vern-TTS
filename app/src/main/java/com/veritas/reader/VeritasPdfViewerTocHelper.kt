@@ -296,12 +296,7 @@ internal fun VeritasPdfViewerActivity.loadPdfMetadataAndLinks(uri: Uri) {
                 level = item.level, pageNumber = item.pageNumber, source = "PDF bookmarks"
             )
         }
-        val location = IntArray(2)
-        val anchor = outlineButton
-        anchor?.getLocationOnScreen(location)
-        val origin = if (anchor != null) androidx.compose.ui.geometry.Offset(
-            location[0] + anchor.width / 2f, location[1] + anchor.height / 2f
-        ) else androidx.compose.ui.geometry.Offset.Unspecified
+        val origin = androidx.compose.ui.geometry.Offset.Unspecified
         val host = androidx.compose.ui.platform.ComposeView(this)
         val parent = findViewById<android.view.ViewGroup>(android.R.id.content)
         fun dismissOutline() {

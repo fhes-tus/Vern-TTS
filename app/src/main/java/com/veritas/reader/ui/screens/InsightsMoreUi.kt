@@ -78,77 +78,12 @@ import java.util.Locale
 /** "9 pm" or "21:00", as the phone writes times. */
 internal fun hourLabel(hour: Int): String = LocalTime.of(hour, 0).format(DateTimeFormatter.ofLocalizedTime(FormatStyle.SHORT))
 
-/**
- * Reading and listening for each day of a week, one week a page, the newest last. Each day is a soft column with the
- * time rising in it; today is drawn solid and named, the busiest day carries its minutes.
- */
-@Composable
-internal fun InsightsWeekBarsCard(snapshot: ReaderTrackerSnapshot) {
-    val weeks = snapshot.readingWeeks
-    if (weeks.isEmpty()) return
-    // The bars as they were first drawn (owner, 15 December 2026), now counting reading and listening.
-    var shown by remember(weeks) { mutableStateOf(weeks.last()) }
-    InsightsDetailCard(menuString(R.string.iv_reading_bars), cardKey = "reading-bars") {
-        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.Bottom) {
-            Text(formatTrackerDuration(shown.totalMillis), Modifier.weight(1f), style = MaterialTheme.typography.displaySmall)
-            weeks.indexOf(shown).takeIf { it > 0 }?.let { WeekChange(shown.totalMillis - weeks[it - 1].totalMillis) }
-        }
-        WeeklyReadingBarsPager(weeks, Modifier.testTag("insights-reading-bars"), barHeight = 82.dp,
-            chartLabel = menuString(R.string.iv_reading_bars), showValues = true, onWeekChanged = { shown = it })
-    }
-}
-
-@Composable
-private fun WeekChange(delta: Long) {
-    if (delta == 0L) return
-    val up = delta > 0
-    Text(menuString(if (up) R.string.iv_up_on_last_week else R.string.iv_down_on_last_week, formatTrackerDuration(kotlin.math.abs(delta))),
-        style = MaterialTheme.typography.labelLarge,
-        color = if (up) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.error)
-}
-
-/** When the streak broke, a way to mend it while this month's restores last. */
-@Composable
-internal fun InsightsStreakRestore(snapshot: ReaderTrackerSnapshot, onRestore: () -> Unit) {
-    if (!snapshot.canRestoreStreak) return
-    InsightsDetailCard(menuString(R.string.iv_restore_streak), cardKey = "restore") {
-        Text(menuString(R.string.iv_streak_broke), style = MaterialTheme.typography.bodyMedium)
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Text(menuString(R.string.iv_restores_left, localizedUiValue(snapshot.restoresLeftThisMonth)), Modifier.weight(1f),
-                style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            Button(onClick = onRestore, modifier = Modifier.testTag("insights-restore-streak")) { Text(menuString(R.string.iv_restore_streak)) }
-        }
-    }
-}
-
 @Composable
 internal fun goalKindLabel(kind: ReadingGoalKind) = menuString(when (kind) {
     ReadingGoalKind.BOOKS_PER_YEAR -> R.string.iv_goal_books_year
     ReadingGoalKind.BOOKS_PER_MONTH -> R.string.iv_goal_books_month
     ReadingGoalKind.MINUTES_PER_WEEK -> R.string.iv_goal_minutes_week
 })
-
-/** The reader's chosen goal, how far along it is, and whether that is on pace. Tapping changes it. */
-@Composable
-internal fun InsightsGoalCard(snapshot: ReaderTrackerSnapshot, onEdit: () -> Unit) {
-    val progress = snapshot.goal
-    if (progress == null) {
-        SheetGroup { SheetItem(menuString(R.string.iv_set_goal), modifier = Modifier.testTag("insights-set-goal"), onClick = onEdit) }
-        return
-    }
-    val scheme = MaterialTheme.colorScheme
-    Box(Modifier.clickable(onClick = onEdit).testTag("insights-goal")) {
-        InsightsDetailCard(goalKindLabel(progress.goal.kind), cardKey = "goal") {
-            Row(verticalAlignment = Alignment.Bottom) {
-                Text(menuString(R.string.iv_goal_progress, localizedUiValue(progress.done), localizedUiValue(progress.goal.target)),
-                    Modifier.weight(1f), style = MaterialTheme.typography.headlineMedium.asBookTitle())
-                Text(menuString(when { progress.reached -> R.string.iv_reached; progress.onTrack -> R.string.iv_on_track; else -> R.string.iv_behind }),
-                    style = MaterialTheme.typography.labelLarge, color = if (progress.onTrack) scheme.primary else scheme.error)
-            }
-            LinearProgressIndicator({ (progress.done.toFloat() / progress.goal.target).coerceIn(0f, 1f) }, Modifier.fillMaxWidth().height(6.dp))
-        }
-    }
-}
 
 /** Pick what to aim for and how much. */
 @Composable

@@ -81,10 +81,6 @@ fun DocumentRepository.loadAnnotations(documentId: String): List<ReaderAnnotatio
 
 fun DocumentRepository.loadAnnotationCount(): Int = loadAllAnnotations().size + loadDocumentNotes().size
 
-fun DocumentRepository.loadAnnotationsForChunk(documentId: String, chunkIndex: Int): List<ReaderAnnotation> {
-    return loadAnnotations(documentId).filter { it.chunkIndex == chunkIndex }
-}
-
 fun DocumentRepository.upsertAnnotation(
     documentId: String,
     chunkIndex: Int,
@@ -140,11 +136,6 @@ fun DocumentRepository.removeAnnotations(stableKeys: Set<String>): List<ReaderAn
     if (stableKeys.isEmpty()) return@synchronized loadAllAnnotations()
     saveAllAnnotations(loadAllAnnotations().filterNot { it.stableKey in stableKeys })
     return@synchronized loadAllAnnotations()
-}
-
-fun DocumentRepository.toggleAnnotation(documentId: String, chunkIndex: Int, type: AnnotationType): List<ReaderAnnotation> = synchronized(DocumentRepository.LIBRARY_WRITE_LOCK) {
-    val exists = loadAllAnnotations().any { it.documentId == documentId && it.chunkIndex == chunkIndex && it.type == type }
-    return@synchronized if (exists) removeAnnotation(documentId, chunkIndex, type) else upsertAnnotation(documentId, chunkIndex, type)
 }
 
 fun DocumentRepository.deleteAnnotationsForDocument(documentId: String): Unit = synchronized(DocumentRepository.LIBRARY_WRITE_LOCK) {

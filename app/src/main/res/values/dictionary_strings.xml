@@ -1,6 +1,5 @@
 <resources>
     <string name="dict_title">Dictionary</string>
-    <string name="dict_subtitle">Definitions, examples &amp; optional offline English pack</string>
     <string name="dict_remove_title">Remove offline dictionary?</string>
     <string name="dict_remove_message">Saved vocabulary and examples will remain. You can download the dictionary again.</string>
     <string name="dict_remove_action">Remove</string>

@@ -10,19 +10,9 @@
         <item quantity="many">"%1$d minutes par jour"</item>
         <item quantity="other">"%1$d minutes par jour"</item>
     </plurals>
-    <plurals name="reading_minutes_to_goal">
-        <item quantity="one">"%1$d minute avant votre objectif"</item>
-        <item quantity="many">"%1$d minutes avant votre objectif"</item>
-        <item quantity="other">"%1$d minutes avant votre objectif"</item>
-    </plurals>
     <plurals name="reading_days">
         <item quantity="one">"%1$d jour"</item>
         <item quantity="many">"%1$d jours"</item>
         <item quantity="other">"%1$d jours"</item>
-    </plurals>
-    <plurals name="reading_days_this_week">
-        <item quantity="one">"%1$d jour de lecture cette semaine"</item>
-        <item quantity="many">"%1$d jours de lecture cette semaine"</item>
-        <item quantity="other">"%1$d jours de lecture cette semaine"</item>
     </plurals>
 </resources>

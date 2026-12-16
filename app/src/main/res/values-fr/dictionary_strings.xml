@@ -1,6 +1,5 @@
 <resources>
     <string name="dict_title">Dictionnaire</string>
-    <string name="dict_subtitle">Définitions, exemples et pack anglais hors ligne facultatif</string>
     <string name="dict_remove_title">Supprimer le dictionnaire hors ligne ?</string>
     <string name="dict_remove_message">Le vocabulaire et les exemples enregistrés seront conservés. Vous pouvez le télécharger à nouveau.</string>
     <string name="dict_remove_action">Supprimer</string>

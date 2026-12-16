@@ -11,7 +11,6 @@
     <string name="settings_bionic_reading" formatted="false">"Lectura biónica"</string>
     <string name="settings_bloom" formatted="false">"Florecer"</string>
     <string name="settings_book_sources" formatted="false">"Libros de origen"</string>
-    <string name="settings_bookmarks_notes" formatted="false">"Marcadores y notas"</string>
     <string name="settings_character_voices" formatted="false">"Voces de personajes"</string>
     <string name="settings_checklists" formatted="false">"Listas de tareas"</string>
     <string name="settings_clean_repeated_headers_and_footers" formatted="false">"Limpiar encabezados y pies repetidos"</string>
@@ -23,13 +22,11 @@
     <string name="settings_emphasise_the_first_letters_of_each_word" formatted="false">"Resaltar las primeras letras de cada palabra."</string>
     <string name="settings_express_punctuation" formatted="false">"Expresar la puntuación"</string>
     <string name="settings_fade" formatted="false">"Desvanecer"</string>
-    <string name="settings_flashcards_decks_progress" formatted="false">"Tarjetas, mazos y progreso"</string>
     <string name="settings_force_fresh_extraction" formatted="false">"Forzar una nueva extracción"</string>
     <string name="settings_force_ocr_for_pdf_import" formatted="false">"Forzar OCR al importar PDF"</string>
     <string name="settings_grid" formatted="false">"Cuadrícula"</string>
     <string name="settings_hidden" formatted="false">"Oculto"</string>
     <string name="settings_include_page_markers" formatted="false">"Incluir marcadores de página"</string>
-    <string name="settings_included" formatted="false">"Incluido"</string>
     <string name="settings_keep_decorative_animations_still" formatted="false">"Desactivar las animaciones decorativas."</string>
     <string name="settings_large" formatted="false">"Grande"</string>
     <string name="settings_larger" formatted="false">"Más grande"</string>
@@ -41,7 +38,6 @@
     <string name="settings_long" formatted="false">"Larga"</string>
     <string name="settings_manual_crop_before_extract" formatted="false">"Recortar antes de extraer"</string>
     <string name="settings_match_original_layout_where_possible" formatted="false">"Conservar el diseño original cuando sea posible"</string>
-    <string name="settings_motion_clarity" formatted="false">"Movimiento y claridad"</string>
     <string name="settings_move_an_item_down_when_you_check_it" formatted="false">"Mover abajo al marcar un elemento"</string>
     <string name="settings_navigation_labels" formatted="false">"Etiquetas de navegación"</string>
     <string name="settings_neural_voices_already_interpret_punctuation_naturally" formatted="false">"Las voces neuronales ya interpretan la puntuación naturalmente"</string>
@@ -107,11 +103,7 @@
     <string name="settings_page_curl" formatted="false">"Página curvada"</string>
     <string name="settings_page_swipe" formatted="false">"Deslizar páginas"</string>
     <string name="settings_prefer_ocr_when_pdf_text_is_weak" formatted="false">"Preferir OCR si el texto del PDF es deficiente"</string>
-    <string name="settings_pronunciation_rules" formatted="false">"Reglas de pronunciación"</string>
     <string name="settings_pronunciation_rules_bf2c874" formatted="false">"Reglas de pronunciación"</string>
-    <string name="settings_reading_focus" formatted="false">"Lectura y concentración"</string>
-    <string name="settings_reading_queue" formatted="false">"Cola de lectura"</string>
-    <string name="settings_reading_streaks_history" formatted="false">"Rachas e historial de lectura"</string>
     <string name="settings_reduce_motion" formatted="false">"Reducir movimiento"</string>
     <string name="settings_reduce_transparency" formatted="false">"Reducir transparencia"</string>
     <string name="settings_relaxed" formatted="false">"Relajado"</string>
@@ -120,7 +112,6 @@
     <string name="settings_remove_top_page_noise" formatted="false">"Quitar elementos sobrantes de la parte superior"</string>
     <string name="settings_repair_hyphenated_line_breaks" formatted="false">"Unir palabras cortadas al final de línea"</string>
     <string name="settings_rise" formatted="false">"Ascender"</string>
-    <string name="settings_saved_readings" formatted="false">"Lecturas guardadas"</string>
     <string name="settings_saving_backup" formatted="false">"Guardado y copia de seguridad"</string>
     <string name="settings_scroll" formatted="false">"Desplazar"</string>
     <string name="settings_section_labels" formatted="false">"Etiquetas de sección"</string>
@@ -130,11 +121,9 @@
     <string name="settings_short" formatted="false">"Corta"</string>
     <string name="settings_show_images_and_video_previews_on_note_cards" formatted="false">"Mostrar imágenes y vistas previas de vídeo en las notas"</string>
     <string name="settings_show_names_beneath_navigation_icons" formatted="false">"Mostrar nombres bajo los iconos de navegación."</string>
-    <string name="settings_show_section_numbers_for_easier_study_and_search" formatted="false">"Mostrar números de sección para facilitar el estudio y la búsqueda."</string>
     <string name="settings_show_the_book_linked_to_a_reading_note" formatted="false">"Mostrar el libro vinculado a la nota"</string>
     <string name="settings_show_the_kinds_of_media_in_each_note" formatted="false">"Mostrar los tipos de archivos de cada nota"</string>
     <string name="settings_show_the_waveform_beside_a_voice_memo" formatted="false">"Mostrar la onda junto a una nota de voz"</string>
-    <string name="settings_show_website_cards_in_notes_and_on_the_notes_page" formatted="false">"Mostrar tarjetas web en las notas y su página"</string>
     <string name="settings_slide" formatted="false">"Deslizamiento"</string>
     <string name="settings_small" formatted="false">"Pequeño"</string>
     <string name="settings_standard" formatted="false">"Estándar"</string>
@@ -146,7 +135,6 @@
     <string name="settings_use_solid_panels_for_clearer_text_and_controls" formatted="false">"Usar paneles opacos para ver mejor el texto y los controles."</string>
     <string name="settings_vertical_scroll" formatted="false">"Desplazamiento vertical"</string>
     <string name="settings_voice_and_language" formatted="false">"Voz e idioma"</string>
-    <string name="settings_voice_reader_settings" formatted="false">"Ajustes de voz y lectura"</string>
     <string name="settings_voice_waveforms" formatted="false">"Ondas de voz"</string>
     <string name="settings_wide" formatted="false">"Amplio"</string>
     <string name="settings_writing" formatted="false">"Escritura"</string>
@@ -154,104 +142,70 @@
     <string name="ui_a_thought_worth_keeping" formatted="false">"Una idea que merece guardarse"</string>
     <string name="ui_aa_2c419ec" formatted="false">"Aa"</string>
     <string name="ui_access_hundreds_of_models_at_openrouter_ai" formatted="false">"Accede a cientos de modelos en openrouter.ai."</string>
-    <string name="ui_active" formatted="false">"Activa"</string>
-    <string name="ui_active_voice" formatted="false">"Voz activa"</string>
     <string name="ui_add_api_key" formatted="false">"Añadir clave API"</string>
     <string name="ui_add_language_voice" formatted="false">"Añadir idioma o voz"</string>
-    <string name="ui_ai_assistant_preference" formatted="false">"Asistente de IA preferido"</string>
     <string name="ui_ai_provider_key_setup" formatted="false">"Proveedor de IA y clave"</string>
     <string name="ui_always_growing" formatted="false">"Siempre creciendo"</string>
-    <string name="ui_amoled_mode" formatted="false">"Modo AMOLED"</string>
     <string name="ui_android_battery_optimizations_will_pause_or_kill_vern_speech_play" formatted="false">"La optimización de batería de Android puede pausar o detener la voz de Vern al bloquear o apagar la pantalla."</string>
     <string name="ui_any_standard_openai_compatible_api_base_url" formatted="false">"Cualquier URL base de API compatible con OpenAI."</string>
     <string name="ui_api_endpoint_url" formatted="false">"URL del servicio API"</string>
     <string name="ui_app_backups_include_notes_and_these_preferences_zip_backups_also" formatted="false">"Las copias incluyen notas y estas preferencias. ZIP también incluye adjuntos locales compatibles. Usa Copia y restauración en los ajustes."</string>
-    <string name="ui_app_icon_colours" formatted="false">"Colores del icono"</string>
-    <string name="ui_appearance_mode" formatted="false">"Modo de apariencia"</string>
-    <string name="ui_apply_narration_settings" formatted="false">"Aplicar ajustes de narración"</string>
     <string name="ui_auto_play_queue" formatted="false">"Reproducción automática de la cola"</string>
     <string name="ui_automatic_weekly_backups" formatted="false">"Copias semanales automáticas"</string>
     <string name="ui_automatically_play_next_queued_book" formatted="false">"Reproducir el siguiente libro automáticamente"</string>
-    <string name="ui_automatically_save_local_backup_archives_every_7_days" formatted="false">"Guardar una copia local cada 7 días"</string>
-    <string name="ui_book" formatted="false">"Libro"</string>
-    <string name="ui_books_notes_and_dashboard_cards_drop_into_varied_tilts_and_offset" formatted="false">"Las tarjetas de libros, notas y paneles adoptan inclinaciones variadas sin cambiar de lugar."</string>
     <string name="ui_change_colour" formatted="false">"Cambiar color"</string>
     <string name="ui_change_what_vern_says_without_changing_the_book" formatted="false">"Cambia lo que dice Vern sin modificar el libro."</string>
     <string name="ui_checking_for_updates" formatted="false">"Buscando actualizaciones…"</string>
     <string name="ui_choose_a_palette_for_your_launcher_icon_the_launcher_updates_when" formatted="false">"Elige una paleta para el icono. Se actualizará al salir de Vern para mantener abiertos tus ajustes."</string>
     <string name="ui_choose_accent_colour" formatted="false">"Elegir color de acento"</string>
-    <string name="ui_choose_any_colour_for_buttons_highlights_and_matching_tints_it_fo" formatted="false">"Elige el color de botones, resaltados y tonos relacionados. Se adapta al tema y al modo claro, oscuro o del sistema."</string>
     <string name="ui_choose_colour" formatted="false">"Elegir color"</string>
-    <string name="ui_choose_the_assistant_veritas_should_launch_when_you_select_text_i" formatted="false">"Elige qué asistente abrir al seleccionar texto en el lector. Si no está instalado, Vern puede abrir su página en Play Store."</string>
     <string name="ui_close_notes_settings" formatted="false">"Cerrar ajustes de notas"</string>
     <string name="ui_collapse" formatted="false">"Contraer"</string>
-    <string name="ui_color_palette_and_document_canvas_tone" formatted="false">"Paleta de colores y tono del documento"</string>
     <string name="ui_colour_themes" formatted="false">"Temas de colores"</string>
-    <string name="ui_colours_card_character_and_page_motion" formatted="false">"Colores, estilo de tarjetas y movimiento de páginas."</string>
-    <string name="ui_comfort_comes_first" formatted="false">"La comodidad es lo primero"</string>
     <string name="ui_connect_any_ai_model_to_generate_flashcards_quizzes_and_study_sum" formatted="false">"Conecta un modelo de IA para generar tarjetas, cuestionarios y resúmenes en Vern."</string>
     <string name="ui_control_how_pdfs_and_text_files_are_imported_before_they_enter_th" formatted="false">"Controla cómo se importan los PDF y archivos de texto antes de abrirlos en el lector."</string>
-    <string name="ui_current_voice_model" formatted="false">"MODELO DE VOZ ACTUAL"</string>
     <string name="ui_custom_accent" formatted="false">"Color de acento personalizado"</string>
-    <string name="ui_custom_prompt_template" formatted="false">"Plantilla de instrucción personalizada"</string>
-    <string name="ui_data_included_in_backup_sync" formatted="false">"Datos incluidos en la copia y sincronización"</string>
     <string name="ui_definition_wiktionary" formatted="false">"Definición: Wiktionary"</string>
     <string name="ui_delete_vocabulary_word" formatted="false">"¿Eliminar palabra del vocabulario?"</string>
     <string name="ui_delete_voice_model" formatted="false">"Eliminar modelo de voz"</string>
     <string name="ui_device_animations_are_off_startup_stays_still" formatted="false">"Las animaciones del dispositivo están desactivadas. El inicio permanece estático."</string>
     <string name="ui_display_preferences" formatted="false">"Preferencias de visualización"</string>
     <string name="ui_don_t_ask_again" formatted="false">"No volver a preguntar"</string>
-    <string name="ui_download_voices_for_offline_reading_update_older_piper_voices_usi" formatted="false">"Descarga voces para leer sin conexión. Actualiza las voces Piper antiguas desde la lista para obtener el modelo de precisión completa con menos ruido. La lectura en búfer continúa normalmente."</string>
     <string name="ui_effects_apply_to_text_pages_in_page_swipe_mode_reduce_motion_turn" formatted="false">"Los efectos se aplican a las páginas de texto al deslizar. Reducir movimiento desactiva las animaciones de página."</string>
     <string name="ui_end_page" formatted="false">"Página final"</string>
     <string name="ui_entry_actions" formatted="false">"Acciones de la entrada"</string>
     <string name="ui_expand" formatted="false">"Expandir"</string>
-    <string name="ui_export_portable_backup_with_media_zip" formatted="false">"Exportar copia con archivos multimedia (.zip)"</string>
-    <string name="ui_export_text_settings_json" formatted="false">"Exportar texto y ajustes (.json)"</string>
     <string name="ui_extraction_mode" formatted="false">"Modo de extracción"</string>
     <string name="ui_find_meaning" formatted="false">"Buscar significado"</string>
     <string name="ui_find_vern_online" formatted="false">"Encuentra Vern en línea"</string>
-    <string name="ui_follow_my_colour_theme" formatted="false">"Seguir mi tema de colores"</string>
     <string name="ui_free_tier_available_at_aistudio_google_com" formatted="false">"Plan gratuito en aistudio.google.com."</string>
-    <string name="ui_funky_cards" formatted="false">"Tarjetas con estilo"</string>
-    <string name="ui_glass_in_other_theme_packs" formatted="false">"Cristal en otros temas"</string>
     <string name="ui_go" formatted="false">"Ir"</string>
     <string name="ui_got_it" formatted="false">"Entendido"</string>
     <string name="ui_hide_syntax_guide" formatted="false">"Ocultar guía de sintaxis"</string>
     <string name="ui_high_contrast" formatted="false">"Alto contraste"</string>
     <string name="ui_high_contrast_keeps_its_accessibility_colours_your_custom_accent" formatted="false">"El alto contraste conserva sus colores accesibles. Tu color vuelve al salir de este modo."</string>
-    <string name="ui_how_to_enable_uninterrupted_audio" formatted="false">"Para escuchar sin interrupciones:"</string>
     <string name="ui_html_with_images" formatted="false">"HTML con imágenes"</string>
-    <string name="ui_import_sync_backup_pack" formatted="false">"Importar paquete de sincronización o copia"</string>
     <string name="ui_include_online_network_voices" formatted="false">"Incluir voces en línea"</string>
-    <string name="ui_install" formatted="false">"Instalar"</string>
     <string name="ui_install_from_play_store" formatted="false">"Instalar desde Play Store"</string>
     <string name="ui_jump_to_page" formatted="false">"Ir a la página"</string>
     <string name="ui_jump_to_page_8a8ded9" formatted="false">"Ir a la página"</string>
     <string name="ui_keep_editing" formatted="false">"Seguir editando"</string>
     <string name="ui_keep_your_reading_space_up_to_date" formatted="false">"Mantén tu espacio de lectura actualizado."</string>
     <string name="ui_keys_are_saved_locally_on_your_device_only" formatted="false">" Las claves solo se guardan en tu dispositivo."</string>
-    <string name="ui_language_voice_library" formatted="false">"Biblioteca de idiomas y voces"</string>
-    <string name="ui_library_sync_backup_engine" formatted="false">"Sincronización y copia de la biblioteca"</string>
     <string name="ui_lite" formatted="false">"Lite"</string>
     <string name="ui_live_preview" formatted="false">"Vista previa en vivo"</string>
     <string name="ui_loading_voice_models" formatted="false">"Cargando modelos de voz…"</string>
     <string name="ui_made_better_together" formatted="false">"Mejoramos juntos"</string>
-    <string name="ui_make_vern_yours" formatted="false">"Haz tuyo Vern"</string>
     <string name="ui_match" formatted="false">"Coincidencia"</string>
     <string name="ui_match_case" formatted="false">"Distinguir mayúsculas"</string>
-    <string name="ui_match_case_2e62945" formatted="false">" · Distinguir mayúsculas"</string>
     <string name="ui_match_changing_text_with_markers_such_as_n_or_text" formatted="false">"Busca texto variable con marcadores como [n] o {text}."</string>
     <string name="ui_match_pattern" formatted="false">"Patrón de coincidencia"</string>
     <string name="ui_matches_complete_words_and_phrases" formatted="false">"Coincide con palabras y frases completas."</string>
     <string name="ui_minimum_word_gap" formatted="false">"Espacio mínimo entre palabras"</string>
     <string name="ui_model" formatted="false">"Modelo"</string>
     <string name="ui_model_name_id" formatted="false">"Nombre o ID del modelo"</string>
-    <string name="ui_n_matches_1_12_use_number_word_or_text_for_example_text_matches_a" formatted="false">"[n] coincide con [1], [12]… Usa {number}, {word} o {text}. Por ejemplo, _{text}_ busca una frase entre guiones bajos. Las palabras quedan separadas al reemplazar los marcadores."</string>
     <string name="ui_name_as_it_appears_in_the_book" formatted="false">"Nombre tal como aparece en el libro"</string>
     <string name="ui_narration_mode" formatted="false">"Modo de narración"</string>
-    <string name="ui_narration_shortcuts" formatted="false">"Accesos de narración"</string>
-    <string name="ui_no_voices_found_matching_search_filter" formatted="false">"No hay voces que coincidan con la búsqueda."</string>
     <string name="ui_not_now" formatted="false">"Ahora no"</string>
     <string name="ui_notes_save_automatically_as_you_write_the_editor_shows_when_your" formatted="false">"Las notas se guardan automáticamente mientras escribes. El editor indica cuándo se guardan los cambios."</string>
     <string name="ui_notes_settings" formatted="false">"Ajustes de notas"</string>
@@ -267,23 +221,15 @@
     <string name="ui_original_passage" formatted="false">"Pasaje original"</string>
     <string name="ui_original_pdf_navigation" formatted="false">"Navegación del PDF original"</string>
     <string name="ui_page_navigation" formatted="false">"Navegación de páginas"</string>
-    <string name="ui_page_number" formatted="false">"Número de página"</string>
     <string name="ui_paper" formatted="false">"Papel"</string>
     <string name="ui_pdf_import_tools" formatted="false">"Herramientas de PDF e importación"</string>
-    <string name="ui_play_sample" formatted="false">"Reproducir muestra"</string>
-    <string name="ui_portable_backup_actions" formatted="false">"Acciones de copia transferible"</string>
-    <string name="ui_preview_finished" formatted="false">"Vista previa finalizada"</string>
     <string name="ui_preview_startup_motion" formatted="false">"Vista previa de la animación"</string>
     <string name="ui_preview_voice" formatted="false">"Probar voz"</string>
     <string name="ui_prompt_template" formatted="false">"Plantilla de instrucción"</string>
     <string name="ui_provider" formatted="false">"Proveedor"</string>
-    <string name="ui_pure_black_background_for_dark_themes_and_battery_saving" formatted="false">"Fondo negro puro para temas oscuros y ahorro de batería"</string>
     <string name="ui_quick_colours" formatted="false">"Colores rápidos"</string>
-    <string name="ui_re2_regex_example_0_9_look_around_and_pattern_backreferences_are" formatted="false">"Ejemplo RE2: \[([0-9]+)\]. No se admiten aserciones ni referencias hacia atrás en el patrón. Se ignoran las coincidencias vacías."</string>
     <string name="ui_read_listen_make_it_yours" formatted="false">"Lee. Escucha.\nHazlo tuyo."</string>
-    <string name="ui_reader_typography_font_family" formatted="false">"Tipografía y familia de fuentes del lector"</string>
     <string name="ui_reading_layout" formatted="false">"Diseño de lectura"</string>
-    <string name="ui_ready_to_launch" formatted="false">"Listo para abrir"</string>
     <string name="ui_reduce_motion_is_on_startup_stays_still" formatted="false">"Reducir movimiento está activado. El inicio permanece estático."</string>
     <string name="ui_reduce_transparency_currently_keeps_controls_opaque" formatted="false">"Reducir transparencia mantiene opacos los controles."</string>
     <string name="ui_refresh_meaning" formatted="false">"Actualizar significado"</string>
@@ -292,68 +238,44 @@
     <string name="ui_reset_notes_preferences_c9adb9e" formatted="false">"¿Restablecer preferencias de notas?"</string>
     <string name="ui_reset_preferences" formatted="false">"Restablecer preferencias"</string>
     <string name="ui_restore_the_default_layout_and_writing_preferences_your_notes_and" formatted="false">"Restaura las preferencias predeterminadas de diseño y escritura. Se conservarán tus notas y adjuntos."</string>
-    <string name="ui_rich_colors_from_your_selected_theme" formatted="false">"Colores intensos del tema elegido"</string>
     <string name="ui_sample" formatted="false">"Muestra"</string>
-    <string name="ui_save_ai_settings" formatted="false">"Guardar ajustes de IA"</string>
     <string name="ui_say_instead" formatted="false">"Decir en su lugar"</string>
     <string name="ui_search_voices" formatted="false">"Buscar voces"</string>
     <string name="ui_search_voices_or_languages" formatted="false">"Buscar voces o idiomas…"</string>
-    <string name="ui_select_preferred_ai_app" formatted="false">"Elegir aplicación de IA"</string>
     <string name="ui_selected_colour" formatted="false">"Color seleccionado"</string>
-    <string name="ui_shape_your_reading_space_around_what_feels_good_to_you" formatted="false">"Adapta tu espacio de lectura a lo que te resulte cómodo."</string>
     <string name="ui_share_as_image" formatted="false">"Compartir como imagen"</string>
     <string name="ui_share_as_text" formatted="false">"Compartir como texto"</string>
-    <string name="ui_share_text_settings_json" formatted="false">"Compartir texto y ajustes (.json)"</string>
-    <string name="ui_shown_on_a_fresh_launch_from_your_icon_returning_from_recents_doe" formatted="false">"Se muestra al abrir desde el icono, no al volver desde aplicaciones recientes. Los cambios se aplican después de salir de Vern."</string>
     <string name="ui_skip" formatted="false">"Omitir"</string>
     <string name="ui_smart_cleanup_removes_original_files_of_fully_read_or_90_day_dorm" formatted="false">"La limpieza inteligente elimina originales de documentos terminados o inactivos más de 90 días, excepto favoritos. Conserva texto, progreso, notas y resaltados."</string>
-    <string name="ui_speech_edits" formatted="false">"Ediciones de pronunciación"</string>
     <string name="ui_spoken_result" formatted="false">"Resultado hablado"</string>
     <string name="ui_start_page" formatted="false">"Página inicial"</string>
-    <string name="ui_startup_animation" formatted="false">"Animación de inicio"</string>
     <string name="ui_stop_preview" formatted="false">"Detener prueba"</string>
-    <string name="ui_stop_preview_e984397" formatted="false">"Detener prueba"</string>
     <string name="ui_studio" formatted="false">"Studio"</string>
-    <string name="ui_study_focus" formatted="false">"Estudio concentrado"</string>
     <string name="ui_swipe_effect" formatted="false">"Efecto al deslizar"</string>
     <string name="ui_syntax_guide" formatted="false">"Guía de sintaxis"</string>
     <string name="ui_system_tts_settings" formatted="false">"Ajustes de voz del sistema"</string>
-    <string name="ui_tap_the_selected_preset_again_to_restore_your_previous_theme" formatted="false">"Pulsa de nuevo la opción seleccionada para restaurar el tema anterior."</string>
     <string name="ui_tap_turn_on_unrestricted_and_choose_allow_on_the_prompt_or_select" formatted="false">"Pulsa «Activar sin restricciones» y después «Permitir», o elige Batería → Sin restricciones en la información de la aplicación."</string>
     <string name="ui_temporary_cache_is_clean" formatted="false">"La caché temporal está limpia"</string>
     <string name="ui_text_adjusts_to_contrast_with_your_colour" formatted="false">"El texto se ajusta para contrastar con tu color."</string>
     <string name="ui_text_encoding" formatted="false">"Codificación del texto"</string>
-    <string name="ui_text_illustrations_and_tables_use_the_selected_reading_layout" formatted="false">"El texto, las ilustraciones y las tablas usan el diseño elegido."</string>
     <string name="ui_text_size_and_spacing_apply_only_while_writing_notes" formatted="false">"El tamaño y espaciado solo se aplican al escribir notas."</string>
     <string name="ui_the_quick_brown_fox_jumps_over" formatted="false">"El veloz zorro marrón salta"</string>
     <string name="ui_theme_packs" formatted="false">"Paquetes de temas"</string>
-    <string name="ui_theme_palette_sets" formatted="false">"Paletas de temas"</string>
     <string name="ui_this_name_already_has_a_profile" formatted="false">"Este nombre ya tiene un perfil."</string>
-    <string name="ui_translucent_glass_with_curved_edges_for_navigation_player_and_flo" formatted="false">"Cristal translúcido con bordes curvos para navegación, reproductor y botones flotantes de añadir, nota e importación. Liquid glass ya lo incluye."</string>
     <string name="ui_try_your_rules" formatted="false">"Probar tus reglas"</string>
     <string name="ui_turn_off_the_app_s_tone_profile_speed_and_pitch_stay_as_selected" formatted="false">"Desactiva el perfil de tono de la aplicación. La velocidad y el tono se mantienen. El ecualizador de Android depende del motor y dispositivo."</string>
     <string name="ui_turn_on_unrestricted" formatted="false">"Activar sin restricciones"</string>
     <string name="ui_typeface" formatted="false">"Tipografía"</string>
-    <string name="ui_ui_styling_shapes_and_surface_finish" formatted="false">"Estilo, formas y acabado de la interfaz"</string>
     <string name="ui_ultra_fast_inference_at_console_groq_com" formatted="false">"Inferencia rápida en console.groq.com."</string>
     <string name="ui_unrestricted_battery_playback" formatted="false">"Reproducción sin restricciones de batería"</string>
     <string name="ui_use_a_regular_expression_for_advanced_matching" formatted="false">"Usa una expresión regular para coincidencias avanzadas."</string>
-    <string name="ui_use_selected_voice" formatted="false">"Usar voz seleccionada"</string>
     <string name="ui_use_selection_where_the_selected_text_should_appear" formatted="false">"Usa {selection} donde deba aparecer el texto seleccionado"</string>
     <string name="ui_use_system_default" formatted="false">"Usar voz predeterminada del sistema"</string>
-    <string name="ui_use_the_zip_backup_to_carry_notes_recordings_images_and_quiz_medi" formatted="false">"Usa ZIP para trasladar grabaciones, imágenes de notas y archivos de cuestionarios a otro dispositivo. JSON solo incluye texto y ajustes. La importación combina los datos existentes."</string>
     <string name="ui_use_theme_colours" formatted="false">"Usar colores del tema"</string>
-    <string name="ui_use_vern_lite" formatted="false">"Usar Vern Lite"</string>
-    <string name="ui_use_vern_studio" formatted="false">"Usar Vern Studio"</string>
     <string name="ui_vern" formatted="false">"Vern"</string>
     <string name="ui_vern_is_built_using_the_following_open_source_libraries_and_tools" formatted="false">"Vern utiliza las siguientes bibliotecas y herramientas de código abierto:"</string>
-    <string name="ui_vern_is_ready" formatted="false">"Vern está listo"</string>
-    <string name="ui_vern_sync_backup_creates_portable_backup_files_containing_your_en" formatted="false">"Vern crea copias transferibles de tu biblioteca, progreso, tarjetas, notas, marcadores y reglas de voz. La importación combina los datos sin borrar las lecturas locales."</string>
-    <string name="ui_vern_voice_models" formatted="false">"Modelos de voz de Vern"</string>
-    <string name="ui_vibrant_hero_card" formatted="false">"Tarjeta principal vibrante"</string>
     <string name="ui_voice_presets" formatted="false">"Ajustes predefinidos de voz"</string>
     <string name="ui_voice_shaping" formatted="false">"Perfil de tono"</string>
-    <string name="ui_working_on_backup_file" formatted="false">"Procesando archivo de copia de seguridad…"</string>
     <string name="ui_your_books_your_notes_your_pace_a_quieter_place_to_read_listen_an" formatted="false">"Tus libros, tus notas, tu ritmo. Un lugar tranquilo para leer, escuchar y seguir tu curiosidad."</string>
     <string name="ui_your_library_stays_on_your_device_online_features_are_optional" formatted="false">"Tu biblioteca permanece en tu dispositivo. Las funciones en línea son opcionales."</string>
 </resources>

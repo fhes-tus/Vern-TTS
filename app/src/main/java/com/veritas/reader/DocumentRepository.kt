@@ -67,12 +67,6 @@ class DocumentRepository(context: Context, internal val dbHelper: VeritasDatabas
         prefs.edit().putString("document_titles", json.toString()).apply()
     }
 
-    fun getDocumentTitle(documentId: String): String {
-        val raw = prefs.getString("document_titles", "{}") ?: "{}"
-        val json = JSONObject(raw)
-        return json.optString(documentId, "Deleted Book")
-    }
-
     fun loadAllDocumentTitles(): Map<String, String> {
         val raw = prefs.getString("document_titles", "{}") ?: "{}"
         val json = JSONObject(raw)
@@ -1149,10 +1143,6 @@ class DocumentRepository(context: Context, internal val dbHelper: VeritasDatabas
         }
     }
 
-    fun clearDismissedHeroDocIds() {
-        prefs.edit().remove("dismissed_hero_doc_ids").remove("dismissed_hero_doc_id").apply()
-    }
-
     /**
      * [known] is the caller's copy of the book when it already has one (playback does, for every
      * sentence), so finishing the book is detected without reading its row back.
@@ -1324,19 +1314,6 @@ class DocumentRepository(context: Context, internal val dbHelper: VeritasDatabas
         )
         prefs.edit { putString(KEY_ASK_AI_SETTINGS, normalized.toJson().toString()) }
         return normalized
-    }
-
-    /**
-     * Writes a JSON payload to [key] while preserving the previous value as a "last known
-     * good" backup. If a later write is ever corrupt/partial, [readResilientJsonArray] can
-     * recover from the backup instead of the data silently vanishing.
-     */
-    internal fun commitResilientJson(key: String, value: String) {
-        val previous = prefs.getString(key, null)
-        prefs.edit {
-            if (!previous.isNullOrEmpty()) putString("${key}__bak", previous)
-            putString(key, value)
-        }
     }
 
     /**

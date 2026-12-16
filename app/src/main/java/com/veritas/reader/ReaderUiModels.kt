@@ -77,15 +77,6 @@ fun PaperToneMode.labelRes(): Int = when (this) {
     PaperToneMode.AGED_PAPER -> R.string.reader_paper_aged
 }
 
-/** "Tap for …" hint naming the next tone. */
-fun PaperToneMode.nextHintRes(): Int = when (this) {
-    PaperToneMode.ACTIVE_THEME -> R.string.ui_tap_for_dark_slate
-    PaperToneMode.DARK -> R.string.ui_tap_for_bone
-    PaperToneMode.NATURAL_WHITE -> R.string.ui_tap_for_sepia
-    PaperToneMode.WARM_SEPIA -> R.string.reader_paper_tap_for_aged
-    PaperToneMode.AGED_PAPER -> R.string.ui_tap_for_default
-}
-
 /** Sepia-family tones share brown accents in page chrome and tables. */
 val PaperToneMode.isWarmPaper: Boolean get() = this == PaperToneMode.WARM_SEPIA || this == PaperToneMode.AGED_PAPER
 
@@ -237,8 +228,6 @@ val aiAssistantOptions = listOf(
         labelKeywords = listOf("grok")
     )
 )
-
-fun String.veritasSortKey(): String = lowercase(Locale.getDefault())
 
 enum class ReaderMode {
     TEXT, LISTEN, ORIGINAL

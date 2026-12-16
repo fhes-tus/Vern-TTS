@@ -1,6 +1,5 @@
 <resources>
     <string name="dict_title">Словарь</string>
-    <string name="dict_subtitle">Определения, примеры и офлайн-пакет английского языка</string>
     <string name="dict_remove_title">Удалить офлайн-словарь?</string>
     <string name="dict_remove_message">Сохранённые слова и примеры останутся. Вы сможете загрузить словарь снова.</string>
     <string name="dict_remove_action">Удалить</string>

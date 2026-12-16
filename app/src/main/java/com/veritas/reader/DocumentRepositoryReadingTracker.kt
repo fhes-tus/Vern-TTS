@@ -45,19 +45,6 @@ fun DocumentRepository.recordUsageDuration(durationMillis: Long, endMillis: Long
     return@synchronized loadReaderTrackerSnapshot(endMillis)
 }
 
-fun DocumentRepository.recordDocumentRead(documentId: String, title: String, nowMillis: Long = System.currentTimeMillis()): ReaderTrackerSnapshot = synchronized(DocumentRepository.LIBRARY_WRITE_LOCK) {
-    if (documentId.isBlank()) return@synchronized loadReaderTrackerSnapshot(nowMillis)
-    val key = trackerDateKey(nowMillis)
-    val updated = loadTrackerDays().toMutableMap()
-    val current = updated[key] ?: ReaderTrackerDay(dateKey = key, appOpenCount = 1)
-    updated[key] = current.copy(
-        appOpenCount = maxOf(current.appOpenCount, 1),
-        readDocumentIds = current.readDocumentIds + documentId
-    )
-    saveTrackerDays(updated.values)
-    return@synchronized loadReaderTrackerSnapshot(nowMillis)
-}
-
 fun DocumentRepository.recordDocumentProgress(document: SavedDocument, nowMillis: Long = System.currentTimeMillis()): ReaderTrackerSnapshot {
     // Progress/seek alone does not prove reading or completion. Completion is explicit or actual playback end.
     return loadReaderTrackerSnapshot(nowMillis)

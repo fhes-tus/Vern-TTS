@@ -77,9 +77,6 @@
     <string name="voice_kitten_help" formatted="false">"Kitten Nano 0.8 一次下载包含八个英语语音。它不同于 Kitten 云端语音；速度和清晰度取决于手机和文本。"</string>
     <string name="voice_list_expanded" formatted="false">"已展开"</string>
     <string name="voice_list_collapsed" formatted="false">"已收起"</string>
-    <string name="voice_list_count">"%1$d 个语音 · 点击展开或收起"</string>
-    <string name="voice_hide_downloads" formatted="false">"收起可下载语音"</string>
-    <string name="voice_show_downloads" formatted="false">"浏览可下载语音"</string>
     <string name="voice_use_phone" formatted="false">"使用手机语音"</string>
     <string name="voice_explore" formatted="false">"浏览语音"</string>
     <string name="voice_connection_help_button" formatted="false">"连接帮助"</string>

@@ -267,5 +267,3 @@ internal fun loadSlideImageMap(context: Context, original: Uri, slide: PptxSlide
         }.getOrNull()
     }.toMap()
 }
-
-internal fun loadSlideImages(context: Context, original: Uri, slide: PptxSlideContent): List<Bitmap> = loadSlideImageMap(context, original, slide).values.toList()

@@ -23,5 +23,4 @@
     <string name="reader_dock_timer_end_of_section">До конца раздела</string>
     <string name="reader_dock_system_voice">Системный голос</string>
     <string name="reader_paper_aged">Старая бумага</string>
-    <string name="reader_paper_tap_for_aged">Нажмите для старой бумаги</string>
 </resources>

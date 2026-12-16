@@ -1,7 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="voice_studio_customize">अनुकूलित करें</string>
-    <string name="voice_studio_models_hint">ऑफ़लाइन पढ़ने के लिए आवाज़ें डाउनलोड करें</string>
     <string name="voice_studio_phone_more_hint">दूसरा वॉइस इंजन या भाषा इंस्टॉल करें</string>
     <string name="voice_studio_use_language_default">इस भाषा के लिए फ़ोन की डिफ़ॉल्ट आवाज़ इस्तेमाल करें</string>
     <string name="voice_studio_phone_engine">फ़ोन का वॉइस इंजन</string>

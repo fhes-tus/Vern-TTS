@@ -147,19 +147,3 @@ internal fun PdfImportOptionsDialog(
         RestorePageDefaults(onRestoreDefaults)
     }
 }
-
-@Composable
-internal fun PdfImportToggleRow(
-    title: String,
-    checked: Boolean,
-    onCheckedChange: (Boolean) -> Unit
-) {
-    Row(
-        modifier = Modifier.fillMaxWidth(),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(12.dp)
-    ) {
-        Text(title, modifier = Modifier.weight(1f))
-        VeritasSwitch(checked = checked, onCheckedChange = onCheckedChange)
-    }
-}

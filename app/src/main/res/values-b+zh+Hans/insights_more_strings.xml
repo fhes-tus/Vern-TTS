@@ -1,26 +1,20 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="iv_library_of">"%1$s 的书库"</string>
     <string name="iv_read_and_heard">"阅读与收听"</string>
     <string name="iv_up_on_last_week">"比上周 ▲ %1$s"</string>
     <string name="iv_down_on_last_week">"比上周 ▼ %1$s"</string>
-    <string name="iv_days_of_week">"%1$s/7 天"</string>
     <string name="iv_peak_hour">"你最常在 %1$s 左右阅读"</string>
-    <string name="iv_contents">"目录"</string>
     <string name="iv_streak_days">"连续 %1$s 天"</string>
     <string name="iv_restore_streak">"恢复连续记录"</string>
     <string name="iv_restores_left">"本月还剩 %1$s 次"</string>
-    <string name="iv_streak_broke">"连续记录中断了。错过的日子可以恢复。"</string>
     <string name="iv_goal">"你的目标"</string>
     <string name="iv_set_goal">"设定阅读目标"</string>
     <string name="iv_goal_books_year">"今年读完的书"</string>
     <string name="iv_goal_books_month">"本月读完的书"</string>
     <string name="iv_goal_minutes_week">"本周分钟数"</string>
-    <string name="iv_goal_progress">"%1$s / %2$s"</string>
     <string name="iv_on_track">"进度正常"</string>
     <string name="iv_behind">"落后"</string>
     <string name="iv_reached">"已达成"</string>
-    <string name="iv_goal_target">"目标"</string>
     <string name="iv_remove_goal">"移除目标"</string>
     <string name="iv_review_month">"你的阅读月报"</string>
     <string name="iv_review_year">"你的阅读年报"</string>
@@ -32,9 +26,7 @@
     <string name="iv_review_streak">"最长连续"</string>
     <string name="iv_review_hour">"最佳时段"</string>
     <string name="iv_review_nothing">"这段时间还没有阅读。"</string>
-    <string name="iv_reading_bars">"每天的阅读与收听"</string>
     <string name="iv_speed">"你每分钟大约读 %1$s 个词"</string>
-    <string name="iv_streak">"连续天数"</string>
     <string name="iv_best_streak">"最长 %1$s 天"</string>
     <string name="iv_when_you_read">"阅读时段"</string>
     <string name="iv_books_in_period">"本期读过的书"</string>
@@ -49,7 +41,6 @@
     <string name="iv_best_day">"最佳一天"</string>
     <string name="iv_best_week">"最佳一周"</string>
     <string name="iv_longest_run">"最长连续"</string>
-    <string name="iv_overview">"概览"</string>
     <string name="ov_no_original">"这本书没有保存原件。请重新导入文件以查看原件。"</string>
     <string name="ov_slides_failed">"无法加载幻灯片。"</string>
     <string name="ov_epub_failed">"无法打开这本 EPUB 书。"</string>

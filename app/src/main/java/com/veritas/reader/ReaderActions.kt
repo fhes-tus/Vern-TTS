@@ -692,37 +692,6 @@ fun shareVocabularyAsImage(
     }
 }
 
-fun shareNoteText(context: Context, noteText: String) {
-    val pm = context.packageManager
-    val sendIntent = Intent(Intent.ACTION_SEND).apply {
-        type = "text/plain"
-        putExtra(Intent.EXTRA_TEXT, noteText)
-    }
-
-    val resolveInfos = pm.queryIntentActivities(sendIntent, 0)
-    val targetIntents = mutableListOf<Intent>()
-    val noteKeywords = listOf("note", "keep", "memo", "journal", "evernote", "onenote", "notion")
-
-    for (info in resolveInfos) {
-        val packageName = info.activityInfo.packageName
-        val label = info.loadLabel(pm).toString()
-        if (noteKeywords.any { packageName.contains(it, ignoreCase = true) || label.contains(it, ignoreCase = true) }) {
-            val intent = Intent(sendIntent).apply {
-                setPackage(packageName)
-                setClassName(packageName, info.activityInfo.name)
-            }
-            targetIntents.add(intent)
-        }
-    }
-
-    val chooserIntent = Intent.createChooser(sendIntent, "Share note via...").apply {
-        if (targetIntents.isNotEmpty()) {
-            putExtra(Intent.EXTRA_INITIAL_INTENTS, targetIntents.toTypedArray())
-        }
-    }
-    context.startActivity(chooserIntent)
-}
-
 fun shareToAi(
     context: Context,
     document: ReaderDocument,

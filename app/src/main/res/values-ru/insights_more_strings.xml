@@ -1,26 +1,20 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="iv_library_of">"Библиотека %1$s"</string>
     <string name="iv_read_and_heard">"прочитано и прослушано"</string>
     <string name="iv_up_on_last_week">"▲ на %1$s больше, чем на прошлой неделе"</string>
     <string name="iv_down_on_last_week">"▼ на %1$s меньше, чем на прошлой неделе"</string>
-    <string name="iv_days_of_week">"%1$s/7 дней"</string>
     <string name="iv_peak_hour">"Чаще всего вы читаете около %1$s"</string>
-    <string name="iv_contents">"Содержание"</string>
     <string name="iv_streak_days">"Серия: %1$s дн."</string>
     <string name="iv_restore_streak">"Восстановить серию"</string>
     <string name="iv_restores_left">"Осталось в этом месяце: %1$s"</string>
-    <string name="iv_streak_broke">"Серия прервалась. Пропущенные дни можно восстановить."</string>
     <string name="iv_goal">"Ваша цель"</string>
     <string name="iv_set_goal">"Поставить цель"</string>
     <string name="iv_goal_books_year">"Книг в этом году"</string>
     <string name="iv_goal_books_month">"Книг в этом месяце"</string>
     <string name="iv_goal_minutes_week">"Минут на этой неделе"</string>
-    <string name="iv_goal_progress">"%1$s из %2$s"</string>
     <string name="iv_on_track">"По плану"</string>
     <string name="iv_behind">"Отстаёте"</string>
     <string name="iv_reached">"Достигнута"</string>
-    <string name="iv_goal_target">"Цель"</string>
     <string name="iv_remove_goal">"Убрать цель"</string>
     <string name="iv_review_month">"Ваш месяц чтения"</string>
     <string name="iv_review_year">"Ваш год чтения"</string>
@@ -32,9 +26,7 @@
     <string name="iv_review_streak">"самая длинная серия"</string>
     <string name="iv_review_hour">"лучший час"</string>
     <string name="iv_review_nothing">"За этот период ещё ничего не прочитано."</string>
-    <string name="iv_reading_bars">"Чтение и прослушивание по дням"</string>
     <string name="iv_speed">"Вы читаете около %1$s слов в минуту"</string>
-    <string name="iv_streak">"серия"</string>
     <string name="iv_best_streak">"рекорд: %1$s дн."</string>
     <string name="iv_when_you_read">"Когда вы читаете"</string>
     <string name="iv_books_in_period">"Книги за этот период"</string>
@@ -49,7 +41,6 @@
     <string name="iv_best_day">"Лучший день"</string>
     <string name="iv_best_week">"Лучшая неделя"</string>
     <string name="iv_longest_run">"Самая длинная серия"</string>
-    <string name="iv_overview">"Обзор"</string>
     <string name="ov_no_original">"Оригинал этой книги не сохранён. Импортируйте файл снова, чтобы увидеть оригинал."</string>
     <string name="ov_slides_failed">"Не удалось загрузить слайды."</string>
     <string name="ov_epub_failed">"Не удалось открыть эту книгу EPUB."</string>

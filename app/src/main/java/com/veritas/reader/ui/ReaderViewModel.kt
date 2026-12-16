@@ -513,20 +513,6 @@ class ReaderViewModel(application: Application) : AndroidViewModel(application) 
         }
     }
 
-    fun refreshAnnotations() {
-        val docId = uiState.value.activeDocument?.id
-        if (docId.isNullOrBlank()) {
-            _uiState.update { it.copy(annotations = emptyList()) }
-        } else {
-            viewModelScope.launch(Dispatchers.IO) {
-                val loaded = repository.loadAnnotations(docId)
-                withContext(Dispatchers.Main) {
-                    _uiState.update { it.copy(annotations = loaded) }
-                }
-            }
-        }
-    }
-
     fun stopServicePlayback() {
         if (PlaybackStateStore.isForegroundActive || PlaybackStateStore.isPlaying) {
             sendPlaybackIntent(getApplication(), PlaybackActions.ACTION_STOP)
@@ -863,46 +849,6 @@ class ReaderViewModel(application: Application) : AndroidViewModel(application) 
                     documentId = first.id,
                     startIndex = first.currentIndex
                 )
-            }
-        }
-    }
-
-    fun openNextQueuedAfterCurrent(autoPlay: Boolean) {
-        viewModelScope.launch(Dispatchers.IO) {
-            val currentId = uiState.value.activeDocument?.id
-            val next = repository.advanceQueue(currentId) ?: return@launch
-            val readerDocument = loadReaderDocument(next)
-            val annotations = repository.loadAnnotations(next.id)
-            withContext(Dispatchers.Main) {
-                refreshAll()
-                _uiState.update { it.copy(activeDocument = readerDocument, annotations = annotations) }
-                syncPlaybackStateForDocument(readerDocument, next.currentIndex)
-                if (autoPlay) {
-                    requestNotificationPermissionForPlayback()
-                    sendPlaybackIntent(
-                        context = getApplication(),
-                        action = PlaybackActions.ACTION_PLAY,
-                        documentId = next.id,
-                        startIndex = next.currentIndex
-                    )
-                }
-            }
-        }
-    }
-
-    fun goToNextSectionOrQueuedDocument() {
-        val doc = uiState.value.activeDocument ?: return
-        val atLastSection = doc.chunks.isNotEmpty() && currentReaderIndex >= doc.chunks.lastIndex
-        if (!atLastSection) {
-            moveTo(currentReaderIndex + 1, autoPlay = isReaderPlaying)
-            return
-        }
-
-        if (uiState.value.readerSettings.autoPlayQueue && uiState.value.queuedDocuments.isNotEmpty()) {
-            if (isReaderPlaying) {
-                sendPlaybackIntent(getApplication(), PlaybackActions.ACTION_NEXT)
-            } else {
-                openNextQueuedAfterCurrent(autoPlay = false)
             }
         }
     }

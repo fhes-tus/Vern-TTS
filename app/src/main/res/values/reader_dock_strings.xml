@@ -24,5 +24,4 @@
     <string name="reader_dock_timer_end_of_section">Until end of section</string>
     <string name="reader_dock_system_voice">System voice</string>
     <string name="reader_paper_aged">Aged paper</string>
-    <string name="reader_paper_tap_for_aged">Tap for aged paper</string>
 </resources>

@@ -1,6 +1,5 @@
 <resources>
     <string name="dict_title">القاموس</string>
-    <string name="dict_subtitle">تعريفات وأمثلة وحزمة لغة إنجليزية غير متصلة بالإنترنت</string>
     <string name="dict_remove_title">إزالة القاموس غير المتصل؟</string>
     <string name="dict_remove_message">ستبقى المفردات والأمثلة المحفوظة. يمكنك تنزيل القاموس مرة أخرى.</string>
     <string name="dict_remove_action">إزالة</string>

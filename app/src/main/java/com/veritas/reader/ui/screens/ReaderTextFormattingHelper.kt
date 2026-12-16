@@ -956,20 +956,6 @@ internal fun readerSelectionActionModeCallback(
     }
 }
 
-internal fun Menu.addReaderSelectionFeature(
-    itemId: Int,
-    order: Int,
-    title: String,
-    feature: ResolvedVeritasFeature,
-    showAsAction: Int? = null
-) {
-    val item = add(0, itemId, order, title)
-    item.isEnabled = feature.enabled
-    if (showAsAction != null) {
-        item.setShowAsAction(showAsAction)
-    }
-}
-
 private const val READER_SELECTION_READ_FROM_HERE = 6101
 private const val READER_SELECTION_NOTE = 6103
 private const val READER_SELECTION_BOOKMARK = 6104

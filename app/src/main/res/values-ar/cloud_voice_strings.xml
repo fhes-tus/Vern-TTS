@@ -77,9 +77,6 @@
     <string name="voice_kitten_help" formatted="false">"يتضمن Kitten Nano 0.8 ثمانية أصوات إنجليزية في تنزيل مشترك. يختلف هذا النموذج المحلي عن أصوات Kitten السحابية؛ وتعتمد السرعة والوضوح على الهاتف والنص."</string>
     <string name="voice_list_expanded" formatted="false">"موسّع"</string>
     <string name="voice_list_collapsed" formatted="false">"مطوي"</string>
-    <string name="voice_list_count">"%1$d أصوات · اضغط للإظهار أو الإخفاء"</string>
-    <string name="voice_hide_downloads" formatted="false">"إخفاء الأصوات القابلة للتنزيل"</string>
-    <string name="voice_show_downloads" formatted="false">"استكشاف الأصوات القابلة للتنزيل"</string>
     <string name="voice_use_phone" formatted="false">"استخدام صوت الهاتف"</string>
     <string name="voice_explore" formatted="false">"استكشاف الأصوات"</string>
     <string name="voice_connection_help_button" formatted="false">"مساعدة الاتصال"</string>

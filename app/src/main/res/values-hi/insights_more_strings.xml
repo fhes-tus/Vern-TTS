@@ -1,26 +1,20 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="iv_library_of">"%1$s की लाइब्रेरी"</string>
     <string name="iv_read_and_heard">"पढ़ा और सुना"</string>
     <string name="iv_up_on_last_week">"पिछले सप्ताह से ▲ %1$s"</string>
     <string name="iv_down_on_last_week">"पिछले सप्ताह से ▼ %1$s"</string>
-    <string name="iv_days_of_week">"%1$s/7 दिन"</string>
     <string name="iv_peak_hour">"आप सबसे अधिक लगभग %1$s बजे पढ़ते हैं"</string>
-    <string name="iv_contents">"विषय-सूची"</string>
     <string name="iv_streak_days">"%1$s दिन की लकीर"</string>
     <string name="iv_restore_streak">"लकीर वापस लाएँ"</string>
     <string name="iv_restores_left">"इस महीने %1$s बचे"</string>
-    <string name="iv_streak_broke">"आपकी लकीर टूट गई। छूटे दिन वापस लाए जा सकते हैं।"</string>
     <string name="iv_goal">"आपका लक्ष्य"</string>
     <string name="iv_set_goal">"पढ़ने का लक्ष्य रखें"</string>
     <string name="iv_goal_books_year">"इस वर्ष की किताबें"</string>
     <string name="iv_goal_books_month">"इस महीने की किताबें"</string>
     <string name="iv_goal_minutes_week">"इस सप्ताह के मिनट"</string>
-    <string name="iv_goal_progress">"%2$s में से %1$s"</string>
     <string name="iv_on_track">"सही राह पर"</string>
     <string name="iv_behind">"पीछे"</string>
     <string name="iv_reached">"पूरा"</string>
-    <string name="iv_goal_target">"लक्ष्य"</string>
     <string name="iv_remove_goal">"लक्ष्य हटाएँ"</string>
     <string name="iv_review_month">"पढ़ने का आपका महीना"</string>
     <string name="iv_review_year">"पढ़ने का आपका वर्ष"</string>
@@ -32,9 +26,7 @@
     <string name="iv_review_streak">"सबसे लंबी लकीर"</string>
     <string name="iv_review_hour">"सबसे अच्छा समय"</string>
     <string name="iv_review_nothing">"इस अवधि में अभी कुछ नहीं पढ़ा।"</string>
-    <string name="iv_reading_bars">"हर दिन पढ़ा और सुना"</string>
     <string name="iv_speed">"आप लगभग %1$s शब्द प्रति मिनट पढ़ते हैं"</string>
-    <string name="iv_streak">"लकीर"</string>
     <string name="iv_best_streak">"सर्वश्रेष्ठ %1$s दिन"</string>
     <string name="iv_when_you_read">"आप कब पढ़ते हैं"</string>
     <string name="iv_books_in_period">"इस अवधि की किताबें"</string>
@@ -49,7 +41,6 @@
     <string name="iv_best_day">"सबसे अच्छा दिन"</string>
     <string name="iv_best_week">"सबसे अच्छा सप्ताह"</string>
     <string name="iv_longest_run">"सबसे लंबी लकीर"</string>
-    <string name="iv_overview">"सारांश"</string>
     <string name="ov_no_original">"इस किताब का मूल सहेजा नहीं गया है। मूल देखने के लिए फ़ाइल फिर से आयात करें।"</string>
     <string name="ov_slides_failed">"स्लाइड लोड नहीं हो सकीं।"</string>
     <string name="ov_epub_failed">"यह EPUB किताब नहीं खुल सकी।"</string>

@@ -22,54 +22,6 @@ class SynthesisQueue(
     private var sentences: List<SentenceSpan> = emptyList()
 
     /**
-     * Resets the queue with a new list of sentences and primes the prefetch pipeline at initialIndex.
-     */
-    fun setSentences(newSentences: List<SentenceSpan>, initialIndex: Int = 0) {
-        clear()
-        this.sentences = newSentences
-        primeQueue(initialIndex)
-    }
-
-    /**
-     * Retrieves or awaits the synthesized PCM audio for sentence at [index].
-     * Triggers prefetching of subsequent sentences.
-     */
-    suspend fun getOrSynthesize(index: Int): ShortArray? {
-        if (index !in sentences.indices) return null
-
-        // Trigger prefetch for upcoming sentences
-        primeQueue(index + 1)
-
-        val deferred = cache.computeIfAbsent(index) { idx ->
-            scope.async {
-                ttsEngine.synthesize(sentences[idx].text)
-            }
-        }
-
-        val result = try {
-            deferred.await()
-        } catch (e: kotlinx.coroutines.CancellationException) {
-            null
-        } catch (e: Exception) {
-            null
-        }
-        // Clean up completed cache entry to conserve memory
-        cache.remove(index)
-        return result
-    }
-
-    private fun primeQueue(fromIndex: Int) {
-        val endIndex = minOf(fromIndex + lookahead, sentences.size)
-        for (i in fromIndex until endIndex) {
-            cache.computeIfAbsent(i) { idx ->
-                scope.async {
-                    ttsEngine.synthesize(sentences[idx].text)
-                }
-            }
-        }
-    }
-
-    /**
      * Clears all pending prefetch tasks and releases cached audio buffers.
      */
     fun clear() {

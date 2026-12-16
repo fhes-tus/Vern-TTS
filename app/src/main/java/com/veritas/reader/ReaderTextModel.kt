@@ -51,17 +51,6 @@ data class ReaderTextModel(
             ?: parts.lastOrNull()
     }
 
-    fun sentenceForPartOffset(part: ReaderPart, offset: Int): ReaderPartSentenceRange? {
-        if (part.sentenceRanges.isEmpty()) return null
-        val safeOffset = offset.coerceIn(0, part.text.length)
-        return part.sentenceRanges.firstOrNull { safeOffset in it.start until it.endExclusive }
-            ?: part.sentenceRanges.minByOrNull { range ->
-                when {
-                    safeOffset < range.start -> range.start - safeOffset
-                    else -> safeOffset - range.endExclusive
-                }
-            }
-    }
 }
 
 object ReaderPagePartPlanner {
@@ -422,10 +411,6 @@ object ReaderTextIndex {
             normalized.isNotBlank() -> " "
             else -> " "
         }
-    }
-
-    private fun splitSentences(source: String): List<String> {
-        return splitSentenceFragments(source).map { it.text }
     }
 
     private fun splitSentenceFragments(source: String, legacy: Boolean = false): List<SentenceFragment> {

@@ -13,7 +13,5 @@
     <string name="voice_delete_failed">"تعذّر حذف الصوت. أوقف القراءة مؤقتًا وانتظر انتهاء معاينة الصوت أو تصديره، ثم ألغِ تنزيله قبل المحاولة مجددًا."</string>
     <string name="voice_cancel_download">"إلغاء التنزيل"</string>
     <string name="voice_shared_package_size">"%1$s ميغابايت إجمالًا · تشمل جميع الأصوات وعددها %2$d"</string>
-    <string name="voice_download_package">"تنزيل الحزمة"</string>
-    <string name="voice_individual_downloads">"يُنزّل كل صوت على حدة"</string>
     <string name="voice_choose_individual">"اختيار صوت"</string>
 </resources>

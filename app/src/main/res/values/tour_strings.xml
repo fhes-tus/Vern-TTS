@@ -6,8 +6,6 @@
     <string name="tour_name_input_body">Please enter your name so we can personalize your dashboard and messages.</string>
     <string name="tour_fab_spotlight_title">Quest 1: Add a Document</string>
     <string name="tour_fab_spotlight_body">This is the Add button. Tap it to import PDFs, EPUBs, Word files, text files, images, or web links.</string>
-    <string name="tour_checklist_spotlight_title">Your Quest Checklist</string>
-    <string name="tour_checklist_spotlight_body">This floating checklist shows your active missions. Complete all quests to master the app!</string>
     <string name="tour_classics_spotlight_title">Discover</string>
     <string name="tour_classics_spotlight_body">Browse timeless books by genre, swipe through each shelf, and add a favourite to My Library. Your reading and listening stay close at hand.</string>
     <string name="tour_insights_spotlight_title">Reading Insights Dashboard</string>

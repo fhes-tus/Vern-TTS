@@ -404,16 +404,6 @@ fun ReaderViewModel.duplicateGeneralNote(note: GeneralNote) {
     }
 }
 
-fun ReaderViewModel.clearNoteEditorFlags() {
-    _uiState.update {
-        it.copy(
-            noteEditorChecklistOnStart = false,
-            noteEditorReminderOnStart = false,
-            noteEditorImageOnStart = false
-        )
-    }
-}
-
 fun ReaderViewModel.toggleGeneralNotePin(noteId: String) {
     viewModelScope.launch(Dispatchers.IO) {
         val updated = repository.mutateGeneralNotes { notes ->

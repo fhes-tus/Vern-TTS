@@ -1,6 +1,5 @@
 <resources>
     <string name="dict_title">Diccionario</string>
-    <string name="dict_subtitle">Definiciones, ejemplos y paquete opcional de inglés sin conexión</string>
     <string name="dict_remove_title">¿Eliminar diccionario sin conexión?</string>
     <string name="dict_remove_message">El vocabulario y los ejemplos guardados se conservarán. Puedes volver a descargar el diccionario.</string>
     <string name="dict_remove_action">Eliminar</string>

@@ -1,6 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="speech_syntax_example_result">"مثال الإدخال ← نتيجة القراءة"</string>
     <string name="speech_syntax_digits">"يطابق رقمًا واحدًا أو أكثر."</string>
     <string name="speech_syntax_word">"يطابق كلمة واحدة."</string>
     <string name="speech_syntax_text">"يطابق نصًا في سطر واحد."</string>

@@ -76,24 +76,6 @@ internal fun VeritasPdfViewerActivity.buildLayout(title: String) {
         listOfNotNull(toolbarChrome, bottomChrome).forEach { it.visibility = View.INVISIBLE }
     }
 
-
-
-    private fun VeritasPdfViewerActivity.applyToolbarInsets(toolbar: View) {
-        ViewCompat.setOnApplyWindowInsetsListener(toolbar) { view, insets ->
-            val safe = insets.getInsets(WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout())
-            view.setPadding(8.dp + safe.left, safe.top + 14.dp, 6.dp + safe.right, 8.dp)
-            insets
-        }
-    }
-
-    private fun VeritasPdfViewerActivity.applyDeckInsets(deck: View) {
-        ViewCompat.setOnApplyWindowInsetsListener(deck) { view, insets ->
-            val safe = insets.getInsets(WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout())
-            view.setPadding(20.dp + safe.left, 6.dp, 20.dp + safe.right, safe.bottom + 10.dp)
-            insets
-        }
-    }
-
     /**
      * The dock's place: along the bottom in portrait, standing upright at the right edge in landscape
      * (owner, 16 December 2026). Called when the viewer is built and whenever the phone turns.
@@ -155,142 +137,6 @@ internal fun VeritasPdfViewerActivity.buildLayout(title: String) {
         ViewCompat.requestApplyInsets(root)
     }
 
-    // Material play/pause glyphs rendered as a centered foreground drawable; the
-    // control stays a TextView so the prominentButton styling is unchanged.
-    internal fun VeritasPdfViewerActivity.applyPlayPauseIcon(playing: Boolean) {
-        val control = playPauseControl ?: return
-        control.text = ""
-        val preparing = PlaybackStateStore.isPreparingFor(document?.id)
-        if (preparing) {
-            val loading = (control.foreground as? PlaybackLoadingDrawable) ?: PlaybackLoadingDrawable(
-                if (isLightTheme) Color.WHITE else Color.rgb(8, 34, 40), resources.displayMetrics.density)
-                .also { control.foreground = it }
-            control.foregroundGravity = Gravity.CENTER
-            control.contentDescription = getString(R.string.pdf_cancel_preparing)
-            syncPlaybackLoadingMotion(loading)
-            return
-        }
-        (control.foreground as? PlaybackLoadingDrawable)?.stop()
-        control.contentDescription = getString(if (playing) R.string.ui_pause else R.string.ui_play)
-        val icon = androidx.core.content.ContextCompat.getDrawable(
-            this,
-            if (playing) R.drawable.ic_widget_pause else R.drawable.ic_widget_play
-        )?.mutate()
-        icon?.setTint(if (isLightTheme) Color.WHITE else Color.rgb(8, 34, 40))
-        control.foreground = icon
-        control.foregroundGravity = Gravity.CENTER
-    }
-
-    internal fun VeritasPdfViewerActivity.updatePlaybackControls() {
-        val playing = PlaybackStateStore.isPlaying
-        applyPlayPauseIcon(playing)
-        panelStatusLabel?.text = getString(when {
-            PlaybackStateStore.isPreparingFor(document?.id) -> R.string.pdf_preparing_reading
-            playing -> R.string.ui_now_reading
-            else -> R.string.pdf_ready_to_read
-        })
-        panelSpeedLabel?.text = getString(R.string.pdf_speed_value, PlaybackStateStore.rate)
-        panelPitchLabel?.text = getString(R.string.pdf_pitch_value, PlaybackStateStore.pitch)
-        panelSpeedSlider?.let { if (!it.isTrackingTouch) it.currentVal = PlaybackStateStore.rate }
-        panelPitchSlider?.let { if (!it.isTrackingTouch) it.currentVal = PlaybackStateStore.pitch }
-    }
-
-    internal fun VeritasPdfViewerActivity.togglePanelExpand() {
-        val section = expandedPanelContent ?: return
-        val previousAnimation = panelExpansionAnimator
-        val start = when {
-            section.visibility != View.VISIBLE -> 0
-            previousAnimation != null -> section.layoutParams.height.coerceAtLeast(0)
-            else -> section.height
-        }
-        panelExpansionAnimator = null
-        previousAnimation?.cancel()
-        panelExpanded = !panelExpanded
-        panelControlsHeader?.expanded = panelExpanded
-        panelAccentStrip?.visibility = if (panelExpanded) View.VISIBLE else View.GONE
-        panelExpandArrow?.let { arrow ->
-            applyIconGlyph(arrow, if (panelExpanded) R.drawable.ic_m3_expand_more else R.drawable.ic_m3_expand_less)
-            arrow.foreground?.setTint(colorTextSecondary)
-            arrow.contentDescription = getString(if (panelExpanded) R.string.ui_collapse_player else R.string.ui_expand_player_panel)
-        }
-        showChrome(keepVisible = true)
-        fun settle() {
-            section.layoutParams.height = WRAP_CONTENT
-            section.visibility = if (panelExpanded) View.VISIBLE else View.GONE
-            section.requestLayout()
-        }
-        val animate = !pdfChromeSettings.reduceMotion && ValueAnimator.areAnimatorsEnabled()
-        if (!animate) {
-            settle()
-        } else {
-            section.visibility = View.VISIBLE
-            val target = if (panelExpanded) {
-                section.measure(
-                    View.MeasureSpec.makeMeasureSpec(
-                        (section.parent as? View)?.width?.takeIf { it > 0 } ?: section.width,
-                        View.MeasureSpec.AT_MOST
-                    ),
-                    View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED)
-                )
-                section.measuredHeight
-            } else 0
-            section.layoutParams.height = start
-            section.requestLayout()
-            val animation = ValueAnimator.ofInt(start, target).apply {
-                duration = if (panelExpanded) 225 else 155
-                interpolator = PathInterpolator(0.22f, 1f, 0.36f, 1f)
-                addUpdateListener {
-                    section.layoutParams.height = it.animatedValue as Int
-                    section.requestLayout()
-                }
-                doOnEnd {
-                    if (panelExpansionAnimator === it) {
-                        panelExpansionAnimator = null
-                        settle()
-                    }
-                }
-            }
-            panelExpansionAnimator = animation
-            animation.start()
-        }
-        if (chromeVisible && !chromeMenuOpen) scheduleChromeAutoHide()
-    }
-
-    private fun VeritasPdfViewerActivity.iconButton(iconRes: Int, glyphSizeDp: Int = 24, targetWidthDp: Int = 48, action: () -> Unit): TextView {
-        return PdfControlButton(this).apply {
-            setTextColor(colorTextPrimary)
-            gravity = Gravity.CENTER
-            layoutParams = LinearLayout.LayoutParams(targetWidthDp.dp, 48.dp)
-            isFocusable = true
-            // The glyph stays centered independently of the touch target.
-            applyIconGlyph(this, iconRes, glyphSizeDp)
-            setOnClickListener {
-                action()
-                if (chromeVisible && !chromeMenuOpen) scheduleChromeAutoHide()
-            }
-        }
-    }
-
-    private fun VeritasPdfViewerActivity.applyIconGlyph(view: TextView, iconRes: Int, glyphSizeDp: Int = 24) {
-        val icon = androidx.core.content.ContextCompat.getDrawable(this, iconRes)?.mutate()
-        icon?.setTint(colorTextPrimary)
-        view.text = ""
-        view.foreground = icon?.let { drawable ->
-            object : android.graphics.drawable.InsetDrawable(drawable, 0) {
-                override fun getIntrinsicWidth() = glyphSizeDp.dp
-                override fun getIntrinsicHeight() = glyphSizeDp.dp
-            }
-        }
-        view.foregroundGravity = Gravity.CENTER
-    }
-
-    internal fun VeritasPdfViewerActivity.updateRotateIcon() {
-        val rotBtn = rotateControl ?: return
-        val isLandscape = resources.configuration.orientation == Configuration.ORIENTATION_LANDSCAPE
-        val rotateIcon = if (isLandscape) R.drawable.ic_m3_stay_primary_portrait else R.drawable.ic_m3_stay_primary_landscape
-        applyIconGlyph(rotBtn, rotateIcon)
-    }
-
     internal fun VeritasPdfViewerActivity.prominentButton(label: String, action: () -> Unit): TextView {
         return PdfControlButton(this).apply {
             text = label
@@ -312,18 +158,6 @@ internal fun VeritasPdfViewerActivity.buildLayout(title: String) {
                 action()
                 if (chromeVisible && !chromeMenuOpen) scheduleChromeAutoHide()
             }
-        }
-    }
-
-    internal fun VeritasPdfViewerActivity.brandTile(): View {
-        return FrameLayout(this).apply {
-            background = rounded(colorSyncBackground, 10.dp)
-            layoutParams = LinearLayout.LayoutParams(38.dp, 38.dp)
-            addView(ImageView(context).apply {
-                setImageResource(R.drawable.veritas_reader_icon)
-                scaleType = ImageView.ScaleType.FIT_CENTER
-                setPadding(4.dp, 4.dp, 4.dp, 4.dp)
-            }, FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT))
         }
     }
 

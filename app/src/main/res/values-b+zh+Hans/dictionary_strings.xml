@@ -1,6 +1,5 @@
 <resources>
     <string name="dict_title">词典</string>
-    <string name="dict_subtitle">释义、例句与可选离线英语词典包</string>
     <string name="dict_remove_title">移除离线词典？</string>
     <string name="dict_remove_message">已保存的词汇和例句将保留。您可以随时重新下载该词典。</string>
     <string name="dict_remove_action">移除</string>

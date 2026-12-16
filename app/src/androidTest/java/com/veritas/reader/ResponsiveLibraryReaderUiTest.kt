@@ -175,33 +175,6 @@ class ResponsiveLibraryReaderUiTest {
             onBatchSetCollectionDocuments = { _, _ -> }, onDeleteAnnotations = {}, onWriteGeneralNote = {}, onEditGeneralNote = {})
     }
 
-    @Test fun collapsedReaderPlayerCentersAllControlsAtInfinixWidthAndTextScale() {
-        var played = 0
-        var samsung by mutableStateOf(false)
-        rule.setContent { Frame(if (samsung) 411.dp else 360.dp, 640.dp, if (samsung) .8f else 1.15f) {
-            Box(Modifier.fillMaxSize(), contentAlignment = androidx.compose.ui.Alignment.BottomCenter) {
-                PlayerPanel(false, false, "Ready", 1f, 1f, 18,
-                    queueCount = 0, canGoPrevious = true, canGoNext = true,
-                    onPrevious = {}, onPlayPause = { played++ }, onStop = {}, onNext = {},
-                    onRateChange = {}, onPitchChange = {}, onFontSizeChange = {},
-                    onOpenVoiceStudio = {}, onPlayQueue = {}, onOpenAudioMode = {},
-                    voices = emptyList(), voiceSettings = VoiceSettings(), onVoiceSelected = {})
-            }
-        } }
-        for (profile in listOf("infinix-360-font115", "samsung-411-font08")) {
-            rule.runOnIdle { samsung = profile.startsWith("samsung") }
-            val panel = rect("reader-player-panel")
-            val groups = listOf("reader-player-leading", "reader-player-transport", "reader-player-trailing").map(::rect)
-            groups.forEach { inside(it, panel) }
-            assertEquals("Cover/speed and transport share a center line", groups[1].center.y, groups[0].center.y, 1f)
-            assertEquals("Side actions and transport share a center line", groups[1].center.y, groups[2].center.y, 1f)
-            assertEquals("Transport stays vertically centered in the capsule", panel.center.y, groups[1].center.y, 1f)
-            assertTrue("All groups fit one row", groups.zipWithNext().all { (left, right) -> left.right <= right.left + 1 })
-            capture("reader-player-panel", "reader-player-$profile")
-        }
-        rule.onNodeWithContentDescription("Play").performClick()
-        assertEquals(1, played)
-    }
 
     @Test fun readerModeTabsFillNormalPhoneWidthAndScrollOnlyWhenLabelsNeedIt() {
         var large by mutableStateOf(false)

@@ -1,6 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="speech_syntax_example_result">"Entrada de ejemplo → resultado leído"</string>
     <string name="speech_syntax_digits">"Coincide con uno o más dígitos."</string>
     <string name="speech_syntax_word">"Coincide con una palabra."</string>
     <string name="speech_syntax_text">"Coincide con texto en una línea."</string>

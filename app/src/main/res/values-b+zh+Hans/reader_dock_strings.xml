@@ -23,5 +23,4 @@
     <string name="reader_dock_timer_end_of_section">直到本节结束</string>
     <string name="reader_dock_system_voice">系统语音</string>
     <string name="reader_paper_aged">旧纸张</string>
-    <string name="reader_paper_tap_for_aged">点按切换为旧纸张</string>
 </resources>

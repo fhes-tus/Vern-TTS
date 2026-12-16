@@ -93,53 +93,6 @@ fun ReaderViewModel.createAndOpenDocument(
     }
 }
 
-fun ReaderViewModel.continuePdfExtractionInBackground(
-    saved: SavedDocument,
-    uri: Uri,
-    title: String,
-    pdfOptions: PdfImportOptions
-) {
-    viewModelScope.launch(Dispatchers.IO) {
-        withContext(Dispatchers.Main) {
-            _uiState.update { it.copy(importMessage = "Opened the ready pages. Vern is finishing the rest of this PDF in the background.") }
-        }
-        val full = runCatching {
-            DocumentExtractor.extract(
-                context = getApplication(),
-                uri = uri,
-                displayName = title,
-                pdfOptions = pdfOptions,
-                foregroundBudgetMillis = null
-            )
-        }.getOrElse { error ->
-            withContext(Dispatchers.Main) {
-                _uiState.update { it.copy(importMessage = "The readable pages are open. Background extraction could not finish: ${error.message ?: "unknown error"}") }
-            }
-            null
-        }
-
-        if (full != null && full.text.isNotBlank()) {
-            repository.updateDocumentText(saved.id, full.text, partial = full.partial)?.let { updated ->
-                withContext(Dispatchers.Main) {
-                    refreshAll()
-                    if (uiState.value.activeDocument?.id == updated.id) {
-                        val previousIndex = currentReaderIndex
-                        viewModelScope.launch(Dispatchers.IO) {
-                            val readerDocument = loadReaderDocument(updated)
-                            val annotations = repository.loadAnnotations(updated.id)
-                            withContext(Dispatchers.Main) {
-                                _uiState.update { it.copy(activeDocument = readerDocument, annotations = annotations) }
-                                syncPlaybackStateForDocument(readerDocument, previousIndex)
-                            }
-                        }
-                    }
-                    _uiState.update { it.copy(importMessage = full.note ?: "Finished background extraction for ${updated.title}.") }
-                }
-            }
-        }
-    }
-}
-
 fun ReaderViewModel.prepareImport(uri: Uri, sourceNameHint: String? = null) {
     documentOpenJob?.cancel()
     autoOpenImportId = null

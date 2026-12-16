@@ -1,6 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="vern_settings_share_title">Share settings</string>
     <string name="vern_settings_share_description">Send your theme, layout, and reading preferences as a Vern settings file.</string>
     <string name="vern_settings_share_action">Share settings file</string>
     <string name="vern_settings_import_action">Import settings file</string>

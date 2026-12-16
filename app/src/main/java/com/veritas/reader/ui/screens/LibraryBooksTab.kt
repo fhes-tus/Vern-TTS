@@ -148,9 +148,6 @@ internal fun LibraryBooksTab(
         ).associateBy { it.definition.id }
     }
 
-    fun libraryFeature(id: VeritasFeatureId): ResolvedVeritasFeature =
-        libraryFeatures.requireResolvedFeature(id)
-
     val visibleDocuments by remember(documents, queuedDocuments, libraryQuery, statusFilter, sourceFilter, collectionFilter, readingListFilter, sortMode, uiState.readingListCatalog) {
         derivedStateOf {
             documents.asSequence()

@@ -23,5 +23,4 @@
     <string name="reader_dock_timer_end_of_section">섹션이 끝날 때까지</string>
     <string name="reader_dock_system_voice">시스템 음성</string>
     <string name="reader_paper_aged">오래된 종이</string>
-    <string name="reader_paper_tap_for_aged">오래된 종이로 바꾸려면 탭</string>
 </resources>

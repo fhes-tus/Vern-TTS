@@ -30,38 +30,11 @@ data class TtsVoiceOption(
     val enginePackage: String = ""
 )
 
-private fun inferVoiceGender(name: String): String {
-    val normalized = name.lowercase(Locale.getDefault())
-    val femaleMarkers = listOf(
-        "female", "woman", "girl", "samantha", "susan", "zira", "victoria", "karen",
-        "moira", "tessa", "veena", "joanna", "salli", "kimberly", "ivy", "nicole",
-        "emma", "amy", "olivia", "aria", "jenny", "natasha", "elizabeth"
-    )
-    val maleMarkers = listOf(
-        "male", "man", "boy", "david", "mark", "daniel", "alex", "fred", "tom",
-        "brian", "matthew", "joey", "justin", "russell", "arthur", "guy"
-    )
-    return when {
-        femaleMarkers.any { it in normalized } -> "F"
-        maleMarkers.any { it in normalized } -> "M"
-        else -> ""
-    }
-}
-
 private fun voiceLanguageLabel(localeTag: String): String {
     if (localeTag.isBlank()) return "Default language"
     val locale = Locale.forLanguageTag(localeTag)
     val display = locale.getDisplayName(Locale.getDefault())
     return display.ifBlank { localeTag }
-}
-
-private fun buildVoiceLabel(name: String, localeTag: String, requiresNetwork: Boolean): String {
-    val networkLabel = if (requiresNetwork) "N" else "L"
-    val genderLabel = inferVoiceGender(name)
-    val baseLabel = listOf(voiceLanguageLabel(localeTag), networkLabel, genderLabel, name)
-        .filter { it.isNotBlank() }
-        .joinToString(" • ")
-    return if (requiresNetwork) "[HQ] $baseLabel" else baseLabel
 }
 
 object VoiceNamingRegistry {

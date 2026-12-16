@@ -8,9 +8,3 @@ import com.veritas.reader.R
 
 @Composable
 internal fun localizedBookCoverDescription(title: String): String = menuString(R.string.a11y_book_cover,title)
-
-@Composable
-internal fun Modifier.localizedBookCover(title: String): Modifier {
-    val description = localizedBookCoverDescription(title)
-    return semantics { contentDescription = description }
-}
