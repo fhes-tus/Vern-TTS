@@ -2,6 +2,9 @@
 
 package com.veritas.reader.ui.kit
 
+import androidx.compose.ui.graphics.drawOutline
+import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.animation.core.animateFloat
 
 import androidx.compose.ui.graphics.Path
@@ -420,7 +423,12 @@ fun ModalBottomSheet(
                 // The sheet meets the screen's sides and bottom, as in the other packs; floating clear of the edges
                 // made it look cut off from the page (owner, 16 December 2026).
                 val panel = RoundedCornerShape(topStart = 30.dp, topEnd = 30.dp)
-                VernGlassWindow(Modifier.statusBarsPadding().windowGlass(panel).clip(panel)) {
+                // A sheet holds reading controls over a page of text: frosted enough that the words behind cannot be read.
+                val sheetFill = MaterialTheme.colorScheme.surface
+                // When the window behind is not the one recorded for the glass (the Listen page, a dialog, the strip
+                // under the navigation bar), the glass has nothing to blur and the words behind showed through sharp
+                // (phone check, 16 December 2026). A near-solid sheet colour sits under it for those places.
+                VernGlassWindow(Modifier.statusBarsPadding().drawBehind { drawOutline(panel.createOutline(size, layoutDirection, this), sheetFill.copy(alpha = .94f)) }.windowGlass(panel, tint = .88f, blurDp = 40f, bentEdge = false).clip(panel)) {
                     Column(Modifier.navigationBarsPadding()) {
                         if (dragHandle != null) Box(Modifier.align(Alignment.CenterHorizontally)) { dragHandle() }
                         content()

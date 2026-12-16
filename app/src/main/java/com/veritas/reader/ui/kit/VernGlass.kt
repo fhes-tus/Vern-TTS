@@ -105,22 +105,25 @@ internal val LocalGlassBehindUnavailable = androidx.compose.runtime.staticCompos
 
 /** The glass of a sheet, menu or dialog. [tint] is how much of the surface colour keeps its text readable. */
 @Composable
-internal fun Modifier.windowGlass(shape: Shape, tint: Float = .66f): Modifier {
+internal fun Modifier.windowGlass(shape: Shape, tint: Float = .66f, blurDp: Float = 22f, bentEdge: Boolean = true): Modifier {
     val surface = MaterialTheme.colorScheme.surface
     // It lies over the windows that were open when it opened. One of them may be closing, such as the menu this was
     // chosen from: once that is gone, the window under it shows through instead of nothing.
     val opened = remember { windowLayers.toList() }
     val behind = opened.lastOrNull { it in windowLayers }
-    if (behind == null || LocalGlassBehindUnavailable.current) return glassPane(shape, surface, strength = 2.4f)
+    // With nothing recorded behind it (the PDF viewer's sheets lie over a native page view), it cannot blur, so it is
+    // frosted solid: a clear pane let the PDF text show through (phone check, 16 December 2026).
+    if (behind == null || LocalGlassBehindUnavailable.current) return background(surface.copy(alpha = .96f), shape).glassPane(shape, surface, strength = 2.4f)
     val density = LocalDensity.current
     val corner = (shape as? CornerBasedShape)?.topStart?.toPx(Size(4000f, 4000f), density) ?: 0f
     return drawBackdrop(
         backdrop = behind.backdrop, shape = { shape }, highlight = { Highlight(width = 1.dp) }, shadow = { null },
         effects = {
             vibrancy()
-            blur(with(density) { 22.dp.toPx() })
+            blur(with(density) { blurDp.dp.toPx() })
             // The bent edge that makes it read as a thick sheet of glass. Needs Android 13.
-            if (corner > 0f) runCatching { lens(corner * .55f, corner, depthEffect = true) }
+            // A sheet leaves it out: along its open bottom edge the bend pulls in the page unblurred, so text showed through.
+            if (bentEdge && corner > 0f) runCatching { lens(corner * .55f, corner, depthEffect = true) }
         },
         onDrawSurface = { drawRect(surface.copy(alpha = tint)) }
     )

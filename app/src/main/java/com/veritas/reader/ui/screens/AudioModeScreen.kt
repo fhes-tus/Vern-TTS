@@ -441,7 +441,8 @@ fun AudioModeScreen(
     val look = rememberListenLook()
     val listenCover = rememberListenCover("${documentId ?: title}:${coverFile?.absolutePath}:${coverFile?.lastModified()}",
         look.backdrop != ListenBackdropStyle.THEME)
-    val backdropDrift = rememberBackdropDrift(look.backdrop == ListenBackdropStyle.COVER_COLOURS && !com.veritas.reader.ui.LocalVeritasMotion.current.reduceMotion)
+    // On the artwork backgrounds the page is dark whatever the theme, so words and buttons turn white, as in LastWave.
+    val onArtwork = look.backdrop.onArtwork && listenCover != null
     var showTextSize by remember { mutableStateOf(false) }
     var ratesExpanded by remember { mutableStateOf(false) }
     var scrub by remember(documentId) { mutableStateOf<Float?>(null) }
@@ -559,10 +560,7 @@ fun AudioModeScreen(
             val isLandscapeSplit = maxWidth >= 600.dp && maxWidth > maxHeight
             Canvas(Modifier.fillMaxSize().recordVeritasBackdrop(backdrop, glass)) {
                 drawRect(scheme.background)
-                if (look.backdrop != ListenBackdropStyle.THEME) {
-                    drawListenBackdrop(look.backdrop, listenCover, scheme.background, scheme.primary, scheme.tertiary,
-                        scheme.background.luminance() < .5f, backdropDrift)
-                } else if (glass) {
+                if (look.backdrop == ListenBackdropStyle.THEME && glass) {
                     drawRect(
                         Brush.radialGradient(
                             listOf(scheme.primary.copy(alpha = .14f), Color.Transparent),
@@ -574,6 +572,13 @@ fun AudioModeScreen(
                 }
             }
 
+            ListenBackdrop(look.backdrop, listenCover, isPlaying, title.hashCode())
+            val artScheme = if (onArtwork) scheme.copy(
+                background = Color(0xFF15151A), onBackground = Color.White, surface = Color(0xFF1C1C22), onSurface = Color.White,
+                onSurfaceVariant = Color.White.copy(alpha = .72f)
+            ) else scheme
+            androidx.compose.runtime.CompositionLocalProvider(LocalListenOnArtwork provides onArtwork) {
+            MaterialTheme(colorScheme = artScheme, typography = MaterialTheme.typography, shapes = MaterialTheme.shapes) {
             Column(
                 Modifier
                     .fillMaxSize()
@@ -989,6 +994,8 @@ fun AudioModeScreen(
                     }
                 }
             }
+            }
+            }
         }
     }
 
@@ -1149,7 +1156,7 @@ private fun ListenPlayerControlsPanel(
                 playing = isPlaying,
                 height = if (compactVertical) 34.dp else 40.dp,
                 onValueChangeFinished = onScrubFinished,
-                seed = title.hashCode()
+                onArtwork = LocalListenOnArtwork.current
             )
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                 val currentPosition = if (totalChunks > 0) position.roundToInt() + 1 else 0
@@ -1168,11 +1175,7 @@ private fun ListenPlayerControlsPanel(
                 )
             }
         }
-        // The player buttons in the style chosen in Listen look (16 December 2026).
-        val buttonStyle = ListenLook.buttons
-        val skipSize = if (compactVertical) 52.dp else 60.dp
-        val playHeight = if (compactVertical) 56.dp else 64.dp
-        val squareShape = RoundedCornerShape(if (compactVertical) 18.dp else 22.dp)
+        // The player buttons in the design chosen in Listening player look (LastWave's five designs).
         val playDescription = if (preparing) {
             com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.l10n_cancel_starting_playback)
         } else if (isPlaying) {
@@ -1187,48 +1190,15 @@ private fun ListenPlayerControlsPanel(
         } else {
             com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.ui_play)
         }
-        Row(
-            Modifier.fillMaxWidth(),
-            horizontalArrangement = if (buttonStyle == ListenButtonStyle.ROUND) Arrangement.spacedBy(28.dp, Alignment.CenterHorizontally)
-                else Arrangement.spacedBy(14.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            val skipShape = if (buttonStyle == ListenButtonStyle.SQUARE) squareShape else RoundedCornerShape(50)
-            val skipModifier = if (buttonStyle == ListenButtonStyle.SQUARE) Modifier.weight(1f).height(playHeight) else Modifier.size(skipSize)
-            ListenControl(
-                Icons.Default.SkipPrevious,
-                com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.ui_previous_sentence),
-                glass,
-                skipModifier,
-                shape = skipShape,
-                onClick = onPrevious
-            )
-            ListenControl(
-                if (isPlaying) Icons.Default.Pause else Icons.Default.PlayArrow,
-                playDescription,
-                glass,
-                when (buttonStyle) {
-                    ListenButtonStyle.CLASSIC -> Modifier.weight(1f).height(playHeight)
-                    ListenButtonStyle.ROUND -> Modifier.size(if (compactVertical) 68.dp else 80.dp)
-                    ListenButtonStyle.SQUARE -> Modifier.weight(1.4f).height(playHeight)
-                },
-                // The round play button is the icon alone, so the circle stays a circle.
-                label = if (buttonStyle == ListenButtonStyle.ROUND) null else playLabel,
-                playback = true,
-                preparing = preparing,
-                emphasized = true,
-                shape = if (buttonStyle == ListenButtonStyle.SQUARE) squareShape else RoundedCornerShape(50),
-                onClick = onPlayPause
-            )
-            ListenControl(
-                Icons.Default.SkipNext,
-                com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.ui_next_sentence),
-                glass,
-                skipModifier,
-                shape = skipShape,
-                onClick = onNext
-            )
-        }
+        ListenTransport(
+            ListenLook.buttons, isPlaying, preparing, compactVertical, playLabel, playDescription,
+            com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.ui_previous_sentence),
+            com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.ui_next_sentence),
+            onPrevious, onPlayPause, onNext,
+            onArtwork = LocalListenOnArtwork.current,
+            glassOn = glass && !LocalListenOnArtwork.current,
+            glass = { shape -> if (glass && !LocalListenOnArtwork.current) Modifier.veritasGlassBackdrop(shape, true, surfaceOpacity = .28f) else Modifier }
+        )
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             Box(Modifier.weight(1f)) {
                 ListenControl(
@@ -1954,6 +1924,8 @@ private fun ListenControl(
     shape: androidx.compose.ui.graphics.Shape = RoundedCornerShape(50),
     onClick: () -> Unit
 ) {
+    // Glass refracts the plain page, not the artwork background, so on artwork the buttons are white veils instead.
+    @Suppress("NAME_SHADOWING") val glass = glass && !LocalListenOnArtwork.current
     val scheme = MaterialTheme.colorScheme
     val interaction = remember { MutableInteractionSource() }
     Surface(
@@ -1964,8 +1936,9 @@ private fun ListenControl(
             .semantics { if (!playback || label == null) contentDescription = description },
         shape = shape,
         interactionSource = interaction,
-        color = if (glass) Color.Transparent else if (emphasized) scheme.primary else VernCard.color(scheme.background),
-        contentColor = if (emphasized && !glass) scheme.onPrimary else scheme.onSurface,
+        color = if (glass) Color.Transparent else if (LocalListenOnArtwork.current) Color.White.copy(alpha = if (emphasized) .22f else .14f)
+            else if (emphasized) scheme.primary else VernCard.color(scheme.background),
+        contentColor = if (LocalListenOnArtwork.current) Color.White else if (emphasized && !glass) scheme.onPrimary else scheme.onSurface,
     ) {
         Row(
             Modifier.padding(horizontal = if (label == null) 0.dp else 10.dp),

@@ -173,7 +173,7 @@
     <string name="listen_look_seekbar">Seek bar</string>
     <string name="listen_look_buttons">Play buttons</string>
     <string name="listen_look_background">Background</string>
-    <string name="listen_look_seek_plain">Plain</string>
+    <string name="listen_look_seek_plain">Default</string>
     <string name="listen_look_seek_wavy">Wavy</string>
     <string name="listen_look_seek_waveform">Waveform</string>
     <string name="listen_look_buttons_classic">Classic</string>
@@ -182,6 +182,12 @@
     <string name="listen_look_back_theme">Theme</string>
     <string name="listen_look_back_colours">Cover colours</string>
     <string name="listen_look_back_blur">Blurred cover</string>
+    <string name="listen_look_buttons_orbit">Orbit</string>
+    <string name="listen_look_buttons_mosaic">Mosaic</string>
+    <string name="listen_look_buttons_focus">Focus</string>
+    <string name="listen_look_buttons_gallery">Gallery</string>
+    <string name="listen_look_back_fluid">Fluid artwork</string>
+    <string name="listen_look_back_monet">Cover gradient</string>
     <plurals name="notif_streak_title">
         <item quantity="one">Your %d-day streak is at risk</item>
         <item quantity="other">Your %d-day streak is at risk</item>

@@ -173,7 +173,7 @@
     <string name="listen_look_seekbar">सीक बार</string>
     <string name="listen_look_buttons">प्ले बटन</string>
     <string name="listen_look_background">पृष्ठभूमि</string>
-    <string name="listen_look_seek_plain">सादा</string>
+    <string name="listen_look_seek_plain">डिफ़ॉल्ट</string>
     <string name="listen_look_seek_wavy">लहरदार</string>
     <string name="listen_look_seek_waveform">वेवफ़ॉर्म</string>
     <string name="listen_look_buttons_classic">क्लासिक</string>
@@ -182,6 +182,12 @@
     <string name="listen_look_back_theme">थीम</string>
     <string name="listen_look_back_colours">कवर के रंग</string>
     <string name="listen_look_back_blur">धुंधला कवर</string>
+    <string name="listen_look_buttons_orbit">ऑर्बिट</string>
+    <string name="listen_look_buttons_mosaic">मोज़ेक</string>
+    <string name="listen_look_buttons_focus">फ़ोकस</string>
+    <string name="listen_look_buttons_gallery">गैलरी</string>
+    <string name="listen_look_back_fluid">बहता कवर</string>
+    <string name="listen_look_back_monet">कवर ग्रेडिएंट</string>
     <plurals name="notif_streak_title">
         <item quantity="one">आपकी %d दिन की लगातार पढ़ाई टूटने वाली है</item>
         <item quantity="other">आपकी %d दिनों की लगातार पढ़ाई टूटने वाली है</item>

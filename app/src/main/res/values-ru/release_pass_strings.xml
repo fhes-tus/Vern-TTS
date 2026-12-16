@@ -173,7 +173,7 @@
     <string name="listen_look_seekbar">Полоса прокрутки</string>
     <string name="listen_look_buttons">Кнопки воспроизведения</string>
     <string name="listen_look_background">Фон</string>
-    <string name="listen_look_seek_plain">Простая</string>
+    <string name="listen_look_seek_plain">Обычная</string>
     <string name="listen_look_seek_wavy">Волна</string>
     <string name="listen_look_seek_waveform">Звуковая волна</string>
     <string name="listen_look_buttons_classic">Классика</string>
@@ -182,6 +182,12 @@
     <string name="listen_look_back_theme">Тема</string>
     <string name="listen_look_back_colours">Цвета обложки</string>
     <string name="listen_look_back_blur">Размытая обложка</string>
+    <string name="listen_look_buttons_orbit">Орбита</string>
+    <string name="listen_look_buttons_mosaic">Мозаика</string>
+    <string name="listen_look_buttons_focus">Фокус</string>
+    <string name="listen_look_buttons_gallery">Галерея</string>
+    <string name="listen_look_back_fluid">Текучая обложка</string>
+    <string name="listen_look_back_monet">Градиент обложки</string>
     <plurals name="notif_streak_title">
         <item quantity="one">Ваша серия из %d дня под угрозой</item>
         <item quantity="few">Ваша серия из %d дней под угрозой</item>

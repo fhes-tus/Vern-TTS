@@ -183,7 +183,7 @@ private fun TabIcon(tab: VeritasHomeTab, selected: Boolean, color: Color, size: 
     val drawable = when (tab) {
         VeritasHomeTab.HOME -> if (selected) R.drawable.vern_nav_home_filled else R.drawable.vern_nav_home
         VeritasHomeTab.LIBRARY -> if (selected) R.drawable.vern_nav_newsstand_filled else R.drawable.vern_nav_newsstand
-        VeritasHomeTab.NOTES -> if (selected) R.drawable.vern_nav_note_stack_filled else R.drawable.vern_nav_note_stack
+        VeritasHomeTab.NOTES -> if (selected) R.drawable.vern_nav_notebook_filled else R.drawable.vern_nav_notebook
         VeritasHomeTab.STUDY -> null
     }
     if (drawable != null) Icon(painterResource(drawable), null, Modifier.size(size), tint = color)

@@ -173,7 +173,7 @@
     <string name="listen_look_seekbar">Barra de progreso</string>
     <string name="listen_look_buttons">Botones de reproducción</string>
     <string name="listen_look_background">Fondo</string>
-    <string name="listen_look_seek_plain">Sencilla</string>
+    <string name="listen_look_seek_plain">Predeterminada</string>
     <string name="listen_look_seek_wavy">Ondulada</string>
     <string name="listen_look_seek_waveform">Forma de onda</string>
     <string name="listen_look_buttons_classic">Clásico</string>
@@ -182,6 +182,12 @@
     <string name="listen_look_back_theme">Tema</string>
     <string name="listen_look_back_colours">Colores de portada</string>
     <string name="listen_look_back_blur">Portada difuminada</string>
+    <string name="listen_look_buttons_orbit">Órbita</string>
+    <string name="listen_look_buttons_mosaic">Mosaico</string>
+    <string name="listen_look_buttons_focus">Enfoque</string>
+    <string name="listen_look_buttons_gallery">Galería</string>
+    <string name="listen_look_back_fluid">Portada fluida</string>
+    <string name="listen_look_back_monet">Degradado de portada</string>
     <plurals name="notif_streak_title">
         <item quantity="one">Tu racha de %d día está en riesgo</item>
         <item quantity="many">Tu racha de %d días está en riesgo</item>

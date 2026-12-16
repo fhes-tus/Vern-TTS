@@ -194,7 +194,7 @@ internal fun OfflineDictionaryPanel(initialQuery: String = "", anchor: Dictionar
                 IconButton(onClick = { showOptions = true }) { Icon(Icons.Outlined.MoreVert, menuString(R.string.dict_options)) }
                 DropdownMenu(expanded = showOptions, onDismissRequest = { showOptions = false }) {
                     DropdownMenuItem(
-                        text = { Text(menuString(R.string.definition_google_translate)) },
+                        text = { Text(menuString(R.string.translate_title)) },
                         leadingIcon = { Icon(Icons.Outlined.Translate, null) },
                         enabled = result != null || query.isNotBlank(),
                         onClick = {
@@ -300,7 +300,7 @@ internal fun OfflineDictionaryPanel(initialQuery: String = "", anchor: Dictionar
                 TextButton(onClick = { translationText = found.translationContent() }) {
                     Icon(Icons.Outlined.Translate, null, Modifier.size(18.dp))
                     Spacer(Modifier.width(6.dp))
-                    Text(menuString(R.string.definition_google_translate))
+                    Text(menuString(R.string.translate_title))
                 }
             }
         }
@@ -311,16 +311,20 @@ internal fun OfflineDictionaryPanel(initialQuery: String = "", anchor: Dictionar
     }
 }
 
+/** The whole entry for translation: every meaning with its examples and synonyms, so a learner reads all of it in their language. */
 private fun SavedDictionaryLookup.translationContent(): String = buildString {
     append(displayedWord)
     val definitions = entry?.senses ?: meaning.senses
     if (definitions.isEmpty()) {
         if (meaning.definition != VocabularyLookup.UNAVAILABLE) append("\n\n").append(meaning.definition)
+        meaning.examples.forEach { append("\n“").append(it).append("”") }
     } else {
-        definitions.forEach { sense ->
-            append("\n\n")
+        definitions.forEachIndexed { index, sense ->
+            append("\n\n").append(index + 1).append(". ")
             if (sense.partOfSpeech.isNotBlank()) append(sense.partOfSpeech).append(": ")
             append(sense.definition)
+            sense.examples.forEach { append("\n“").append(it).append("”") }
+            if (sense.synonyms.isNotEmpty()) append("\n").append(sense.synonyms.joinToString(", "))
         }
     }
 }

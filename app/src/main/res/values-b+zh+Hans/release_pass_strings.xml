@@ -173,7 +173,7 @@
     <string name="listen_look_seekbar">进度条</string>
     <string name="listen_look_buttons">播放按钮</string>
     <string name="listen_look_background">背景</string>
-    <string name="listen_look_seek_plain">简洁</string>
+    <string name="listen_look_seek_plain">默认</string>
     <string name="listen_look_seek_wavy">波浪</string>
     <string name="listen_look_seek_waveform">声波</string>
     <string name="listen_look_buttons_classic">经典</string>
@@ -182,6 +182,12 @@
     <string name="listen_look_back_theme">主题</string>
     <string name="listen_look_back_colours">封面颜色</string>
     <string name="listen_look_back_blur">模糊封面</string>
+    <string name="listen_look_buttons_orbit">环绕</string>
+    <string name="listen_look_buttons_mosaic">马赛克</string>
+    <string name="listen_look_buttons_focus">专注</string>
+    <string name="listen_look_buttons_gallery">画廊</string>
+    <string name="listen_look_back_fluid">流动封面</string>
+    <string name="listen_look_back_monet">封面渐变</string>
     <plurals name="notif_streak_title">
         <item quantity="other">你连续 %d 天的阅读记录即将中断</item>
     </plurals>

@@ -20,8 +20,24 @@ internal object GoogleWebTranslate {
 
     suspend fun translate(text: String, source: String?, target: String): String = withContext(Dispatchers.IO) {
         val out = StringBuilder()
-        for (piece in pieces(text)) out.append(if (piece.isBlank()) piece else translatePiece(piece, source, target))
+        for (piece in pieces(text)) out.append(if (piece.isBlank()) piece else retryUntranslated(piece, translatePiece(piece, source, target), source, target))
         out.toString()
+    }
+
+    /**
+     * Google sometimes hands back a few lines of a block untouched (seen on the phone, 16 December 2026: the last
+     * meaning of a dictionary entry stayed English). Lines that came back exactly as sent are asked for again alone.
+     */
+    private suspend fun retryUntranslated(original: String, translated: String, source: String?, target: String): String {
+        val sent = original.lines()
+        val back = translated.trimEnd('\n').lines()
+        if (sent.size != back.size || target == source) return translated
+        val fixed = back.mapIndexed { i, line ->
+            val wanted = sent[i].trim()
+            if (wanted.any(Char::isLetter) && line.trim() == wanted) runCatching { translatePiece(sent[i], source, target).trimEnd('\n') }.getOrDefault(line)
+            else line
+        }
+        return fixed.joinToString("\n")
     }
 
     /** Splits [text] into pieces of at most [PIECE] characters, at a paragraph or a space where it can. */

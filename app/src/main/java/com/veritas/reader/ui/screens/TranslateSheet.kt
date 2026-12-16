@@ -641,7 +641,7 @@ private fun ColumnScope.TranslationResult(
 }
 
 /** Reads a translation aloud in its own language with one of the phone's voices. */
-private class TranslationSpeaker(private val context: Context) {
+internal class TranslationSpeaker(private val context: Context) {
     var speaking by mutableStateOf(false)
         private set
     var noVoice by mutableStateOf(false)

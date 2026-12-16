@@ -7,9 +7,12 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.ui.platform.testTag
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.material.icons.filled.Check
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -41,78 +44,126 @@ internal fun definitionTranslationSections(content: String): List<String> = buil
     }
 }
 
+/**
+ * Translates a dictionary entry inside Vern (16 December 2026, owner's phone test): the reader picks how — the phone's
+ * own translator, Google Translate, or Vern's AI when a key is set — and the language from a list, and can hear the
+ * result. It was Google only, with the language field hidden for short entries and Spanish as the default.
+ */
 @Composable
 internal fun DefinitionTranslationDialog(content: String, onClose: () -> Unit) {
-    val sections = remember(content) { definitionTranslationSections(content) }
-    if (sections.isEmpty()) return
-    var page by rememberSaveable(content) { mutableIntStateOf(0) }
-    var retry by remember { mutableIntStateOf(0) }
+    val context = androidx.compose.ui.platform.LocalContext.current
     val locale = LocalConfiguration.current.locales[0]
-    val appLanguage = locale.toLanguageTag().takeIf { locale.language.isNotBlank() && locale.language != "en" } ?: "es"
-    var target by rememberSaveable(content) { mutableStateOf(appLanguage) }
-    var languageDraft by rememberSaveable(content) { mutableStateOf(target) }
-    val languageCode = languageDraft.trim().takeIf { it.matches(Regex("[A-Za-z]{2,3}(?:-[A-Za-z0-9]{2,8}){0,3}")) }
-    var pageTarget by rememberSaveable(content, page) { mutableStateOf(target) }
-    val uri = remember(sections, page, pageTarget) {
-        Uri.Builder().scheme("https").authority(TRANSLATE_HOST).path("/")
-            .appendQueryParameter("sl", "auto")
-            .appendQueryParameter("tl", pageTarget)
-            .appendQueryParameter("text", sections[page])
-            .appendQueryParameter("op", "translate")
-            .build()
+    val prefs = remember(context) { context.getSharedPreferences("translate", android.content.Context.MODE_PRIVATE) }
+    val scope = androidx.compose.runtime.rememberCoroutineScope()
+    val run = remember { com.veritas.reader.TranslationRun() }
+    val speaker = remember { TranslationSpeaker(context) }
+    androidx.compose.runtime.DisposableEffect(Unit) { onDispose { speaker.release(); run.stop() } }
+    val hasKey = remember { com.veritas.reader.GeminiStudyService.hasApiKey(context) }
+    val providerLabel = remember { com.veritas.reader.GeminiStudyService.getProvider(context).label }
+    val languages = remember(locale) {
+        com.veritas.reader.DeviceMenuTranslation.languages.sortedBy { java.util.Locale.forLanguageTag(it).getDisplayLanguage(locale) }
     }
-    FullScreenSettingsScaffold(
-        title = menuString(R.string.definition_google_translate),
-        onBack = onClose,
-        scrollable = false
-    ) {
-        Text(menuString(R.string.definition_translation_language_hint), style = MaterialTheme.typography.bodySmall)
-        if (sections.size > 1) {
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                OutlinedTextField(languageDraft, { languageDraft = it.take(35) }, singleLine = true,
-                    label = { Text(menuString(R.string.definition_target_language)) },
-                    supportingText = { Text(menuString(R.string.definition_language_examples)) },
-                    modifier = Modifier.weight(1f))
-                TextButton(enabled = languageCode != null, onClick = {
-                    val code = requireNotNull(languageCode)
-                    target = code
-                    pageTarget = code
-                }) { Text(menuString(R.string.ui_apply)) }
-            }
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                TextButton(enabled = page > 0, onClick = { page-- }) { Text(menuString(R.string.ui_previous_page)) }
-                Text(menuString(R.string.l10n_dynamic_057, page + 1, sections.size), modifier = Modifier.padding(top = 12.dp))
-                TextButton(enabled = page < sections.lastIndex, onClick = { page++ }) { Text(menuString(R.string.ui_next_page)) }
+    fun nameOf(code: String) = java.util.Locale.forLanguageTag(code).getDisplayLanguage(locale).replaceFirstChar { it.titlecase(locale) }
+    var target by rememberSaveable {
+        mutableStateOf(prefs.getString("target", null)
+            ?: locale.language.takeIf { it != "en" && it in com.veritas.reader.DeviceMenuTranslation.languages } ?: "fr")
+    }
+    var by by rememberSaveable {
+        mutableStateOf(prefs.getString("dictionary_by", null)?.let { saved -> com.veritas.reader.TranslatedBy.entries.firstOrNull { it.name == saved } }
+            ?.takeIf { it != com.veritas.reader.TranslatedBy.VERN || hasKey } ?: com.veritas.reader.TranslatedBy.GOOGLE)
+    }
+    val source by androidx.compose.runtime.produceState<String?>(null, content) {
+        value = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+            com.veritas.reader.LanguageDetector.identify(content)?.substringBefore('-') ?: "en"
+        }
+    }
+    var picking by remember { mutableStateOf(false) }
+    fun start() {
+        val from = source ?: "en"
+        speaker.stop()
+        prefs.edit().putString("target", target).putString("dictionary_by", by.name).apply()
+        run.start(scope, context, com.veritas.reader.TranslationRequest(null, "", com.veritas.reader.translationParts(content), from, target, by))
+    }
+    // Translate as soon as the page opens, and again whenever the language or the translator changes.
+    androidx.compose.runtime.LaunchedEffect(target, by, source) { if (source != null) start() }
+
+    FullScreenSettingsScaffold(title = menuString(R.string.translate_title), onBack = onClose, scrollable = false) {
+        Row(Modifier.fillMaxWidth().horizontalScroll(androidx.compose.foundation.rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            listOfNotNull(
+                com.veritas.reader.TranslatedBy.PHONE to menuString(R.string.translate_phone),
+                com.veritas.reader.TranslatedBy.GOOGLE to menuString(R.string.definition_google_translate),
+                if (hasKey) com.veritas.reader.TranslatedBy.VERN to menuString(R.string.study_with_in_vern, providerLabel) else null
+            ).forEach { (option, label) ->
+                com.veritas.reader.ui.kit.FilterChip(selected = by == option, onClick = { by = option }, label = { Text(label) },
+                    modifier = androidx.compose.ui.Modifier.testTag("definition-translate-${option.name.lowercase()}"))
             }
         }
-        // Translated in Vern and shown as text (16 December 2026); it was Google's web page in a frame, which often
-        // stayed blank or asked for consent. The original link stays one tap away.
-        val context = androidx.compose.ui.platform.LocalContext.current
-        val section = sections[page]
-        val translation by androidx.compose.runtime.produceState<Result<String>?>(null, section, pageTarget, retry) {
-            value = null
-            value = com.veritas.reader.runCatchingCancellable { com.veritas.reader.GoogleWebTranslate.translate(section, null, pageTarget) }
-        }
-        val result = translation
-        when {
-            result == null -> LinearProgressIndicator(Modifier.fillMaxWidth())
-            result.isFailure -> {
-                Text(menuString(R.string.definition_translation_unavailable), color = MaterialTheme.colorScheme.error)
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    TextButton(onClick = { retry++ }) { Text(menuString(R.string.ui_retry)) }
-                    TextButton(onClick = {
-                        runCatching { context.startActivity(android.content.Intent(android.content.Intent.ACTION_VIEW, uri)) }
-                    }) { Text(menuString(R.string.definition_google_translate)) }
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+            Text("${source?.let(::nameOf) ?: "…"}  →", style = MaterialTheme.typography.bodyLarge)
+            androidx.compose.foundation.layout.Box {
+                com.veritas.reader.ui.kit.OutlinedButton(onClick = { picking = true }, modifier = Modifier.testTag("definition-translate-language")) {
+                    Text(nameOf(target))
                 }
             }
-            else -> androidx.compose.foundation.text.selection.SelectionContainer(Modifier.weight(1f).fillMaxWidth()) {
+        }
+        if (picking) {
+            // The list takes the page while choosing: a sheet over this page slid away when the keyboard opened.
+            TranslationLanguagePicker(languages, ::nameOf, target, onPick = { picking = false; target = it }, modifier = Modifier.weight(1f))
+            return@FullScreenSettingsScaffold
+        }
+        val busy = run.stage == com.veritas.reader.TranslationStage.PREPARING || run.stage == com.veritas.reader.TranslationStage.TRANSLATING
+        if (run.stage == com.veritas.reader.TranslationStage.NEEDS_DOWNLOAD) {
+            Text(menuString(R.string.translate_download_needed), style = MaterialTheme.typography.bodyLarge)
+            com.veritas.reader.ui.kit.Button(onClick = { run.resume(scope, context, download = true) }) { Text(menuString(R.string.reader_fonts_download)) }
+        }
+        if (busy) LinearProgressIndicator(Modifier.fillMaxWidth())
+        run.message?.let { message ->
+            Text(message, color = MaterialTheme.colorScheme.error)
+            TextButton(onClick = { start() }) { Text(menuString(R.string.ui_retry)) }
+        }
+        val translated = run.parts.mapNotNull { it.translation }
+        if (translated.isNotEmpty()) {
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                com.veritas.reader.ui.kit.Button(enabled = !busy,
+                    onClick = { if (speaker.speaking) speaker.stop() else speaker.speak(translated, target) },
+                    modifier = Modifier.testTag("definition-translate-listen")) {
+                    Text(menuString(if (speaker.speaking) R.string.ui_stop else R.string.ui_listen))
+                }
+            }
+            if (speaker.noVoice) Text(menuString(R.string.translate_no_voice, nameOf(target)), color = MaterialTheme.colorScheme.error,
+                style = MaterialTheme.typography.bodyMedium)
+            androidx.compose.foundation.text.selection.SelectionContainer(Modifier.weight(1f).fillMaxWidth()) {
                 androidx.compose.foundation.layout.Column(Modifier.verticalScroll(androidx.compose.foundation.rememberScrollState()),
                     verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                    Text(result.getOrThrow(), style = MaterialTheme.typography.bodyLarge.copy(
-                        textDirection = androidx.compose.ui.text.style.TextDirection.Content))
-                    androidx.compose.foundation.Image(androidx.compose.ui.res.painterResource(R.drawable.menu_translation_google),
+                    translated.forEach {
+                        Text(it, style = MaterialTheme.typography.bodyLarge.copy(textDirection = androidx.compose.ui.text.style.TextDirection.Content))
+                    }
+                    if (by != com.veritas.reader.TranslatedBy.VERN) androidx.compose.foundation.Image(
+                        androidx.compose.ui.res.painterResource(R.drawable.menu_translation_google),
                         androidx.compose.ui.res.stringResource(R.string.menu_translation_attribution), Modifier.padding(top = 4.dp).height(20.dp))
                 }
+            }
+        }
+    }
+}
+
+/** Every language the translators know, with a search box so the reader need not scroll to theirs. */
+@Composable
+internal fun TranslationLanguagePicker(languages: List<String>, nameOf: (String) -> String, chosen: String, onPick: (String) -> Unit,
+    modifier: Modifier = Modifier) {
+    var query by remember { mutableStateOf("") }
+    val shown = remember(query, languages) {
+        val q = query.trim()
+        if (q.isEmpty()) languages else languages.filter { nameOf(it).contains(q, ignoreCase = true) || it.startsWith(q, ignoreCase = true) }
+    }
+    androidx.compose.foundation.layout.Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        OutlinedTextField(query, { query = it.take(40) }, singleLine = true, modifier = Modifier.fillMaxWidth().testTag("translate-language-search"),
+            label = { Text(menuString(R.string.ui_search)) })
+        androidx.compose.foundation.lazy.LazyColumn(Modifier.fillMaxWidth().weight(1f).testTag("translate-language-list")) {
+            items(shown.size) { i ->
+                val code = shown[i]
+                SheetItem(nameOf(code), onClick = { onPick(code) },
+                    trailing = { if (code == chosen) androidx.compose.material3.Icon(androidx.compose.material.icons.Icons.Filled.Check, null) })
             }
         }
     }

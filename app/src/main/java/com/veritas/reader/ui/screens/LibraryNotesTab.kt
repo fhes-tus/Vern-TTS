@@ -483,7 +483,7 @@ private fun NoteMenu(
             }
             Item(if (note.pinned) R.string.ui_unpin else R.string.ui_pin, if (note.pinned) Icons.Filled.PushPin else Icons.Outlined.PushPin) { onTogglePin(note.id) }
             if (actions != null) {
-                Item(R.string.ui_notebooks, androidx.compose.ui.graphics.vector.ImageVector.vectorResource(R.drawable.ic_vern_notebook)) { showNotebooks = true }
+                Item(R.string.ui_notebooks, androidx.compose.ui.graphics.vector.ImageVector.vectorResource(R.drawable.vern_nav_notebook)) { showNotebooks = true }
                 Item(R.string.ui_revision_history, Icons.Outlined.History) { showHistory = true }
             }
             Item(R.string.ui_share, Icons.Filled.Share) { shareGeneralNote(context, note) }

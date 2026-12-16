@@ -173,7 +173,7 @@
     <string name="listen_look_seekbar">شريط التقدم</string>
     <string name="listen_look_buttons">أزرار التشغيل</string>
     <string name="listen_look_background">الخلفية</string>
-    <string name="listen_look_seek_plain">بسيط</string>
+    <string name="listen_look_seek_plain">افتراضي</string>
     <string name="listen_look_seek_wavy">متموج</string>
     <string name="listen_look_seek_waveform">موجة صوتية</string>
     <string name="listen_look_buttons_classic">كلاسيكي</string>
@@ -182,6 +182,12 @@
     <string name="listen_look_back_theme">السمة</string>
     <string name="listen_look_back_colours">ألوان الغلاف</string>
     <string name="listen_look_back_blur">غلاف ضبابي</string>
+    <string name="listen_look_buttons_orbit">مدار</string>
+    <string name="listen_look_buttons_mosaic">فسيفساء</string>
+    <string name="listen_look_buttons_focus">تركيز</string>
+    <string name="listen_look_buttons_gallery">معرض</string>
+    <string name="listen_look_back_fluid">غلاف متدفق</string>
+    <string name="listen_look_back_monet">تدرج الغلاف</string>
     <plurals name="notif_streak_title">
         <item quantity="zero">سلسلة قراءتك (%d يوم) معرضة للانقطاع</item>
         <item quantity="one">سلسلة قراءتك (يوم واحد) معرضة للانقطاع</item>
