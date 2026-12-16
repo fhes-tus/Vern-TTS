@@ -77,12 +77,20 @@ internal fun PlaybackService.indexForEstimatedPosition(positionMs: Long): Int {
 internal fun PlaybackService.seekToEstimatedPosition(positionMs: Long) {
     if (chunks.isEmpty()) {
         val documentId = PlaybackStateStore.activeDocumentId ?: return
-        if (!loadDocument(documentId, PlaybackStateStore.currentIndex)) return
+        whenDocumentReady(documentId) {
+            if (loadDocument(documentId, PlaybackStateStore.currentIndex)) seekLoadedTo(positionMs)
+        }
+        return
     }
+    seekLoadedTo(positionMs)
+}
+
+@OptIn(UnstableApi::class)
+private fun PlaybackService.seekLoadedTo(positionMs: Long) {
     val targetIndex = indexForEstimatedPosition(positionMs).coerceIn(0, chunks.lastIndex)
     clearResumePoint()
     PlaybackStateStore.currentIndex = targetIndex
-    activeDocument?.let { repository.saveProgress(it.id, targetIndex) }
+    persistProgress(targetIndex)
     if (PlaybackStateStore.isPlaying) {
         speakCurrent()
     } else {

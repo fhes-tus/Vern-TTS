@@ -342,8 +342,9 @@ internal fun VeritasTheme(systemBarColor: Color? = null, content: @Composable ()
                 val file = CoverExtractor.coverFile(context, activeDocId)
                 if (file != null && file.exists()) {
                     runCatching {
-                        val bmp = android.graphics.BitmapFactory.decodeFile(file.absolutePath)
-                        if (bmp != null) androidx.palette.graphics.Palette.from(bmp).generate() else null
+                        // A small copy is enough to pick colours; the full cover can be several megapixels.
+                        val bmp = BookCoverLoader.decodeLarge(maxSide = 200) { file.inputStream() }
+                        if (bmp != null) androidx.palette.graphics.Palette.from(bmp).generate().also { bmp.recycle() } else null
                     }.getOrNull()
                 } else null
             }

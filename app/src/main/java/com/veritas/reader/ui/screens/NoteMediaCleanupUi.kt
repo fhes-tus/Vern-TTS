@@ -20,7 +20,7 @@ import com.veritas.reader.ui.kit.dangerTextColors
     var confirmation by remember { mutableStateOf(false) }
     var status by remember { mutableStateOf("Checking unused attachments…") }
     LaunchedEffect(Unit) {
-        runCatching { withContext(Dispatchers.IO) { repository.findUnusedNoteMedia() } }
+        com.veritas.reader.runCatchingCancellable { withContext(Dispatchers.IO) { repository.findUnusedNoteMedia() } }
             .onSuccess { candidates = it; status = if (it.isEmpty()) "No old unused note attachments" else "${it.size} unused attachments · ${formatVeritasBytes(it.sumOf { it.size })}" }
             .onFailure { status = "Could not safely check attachment references" }
     }
@@ -31,7 +31,7 @@ import com.veritas.reader.ui.kit.dangerTextColors
         confirmButton = { TextButton(onClick = {
             confirmation = false
             scope.launch {
-                runCatching { withContext(Dispatchers.IO) { repository.removeUnusedNoteMedia(candidates) } }
+                com.veritas.reader.runCatchingCancellable { withContext(Dispatchers.IO) { repository.removeUnusedNoteMedia(candidates) } }
                     .onSuccess { freed -> candidates = emptyList(); status = "Freed ${formatVeritasBytes(freed)} from unused attachments"; onCleaned() }
                     .onFailure { status = "Cleanup stopped; attachment references could not be verified" }
             }

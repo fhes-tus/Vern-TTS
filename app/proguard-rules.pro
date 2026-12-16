@@ -12,9 +12,16 @@
 -keep class com.k2fsa.sherpa.onnx.** { *; }
 -dontwarn com.k2fsa.sherpa.onnx.**
 
-# 2. Bouncy Castle Crypto Provider
-# BC registers algorithm implementations dynamically by constructing class names.
--keep class org.bouncycastle.** { *; }
+# 2. Bouncy Castle
+# PDFBox uses Bouncy Castle only for certificate-encrypted PDFs (PublicKeySecurityHandler), which need
+# the reader's private key and which Vern cannot open anyway; password and owner-restricted PDFs go
+# through the platform's own ciphers. Until 16 December 2026 the whole library was kept here (about a
+# third of the app's classes, post-quantum crypto included). Now R8 keeps only what PDFBox's code
+# reaches, plus the provider class PDFBox loads by name.
+-keep class org.bouncycastle.jce.provider.BouncyCastleProvider { public <init>(); }
+# The provider builds its algorithm tables by class name and treats a missing class as absent, but a
+# present one without its constructor as an internal error. Any table class R8 keeps keeps its constructor.
+-keepclassmembers class org.bouncycastle.**$Mappings { public <init>(); }
 -dontwarn org.bouncycastle.**
 
 # 3. PDFBox-Android & Harmony AWT Backport

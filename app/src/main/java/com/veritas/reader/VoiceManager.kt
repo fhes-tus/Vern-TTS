@@ -420,7 +420,7 @@ object VoiceManager {
                 val synthesized = previewSynthesisMutex.withLock {
                     kotlinx.coroutines.currentCoroutineContext().ensureActive()
                     val ttsEngine = previewEngineFor(context.applicationContext, voiceName, shaping)
-                    if (!ttsEngine.isReady()) null else ttsEngine.synthesize(text, resolvedRate, resolvedPitch)?.let { it to ttsEngine.sampleRate }
+                    if (!ttsEngine.awaitReady()) null else ttsEngine.synthesize(text, resolvedRate, resolvedPitch)?.let { it to ttsEngine.sampleRate }
                 }
                 if (synthesized == null) {
                     kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Main) {

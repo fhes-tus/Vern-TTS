@@ -67,6 +67,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -108,6 +109,7 @@ import com.veritas.reader.ui.kit.Button
 import com.veritas.reader.ui.kit.Card
 import com.veritas.reader.ui.kit.Checkbox
 import com.veritas.reader.ui.kit.DropdownMenu
+import com.veritas.reader.ui.kit.DropdownMenuItem
 import com.veritas.reader.ui.kit.TextButton
 import com.veritas.reader.ui.kit.VernMaterial
 import com.veritas.reader.ui.kit.dangerTextColors
@@ -358,6 +360,25 @@ fun StorageDialog(
                         if (breakdown.cacheBytes <= 0L) menuString(R.string.ui_temporary_cache_is_clean)
                         else menuString(R.string.settings_clear_cache, formatVeritasBytes(breakdown.cacheBytes)),
                         enabled = !cleaning && breakdown.cacheBytes > 0L, onClick = onClearCache)
+                }
+            }
+            val storageContext = androidx.compose.ui.platform.LocalContext.current
+            var cacheLimit by remember { mutableIntStateOf(com.veritas.reader.CacheJanitor.limitMb(storageContext)) }
+            SettingsSection(menuString(R.string.storage_cache_limit), menuString(R.string.storage_cache_limit_note)) {
+                SheetGroup {
+                    PickItem(menuString(R.string.storage_cache_limit), formatVeritasBytes(cacheLimit * 1024L * 1024L)) { close ->
+                        com.veritas.reader.CacheJanitor.LIMIT_CHOICES_MB.forEach { megabytes ->
+                            DropdownMenuItem(
+                                text = { Text(formatVeritasBytes(megabytes * 1024L * 1024L)) },
+                                trailingIcon = { if (megabytes == cacheLimit) Icon(Icons.Default.Check, null, tint = VernMaterial.ink()) },
+                                onClick = {
+                                    cacheLimit = megabytes
+                                    com.veritas.reader.CacheJanitor.setLimitMb(storageContext, megabytes)
+                                    close()
+                                }
+                            )
+                        }
+                    }
                 }
             }
             if (!cleanupMessage.isNullOrBlank()) Text(cleanupMessage, color = VernMaterial.ink())

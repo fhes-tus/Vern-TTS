@@ -28,11 +28,14 @@ import kotlin.math.roundToInt
 private val NON_ALPHANUM_LOWER_REGEX = Regex("[^a-z0-9 ]")
 class DocumentRepository(context: Context, internal val dbHelper: VeritasDatabaseHelper = VeritasDatabaseHelper.getInstance(context)) {
     internal val appContext = context.applicationContext
-    internal val prefs = appContext.getSharedPreferences("veritas_reader_library", Context.MODE_PRIVATE)
+    /** The settings file, with its large lists kept in the database: see [LibraryPreferences]. */
+    internal val prefs: android.content.SharedPreferences =
+        LibraryPreferences.get(appContext.getSharedPreferences("veritas_reader_library", Context.MODE_PRIVATE), dbHelper)
     internal val docsDir: File = File(appContext.filesDir, "reader_documents").apply { mkdirs() }
     internal val originalsDir: File = File(appContext.filesDir, "original_documents").apply { mkdirs() }
 
     init {
+        FreeSpace.remember(appContext)
         // Screens create this on the main thread, and background work can hold the lock for seconds. Wait only when
         // there is something to repair.
         if (RestoreRecoveryJournal.isPending(appContext.filesDir) || ApiCredentialStore.needsMigration(appContext)) {
@@ -599,31 +602,10 @@ class DocumentRepository(context: Context, internal val dbHelper: VeritasDatabas
             // A saved place inside a sentence counts letters of the old text.
             if (loadPersistedResumePoint()?.documentId == documentId) clearPersistedResumePoint()
 
-            val mirrored = runCatching {
-                val previousDocuments = readResilientJsonArray(KEY_DOCUMENTS)
-                val documentJson = JSONArray(documents.map { (if (it.id == documentId) updated else it).toJson() })
-                val retainedAnnotations = annotations.filterNot { it.documentId == documentId } + updatedAnchors
-                val annotationJson = JSONArray(retainedAnnotations
-                    .sortedWith(compareBy<ReaderAnnotation> { it.documentId }.thenBy { it.chunkIndex }.thenBy { it.type.name })
-                    .map { it.toJson() })
-                val mirror = prefs.edit()
-                if (previousDocuments.length() > 0) {
-                    // A legacy fallback must also point at the retained body for this book.
-                    for (index in 0 until previousDocuments.length()) {
-                        if (previousDocuments.optJSONObject(index)?.optString("id") == documentId) {
-                            previousDocuments.put(index, updated.toJson())
-                        }
-                    }
-                    mirror.putString("${KEY_DOCUMENTS}__bak", previousDocuments.toString())
-                }
-                mirror.putString(KEY_DOCUMENTS, documentJson.toString())
-                mirror.putString(KEY_ANNOTATIONS, annotationJson.toString())
-                mirror.commit()
-            }.getOrDefault(false)
-            if (mirrored && documents.none { it.id != documentId && it.fileName == current.fileName }) {
+            // The database row now names the new body; the old one goes unless another book shares it.
+            if (documents.none { it.id != documentId && it.fileName == current.fileName }) {
                 runCatching { previous.delete() }
             }
-            if (!mirrored) Log.w(TAG, "Kept previous reading text after the compatibility preferences could not be refreshed.")
             ReaderTextModelCache.invalidate(documentId)
             outlineCache.remove(documentId)
             updateVeritasWidgets(appContext)
@@ -1171,14 +1153,18 @@ class DocumentRepository(context: Context, internal val dbHelper: VeritasDatabas
         prefs.edit().remove("dismissed_hero_doc_ids").remove("dismissed_hero_doc_id").apply()
     }
 
-    fun saveProgress(documentId: String, currentIndex: Int) = synchronized(LIBRARY_WRITE_LOCK) {
+    /**
+     * [known] is the caller's copy of the book when it already has one (playback does, for every
+     * sentence), so finishing the book is detected without reading its row back.
+     */
+    fun saveProgress(documentId: String, currentIndex: Int, known: SavedDocument? = null) = synchronized(LIBRARY_WRITE_LOCK) {
         removeDismissedHeroDocId(documentId)
         setHeroContinueDismissed(false)
         if (documentId == getDismissedHeroDocId()) setDismissedHeroDocId(null)
         dbHelper.updateDocumentProgress(documentId, currentIndex, System.currentTimeMillis())
         // Reading to the last sentence finishes a book, as Listen reaching the end always did.
-        // One row, without the sentence-index check findDocument makes: this runs for every sentence played.
-        dbHelper.getDocumentById(documentId, docsDir)?.takeIf { ReaderTrackerMath.reachesEnd(currentIndex, it.chunkCount) }
+        val book = known?.takeIf { it.id == documentId && it.chunkCount > 0 } ?: dbHelper.getDocumentById(documentId, docsDir)
+        book?.takeIf { ReaderTrackerMath.reachesEnd(currentIndex, it.chunkCount) }
             ?.let { recordDocumentCompletion(it.id, it.title, System.currentTimeMillis()) }
         scheduleReadingWidgetRefresh(appContext)
     }
@@ -1204,6 +1190,7 @@ class DocumentRepository(context: Context, internal val dbHelper: VeritasDatabas
             originalFile(doc)?.let { runCatching { it.delete() } }
             CoverExtractor.deleteCover(appContext, documentId)
         }
+        CacheJanitor.removeBookFiles(appContext, documentId)
         dbHelper.deleteDocumentById(documentId)
         removeFromQueue(documentId)
         // Keep annotations, document notes, and history available after book deletion.
@@ -1365,10 +1352,9 @@ class DocumentRepository(context: Context, internal val dbHelper: VeritasDatabas
     }
 
     internal fun saveDocuments(documents: List<SavedDocument>) = synchronized(LIBRARY_WRITE_LOCK) {
+        // The database is the library. Until 16 December 2026 every save also wrote the whole list into
+        // the settings file twice (JSON and a backup copy); nothing has read those copies since the move.
         dbHelper.replaceAllDocuments(documents)
-        val array = JSONArray()
-        documents.forEach { array.put(it.toJson()) }
-        commitResilientJson(KEY_DOCUMENTS, array.toString())
         updateVeritasWidgets(appContext)
     }
 

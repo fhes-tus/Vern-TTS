@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Strings added in the 16 December 2026 release pass. Generated; keep all ten languages together. -->
+<resources>
+    <string name="storage_cache_limit">Limite de cache</string>
+    <string name="storage_cache_limit_note">O Vern mantém os arquivos temporários abaixo deste tamanho e remove os arquivos criados para compartilhar após um dia.</string>
+</resources>

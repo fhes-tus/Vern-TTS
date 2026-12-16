@@ -166,6 +166,9 @@ open class MainActivity : AppCompatActivity() {
         // device's TTS engine isn't Google's, which degrades highlighting/voice quality.
         CrashReporter.install(this)
         CrashReporter.offerPendingReport(this)
+        CrashReporter.recordProcessExits(this)
+        AppMemory.install(this)
+        CacheJanitor.scheduleAfterStart(this)
         maybeShowTtsEngineHint()
         runCatching { AutoBackupWorker.configure(this, startupAppearance.autoBackupWeekly) }
             .onFailure { android.util.Log.w("AutoBackupWorker", "Could not reconcile weekly backup scheduling.", it) }

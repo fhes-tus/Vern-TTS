@@ -13,7 +13,7 @@ import java.util.concurrent.atomic.AtomicBoolean
 
 /** No automatic replay of an ambiguous POST failure. Redirects never receive credentials. */
 internal class CloudSpeechTransport(
-    private val open: (URL) -> HttpURLConnection = { it.openConnection() as HttpURLConnection },
+    private val open: (URL) -> HttpURLConnection = { VernHttp.open(it) },
     private val onSubmission: (CloudVoiceProvider,Int) -> Unit = { _, _ -> },
     private val scheduleTimeout: (Long, () -> Unit) -> AutoCloseable = CloudSpeechTimeouts::schedule
 ) {

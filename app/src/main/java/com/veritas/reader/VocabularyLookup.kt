@@ -133,7 +133,7 @@ internal object VocabularyLookup {
     }
 
     private fun fetchJson(url: String): String? {
-        val connection = URI(url).toURL().openConnection() as HttpURLConnection
+        val connection = VernHttp.open(URI(url).toURL())
         return try {
             connection.connectTimeout = 6000
             connection.readTimeout = 6000

@@ -385,7 +385,8 @@ object DocumentExtractor {
                 val cacheDir = java.io.File(context.cacheDir, cacheKey)
                 cacheDir.mkdirs()
 
-                val ocrSemaphore = kotlinx.coroutines.sync.Semaphore(3)
+                // Each OCR page holds a full-size page picture; phones with little memory do one at a time.
+                val ocrSemaphore = kotlinx.coroutines.sync.Semaphore(if (AppMemory.lowRam) 1 else 3)
 
                 val deferredResults = (0 until pagesToProcess).map { offset ->
                     coroutineContext.ensureActive()
@@ -751,37 +752,20 @@ object DocumentExtractor {
                 .distinct()
                 .take(MAX_PPTX_OCR_IMAGES)
                 .toSet()
-            val mediaBytes = mutableMapOf<String, ByteArray>()
-            if (wantedPaths.isNotEmpty()) {
-                BoundedZipInputStream(ByteArrayInputStream(bytes)).use { zip ->
-                    while (true) {
-                        val entry = zip.nextEntry ?: break
-                        val name = entry.name.trimStart('/')
-                        if (!entry.isDirectory && name in wantedPaths) {
-                            mediaBytes[name] = zip.readBytes()
-                            if (mediaBytes.size == wantedPaths.size) break
-                        }
-                    }
-                }
-            }
             val ocrByPath = mutableMapOf<String, List<String>>()
-            for ((path, imageBytes) in mediaBytes) {
-                coroutineContext.ensureActive()
-                if (!hasImportTimeRemaining(deadlineMillis)) {
-                    partial = true
-                    diagnostics.add("Some slide images ran out of time during OCR; re-import to retry.")
-                    break
-                }
+            // One picture in memory at a time: each is read from the zip, read by OCR and dropped,
+            // instead of every slide picture being held at once on top of the whole file.
+            suspend fun readPicture(path: String, imageBytes: ByteArray) {
                 val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
                 BitmapFactory.decodeByteArray(imageBytes, 0, imageBytes.size, bounds)
                 // Decoration filter: logos, icons, and dividers aren't worth reading.
-                if (minOf(bounds.outWidth, bounds.outHeight) < MIN_PPTX_OCR_IMAGE_DIMENSION) continue
+                if (minOf(bounds.outWidth, bounds.outHeight) < MIN_PPTX_OCR_IMAGE_DIMENSION) return
                 val sampled = BitmapFactory.Options().apply {
                     inSampleSize = (bounds.outWidth / OCR_RENDER_TARGET_WIDTH).coerceAtLeast(1)
                 }
                 val bitmap = runCatching {
                     BitmapFactory.decodeByteArray(imageBytes, 0, imageBytes.size, sampled)
-                }.getOrNull() ?: continue
+                }.getOrNull() ?: return
                 try {
                     val recognized = runCatching {
                         formatRecognizedText(recognizeText(InputImage.fromBitmap(bitmap, 0)))
@@ -790,6 +774,26 @@ object DocumentExtractor {
                     if (lines.isNotEmpty()) ocrByPath[path] = lines
                 } finally {
                     bitmap.recycle()
+                }
+            }
+            if (wantedPaths.isNotEmpty()) {
+                var seen = 0
+                BoundedZipInputStream(ByteArrayInputStream(bytes)).use { zip ->
+                    while (true) {
+                        val entry = zip.nextEntry ?: break
+                        val name = entry.name.trimStart('/')
+                        if (!entry.isDirectory && name in wantedPaths) {
+                            seen++
+                            coroutineContext.ensureActive()
+                            if (!hasImportTimeRemaining(deadlineMillis)) {
+                                partial = true
+                                diagnostics.add("Some slide images ran out of time during OCR; re-import to retry.")
+                                break
+                            }
+                            readPicture(name, zip.readBytes())
+                            if (seen == wantedPaths.size) break
+                        }
+                    }
                 }
             }
             if (ocrByPath.isNotEmpty()) {

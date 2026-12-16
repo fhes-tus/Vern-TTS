@@ -197,6 +197,14 @@ object ReaderTextModelCache {
         return model
     }
 
+    /** Keeps only the [keep] most recently used books, for when the app goes to the background. */
+    fun trimTo(keep: Int) {
+        synchronized(cache) {
+            val surplus = cache.size - keep
+            if (surplus > 0) cache.keys.take(surplus).forEach { cache.remove(it) }
+        }
+    }
+
     fun invalidate(documentId: String) {
         synchronized(cache) {
             val prefix = "${documentId.ifBlank { "anonymous" }}:"

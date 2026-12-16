@@ -47,7 +47,8 @@ class PiperEngine(private val context: Context, private val voiceId: String,
         }
         requireNotNull(native).use(work)
     }
-    override fun isReady(): Boolean = !closed && runBlocking { withNative { it.isReady } }
+    override fun isReady(): Boolean = !closed && runBlocking { awaitReady() }
+    override suspend fun awaitReady(): Boolean = !closed && withContext(Dispatchers.Default) { withNative { it.isReady } }
     override suspend fun synthesize(sentence: String, rate: Float, pitch: Float): ShortArray? =
         synthesizeFloat(sentence, rate, pitch)?.pcm16()
     override suspend fun synthesizeFloat(sentence: String, rate: Float, pitch: Float): FloatPcmAudio? = withContext(Dispatchers.Default) {

@@ -48,7 +48,10 @@ internal fun VeritasPdfViewerActivity.loadPdfMetadataAndLinks(uri: Uri) {
                         }
                         val links = extractLinksFromPdf(pdDoc)
                         val allLinks = links.values.flatten()
-                        cacheFile?.let { runCatching { writePdfOutlineCache(it, toc, links) } }
+                        cacheFile?.let { file ->
+                            runCatching { writePdfOutlineCache(file, toc, links) }
+                            document?.let { CacheJanitor.replaceOutline(it.id, file) }
+                        }
                         withContext(Dispatchers.Main) {
                             pdfLinksByPage = links
                             allDocumentLinks = allLinks

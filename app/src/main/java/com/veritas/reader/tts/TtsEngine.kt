@@ -21,6 +21,12 @@ interface TtsEngine {
     fun isReady(): Boolean
 
     /**
+     * Suspending form of [isReady] for coroutines. Engines that load a model on first use wait
+     * for it without blocking the thread; [isReady] stays for callers that are not coroutines.
+     */
+    suspend fun awaitReady(): Boolean = isReady()
+
+    /**
      * Sample rate of the synthesized PCM audio in Hz (e.g. 22050 Hz or 24000 Hz).
      */
     val sampleRate: Int
@@ -45,6 +51,7 @@ internal class DeferredTtsEngine(factory: () -> TtsEngine) : TtsEngine, Playback
     override suspend fun synthesizeFloat(sentence: String, rate: Float, pitch: Float): FloatPcmAudio? =
         delegate.value.synthesizeFloat(sentence, rate, pitch)
     override fun isReady(): Boolean = delegate.value.isReady()
+    override suspend fun awaitReady(): Boolean = delegate.value.awaitReady()
     override val sampleRate: Int get() = delegate.value.sampleRate
     override fun shutdown() { if (delegate.isInitialized()) delegate.value.shutdown() }
     override suspend fun awaitShutdown() { if (delegate.isInitialized()) delegate.value.awaitShutdown() }

@@ -452,29 +452,22 @@ internal fun ReaderPageItemView(
                             }
                             if (pageNumber == 1) {
                                 val coverFile = remember(document.id) { CoverExtractor.coverFile(context, document.id.orEmpty()) }
-                                val coverBitmap = remember(coverFile, document.id, document.title) {
-                                    coverFile?.takeIf { it.exists() }?.let { file ->
-                                        runCatching { android.graphics.BitmapFactory.decodeFile(file.absolutePath) }.getOrNull()
+                                // Read and decoded off the main thread, at display size, not full size while drawing.
+                                val coverBitmap = androidx.compose.runtime.produceState<android.graphics.Bitmap?>(null, coverFile, document.id, document.title) {
+                                    value = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { coverFile?.takeIf { it.exists() }?.let { file ->
+                                        com.veritas.reader.BookCoverLoader.decodeLarge { file.inputStream() }
                                     } ?: run {
                                         val classic = CURATED_CLASSICS.firstOrNull { c ->
                                             document.title.contains(c.title, ignoreCase = true) ||
                                                 (document.id?.contains(c.id, ignoreCase = true) == true)
                                         }
                                         if (classic != null) {
-                                            runCatching {
-                                                context.assets.open("covers/${classic.id}.jpg").use { stream ->
-                                                    android.graphics.BitmapFactory.decodeStream(stream)
-                                                }
-                                            }.getOrNull()
+                                            com.veritas.reader.BookCoverLoader.decodeLarge { context.assets.open("covers/${classic.id}.jpg") }
                                         } else if (document.title.contains("Who Moved My Cheese", ignoreCase = true)) {
-                                            runCatching {
-                                                context.assets.open("covers/who_moved_my_cheese.jpg").use { stream ->
-                                                    android.graphics.BitmapFactory.decodeStream(stream)
-                                                }
-                                            }.getOrNull()
+                                            com.veritas.reader.BookCoverLoader.decodeLarge { context.assets.open("covers/who_moved_my_cheese.jpg") }
                                         } else null
-                                    }
-                                }
+                                    } }
+                                }.value
                                 if (coverBitmap != null) {
                                     var coverExpanded by remember { mutableStateOf(false) }
                                     if (coverExpanded) {

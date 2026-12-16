@@ -151,7 +151,7 @@ internal fun ReadingSessionsDashboardDialog(snapshot: ReaderTrackerSnapshot, doc
     var calendarOpen by rememberSaveable { mutableStateOf(false) }
     fun refreshAfter(write: () -> Unit) {
         scope.launch {
-            runCatching { withContext(Dispatchers.IO) { write() } }
+            com.veritas.reader.runCatchingCancellable { withContext(Dispatchers.IO + kotlinx.coroutines.NonCancellable) { write() } }
             tracker.flush() // reloads the snapshot
         }
     }

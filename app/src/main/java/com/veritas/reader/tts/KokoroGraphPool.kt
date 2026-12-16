@@ -41,7 +41,8 @@ internal class KokoroGraphPool(private val context: Context, private val role: S
         @Volatile private var retired = false
         @Volatile private var outputRate = 24000
         override val sampleRate get() = outputRate
-        override fun isReady(): Boolean = runBlocking {
+        override fun isReady(): Boolean = runBlocking { awaitReady() }
+        override suspend fun awaitReady(): Boolean = withContext(Dispatchers.Default) {
             lock.withLock { if (retired || closed) false else load(voiceId).use { outputRate = it.sampleRate; it.isReady() } }
         }
         override suspend fun synthesize(sentence: String, rate: Float, pitch: Float): ShortArray? =

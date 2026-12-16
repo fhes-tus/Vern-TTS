@@ -572,11 +572,8 @@ internal fun DocumentRepository.loadAllAnnotationsFromPrefsRaw(): List<ReaderAnn
 
 fun DocumentRepository.saveAllAnnotations(annotations: List<ReaderAnnotation>): Unit = synchronized(DocumentRepository.LIBRARY_WRITE_LOCK) {
     val owned = annotations.map { it.withManagedAudio(appContext) }
+    // The database holds the annotations; the copy once kept in the settings file is retired.
     dbHelper.replaceAllAnnotations(owned)
-    val array = JSONArray()
-    owned.sortedWith(compareBy<ReaderAnnotation> { it.documentId }.thenBy { it.chunkIndex }.thenBy { it.type.name })
-        .forEach { array.put(it.toJson()) }
-    prefs.edit { putString(DocumentRepository.KEY_ANNOTATIONS, array.toString()) }
 }
 
 fun DocumentRepository.loadAllFlashcards(): List<FlashcardProgress> = synchronized(DocumentRepository.LIBRARY_WRITE_LOCK) {

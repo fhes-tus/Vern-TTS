@@ -109,7 +109,7 @@ object ReaderFontStore {
         val ext = if (url.substringBefore('?').endsWith(".otf", ignoreCase = true)) "otf" else "ttf"
         val target = File(dir(context), "$id.$ext")
         val tmp = File(dir(context), "$id.part")
-        val connection = (URL(url).openConnection() as HttpURLConnection).apply {
+        val connection = VernHttp.open(URL(url)).apply {
             connectTimeout = 15_000
             readTimeout = 30_000
         }
@@ -139,7 +139,7 @@ object ReaderFontStore {
     /** Size in bytes from a HEAD request, or null when offline. */
     suspend fun remoteSize(url: String): Long? = withContext(Dispatchers.IO) {
         runCatching {
-            val c = (URL(url).openConnection() as HttpURLConnection).apply {
+            val c = VernHttp.open(URL(url)).apply {
                 requestMethod = "HEAD"; connectTimeout = 8_000; readTimeout = 8_000
             }
             try { c.contentLengthLong.takeIf { it > 0 } } finally { c.disconnect() }
@@ -156,7 +156,7 @@ object GitHubFontLibrary {
     private const val DAY_MS = 24L * 60 * 60 * 1000
 
     private fun get(url: String): String {
-        val c = (URL(url).openConnection() as HttpURLConnection).apply {
+        val c = VernHttp.open(URL(url)).apply {
             connectTimeout = 15_000; readTimeout = 30_000
             setRequestProperty("Accept", "application/vnd.github+json")
         }
@@ -242,7 +242,7 @@ object FontPreviews {
         try {
             val url = runCatching { subsetUrl(name) }.getOrNull() ?: fallbackUrl ?: return@withContext null
             val tmp = File(dir(context), target.name + ".part")
-            val c = (URL(url).openConnection() as HttpURLConnection).apply { connectTimeout = 10_000; readTimeout = 20_000 }
+            val c = VernHttp.open(URL(url)).apply { connectTimeout = 10_000; readTimeout = 20_000 }
             try {
                 if (c.responseCode !in 200..299) return@withContext null
                 c.inputStream.use { input -> tmp.outputStream().use { input.copyTo(it) } }
@@ -262,7 +262,7 @@ object FontPreviews {
     private fun subsetUrl(name: String): String? {
         val family = java.net.URLEncoder.encode(name, "UTF-8")
         val text = java.net.URLEncoder.encode(name, "UTF-8")
-        val c = (URL("https://fonts.googleapis.com/css2?family=$family&text=$text").openConnection() as HttpURLConnection).apply {
+        val c = VernHttp.open(URL("https://fonts.googleapis.com/css2?family=$family&text=$text")).apply {
             connectTimeout = 10_000; readTimeout = 15_000
             // An Android user agent gets TrueType rather than WOFF2, which Typeface cannot read.
             setRequestProperty("User-Agent", "Dalvik/2.1.0 (Linux; U; Android 14)")

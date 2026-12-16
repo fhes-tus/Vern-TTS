@@ -41,6 +41,7 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -107,7 +108,9 @@ internal fun ActualDocumentView(
     /** Selected text plus the 1-based page it was selected on, so the match can be scoped. */
     onReadFromSentence: ((String, Int) -> Unit)? = null,
     onSelectionAction: (ReaderSelectionAction, String, Int) -> Unit = { _, _, _ -> },
-    initialPaperToneMode: PaperToneMode = PaperToneMode.fromString(repository.loadReaderSettings().paperToneMode),
+    initialPaperToneMode: PaperToneMode? = null,
+    /** The reader's live settings; without them they are read once from the repository. */
+    readerSettings: ReaderSettings? = null,
     onPaperToneModeChange: ((PaperToneMode) -> Unit)? = null,
     readerDocument: ReaderDocument? = null,
     /** This book's bookmarks and notes, for the Bookmarks panel opened over the page. */
@@ -128,7 +131,16 @@ internal fun ActualDocumentView(
 ) {
     val context = androidx.compose.ui.platform.LocalContext.current
     val resources = LocalResources.current
-    val pageSettings = remember(document.id) { repository.loadReaderSettings() }
+    val storedSettings = remember(document.id, readerSettings == null) { if (readerSettings == null) repository.loadReaderSettings() else null }
+    val pageSettings = readerSettings ?: storedSettings ?: ReaderSettings()
+    val settingsScope = rememberCoroutineScope()
+    /** Saves through the reader when it is there, else straight to the repository; a started save always finishes. */
+    val updateSettings: (ReaderSettings.() -> ReaderSettings) -> Unit = { change ->
+        onReaderSettingsUpdate?.invoke(change) ?: settingsScope.launch(Dispatchers.IO + kotlinx.coroutines.NonCancellable) {
+            repository.saveReaderSettings(repository.loadReaderSettings().change())
+        }
+    }
+    val startPaperTone = initialPaperToneMode ?: PaperToneMode.fromString(pageSettings.paperToneMode)
     val configuration = androidx.compose.ui.platform.LocalConfiguration.current
     val isLandscape = configuration.orientation == android.content.res.Configuration.ORIENTATION_LANDSCAPE
     // Looked up once per book, not on every redraw (it checks the file on disk).
@@ -149,8 +161,8 @@ internal fun ActualDocumentView(
     var pageTurnDirection by remember(document.id) { mutableIntStateOf(0) }
     var topBarVisible by remember { mutableStateOf(!isLandscape) }
     var bottomBarVisible by remember { mutableStateOf(!isLandscape) }
-    var paperToneMode by remember(initialPaperToneMode) {
-        mutableStateOf(initialPaperToneMode)
+    var paperToneMode by remember(startPaperTone) {
+        mutableStateOf(startPaperTone)
     }
     var selectedCanvasText by remember { mutableStateOf<String?>(null) }
     var showJumpToPageDialog by remember { mutableStateOf(false) }
@@ -158,7 +170,7 @@ internal fun ActualDocumentView(
     var showOutlineDialog by remember { mutableStateOf(false) }
     var showViewerSettings by remember { mutableStateOf(false) }
     var showViewerMore by remember { mutableStateOf(false) }
-    var pageEffect by remember(document.id) { mutableStateOf(repository.loadReaderSettings().pageTurnStyle) }
+    var pageEffect by remember(document.id) { mutableStateOf(pageSettings.pageTurnStyle) }
     // Pages one under the other, shared with the reader's Scrolling switch as the page effect is.
     var scrolling by remember(document.id) { mutableStateOf(pageSettings.readingLayout == "scroll") }
     var showBookmarks by remember { mutableStateOf(false) }
@@ -829,25 +841,19 @@ internal fun ActualDocumentView(
             paperTone = paperToneMode,
             onPaperTone = { newMode ->
                 paperToneMode = newMode
-                kotlinx.coroutines.CoroutineScope(Dispatchers.IO).launch {
-                    repository.saveReaderSettings(repository.loadReaderSettings().copy(paperToneMode = newMode.name.lowercase()))
-                }
+                updateSettings { copy(paperToneMode = newMode.name.lowercase()) }
                 onPaperToneModeChange?.invoke(newMode)
             },
             scrolling = scrolling,
             onScrolling = { on ->
                 scrolling = on
                 val layout = if (on) "scroll" else "pages"
-                onReaderSettingsUpdate?.invoke { copy(readingLayout = layout) } ?: kotlinx.coroutines.CoroutineScope(Dispatchers.IO).launch {
-                    repository.saveReaderSettings(repository.loadReaderSettings().copy(readingLayout = layout))
-                }
+                updateSettings { copy(readingLayout = layout) }
             },
             pageEffect = pageEffect.takeIf { pagedKind },
             onPageEffect = { effect ->
                 pageEffect = effect
-                onReaderSettingsUpdate?.invoke { copy(pageTurnStyle = effect) } ?: kotlinx.coroutines.CoroutineScope(Dispatchers.IO).launch {
-                    repository.saveReaderSettings(repository.loadReaderSettings().copy(pageTurnStyle = effect))
-                }
+                updateSettings { copy(pageTurnStyle = effect) }
             },
             onBookmarks = { showBookmarks = true },
             onBookNotes = onOpenBookNotes,

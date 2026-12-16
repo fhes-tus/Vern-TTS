@@ -30,14 +30,14 @@ internal class NeuralAudioExporter(
         var engine: TtsEngine? = null
         var engineVoice = ""
         var parts = 0
-        fun engineFor(id: String): TtsEngine {
+        suspend fun engineFor(id: String): TtsEngine {
             require(VoiceManager.isVeritasEngine(VoiceManager.engineForVoice(id))) { "Mixed Android and neural character voices cannot yet be exported together. Choose neural character voices or turn off full cast." }
             if (engineVoice != id) {
                 engine?.shutdown(); engine = null
                 engine = createEngine(id)
                 engineVoice = id
             }
-            return requireNotNull(engine).also { require(it.isReady()) { "The selected neural voice could not initialize." } }
+            return requireNotNull(engine).also { require(it.awaitReady()) { "The selected neural voice could not initialize." } }
         }
         try {
             val outputRate = engineFor(voice.voiceName).sampleRate

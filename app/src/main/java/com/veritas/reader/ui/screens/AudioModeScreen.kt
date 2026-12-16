@@ -196,6 +196,7 @@ internal object AudioCoverCache {
     fun put(key: String, pair: Pair<android.graphics.Bitmap, androidx.palette.graphics.Palette?>) {
         memoryCache.put(key, pair)
     }
+    fun clear() = memoryCache.evictAll()
 }
 
 @Composable

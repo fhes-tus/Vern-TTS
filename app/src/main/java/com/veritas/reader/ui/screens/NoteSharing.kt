@@ -22,6 +22,7 @@ import java.util.zip.ZipOutputStream
 import org.json.JSONObject
 import org.json.JSONArray
 import kotlinx.coroutines.*
+import androidx.lifecycle.lifecycleScope
 
 internal object NoteSharing {
     fun blocks(note: GeneralNote): List<NoteBlock> {
@@ -226,7 +227,9 @@ internal object NoteSharing {
 
     private fun prepareAndShare(context: Context, prepare: () -> Intent) {
         Toast.makeText(context, "Preparing to share…", Toast.LENGTH_SHORT).show()
-        CoroutineScope(Dispatchers.Main).launch {
+        // Tied to the screen that asked: leaving it cancels the preparation instead of sharing later.
+        val owner = (context as? androidx.lifecycle.LifecycleOwner)?.lifecycleScope ?: CoroutineScope(Dispatchers.Main)
+        owner.launch(Dispatchers.Main) {
             try { launchShare(context, withContext(Dispatchers.IO) { prepare() }, "Share from Vern") }
             catch (failure: Exception) { Toast.makeText(context, failure.message ?: "Could not prepare sharing", Toast.LENGTH_LONG).show() }
         }

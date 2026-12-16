@@ -560,6 +560,7 @@ internal fun VeritasReaderApp(
                         document = activeMetadata,
                         repository = documentRepository,
                         readerDocument = activeDoc,
+                        readerSettings = uiState.readerSettings,
                         animatedVisibilityScope = this@AnimatedContent,
                         activeSentencePage = activeSentence?.pageNumber ?: 0,
                         activeSentenceText = activeSentence?.text.orEmpty(),

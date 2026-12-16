@@ -31,6 +31,7 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -125,8 +126,13 @@ fun BooknotesDialog(
 ) {
     val context = LocalContext.current
     val docRepo = remember(context) { DocumentRepository(context.applicationContext) }
-    var generalMemos by remember(document.id) {
-        mutableStateOf(docRepo.loadDocumentNoteAudio(document.id.orEmpty()))
+    var generalMemos by remember(document.id) { mutableStateOf<List<Pair<String, Int>>>(emptyList()) }
+    // Read off the main thread, not while the panel draws.
+    LaunchedEffect(document.id) {
+        val stored = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+            docRepo.loadDocumentNoteAudio(document.id.orEmpty())
+        }
+        generalMemos = (stored + generalMemos).distinct()
     }
     val recordingState by VoiceNoteRecorder.recordingState.collectAsState()
     var isRecordingGeneral by remember { mutableStateOf(false) }

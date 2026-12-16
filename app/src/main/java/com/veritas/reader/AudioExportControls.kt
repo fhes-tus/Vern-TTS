@@ -31,7 +31,7 @@ internal fun AudioExportOptions(
 ) {
     val context = LocalContext.current
     val storage by produceState<Pair<Double, Long>?>(null, chunks, rate) {
-        value = withContext(Dispatchers.IO) { estimateAudioExportSeconds(chunks, rate) to context.cacheDir.usableSpace }
+        value = withContext(Dispatchers.IO) { estimateAudioExportSeconds(chunks, rate) to FreeSpace.available(context.cacheDir, context) }
     }
     VernAlertDialog(
         onDismissRequest = onDismiss,

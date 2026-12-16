@@ -95,8 +95,8 @@ fun ReaderViewModel.checkForUpdates(isManual: Boolean = false) {
                 return@launch
             }
             val (release, localVersion) = withContext(Dispatchers.IO) {
-                val connection = java.net.URI("https://api.github.com/repos/fhes-tus/Vern-TTS/releases/latest")
-                    .toURL().openConnection() as HttpURLConnection
+                val connection = com.veritas.reader.VernHttp.open(java.net.URI("https://api.github.com/repos/fhes-tus/Vern-TTS/releases/latest")
+                    .toURL())
                 val release = try {
                     connection.requestMethod = "GET"
                     connection.setRequestProperty("Accept", "application/vnd.github.v3+json")

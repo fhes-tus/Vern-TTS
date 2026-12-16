@@ -79,7 +79,7 @@ internal class MixedAudioExporter(private val context: Context,
                             neuralVoice = voice; neuralShaping = segment.voice.voiceShaping
                         }
                         val engine = requireNotNull(neural)
-                        require(engine.isReady()) { "${segment.voice.displayName} could not initialize." }
+                        require(engine.awaitReady()) { "${segment.voice.displayName} could not initialize." }
                         val audio = engine.synthesizeFloat(segment.spoken.text, segment.rate, segment.pitch)
                         coroutineContext.ensureActive()
                         require(audio != null && audio.samples.isNotEmpty()) { "${segment.voice.displayName} produced no audio for part ${parts + 1}." }

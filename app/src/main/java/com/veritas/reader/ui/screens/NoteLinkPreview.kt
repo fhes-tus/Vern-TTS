@@ -166,7 +166,7 @@ internal object NoteLinks {
                         return@withTimeoutOrNull null
                     }
                     val (value, redirect) = coroutineScope {
-                        val connection = URI(target).toURL().openConnection() as HttpURLConnection
+                        val connection = com.veritas.reader.VernHttp.open(URI(target).toURL())
                         val result = async {
                             try {
                                 runInterruptible {

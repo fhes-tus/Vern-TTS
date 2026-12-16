@@ -119,7 +119,7 @@ internal suspend fun postAi(
     onText: suspend (String) -> Unit
 ): Unit = withContext(Dispatchers.IO) {
     coroutineScope {
-        val connection = (URL(request.url).openConnection() as HttpURLConnection).apply {
+        val connection = VernHttp.open(URL(request.url)).apply {
             instanceFollowRedirects = false
             requestMethod = "POST"
             request.headers.forEach(::setRequestProperty)

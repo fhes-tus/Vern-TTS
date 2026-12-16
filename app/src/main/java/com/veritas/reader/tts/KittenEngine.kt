@@ -19,7 +19,8 @@ internal class KittenEngine(context: Context, voiceId: String, role: SpeechModel
     },OfflineTts::free)
     @Volatile private var closed = false
     override val sampleRate: Int get() = 24000
-    override fun isReady() = !closed && runBlocking { native.use { it.isReady } }
+    override fun isReady() = !closed && runBlocking { awaitReady() }
+    override suspend fun awaitReady(): Boolean = !closed && withContext(Dispatchers.Default) { native.use { it.isReady } }
     override suspend fun synthesize(sentence: String,rate: Float,pitch: Float): ShortArray? = synthesizeFloat(sentence,rate,pitch)?.pcm16()
     override suspend fun synthesizeFloat(sentence: String,rate: Float,pitch: Float): FloatPcmAudio? = withContext(Dispatchers.Default) {
         val clean = NeuralSpeechText.prepare(sentence)
