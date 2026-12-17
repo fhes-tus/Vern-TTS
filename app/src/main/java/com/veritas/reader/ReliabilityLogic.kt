@@ -103,37 +103,6 @@ object SpeechSanitizer {
     }
 
     /**
-     * Determines if an individual token is an axis tick (numeric, currency, percentage, quarter, month, day).
-     */
-    fun isAxisTickToken(rawToken: String): Boolean {
-        val token = rawToken.trim().trimEnd('.', ',', ';', ':')
-        if (token.isEmpty()) return false
-        val lower = token.lowercase(Locale.ROOT)
-        return lower in MONTH_TICK_TOKENS ||
-            lower in DAY_TICK_TOKENS ||
-            QUARTER_TICK_PATTERN.matches(lower) ||
-            AXIS_TICK_PATTERN.matches(token)
-    }
-
-    /**
-     * Detects floating graph axis tick sequences (e.g. "0 10 20 30 40 50", "0% 25% 50% 75%", "Jan Feb Mar Apr")
-     * extracted from charts. This heuristic alone cannot distinguish a chart from a meaningful list;
-     * it must not be used to mute ordinary book text without structural evidence.
-     */
-    fun isGraphAxisNoise(text: String): Boolean {
-        val trimmed = text.trim()
-        if (trimmed.isEmpty()) return false
-        if (trimmed.startsWith("#") || trimmed.startsWith("|")) return false
-
-        val tokens = trimmed.split(Regex("""[\s,;]+""")).filter { it.isNotBlank() }
-        if (tokens.size < 3) return false
-
-        val tickCount = tokens.count { isAxisTickToken(it) }
-        val tickRatio = tickCount.toDouble() / tokens.size.toDouble()
-        return tickRatio >= 0.80
-    }
-
-    /**
      * Adds a pause to a table cell without assigning a meaning to missing or ambiguous values.
      */
     fun formatTableCellForSpeech(cell: String): String {
@@ -145,14 +114,6 @@ object SpeechSanitizer {
         if (cleaned.text.isEmpty()) return cleaned
         return if (cleaned.text.trimEnd { it.isWhitespace() || SpeechPunctuation.isClosingDelimiter(it) }
             .lastOrNull()?.let { it in ".!?:…" } == true) cleaned else cleaned.appendPause()
-    }
-
-    /**
-     * Turns a table row into spaced sentences where each column ends with a period (.) to trigger
-     * a natural vocal pitch drop and breathing pause between columns.
-     */
-    fun formatTableRowForSpeech(rowText: String): String {
-        return formatTableRow(SpokenText.identity(rowText)).text
     }
 
     private fun tableCellRanges(row: String): List<IntRange> {

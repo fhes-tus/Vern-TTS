@@ -9,13 +9,8 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.Card
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -23,15 +18,18 @@ import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
+import com.veritas.reader.ui.screens.SheetGroup
+import com.veritas.reader.ui.screens.SheetItem
+import com.veritas.reader.ui.screens.SheetNote
 import com.veritas.reader.ui.screens.menuString
 import java.io.File
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import com.veritas.reader.ui.kit.TextButton
 
 internal suspend fun IncomingShare.settingsFile(context: Context): Uri? {
     val uri = uris.singleOrNull()?.takeIf { it.scheme == "content" } ?: return null
@@ -54,7 +52,7 @@ internal suspend fun IncomingShare.settingsFile(context: Context): Uri? {
 }
 
 @Composable
-internal fun VernSettingsSharingCard(busy: Boolean, onReview: (Uri) -> Unit) {
+internal fun VernSettingsSharingActions(busy: Boolean, onReview: (Uri) -> Unit) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     var sending by remember { mutableStateOf(false) }
@@ -62,54 +60,47 @@ internal fun VernSettingsSharingCard(busy: Boolean, onReview: (Uri) -> Unit) {
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri != null) onReview(uri)
     }
-    Card(Modifier.fillMaxWidth(), shape = VeritasPackStyle.cardShape()) {
-        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Text(menuString(R.string.vern_settings_share_title), style = MaterialTheme.typography.titleMedium)
-            Text(menuString(R.string.vern_settings_share_description), style = MaterialTheme.typography.bodySmall)
-            OutlinedButton(
-                onClick = {
-                    sending = true
-                    failed = false
-                    scope.launch {
-                        try {
-                            val uri = withContext(Dispatchers.IO) {
-                                val profile = VernSettingsProfile.encode(DocumentRepository(context.applicationContext).loadReaderSettings())
-                                val folder = File(context.cacheDir, "shared_exports").apply { check(isDirectory || mkdirs()) }
-                                val file = File.createTempFile("Vern-settings-", VernSettingsProfile.FILE_SUFFIX, folder)
-                                try {
-                                    file.writeText(profile, Charsets.UTF_8)
-                                    SafeFileSharing.uri(context, "${context.packageName}.fileprovider", file)
-                                } catch (error: Exception) {
-                                    file.delete()
-                                    throw error
-                                }
+    SheetGroup {
+        SheetItem(
+            menuString(R.string.vern_settings_share_action), enabled = !busy && !sending,
+            onClick = {
+                sending = true
+                failed = false
+                scope.launch {
+                    try {
+                        val uri = withContext(Dispatchers.IO) {
+                            val profile = VernSettingsProfile.encode(DocumentRepository(context.applicationContext).loadReaderSettings())
+                            val folder = File(context.cacheDir, "shared_exports").apply { check(isDirectory || mkdirs()) }
+                            val file = File.createTempFile("Vern-settings-", VernSettingsProfile.FILE_SUFFIX, folder)
+                            try {
+                                file.writeText(profile, Charsets.UTF_8)
+                                SafeFileSharing.uri(context, "${context.packageName}.fileprovider", file)
+                            } catch (error: Exception) {
+                                file.delete()
+                                throw error
                             }
-                            val send = Intent(Intent.ACTION_SEND).apply {
-                                type = VernSettingsProfile.MIME_TYPE
-                                putExtra(Intent.EXTRA_STREAM, uri)
-                                clipData = ClipData.newRawUri("Vern settings", uri)
-                                addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
-                            }
-                            context.startActivity(Intent.createChooser(send, context.getString(R.string.vern_settings_share_action)))
-                        } catch (cancelled: CancellationException) {
-                            throw cancelled
-                        } catch (_: Exception) {
-                            failed = true
-                        } finally {
-                            sending = false
                         }
+                        val send = Intent(Intent.ACTION_SEND).apply {
+                            type = VernSettingsProfile.MIME_TYPE
+                            putExtra(Intent.EXTRA_STREAM, uri)
+                            clipData = ClipData.newRawUri("Vern settings", uri)
+                            addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                        }
+                        context.startActivity(Intent.createChooser(send, AppText.get(context, R.string.vern_settings_share_action)))
+                    } catch (cancelled: CancellationException) {
+                        throw cancelled
+                    } catch (_: Exception) {
+                        failed = true
+                    } finally {
+                        sending = false
                     }
-                },
-                enabled = !busy && !sending
-            ) { Text(menuString(R.string.vern_settings_share_action)) }
-            OutlinedButton(
-                onClick = { picker.launch(arrayOf(VernSettingsProfile.MIME_TYPE, VernSettingsProfile.VERN_MIME_TYPE,
-                    "application/octet-stream", "text/plain")) },
-                enabled = !busy && !sending
-            ) { Text(menuString(R.string.vern_settings_import_action)) }
-            if (failed) Text(menuString(R.string.vern_settings_share_failed), color = MaterialTheme.colorScheme.error)
-        }
+                }
+            }
+        )
+        SheetItem(menuString(R.string.vern_settings_import_action), enabled = !busy && !sending,
+            onClick = { picker.launch(arrayOf(VernSettingsProfile.MIME_TYPE, VernSettingsProfile.VERN_MIME_TYPE, "application/octet-stream", "text/plain")) })
     }
+    if (failed) SheetNote(menuString(R.string.vern_settings_share_failed), error = true)
 }
 
 @Composable

@@ -4,7 +4,6 @@ import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
@@ -20,38 +19,23 @@ import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.statusBarsPadding
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Flag
-import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.outlined.Flag
 import com.veritas.reader.VernAlertDialog as AlertDialog
-import androidx.compose.material3.Button
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -73,11 +57,32 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.veritas.reader.VernDialog as Dialog
 import androidx.compose.ui.window.DialogProperties
 import com.veritas.reader.ui.VeritasMotion
 import kotlin.math.roundToInt
+import com.veritas.reader.ui.kit.Button
+import com.veritas.reader.ui.kit.LinearProgressIndicator
+import com.veritas.reader.ui.kit.OutlinedTextField
+import com.veritas.reader.ui.kit.Surface
+import com.veritas.reader.ui.kit.TextButton
+import com.veritas.reader.ui.kit.VernMaterial
+import androidx.compose.foundation.layout.offset
+import androidx.compose.material.icons.filled.Check
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
+import com.veritas.reader.ui.kit.FilledTonalButton
+import com.veritas.reader.ui.screens.CompactStat
+import com.veritas.reader.ui.screens.PageMargin
+import com.veritas.reader.ui.screens.SheetGroup
+import com.veritas.reader.ui.screens.SheetHeading
+import com.veritas.reader.ui.screens.PagedSheet
+import com.veritas.reader.ui.screens.SheetHeader
+import com.veritas.reader.ui.screens.asBookTitle
+import com.veritas.reader.ui.screens.localizedUiValue
+import com.veritas.reader.ui.screens.menuString
+import com.veritas.reader.ui.screens.sheetRow
 
 @Composable
 internal fun PasteFlashcardsDialog(
@@ -87,27 +92,25 @@ internal fun PasteFlashcardsDialog(
     var pasted by rememberSaveable { mutableStateOf("") }
     var setName by rememberSaveable { mutableStateOf("") }
     val parsed = remember(pasted) { AiResultParser.parseFlashcards(pasted) }
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text(com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.ui_add_flashcard_set)) },
-        confirmButton = {
-            Button(onClick = { onImport(setName, parsed) }, enabled = parsed.isNotEmpty()) {
-                Text(if (parsed.isEmpty()) com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.ui_import) else com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.l10n_dynamic_200, com.veritas.reader.ui.screens.localizedUiValue(parsed.size)))
-            }
-        },
-        dismissButton = { TextButton(onClick = onDismiss) { Text(com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.ui_cancel)) } },
-        text = {
-            Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+    PagedSheet("paste-flashcards-sheet", Unit, onBack = null, onDismiss = onDismiss, footer = {
+        Button(onClick = { onImport(setName, parsed) }, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp), enabled = parsed.isNotEmpty()) {
+            Text(if (parsed.isEmpty()) menuString(R.string.ui_import) else menuString(R.string.l10n_dynamic_200, localizedUiValue(parsed.size)))
+        }
+    }) {
+        SheetHeader(menuString(R.string.ui_add_flashcard_set), trailing = {
+            IconButton(onDismiss) { Icon(Icons.Filled.Close, menuString(R.string.ui_cancel)) }
+        })
+        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 OutlinedTextField(
                     value = setName,
                     onValueChange = { setName = it },
                     singleLine = true,
-                    label = { Text(com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.ui_set_name_optional)) },
-                    placeholder = { Text(com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.ui_untitled_set)) },
+                    label = { Text(menuString(R.string.ui_set_name_optional)) },
+                    placeholder = { Text(menuString(R.string.ui_untitled_set)) },
                     modifier = Modifier.fillMaxWidth()
                 )
                 Text(
-                    com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.ui_paste_the_ai_app_s_reply_below_cards_are_detected_from_q_a_or_fro),
+                    menuString(R.string.ui_paste_the_ai_app_s_reply_below_cards_are_detected_from_q_a_or_fro),
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     style = MaterialTheme.typography.bodySmall
                 )
@@ -117,20 +120,19 @@ internal fun PasteFlashcardsDialog(
                     modifier = Modifier
                         .fillMaxWidth()
                         .height(180.dp),
-                    label = { Text(com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.ui_ai_reply)) }
+                    label = { Text(menuString(R.string.ui_ai_reply)) }
                 )
                 Text(
                     when {
-                        pasted.isBlank() -> com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.ui_waiting_for_pasted_text)
-                        parsed.isEmpty() -> com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.ui_no_cards_recognized_yet_check_the_q_a_format)
-                        else -> com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.l10n_dynamic_201, com.veritas.reader.ui.screens.localizedUiValue(parsed.size), com.veritas.reader.ui.screens.localizedUiValue(parsed.first().front.take(60)))
+                        pasted.isBlank() -> menuString(R.string.ui_waiting_for_pasted_text)
+                        parsed.isEmpty() -> menuString(R.string.ui_no_cards_recognized_yet_check_the_q_a_format)
+                        else -> menuString(R.string.l10n_dynamic_201, localizedUiValue(parsed.size), localizedUiValue(parsed.first().front.take(60)))
                     },
-                    color = if (parsed.isEmpty()) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.primary,
+                    color = if (parsed.isEmpty()) MaterialTheme.colorScheme.onSurfaceVariant else VernMaterial.ink(),
                     style = MaterialTheme.typography.bodySmall
                 )
-            }
         }
-    )
+    }
 }
 
 @Composable
@@ -154,26 +156,25 @@ internal fun PasteQuizDialog(
         return
     }
 
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text(com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.ui_take_a_pasted_quiz)) },
-        confirmButton = {
-            Button(
-                onClick = {
-                    val created = QuizSet(title = "Pasted Quiz", questions = parsed)
-                    onSaveQuiz?.invoke(created)
-                    quizSet = created
-                },
-                enabled = parsed.isNotEmpty()
-            ) {
-                Text(if (parsed.isEmpty()) com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.ui_start_quiz) else com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.l10n_dynamic_054, com.veritas.reader.ui.screens.localizedUiValue(parsed.size)))
-            }
-        },
-        dismissButton = { TextButton(onClick = onDismiss) { Text(com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.ui_cancel)) } },
-        text = {
-            Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+    PagedSheet("paste-quiz-sheet", Unit, onBack = null, onDismiss = onDismiss, footer = {
+        Button(
+            onClick = {
+                val created = QuizSet(title = "Pasted Quiz", questions = parsed)
+                onSaveQuiz?.invoke(created)
+                quizSet = created
+            },
+            modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp),
+            enabled = parsed.isNotEmpty()
+        ) {
+            Text(if (parsed.isEmpty()) menuString(R.string.ui_start_quiz) else menuString(R.string.l10n_dynamic_054, localizedUiValue(parsed.size)))
+        }
+    }) {
+        SheetHeader(menuString(R.string.ui_take_a_pasted_quiz), trailing = {
+            IconButton(onDismiss) { Icon(Icons.Filled.Close, menuString(R.string.ui_cancel)) }
+        })
+        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Text(
-                    com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.ui_paste_the_ai_app_s_quiz_reply_below_q_a_b_c_d_answer_format),
+                    menuString(R.string.ui_paste_the_ai_app_s_quiz_reply_below_q_a_b_c_d_answer_format),
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     style = MaterialTheme.typography.bodySmall
                 )
@@ -183,20 +184,34 @@ internal fun PasteQuizDialog(
                     modifier = Modifier
                         .fillMaxWidth()
                         .height(200.dp),
-                    label = { Text(com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.ui_ai_reply)) }
+                    label = { Text(menuString(R.string.ui_ai_reply)) }
                 )
                 Text(
                     when {
-                        pasted.isBlank() -> com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.ui_waiting_for_pasted_text)
-                        parsed.isEmpty() -> com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.ui_no_questions_recognized_yet_check_the_format)
-                        else -> com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.l10n_dynamic_202, com.veritas.reader.ui.screens.localizedUiValue(parsed.size))
+                        pasted.isBlank() -> menuString(R.string.ui_waiting_for_pasted_text)
+                        parsed.isEmpty() -> menuString(R.string.ui_no_questions_recognized_yet_check_the_format)
+                        else -> menuString(R.string.l10n_dynamic_202, localizedUiValue(parsed.size))
                     },
-                    color = if (parsed.isEmpty()) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.primary,
+                    color = if (parsed.isEmpty()) MaterialTheme.colorScheme.onSurfaceVariant else VernMaterial.ink(),
                     style = MaterialTheme.typography.bodySmall
                 )
-            }
         }
-    )
+    }
+}
+
+/** The top of a practice session: leave, what is being practised, and how far along it is. */
+@Composable
+internal fun PracticeHeader(title: String, position: String, progress: Float, closeLabel: String, onClose: () -> Unit, actions: @Composable () -> Unit = {}) {
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            IconButton(onClick = onClose, modifier = Modifier.offset(x = (-12).dp)) { Icon(Icons.Filled.Close, closeLabel) }
+            Text(title, style = MaterialTheme.typography.titleMedium.asBookTitle(), maxLines = 1, overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.weight(1f).padding(end = 8.dp).semantics { heading() })
+            actions()
+            Text(position, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+        LinearProgressIndicator({ progress }, Modifier.fillMaxWidth().height(4.dp))
+    }
 }
 
 @Composable
@@ -216,13 +231,14 @@ internal fun QuizPlayerDialog(
     var finished by rememberSaveable { mutableStateOf(false) }
     var hasSavedScore by rememberSaveable { mutableStateOf(false) }
     val haptic = LocalHapticFeedback.current
+    val scheme = MaterialTheme.colorScheme
 
     if (editableQuestions.isEmpty() || editableQuestions.any { !it.isPlayable }) {
         AlertDialog(
             onDismissRequest = onDismiss,
-            title = { Text(com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.ui_quiz_needs_repair)) },
-            text = { Text(com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.ui_this_quiz_has_missing_questions_or_answers_that_do_not_match_its)) },
-            confirmButton = { TextButton(onClick = onDismiss) { Text(com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.ui_close)) } }
+            title = { Text(menuString(R.string.ui_quiz_needs_repair)) },
+            text = { Text(menuString(R.string.ui_this_quiz_has_missing_questions_or_answers_that_do_not_match_its)) },
+            confirmButton = { TextButton(onClick = onDismiss) { Text(menuString(R.string.ui_close)) } }
         )
         return
     }
@@ -254,123 +270,49 @@ internal fun QuizPlayerDialog(
                     .widthIn(max = 840.dp)
                     .fillMaxSize()
                     .then(if (scrollWholeQuiz) Modifier.verticalScroll(rememberScrollState()) else Modifier)
-                    .padding(horizontal = 16.dp, vertical = 12.dp),
-                verticalArrangement = Arrangement.spacedBy(10.dp)
+                    .padding(horizontal = PageMargin, vertical = 8.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
-                // Header row
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.SpaceBetween
+                PracticeHeader(
+                    title = quizTitle,
+                    position = if (finished) menuString(R.string.ui_results)
+                        else menuString(R.string.l10n_dynamic_092, localizedUiValue(safeIndex + 1), localizedUiValue(editableQuestions.size)),
+                    progress = if (finished) 1f else userAnswers.size.toFloat() / editableQuestions.size,
+                    closeLabel = menuString(R.string.ui_close_quiz), onClose = onDismiss
                 ) {
-                    IconButton(
-                        onClick = onDismiss,
-                        modifier = Modifier.size(36.dp)
-                    ) {
-                        Icon(Icons.Filled.Close, contentDescription = com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.ui_close_quiz))
-                    }
-                    Text(
-                        text = quizTitle,
-                        style = MaterialTheme.typography.titleMedium,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier.weight(1f).padding(horizontal = 8.dp)
-                    )
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(6.dp)
-                    ) {
-                        if (!finished) {
-                            IconButton(
-                                onClick = {
-                                    if (isFlagged) flagged.remove(safeIndex) else flagged.add(safeIndex)
-                                    haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-                                },
-                                modifier = Modifier.size(36.dp)
-                            ) {
-                                Icon(
-                                    imageVector = if (isFlagged) Icons.Filled.Flag else Icons.Outlined.Flag,
-                                    contentDescription = if (isFlagged) com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.ui_unflag_question) else com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.ui_flag_question_for_review),
-                                    tint = if (isFlagged) Color(0xFFE5A93C) else MaterialTheme.colorScheme.onSurfaceVariant
-                                )
-                            }
-                        }
-                        Surface(
-                            shape = RoundedCornerShape(50),
-                            color = MaterialTheme.colorScheme.primaryContainer
-                        ) {
-                            Text(
-                                text = if (finished) com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.ui_results) else "${safeIndex + 1} / ${editableQuestions.size}",
-                                style = MaterialTheme.typography.labelMedium,
-                                color = MaterialTheme.colorScheme.onPrimaryContainer,
-                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
-                            )
-                        }
+                    if (!finished) IconButton(onClick = {
+                        if (isFlagged) flagged.remove(safeIndex) else flagged.add(safeIndex)
+                        haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                    }) {
+                        Icon(if (isFlagged) Icons.Filled.Flag else Icons.Outlined.Flag,
+                            menuString(if (isFlagged) R.string.ui_unflag_question else R.string.ui_flag_question_for_review),
+                            tint = if (isFlagged) VernMaterial.ink(scheme.tertiary) else scheme.onSurfaceVariant)
                     }
                 }
 
-                // Progress Bar
-                val answeredCount = userAnswers.size
-                LinearProgressIndicator(
-                    progress = { if (finished) 1f else answeredCount.toFloat() / editableQuestions.size },
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(6.dp)
-                        .clip(RoundedCornerShape(50)),
-                    color = MaterialTheme.colorScheme.primary,
-                    trackColor = MaterialTheme.colorScheme.surfaceVariant
-                )
-
-                // Exam Question Navigator Row
+                // Jump to any question. Answered ones are filled in, flagged ones carry the flag.
                 if (!finished) {
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .horizontalScroll(rememberScrollState()),
-                        horizontalArrangement = Arrangement.spacedBy(6.dp),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
+                    Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState())) {
                         editableQuestions.indices.forEach { qIdx ->
                             val isCurrent = qIdx == safeIndex
                             val hasAns = userAnswers.containsKey(qIdx)
-                            val isQFlagged = flagged.contains(qIdx)
-                            val isQSkipped = skipped.contains(qIdx)
-
-                            val chipBg = when {
-                                isCurrent -> MaterialTheme.colorScheme.primary
-                                hasAns -> Color(0xFF10B981).copy(alpha = 0.25f)
-                                isQFlagged -> Color(0xFFE5A93C).copy(alpha = 0.25f)
-                                isQSkipped -> MaterialTheme.colorScheme.surfaceVariant
-                                else -> MaterialTheme.colorScheme.surfaceContainerHigh
-                            }
-                            val textColor = when {
-                                isCurrent -> Color.White
-                                hasAns -> Color(0xFF10B981)
-                                isQFlagged -> Color(0xFFE5A93C)
-                                else -> MaterialTheme.colorScheme.onSurface
-                            }
-                            val border = when {
-                                isCurrent -> BorderStroke(2.dp, MaterialTheme.colorScheme.primary)
-                                isQFlagged -> BorderStroke(1.5.dp, Color(0xFFE5A93C))
-                                else -> BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
-                            }
-
-                            Surface(
-                                shape = RoundedCornerShape(8.dp),
-                                color = chipBg,
-                                border = border,
-                                modifier = Modifier
-                                    .size(36.dp)
-                                    .clickable { index = qIdx }
-                            ) {
-                                Box(contentAlignment = Alignment.Center) {
-                                    Text(
-                                        text = "${qIdx + 1}",
-                                        style = MaterialTheme.typography.labelMedium,
+                            Box(Modifier.size(48.dp).clip(CircleShape).clickable { index = qIdx }, contentAlignment = Alignment.Center) {
+                                Box(Modifier.size(36.dp).background(when {
+                                    isCurrent -> scheme.primary
+                                    hasAns -> scheme.primaryContainer
+                                    qIdx in skipped -> scheme.surfaceVariant
+                                    else -> Color.Transparent
+                                }, CircleShape), contentAlignment = Alignment.Center) {
+                                    Text(localizedUiValue(qIdx + 1), style = MaterialTheme.typography.labelLarge,
                                         fontWeight = if (isCurrent || hasAns) FontWeight.Bold else FontWeight.Normal,
-                                        color = textColor
-                                    )
+                                        color = when {
+                                            isCurrent -> scheme.onPrimary
+                                            hasAns -> scheme.onPrimaryContainer
+                                            else -> scheme.onSurface
+                                        })
                                 }
+                                if (qIdx in flagged) Icon(Icons.Filled.Flag, menuString(R.string.ui_flagged),
+                                    Modifier.align(Alignment.TopEnd).size(16.dp), tint = VernMaterial.ink(scheme.tertiary))
                             }
                         }
                     }
@@ -390,126 +332,43 @@ internal fun QuizPlayerDialog(
                         modifier = Modifier
                             .fillMaxWidth()
                             .then(if (scrollWholeQuiz) Modifier else Modifier.weight(1f).verticalScroll(rememberScrollState())),
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.Center
+                        verticalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterVertically)
                     ) {
-                        Box(
-                            modifier = Modifier
-                                .size(100.dp)
-                                .background(
-                                    color = if (percentage >= 70) Color(0xFF10B981).copy(alpha = 0.15f)
-                                    else MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.5f),
-                                    shape = CircleShape
-                                ),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Text(
-                                text = if (percentage >= 80) "🏆" else if (percentage >= 60) "🌟" else "📚",
-                                fontSize = 44.sp
-                            )
-                        }
-
-                        Spacer(Modifier.height(16.dp))
-
+                        if (percentage >= 80) com.veritas.reader.ui.screens.AwardMark(Modifier.align(Alignment.CenterHorizontally), size = 56.dp)
                         Text(
                             text = when {
-                                percentage == 100 -> com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.ui_flawless_mastery)
-                                percentage >= 80 -> com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.ui_excellent_understanding)
-                                percentage >= 60 -> com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.ui_good_effort_keep_reviewing)
-                                else -> com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.ui_review_needed)
+                                percentage == 100 -> menuString(R.string.ui_flawless_mastery)
+                                percentage >= 80 -> menuString(R.string.ui_excellent_understanding)
+                                percentage >= 60 -> menuString(R.string.ui_good_effort_keep_reviewing)
+                                else -> menuString(R.string.ui_review_needed)
                             },
-                            style = MaterialTheme.typography.headlineSmall,
-                            color = MaterialTheme.colorScheme.onSurface,
-                            textAlign = TextAlign.Center
+                            style = MaterialTheme.typography.headlineMedium,
+                            color = scheme.onSurface
                         )
-
-                        Spacer(Modifier.height(6.dp))
-
                         Text(
-                            text = com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.l10n_dynamic_055, com.veritas.reader.ui.screens.localizedUiValue(score), com.veritas.reader.ui.screens.localizedUiValue(editableQuestions.size), com.veritas.reader.ui.screens.localizedUiValue(percentage)),
-                            style = MaterialTheme.typography.titleMedium,
-                            color = MaterialTheme.colorScheme.primary)
-
-                        // Exam stats breakdown
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(vertical = 14.dp),
-                            horizontalArrangement = Arrangement.SpaceEvenly
-                        ) {
-                            Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                                Text("$score", color = Color(0xFF10B981), style = MaterialTheme.typography.titleMedium)
-                                Text(com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.ui_correct), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                            }
-                            Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                                Text("${editableQuestions.size - score}", color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.titleMedium)
-                                Text(com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.ui_missed), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                            }
-                            Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                                Text("${flagged.size}", color = Color(0xFFE5A93C), style = MaterialTheme.typography.titleMedium)
-                                Text(com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.ui_flagged), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                            }
-                        }
-
-                        Spacer(Modifier.height(14.dp))
-
-                        OutlinedButton(
-                            onClick = {
-                                finished = false
-                                index = 0
-                            },
-                            modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
-                            shape = RoundedCornerShape(50)
-                        ) {
-                            Icon(Icons.Filled.Refresh, contentDescription = null, modifier = Modifier.size(18.dp))
-                            Spacer(Modifier.width(8.dp))
-                            Text(com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.ui_review_exam_questions))
-                        }
-
-                        Spacer(Modifier.height(10.dp))
-
-                        Button(
-                            onClick = onDismiss,
-                            modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
-                            shape = RoundedCornerShape(50)
-                        ) {
-                            Text(com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.ui_done), fontWeight = FontWeight.Bold)
+                            text = menuString(R.string.l10n_dynamic_055, localizedUiValue(score), localizedUiValue(editableQuestions.size), localizedUiValue(percentage)),
+                            style = MaterialTheme.typography.bodyLarge,
+                            color = scheme.onSurfaceVariant)
+                        Row(Modifier.fillMaxWidth().padding(top = 16.dp)) {
+                            CompactStat(localizedUiValue(score), menuString(R.string.ui_correct), Modifier.weight(1f))
+                            CompactStat(localizedUiValue(editableQuestions.size - score), menuString(R.string.ui_missed), Modifier.weight(1f))
+                            CompactStat(localizedUiValue(flagged.size), menuString(R.string.ui_flagged), Modifier.weight(1f))
                         }
                     }
+                    FilledTonalButton(onClick = { finished = false; index = 0 }, modifier = Modifier.fillMaxWidth()) {
+                        Text(menuString(R.string.ui_review_exam_questions))
+                    }
+                    Button(onClick = onDismiss, modifier = Modifier.fillMaxWidth()) { Text(menuString(R.string.ui_done)) }
                 } else {
                     // Active Question Screen
                     Column(
                         modifier = Modifier
                             .fillMaxWidth()
                             .then(if (scrollWholeQuiz) Modifier else Modifier.weight(1f).verticalScroll(rememberScrollState())),
-                        verticalArrangement = Arrangement.spacedBy(12.dp)
+                        verticalArrangement = Arrangement.spacedBy(16.dp)
                     ) {
-                        // Question Card
-                        Card(
-                            modifier = Modifier.fillMaxWidth(),
-                            shape = RoundedCornerShape(18.dp),
-                            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f)),
-                            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f))
-                        ) {
-                            Row(
-                                modifier = Modifier.padding(16.dp),
-                                horizontalArrangement = Arrangement.spacedBy(10.dp)
-                            ) {
-                                if (isFlagged) {
-                                    Icon(
-                                        Icons.Filled.Flag,
-                                        contentDescription = com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.ui_flagged),
-                                        tint = Color(0xFFE5A93C),
-                                        modifier = Modifier.size(20.dp)
-                                    )
-                                }
-                                Text(
-                                    text = question.question,
-                                    style = MaterialTheme.typography.titleMedium,
-                                    color = MaterialTheme.colorScheme.onSurface
-                                )
-                            }
-                        }
+                        Text(question.question, style = MaterialTheme.typography.headlineSmall, color = scheme.onSurface,
+                            modifier = Modifier.padding(top = 8.dp))
 
                         androidx.compose.runtime.key(quizId, safeIndex) {
                             QuizQuestionMedia(question, "quiz:${quizId.orEmpty()}:$safeIndex",
@@ -519,127 +378,62 @@ internal fun QuizPlayerDialog(
                                 } else null)
                         }
 
-                        // Options list
-                        val optionLabels = listOf("A", "B", "C", "D", "E", "F")
-                        question.options.forEachIndexed { optIndex, optionText ->
-                            val isPicked = selected == optionText
-                            val isCorrect = optionText == question.answer
-                            val showEvaluation = selected != null
-
-                            val targetContainerColor = when {
-                                showEvaluation && isCorrect -> Color(0xFF10B981).copy(alpha = 0.18f)
-                                showEvaluation && isPicked -> MaterialTheme.colorScheme.errorContainer.copy(alpha = 0.4f)
-                                isPicked -> MaterialTheme.colorScheme.primaryContainer
-                                else -> MaterialTheme.colorScheme.surface
-                            }
-                            val containerColor by androidx.compose.runtime.key(safeIndex) {
-                                animateColorAsState(targetContainerColor, VeritasMotion.effectsFast(), label = "quizAnswerFill")
-                            }
-
-                            val targetBorderColor = when {
-                                showEvaluation && isCorrect -> Color(0xFF10B981)
-                                showEvaluation && isPicked -> MaterialTheme.colorScheme.error
-                                isPicked -> MaterialTheme.colorScheme.primary
-                                else -> MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f)
-                            }
-                            val borderColor by androidx.compose.runtime.key(safeIndex) {
-                                animateColorAsState(targetBorderColor, VeritasMotion.effectsFast(), label = "quizAnswerBorder")
-                            }
-
-                            Card(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .clip(RoundedCornerShape(14.dp))
-                                    .clickable(enabled = selected == null) {
-                                        userAnswers[safeIndex] = optionText
-                                        skipped.remove(safeIndex)
-                                        if (isCorrect) {
-                                            haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-                                        } else {
-                                            haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                                        }
-                                    },
-                                shape = RoundedCornerShape(14.dp),
-                                colors = CardDefaults.cardColors(containerColor = containerColor),
-                                border = BorderStroke(1.5.dp, borderColor)
-                            ) {
+                        // Once answered, the right option is ticked and a wrong pick is crossed, in shape as well as colour.
+                        SheetGroup {
+                            question.options.forEachIndexed { optIndex, optionText ->
+                                val isCorrect = optionText == question.answer
+                                val showRight = selected != null && isCorrect
+                                val showWrong = selected == optionText && !isCorrect
+                                val fill by androidx.compose.runtime.key(safeIndex) {
+                                    animateColorAsState(when {
+                                        showRight -> scheme.primaryContainer
+                                        showWrong -> scheme.errorContainer
+                                        else -> scheme.primaryContainer.copy(alpha = 0f)
+                                    }, VeritasMotion.effectsFast(), label = "quizAnswerFill")
+                                }
+                                val ink = when {
+                                    showRight -> scheme.onPrimaryContainer
+                                    showWrong -> scheme.onErrorContainer
+                                    else -> scheme.onSurface
+                                }
                                 Row(
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .padding(14.dp),
+                                    Modifier.fillMaxWidth().sheetRow().background(fill)
+                                        .clickable(enabled = selected == null, role = Role.Button) {
+                                            userAnswers[safeIndex] = optionText
+                                            skipped.remove(safeIndex)
+                                            haptic.performHapticFeedback(if (isCorrect) HapticFeedbackType.LongPress else HapticFeedbackType.TextHandleMove)
+                                        }
+                                        .heightIn(min = 60.dp).padding(horizontal = 16.dp, vertical = 12.dp),
                                     verticalAlignment = Alignment.CenterVertically,
                                     horizontalArrangement = Arrangement.spacedBy(12.dp)
                                 ) {
-                                    Surface(
-                                        shape = CircleShape,
-                                        color = when {
-                                            showEvaluation && isCorrect -> Color(0xFF10B981)
-                                            showEvaluation && isPicked -> MaterialTheme.colorScheme.error
-                                            else -> MaterialTheme.colorScheme.surfaceVariant
-                                        },
-                                        modifier = Modifier.size(30.dp)
-                                    ) {
-                                        Box(contentAlignment = Alignment.Center) {
-                                            Text(
-                                                text = when {
-                                                    showEvaluation && isCorrect -> "✓"
-                                                    showEvaluation && isPicked -> "✗"
-                                                    else -> optionLabels.getOrElse(optIndex) { "${optIndex + 1}" }
-                                                },
-                                                style = MaterialTheme.typography.labelMedium,
-                                                color = if (showEvaluation && (isCorrect || isPicked)) Color.White else MaterialTheme.colorScheme.onSurfaceVariant
-                                            )
+                                    Box(Modifier.size(24.dp), contentAlignment = Alignment.Center) {
+                                        when {
+                                            showRight -> Icon(Icons.Filled.Check, menuString(R.string.ui_correct), tint = ink)
+                                            showWrong -> Icon(Icons.Filled.Close, menuString(R.string.ui_missed), tint = ink)
+                                            else -> Text("${'A' + optIndex}", style = MaterialTheme.typography.labelLarge, color = scheme.onSurfaceVariant)
                                         }
                                     }
-
-                                    Text(
-                                        text = optionText,
-                                        style = MaterialTheme.typography.bodyMedium,
-                                        fontWeight = if (showEvaluation && (isCorrect || isPicked)) FontWeight.SemiBold else FontWeight.Normal,
-                                        color = MaterialTheme.colorScheme.onSurface,
-                                        modifier = Modifier.weight(1f)
-                                    )
+                                    Text(optionText, style = MaterialTheme.typography.bodyLarge, color = ink, modifier = Modifier.weight(1f),
+                                        fontWeight = if (showRight || showWrong) FontWeight.SemiBold else FontWeight.Normal)
                                 }
                             }
                         }
 
-                        // Explanation card
                         androidx.compose.runtime.key(safeIndex) {
                             AnimatedVisibility(
                                 visible = selected != null && question.explanation.isNotBlank(),
                                 enter = fadeIn(VeritasMotion.effects()),
                                 exit = fadeOut(VeritasMotion.effectsFast())
                             ) {
-                                Card(
-                                    modifier = Modifier.fillMaxWidth(),
-                                    shape = RoundedCornerShape(14.dp),
-                                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.35f)),
-                                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.3f))
-                                ) {
-                                    Row(
-                                        modifier = Modifier.padding(14.dp),
-                                        horizontalArrangement = Arrangement.spacedBy(10.dp)
-                                    ) {
-                                        Text("💡", fontSize = 18.sp)
-                                        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                                            Text(
-                                                com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.ui_explanation),
-                                                style = MaterialTheme.typography.labelSmall,
-                                                color = MaterialTheme.colorScheme.primary
-                                            )
-                                            Text(
-                                                question.explanation,
-                                                style = MaterialTheme.typography.bodySmall,
-                                                color = MaterialTheme.colorScheme.onSurface
-                                            )
-                                        }
-                                    }
+                                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                                    SheetHeading(menuString(R.string.ui_explanation))
+                                    Text(question.explanation, style = MaterialTheme.typography.bodyLarge, color = scheme.onSurface)
                                 }
                             }
                         }
                     }
 
-                    // Bottom Exam Action Controls
                     FlowRow(
                         modifier = Modifier
                             .fillMaxWidth()
@@ -648,20 +442,17 @@ internal fun QuizPlayerDialog(
                         verticalArrangement = Arrangement.spacedBy(8.dp),
                         horizontalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
-                        OutlinedButton(
+                        FilledTonalButton(
                             onClick = { if (safeIndex > 0) index = safeIndex - 1 },
                             enabled = safeIndex > 0,
-                            shape = RoundedCornerShape(50),
                             modifier = Modifier.weight(1f).heightIn(min = 48.dp),
                             contentPadding = PaddingValues(horizontal = 8.dp)
                         ) {
-                            Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.ui_previous_question), modifier = Modifier.size(16.dp))
-                            Spacer(Modifier.width(4.dp))
-                            Text(com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.ui_previous), maxLines = 1)
+                            Text(menuString(R.string.ui_previous), maxLines = 1)
                         }
 
                         if (selected == null) {
-                            OutlinedButton(
+                            TextButton(
                                 onClick = {
                                     skipped.add(safeIndex)
                                     if (safeIndex + 1 < editableQuestions.size) {
@@ -670,11 +461,10 @@ internal fun QuizPlayerDialog(
                                         finished = true
                                     }
                                 },
-                                shape = RoundedCornerShape(50),
                                 modifier = Modifier.weight(1f).heightIn(min = 48.dp),
                                 contentPadding = PaddingValues(horizontal = 8.dp)
                             ) {
-                                Text(com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.ui_skip), maxLines = 1)
+                                Text(menuString(R.string.ui_skip), maxLines = 1)
                             }
                         }
 
@@ -686,13 +476,11 @@ internal fun QuizPlayerDialog(
                                     index = safeIndex + 1
                                 }
                             },
-                            shape = RoundedCornerShape(50),
                             modifier = Modifier.weight(1.3f).heightIn(min = 48.dp),
                             contentPadding = PaddingValues(horizontal = 8.dp)
                         ) {
                             Text(
-                                text = if (safeIndex + 1 >= editableQuestions.size) com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.l10n_dynamic_056, com.veritas.reader.ui.screens.localizedUiValue(userAnswers.size), com.veritas.reader.ui.screens.localizedUiValue(editableQuestions.size)) else com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.ui_next_2f04eb1),
-                                fontWeight = FontWeight.Bold,
+                                text = if (safeIndex + 1 >= editableQuestions.size) menuString(R.string.l10n_dynamic_056, localizedUiValue(userAnswers.size), localizedUiValue(editableQuestions.size)) else menuString(R.string.ui_next_2f04eb1),
                                 textAlign = TextAlign.Center
                             )
                         }

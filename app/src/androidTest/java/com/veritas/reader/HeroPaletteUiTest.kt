@@ -40,11 +40,11 @@ class HeroPaletteUiTest {
             val hero = veritasHeroColors(scheme, vibrant)
             SideEffect { expected = hero.container }
             MaterialTheme(colorScheme = scheme) {
-                CompositionLocalProvider(LocalVeritasPackId provides "veritas_media", LocalVeritasMotion provides VeritasMotionScheme(true)) {
+                CompositionLocalProvider(LocalVeritasPackId provides "neumorphic", LocalVeritasMotion provides VeritasMotionScheme(true)) {
                     Column(Modifier.fillMaxSize().background(scheme.background).verticalScroll(rememberScrollState()).padding(16.dp),
                         verticalArrangement = Arrangement.spacedBy(20.dp)) {
                         VeritasHomeHeroCard(document, null, hero, { opened++ }, {}, {}, {})
-                        ThemePreviewCard("veritas_media", theme, vibrant)
+                        ThemePreviewCard("neumorphic", theme, vibrant)
                     }
                 }
             }
@@ -85,7 +85,7 @@ class HeroPaletteUiTest {
         rule.setContent {
             val scheme = veritasDarkSurfaceScheme(darkColorScheme(primary = Color(0xFFA79BFF)), true)
             MaterialTheme(colorScheme = scheme) {
-                CompositionLocalProvider(LocalVeritasPackId provides "veritas_media", LocalLibraryPageVisible provides true,
+                CompositionLocalProvider(LocalVeritasPackId provides "neumorphic", LocalLibraryPageVisible provides true,
                     LocalVeritasMotion provides VeritasMotionScheme(reduced)) {
                     VeritasHomeHeroCard(document, null, veritasHeroColors(scheme, true), {}, {}, {}, {})
                 }

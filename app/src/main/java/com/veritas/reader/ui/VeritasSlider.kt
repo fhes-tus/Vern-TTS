@@ -3,7 +3,6 @@ package com.veritas.reader.ui
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Box
@@ -29,16 +28,21 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import kotlin.math.roundToInt
+import com.veritas.reader.ui.kit.VernMaterial
+import com.veritas.reader.ui.kit.glassPane
+import com.veritas.reader.ui.kit.trackFill
+import com.veritas.reader.ui.kit.vernWell
+import com.veritas.reader.ui.kit.softRaised
 
 /**
  * A sleek, modern slider matching Veritas Design (Images 4 & 5):
- * - Slim 4.dp rounded track
+ * - Slim rounded track, pressed into the page in the Neumorphic pack
  * - Theme primary color active track extending to the center of the thumb
- * - Soft muted outline variant inactive track
- * - Clean, sleek 18.dp circular thumb with 2.dp surface border and drop shadow
+ * - Circular thumb: a raised key with an accent centre in Neumorphic, an accent disc elsewhere
  * - Responsive tap and drag gestures with continuous or step haptics
  */
 @Composable
@@ -56,9 +60,8 @@ fun VeritasSleekSlider(
     wavy: Boolean = false,
     isPlaying: Boolean = false,
     activeTrackColor: Color = MaterialTheme.colorScheme.primary,
-    inactiveTrackColor: Color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f),
+    inactiveTrackColor: Color = trackFill(),
     thumbColor: Color = MaterialTheme.colorScheme.primary,
-    thumbBorderColor: Color = MaterialTheme.colorScheme.surface,
     onValueChangeFinished: (() -> Unit)? = null
 ) {
     val effectiveSteps = if (stepIncrement > 0f) {
@@ -66,6 +69,8 @@ fun VeritasSleekSlider(
     } else {
         steps
     }
+    val soft = VernMaterial.soft()
+    val glass = VernMaterial.glass() && !wavy
     val hapticTick = rememberSliderHaptics(value, valueRange, effectiveSteps, onValueChange)
     val density = LocalDensity.current
 
@@ -151,11 +156,9 @@ fun VeritasSleekSlider(
         Box(
             modifier = Modifier
                 .fillMaxWidth()
-                .height(trackHeight)
-                .background(
-                    color = if (enabled) inactiveTrackColor else inactiveTrackColor.copy(alpha = 0.25f),
-                    shape = CircleShape
-                )
+                .height(if (soft || glass) maxOf(trackHeight, 6.dp) else trackHeight)
+                .then(if (soft || glass) Modifier.vernWell(CircleShape, depth = 1.5.dp)
+                    else Modifier.background(if (enabled) inactiveTrackColor else inactiveTrackColor.copy(alpha = 0.4f), CircleShape))
         )
 
         // 2. Active track extending to the thumb center (with solid baseline + animated wavy strands above it)
@@ -270,47 +273,22 @@ fun VeritasSleekSlider(
             )
         }
 
-        // 4. Sleek Circular Thumb with 2.dp surface border & subtle elevation
-        Box(
+        // 4. The thumb: a wide drop in Liquid Glass, a small round key elsewhere.
+        if (glass) {
+            val drop = DpSize(maxOf(34.dp, thumbSize), maxOf(20.dp, thumbSize))
+            Box(Modifier.offset { IntOffset(((trackWidthPx - drop.width.toPx()) * progress).roundToInt(), 0) }.size(drop)
+                .glassPane(CircleShape, if (enabled) Color.White else MaterialTheme.colorScheme.outline, strength = 1.25f, lift = 2.dp))
+        } else Box(
             modifier = Modifier
                 .offset { IntOffset(thumbOffsetXPx, 0) }
                 .size(thumbSize)
-                .shadow(elevation = 2.dp, shape = CircleShape)
-                .background(
-                    color = if (enabled) thumbColor else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.38f),
-                    shape = CircleShape
-                )
-                .border(
-                    width = 2.dp,
-                    color = thumbBorderColor,
-                    shape = CircleShape
-                )
-        )
+                .then(if (soft) Modifier.softRaised(CircleShape, MaterialTheme.colorScheme.surfaceBright, 2.dp, VernMaterial.page())
+                    else Modifier.shadow(elevation = 2.dp, shape = CircleShape)
+                        .background(if (enabled) thumbColor else MaterialTheme.colorScheme.outline, CircleShape)),
+            contentAlignment = Alignment.Center
+        ) {
+            if (soft) Box(Modifier.size(thumbSize * .42f).background(if (enabled) activeTrackColor else MaterialTheme.colorScheme.outline, CircleShape))
+        }
     }
-}
-
-@Composable
-fun VeritasThinRoundSlider(
-    value: Float,
-    onValueChange: (Float) -> Unit,
-    valueRange: ClosedFloatingPointRange<Float> = 0f..1f,
-    steps: Int = 0,
-    stepIncrement: Float = 0f,
-    modifier: Modifier = Modifier,
-    enabled: Boolean = true,
-    trackHeight: Dp = 4.dp,
-    thumbSize: Dp = 18.dp
-) {
-    VeritasSleekSlider(
-        value = value,
-        onValueChange = onValueChange,
-        valueRange = valueRange,
-        steps = steps,
-        stepIncrement = stepIncrement,
-        modifier = modifier,
-        enabled = enabled,
-        trackHeight = trackHeight,
-        thumbSize = thumbSize
-    )
 }
 

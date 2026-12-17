@@ -31,8 +31,6 @@ import com.veritas.reader.loadAiPromptHistory
 import com.veritas.reader.loadAiPromptTemplates
 import com.veritas.reader.loadAllAnnotations
 import com.veritas.reader.loadAllDocumentNotes
-import com.veritas.reader.loadAllFlashcards
-import com.veritas.reader.loadAllQuizzes
 import com.veritas.reader.loadAnnotationCount
 import com.veritas.reader.loadAnnotations
 import com.veritas.reader.loadDocumentNote
@@ -52,6 +50,7 @@ import com.veritas.reader.sendPlaybackIntent
 import com.veritas.reader.ui.screens.VeritasHomeTab
 import com.veritas.reader.updateVeritasWidgets
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.async
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.ensureActive
@@ -88,12 +87,17 @@ private fun mainReadingTarget(state: ReaderUiState, playback: PlaybackReadingVis
 class ReaderViewModel(application: Application) : AndroidViewModel(application) {
 
     internal val repository by lazy { DocumentRepository(application) }
+    internal val translation = com.veritas.reader.TranslationRun()
     internal val delegateUiState = MutableStateFlow(ReaderUiState())
     internal val _uiState = delegateUiState
     val uiState: StateFlow<ReaderUiState> = _uiState.asStateFlow()
 
     fun updateState(block: (ReaderUiState) -> ReaderUiState) {
         _uiState.update(block)
+    }
+
+    internal fun openTranslation(selection: String? = null) = updateState {
+        it.copy(showTranslationTools = true, translationSelection = selection?.trim()?.takeIf(String::isNotEmpty))
     }
 
     internal val notesSettingsSaveMutex = kotlinx.coroutines.sync.Mutex()
@@ -166,32 +170,61 @@ class ReaderViewModel(application: Application) : AndroidViewModel(application) 
         viewModelScope.launch(Dispatchers.IO) {
             val trackerSnapshot = repository.recordAppOpen()
             var documents = repository.migrateClassicProvenance()
-            val documentReadingTimes = repository.loadDocReadingTimes()
-            val queuedDocuments = repository.loadQueueDocuments()
-            val pronunciationRules = repository.loadPronunciationRules()
-            val voiceSettings = repository.loadVoiceSettings()
-            val narrationSettings = repository.loadNarrationSettings()
-            val readerSettings = repository.loadReaderSettings()
-            val askAiSettings = repository.loadAskAiSettings()
-            val aiPromptTemplates = repository.loadAiPromptTemplates()
-            val aiPromptHistory = repository.loadAiPromptHistory()
-            val readingListCatalog = repository.loadReadingListCatalog()
-            val readingHistory = repository.loadReadingHistory()
-            val allAnnotations = repository.loadAllAnnotations()
-            val documentNotes = repository.loadAllDocumentNotes()
-            val documentTitles = repository.loadAllDocumentTitles()
-            val annotationCount = repository.loadAnnotationCount()
-            val fileBrowserRoots = VeritasFileBrowserScanner.persistedRoots(application)
             repository.recoverCachedVoiceMemos()
-            val notesSnapshot = repository.loadGeneralNotesSnapshot()
+            // The stores below are independent of each other: read them side by side, not one after another.
+            val loads = kotlinx.coroutines.coroutineScope {
+                fun <T> load(read: () -> T) = async { read() }
+                object {
+                    val documentReadingTimes = load { repository.loadDocReadingTimes() }
+                    val queuedDocuments = load { repository.loadQueueDocuments() }
+                    val pronunciationRules = load { repository.loadPronunciationRules() }
+                    val voiceSettings = load { repository.loadVoiceSettings() }
+                    val narrationSettings = load { repository.loadNarrationSettings() }
+                    val readerSettings = load { repository.loadReaderSettings() }
+                    val askAiSettings = load { repository.loadAskAiSettings() }
+                    val aiPromptTemplates = load { repository.loadAiPromptTemplates() }
+                    val aiPromptHistory = load { repository.loadAiPromptHistory() }
+                    val readingListCatalog = load { repository.loadReadingListCatalog() }
+                    val readingHistory = load { repository.loadReadingHistory() }
+                    val allAnnotations = load { repository.loadAllAnnotations() }
+                    val documentNotes = load { repository.loadAllDocumentNotes() }
+                    val documentTitles = load { repository.loadAllDocumentTitles() }
+                    val fileBrowserRoots = load { VeritasFileBrowserScanner.persistedRoots(application) }
+                    val notesSnapshot = load { repository.loadGeneralNotesSnapshot() }
+                    val noteNotebooks = load { repository.loadNoteNotebooks() }
+                    val userName = load { repository.loadUserName() }
+                    val readingInterest = load { repository.loadReadingInterest() }
+                    val hasCompletedOnboarding = load { repository.hasSeenOnboardingTutorial() }
+                    val hasImportedOrOpenedDocument = load { repository.hasImportedOrOpenedDocument() }
+                    val questProgress = load { repository.loadQuestProgress() }
+                }
+            }
+            val documentReadingTimes = loads.documentReadingTimes.await()
+            val queuedDocuments = loads.queuedDocuments.await()
+            val pronunciationRules = loads.pronunciationRules.await()
+            val voiceSettings = loads.voiceSettings.await()
+            val narrationSettings = loads.narrationSettings.await()
+            val readerSettings = loads.readerSettings.await()
+            val askAiSettings = loads.askAiSettings.await()
+            val aiPromptTemplates = loads.aiPromptTemplates.await()
+            val aiPromptHistory = loads.aiPromptHistory.await()
+            val readingListCatalog = loads.readingListCatalog.await()
+            val readingHistory = loads.readingHistory.await()
+            val allAnnotations = loads.allAnnotations.await()
+            val documentNotes = loads.documentNotes.await()
+            val documentTitles = loads.documentTitles.await()
+            // Was a second full read of every annotation; it is the same two lists counted.
+            val annotationCount = allAnnotations.size + documentNotes.size
+            val fileBrowserRoots = loads.fileBrowserRoots.await()
+            val notesSnapshot = loads.notesSnapshot.await()
             val generalNotes = notesSnapshot.active
             val trashedGeneralNotes = notesSnapshot.trashed
-            val noteNotebooks = repository.loadNoteNotebooks()
-            val userName = repository.loadUserName()
-            val readingInterest = repository.loadReadingInterest()
-            val hasCompletedOnboarding = repository.hasSeenOnboardingTutorial()
-            val hasImportedOrOpenedDocument = repository.hasImportedOrOpenedDocument()
-            val questProgress = repository.loadQuestProgress()
+            val noteNotebooks = loads.noteNotebooks.await()
+            val userName = loads.userName.await()
+            val readingInterest = loads.readingInterest.await()
+            val hasCompletedOnboarding = loads.hasCompletedOnboarding.await()
+            val hasImportedOrOpenedDocument = loads.hasImportedOrOpenedDocument.await()
+            val questProgress = loads.questProgress.await()
             val hasCheeseDoc = documents.any { it.title.contains("Who Moved My Cheese", ignoreCase = true) }
             val seedPrefs = application.getSharedPreferences("veritas_reader_library", android.content.Context.MODE_PRIVATE)
             val initializeSamples = !seedPrefs.getBoolean("bundled_samples_initialized", false)
@@ -480,27 +513,13 @@ class ReaderViewModel(application: Application) : AndroidViewModel(application) 
         }
     }
 
-    fun refreshAnnotations() {
-        val docId = uiState.value.activeDocument?.id
-        if (docId.isNullOrBlank()) {
-            _uiState.update { it.copy(annotations = emptyList()) }
-        } else {
-            viewModelScope.launch(Dispatchers.IO) {
-                val loaded = repository.loadAnnotations(docId)
-                withContext(Dispatchers.Main) {
-                    _uiState.update { it.copy(annotations = loaded) }
-                }
-            }
-        }
-    }
-
     fun stopServicePlayback() {
         if (PlaybackStateStore.isForegroundActive || PlaybackStateStore.isPlaying) {
             sendPlaybackIntent(getApplication(), PlaybackActions.ACTION_STOP)
         }
     }
 
-    fun stopAndForgetPlayback(message: String = "Stopped.") {
+    fun stopAndForgetPlayback(message: String = com.veritas.reader.AppText.get(getApplication(), com.veritas.reader.R.string.pb_stopped)) {
         stopServicePlayback()
         PlaybackStateStore.reset()
         PlaybackStateStore.queueCount = uiState.value.queuedDocuments.size
@@ -581,7 +600,7 @@ class ReaderViewModel(application: Application) : AndroidViewModel(application) 
         PlaybackStateStore.sourceLabel = readerDocument.sourceLabel
         PlaybackStateStore.currentIndex = safeIndex
         PlaybackStateStore.chunkCount = readerDocument.chunks.size
-        PlaybackStateStore.statusMessage = "Ready."
+        PlaybackStateStore.statusMessage = ""
         PlaybackStateStore.queueCount = uiState.value.queuedDocuments.size
     }
     internal suspend fun loadReaderDocument(metadata: SavedDocument): ReaderDocument = withContext(Dispatchers.IO) {
@@ -830,46 +849,6 @@ class ReaderViewModel(application: Application) : AndroidViewModel(application) 
                     documentId = first.id,
                     startIndex = first.currentIndex
                 )
-            }
-        }
-    }
-
-    fun openNextQueuedAfterCurrent(autoPlay: Boolean) {
-        viewModelScope.launch(Dispatchers.IO) {
-            val currentId = uiState.value.activeDocument?.id
-            val next = repository.advanceQueue(currentId) ?: return@launch
-            val readerDocument = loadReaderDocument(next)
-            val annotations = repository.loadAnnotations(next.id)
-            withContext(Dispatchers.Main) {
-                refreshAll()
-                _uiState.update { it.copy(activeDocument = readerDocument, annotations = annotations) }
-                syncPlaybackStateForDocument(readerDocument, next.currentIndex)
-                if (autoPlay) {
-                    requestNotificationPermissionForPlayback()
-                    sendPlaybackIntent(
-                        context = getApplication(),
-                        action = PlaybackActions.ACTION_PLAY,
-                        documentId = next.id,
-                        startIndex = next.currentIndex
-                    )
-                }
-            }
-        }
-    }
-
-    fun goToNextSectionOrQueuedDocument() {
-        val doc = uiState.value.activeDocument ?: return
-        val atLastSection = doc.chunks.isNotEmpty() && currentReaderIndex >= doc.chunks.lastIndex
-        if (!atLastSection) {
-            moveTo(currentReaderIndex + 1, autoPlay = isReaderPlaying)
-            return
-        }
-
-        if (uiState.value.readerSettings.autoPlayQueue && uiState.value.queuedDocuments.isNotEmpty()) {
-            if (isReaderPlaying) {
-                sendPlaybackIntent(getApplication(), PlaybackActions.ACTION_NEXT)
-            } else {
-                openNextQueuedAfterCurrent(autoPlay = false)
             }
         }
     }

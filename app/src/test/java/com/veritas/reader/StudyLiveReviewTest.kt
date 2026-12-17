@@ -1,6 +1,5 @@
 package com.veritas.reader
 
-import java.io.EOFException
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -63,7 +62,7 @@ class StudyLiveReviewTest {
     @Test
     fun answerWithoutTerminalEventFailsEvenAfterText() {
         val body = """data: {"choices":[{"delta":{"content":"unfinished"}}]}"""
-        assertThrows(EOFException::class.java) { text(AiProvider.OPENAI, body) }
+        assertEquals(AiProblem.DROPPED, assertThrows(AiException::class.java) { text(AiProvider.OPENAI, body) }.problem)
     }
 
     @Test
@@ -72,7 +71,11 @@ class StudyLiveReviewTest {
         val cutoff = """data: {"choices":[{"delta":{"content":"part"},"finish_reason":"length"}]}"""
         val thrown = assertThrows(IllegalStateException::class.java) { text(AiProvider.OPENROUTER, error) }
         assertFalse(thrown.message.orEmpty().contains("private configuration detail"))
-        assertThrows(IllegalStateException::class.java) { text(AiProvider.OPENAI, cutoff) }
+        assertEquals(AiProblem.CUT_SHORT, assertThrows(AiException::class.java) { text(AiProvider.OPENAI, cutoff) }.problem)
+        val claude = """data: {"type":"message_delta","delta":{"stop_reason":"max_tokens"}}"""
+        assertEquals(AiProblem.CUT_SHORT, assertThrows(AiException::class.java) { text(AiProvider.ANTHROPIC, claude) }.problem)
+        val gemini = """data: {"candidates":[{"finishReason":"SAFETY"}]}"""
+        assertEquals(AiProblem.REFUSED, assertThrows(AiException::class.java) { text(AiProvider.GEMINI, gemini) }.problem)
     }
 
     private fun text(provider: AiProvider, body: String) = runBlocking {

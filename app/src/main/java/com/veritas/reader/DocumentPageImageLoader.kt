@@ -39,9 +39,6 @@ object DocumentPageImageLoader {
         }
     }
 
-    fun getPageImageAnchors(documentId: String, pageNumber: Int): List<String?> =
-        bitmapCache.get(cacheKey(documentId, pageNumber))?.followingTexts.orEmpty()
-
     private val epubBookCache = object : LruCache<String, EpubBook>(4) {}
     private val docxDocCache = object : LruCache<String, DocxDocument>(4) {}
     private val pptxDeckCache = object : LruCache<String, PptxDeck>(4) {}

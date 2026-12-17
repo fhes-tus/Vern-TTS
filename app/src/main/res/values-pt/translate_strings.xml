@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Translate sheet. -->
+    <string name="translate_title">Traduzir</string>
+    <string name="translate_to">Traduzir para</string>
+    <string name="translate_from">De</string>
+    <string name="translate_detecting">Verificando…</string>
+    <string name="translate_choose">Escolher</string>
+    <string name="translate_using">Usando</string>
+    <string name="translate_phone">Neste celular</string>
+    <string name="translate_phone_hint">Grátis. Funciona offline após um download</string>
+    <string name="translate_vern_hint">Usa sua chave de IA. Costuma soar mais natural</string>
+    <string name="translate_selection">Seleção</string>
+    <string name="translate_sentence">Frase</string>
+    <string name="translate_whole_book">Livros inteiros são traduzidos em outro app.</string>
+    <string name="translate_google_too_long">O Google Tradutor aceita até 5.000 caracteres. Escolha uma parte menor.</string>
+    <string name="translate_same_language">Este texto já está em %1$s. Escolha outro idioma.</string>
+    <string name="translate_not_on_phone">Este celular não traduz de %1$s. Escolha outra forma de traduzir.</string>
+    <string name="translate_search">Buscar idiomas</string>
+    <string name="translate_download_needed">Traduzir neste celular exige um download único de cerca de 30 MB por idioma. Seu texto fica no celular. O Google ML Kit coleta métricas de uso e desempenho.</string>
+    <string name="translate_preparing">Baixando os idiomas…</string>
+    <string name="translate_working">Traduzindo…</string>
+    <string name="translate_show_original">Mostrar o original</string>
+    <string name="translate_rest">Traduzir o restante</string>
+    <string name="translate_no_voice">Seu celular não tem voz para %1$s. Adicione uma nas configurações de conversão de texto em voz do Android.</string>
+    <string name="translate_needs_play">Para traduzir neste celular, é preciso ter o Vern do Google Play. Escolha outra forma de traduzir.</string>
+    <string name="translate_download_failed">O download do idioma não terminou. Verifique a conexão e tente de novo.</string>
+    <string name="translate_phone_failed">O celular não conseguiu traduzir o texto. Tente de novo ou escolha outra forma de traduzir.</string>
+    <string name="translate_send">Escolher um app</string>
+    <string name="translate_paste">Colar a tradução aqui</string>
+    <string name="translate_paste_empty">Copie primeiro a tradução no outro app e depois cole aqui.</string>
+    <string name="translate_note_title">Tradução: %1$s</string>
+</resources>

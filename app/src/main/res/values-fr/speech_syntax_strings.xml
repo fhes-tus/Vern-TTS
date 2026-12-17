@@ -1,6 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="speech_syntax_example_result">"Exemple de texte → résultat lu"</string>
     <string name="speech_syntax_digits">"Correspond à un ou plusieurs chiffres."</string>
     <string name="speech_syntax_word">"Correspond à un mot."</string>
     <string name="speech_syntax_text">"Correspond à du texte sur une ligne."</string>

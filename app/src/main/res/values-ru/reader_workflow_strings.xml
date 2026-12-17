@@ -10,12 +10,7 @@
     <string name="collection_queue_description">"Замените текущую очередь прослушивания файлами этой коллекции в указанном порядке."</string>
     <string name="collection_replace_queue">"Заменить очередь"</string>
     <string name="collection_rename">"Переименовать коллекцию"</string>
-    <string name="backup_create_json">"Сохранить копию текста и настроек (.json)"</string>
-    <string name="backup_copy_to_folder">"Сохранить резервную копию библиотеки в эту папку"</string>
     <string name="backup_choose_file">"Выбрать файл резервной копии"</string>
-    <string name="backup_json_excludes_media">"Файл содержит текст и настройки. Чтобы включить медиафайлы, выберите формат ZIP."</string>
-    <string name="backup_includes_media">"Эта копия также содержит доступные вложения заметок, записи и медиафайлы тестов."</string>
-    <string name="backup_save_file">"Сохранить файл"</string>
     <string name="backup_shared_folder_description">"Выберите папку, доступную на обоих устройствах, например облачную. Vern сохранит в неё файл резервной копии с датой. На другом устройстве просмотрите и импортируйте файл, чтобы объединить его с библиотекой."</string>
     <string name="speech_generalize_example">"Создать шаблон по этому примеру"</string>
     <string name="speech_syntax_symbol">"Соответствует одному символу или знаку препинания."</string>
@@ -24,11 +19,7 @@
     <string name="definition_google_translate">"Google Переводчик"</string>
     <string name="definition_translation_language_hint">"Выберите любой доступный язык в Google Переводчике."</string>
     <string name="definition_translation_unavailable">"Не удалось загрузить Google Переводчик. Проверьте подключение и повторите попытку."</string>
-    <string name="study_handoff_title">"Продолжить в приложении с ИИ"</string>
     <string name="study_handoff_open_provider">"Открыть %1$s"</string>
-    <string name="study_handoff_review">"Запрос включает выбранный выше отрывок. Вставьте запрос в приложение ассистента или прикрепите файл, если отрывок длинный."</string>
-    <string name="study_handoff_context_count">"Символов текста книги: %1$d"</string>
-    <string name="study_handoff_copy_open">"Скопировать и открыть"</string>
     <string name="study_handoff_share_file">"Поделиться файлом запроса"</string>
     <string name="study_handoff_prompt_copied">"Запрос скопирован. Вставьте его в приложение ассистента."</string>
     <string name="study_handoff_share_failed">"Не удалось поделиться файлом запроса."</string>
@@ -38,10 +29,8 @@
     <string name="streak_notification_title">"Включить уведомления о серии чтения"</string>
     <string name="streak_notification_description">"Разрешите Vern отправлять уведомления в настройках Android, чтобы получать напоминания о чтении."</string>
     <string name="streak_notification_open">"Открыть настройки уведомлений"</string>
-    <string name="settings_reader_and_import">"Чтение и импорт"</string>
     <string name="settings_restore_defaults">"Восстановить настройки по умолчанию"</string>
     <string name="settings_restore_defaults_description">"Восстановить исходные значения параметров на этой странице?"</string>
-    <string name="narration_detected_speakers">"Говорящие, определённые в этом отрывке"</string>
     <string name="collection_add_selected">"Добавить выбранные файлы в коллекцию"</string>
     <string name="reader_show_labels_detail">"Показывать номер страницы над текстом в режиме чтения."</string>
     <string name="storage_other_app_data">"Другие данные приложения"</string>
@@ -49,7 +38,6 @@
     <string name="definition_language_examples">"Например: es, fr, zh-CN"</string>
     <string name="study_ai_workspace">"Учиться с ИИ"</string>
     <string name="study_ai_workspace_description">"Выберите книгу, чтобы создать карточки, тесты, конспекты или учебное пособие."</string>
-    <string name="study_import_material">"Импорт учебных материалов"</string>
     <string name="storage_clear_app_data">"Удалить данные приложения"</string>
     <string name="storage_clear_app_data_description">"Локальная библиотека, заметки, прогресс чтения, настройки и резервные копии внутри Vern будут удалены безвозвратно. Для восстановления сначала сохраните копию вне Vern. Android закроет Vern."</string>
     <string name="storage_clear_app_data_failed">"Android не удалось удалить данные Vern. Попробуйте ещё раз."</string>

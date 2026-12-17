@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -23,18 +24,13 @@ import androidx.compose.material.icons.outlined.LocalFireDepartment
 import androidx.compose.material.icons.outlined.Spa
 import androidx.compose.material.icons.filled.Menu
 import androidx.compose.material.icons.filled.Settings
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.Surface
-import androidx.compose.material3.Tab
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
+import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
@@ -49,21 +45,33 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.veritas.reader.SavedDocument
 import com.veritas.reader.VeritasPackStyle
 import com.veritas.reader.VeritasWordmark
 import com.veritas.reader.ui.OnboardingController
-import com.veritas.reader.ui.ReaderUiState
+import com.veritas.reader.ui.ReaderUi
 import java.util.Locale
+import com.veritas.reader.ui.kit.Surface
+import com.veritas.reader.ui.kit.TextButton
+import com.veritas.reader.ui.kit.FilterChip
 
+
+/** The greeting is Home's title, so Home has a name in the same place as the other tabs. */
+@Composable
+private fun homeTitle(name: String): String {
+    val context = androidx.compose.ui.platform.LocalContext.current
+    val now = remember { System.currentTimeMillis() }
+    val lastVisit = remember { context.getSharedPreferences("vern_home_greeting", android.content.Context.MODE_PRIVATE).getLong("last_visit", 0L) }
+    return localizedHomeGreeting(name, java.util.Calendar.getInstance().get(java.util.Calendar.HOUR_OF_DAY),
+        welcomeBack = lastVisit > 0 && now - lastVisit >= 36 * 60 * 60 * 1000L)
+}
 
 @Composable
 internal fun LibraryTopAndFilterBar(
     activeNavTab: VeritasHomeTab,
     documents: List<SavedDocument>,
     queuedDocuments: List<SavedDocument>,
-    uiState: ReaderUiState,
+    uiState: ReaderUi,
     currentStreak: Int,
     statusFilter: String,
     onStatusFilterChange: (String) -> Unit,
@@ -84,154 +92,32 @@ internal fun LibraryTopAndFilterBar(
     modifier: Modifier = Modifier,
     includeStatusBar: Boolean = true
 ) {
-                val scheme = MaterialTheme.colorScheme
-                val isDark = scheme.surface.luminance() < 0.5f
-                val topBarColor = VeritasPackStyle.headerColor(scheme)
-                val topBarContentColor = scheme.onSurface
-                Surface(
-                    color = topBarColor,
-                    contentColor = topBarContentColor,
-                    tonalElevation = if (isDark) 0.dp else 3.dp,
-                    modifier = modifier.fillMaxWidth().testTag("shared_home_header")
+    Surface(color = VeritasPackStyle.headerColor(MaterialTheme.colorScheme), modifier = modifier.fillMaxWidth().testTag("shared_home_header")) {
+        Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+            Column(Modifier.widthIn(max = 760.dp).fillMaxWidth().then(if (includeStatusBar) Modifier.statusBarsPadding() else Modifier)) {
+                PageHeader(
+                    title = if (activeNavTab == VeritasHomeTab.HOME) homeTitle(uiState.userName) else menuString(activeNavTab.labelResource),
+                    titleModifier = if (activeNavTab == VeritasHomeTab.STUDY) Modifier.testTag("study-title") else Modifier
                 ) {
-                    Box(
-                        modifier = Modifier.fillMaxWidth(),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Column(
-                            modifier = Modifier
-                                .widthIn(max = 760.dp)
-                                .fillMaxWidth()
-                                .then(if (includeStatusBar) Modifier.statusBarsPadding() else Modifier)
-                                .padding(start = 12.dp, end = 12.dp, top = 4.dp, bottom = 4.dp),
-                            verticalArrangement = Arrangement.spacedBy(6.dp)
-                        ) {
-                            when (activeNavTab) {
-                                VeritasHomeTab.HOME -> {
-                                    Row(
-                                        modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
-                                        verticalAlignment = Alignment.CenterVertically,
-                                        horizontalArrangement = Arrangement.SpaceBetween
-                                    ) {
-                                        Row(
-                                            verticalAlignment = Alignment.CenterVertically,
-                                            horizontalArrangement = Arrangement.spacedBy(10.dp)
-                                        ) {
-                                            TextButton(
-                                                onClick = { onOpenHomeSidebar() },
-                                                contentPadding = PaddingValues(horizontal = 0.dp),
-                                                modifier = Modifier
-                                                    .size(40.dp)
-                                                    .onGloballyPositioned { if (isActiveHeader) OnboardingController.updateBounds("insights_trigger", it) }
-                                            ) {
-                                                Icon(imageVector = Icons.Filled.Menu,
-                                                    contentDescription = com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.ui_menu),
-                                                    tint = MaterialTheme.colorScheme.onSurface)
-                                            }
-                                            VeritasWordmark()
-                                        }
-                                        IconButton(
-                                            onClick = onOpenSettingsHub,
-                                            modifier = Modifier.onGloballyPositioned { if (isActiveHeader) OnboardingController.updateBounds("settings_trigger", it) }
-                                        ) {
-                                            Icon(
-                                                imageVector = Icons.Filled.Settings,
-                                                modifier = Modifier.size(20.dp),
-                                                contentDescription = com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.ui_settings),
-                                                tint = MaterialTheme.colorScheme.onSurface
-                                            )
-                                        }
-                                    }
-                                }
-                                VeritasHomeTab.LIBRARY -> {
-                                    Row(
-                                        modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
-                                        verticalAlignment = Alignment.CenterVertically,
-                                        horizontalArrangement = Arrangement.SpaceBetween
-                                    ) {
-                                        Text(
-                                            com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.ui_my_library),
-                                            modifier = Modifier.weight(1f),
-                                            style = MaterialTheme.typography.titleLarge,
-                                            color = MaterialTheme.colorScheme.onSurface
-                                        )
-                                        headerActions()
-                                        IconButton(
-                                            onClick = onOpenSettingsHub,
-                                            modifier = Modifier.onGloballyPositioned { if (isActiveHeader) OnboardingController.updateBounds("settings_trigger", it) }
-                                        ) {
-                                            Icon(
-                                                imageVector = Icons.Filled.Settings,
-                                                modifier = Modifier.size(20.dp),
-                                                contentDescription = com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.ui_settings),
-                                                tint = MaterialTheme.colorScheme.onSurface
-                                            )
-                                        }
-                                    }
-                                }
-                                VeritasHomeTab.NOTES -> {
-                                    Row(
-                                        modifier = Modifier.fillMaxWidth().height(48.dp),
-                                        verticalAlignment = Alignment.CenterVertically,
-                                        horizontalArrangement = Arrangement.SpaceBetween
-                                    ) {
-                                        Column(modifier = Modifier.weight(1f)) {
-                                            Text(
-                                                com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.ui_notes_annotations),
-                                                style = MaterialTheme.typography.titleLarge,
-                                                color = MaterialTheme.colorScheme.onSurface
-                                            )
-                                                }
-                                    headerActions()
-                                    }
-                                    notesSearch()
-                                }
-                                VeritasHomeTab.STUDY -> {
-                                    Row(
-                                        modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
-                                        verticalAlignment = Alignment.CenterVertically,
-                                        horizontalArrangement = Arrangement.SpaceBetween
-                                    ) {
-                                        Text(
-                                            com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.ui_study_hub),
-                                            modifier = Modifier.testTag("study-title"),
-                                            style = MaterialTheme.typography.titleLarge,
-                                            color = MaterialTheme.colorScheme.onSurface
-                                        )
-                                        Surface(
-                                            modifier = Modifier.testTag("study-streak"),
-                                            shape = RoundedCornerShape(50),
-                                            color = MaterialTheme.colorScheme.primaryContainer,
-                                            contentColor = MaterialTheme.colorScheme.onPrimaryContainer
-                                        ) {
-                                            Row(
-                                                modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
-                                                verticalAlignment = Alignment.CenterVertically,
-                                                horizontalArrangement = Arrangement.spacedBy(4.dp)
-                                            ) {
-                                                val streak = uiState.readerTrackerSnapshot.currentStreak
-                                                Icon(
-                                                    if (streak > 0) Icons.Outlined.LocalFireDepartment else Icons.Outlined.Spa,
-                                                    contentDescription = null,
-                                                    tint = MaterialTheme.colorScheme.primary,
-                                                    modifier = Modifier.size(18.dp)
-                                                )
-                                                Text(
-                                                    text = if (streak > 0) com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.l10n_dynamic_121, com.veritas.reader.ui.screens.localizedUiValue(streak)) else com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.ui_0_day_streak),
-                                                    style = MaterialTheme.typography.labelMedium)
-                                            }
-                                        }
-                                    }
-                                }
-                            }
-                        }
+                    if (activeNavTab == VeritasHomeTab.HOME) IconButton(onClick = onOpenHomeSidebar,
+                        modifier = Modifier.onGloballyPositioned { if (isActiveHeader) OnboardingController.updateBounds("insights_trigger", it) }) {
+                        Icon(Icons.Filled.Menu, menuString(com.veritas.reader.R.string.ui_menu))
+                    }
+                    headerActions()
+                    // Notes keeps its settings in its own menu, which also leads to the app's.
+                    if (activeNavTab != VeritasHomeTab.NOTES) IconButton(onClick = onOpenSettingsHub,
+                        modifier = Modifier.onGloballyPositioned { if (isActiveHeader) OnboardingController.updateBounds("settings_trigger", it) }) {
+                        Icon(Icons.Outlined.Settings, menuString(com.veritas.reader.R.string.ui_settings), Modifier.size(22.dp))
                     }
                 }
-
+                if (activeNavTab == VeritasHomeTab.NOTES) Box(Modifier.padding(horizontal = PageMargin - 6.dp)) { notesSearch() }
+            }
+        }
+    }
 }
 
 private val LibrarySectionTabHeight = 40.dp
-private val LibrarySectionIndicatorHeight = 3.5.dp
+private val LibrarySectionIndicatorHeight = 3.dp
 internal val LibrarySectionPickerHeight = LibrarySectionTabHeight + LibrarySectionIndicatorHeight
 
 @Composable
@@ -243,15 +129,13 @@ internal fun LibrarySectionPicker(
     val scheme = MaterialTheme.colorScheme
     Surface(
         color = VeritasPackStyle.headerColor(scheme),
-        contentColor = scheme.onSurface,
-        tonalElevation = if (scheme.surface.luminance() < 0.5f) 0.dp else 3.dp
-    ) {
+        contentColor = scheme.onSurface) {
         SectionTabs(
             labels = LibrarySection.entries.map { it.labelResource },
             selectedIndex = selected.ordinal,
             progress = progress,
             onSelect = { onSelect(LibrarySection.entries[it]) },
-            modifier = Modifier.padding(horizontal = 12.dp),
+            modifier = Modifier.padding(horizontal = PageMargin),
             indicatorModifier = Modifier.testTag("library_section_indicator")
                 .semantics { this[LibraryTabProgress] = progress().coerceIn(0f, 1f) }
         )
@@ -270,31 +154,32 @@ internal fun SectionTabs(
 ) {
     val scheme = MaterialTheme.colorScheme
     val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
+    val density = androidx.compose.ui.platform.LocalDensity.current
+    val widths = remember(labels) { androidx.compose.runtime.mutableStateListOf<Float>().apply { repeat(labels.size) { add(0f) } } }
+    val gap = 24.dp
     Column(modifier.fillMaxWidth()) {
-        Row(Modifier.fillMaxWidth().selectableGroup()) {
+        Row(Modifier.fillMaxWidth().selectableGroup(), horizontalArrangement = Arrangement.spacedBy(gap)) {
             labels.forEachIndexed { index, label ->
-                Tab(
-                    selected = index == selectedIndex,
-                    onClick = { onSelect(index) },
-                    enabled = isTabEnabled(index),
-                    modifier = Modifier.weight(1f).height(LibrarySectionTabHeight),
-                    selectedContentColor = scheme.primary,
-                    unselectedContentColor = scheme.onSurfaceVariant
+                Box(
+                    Modifier.height(LibrarySectionTabHeight).onGloballyPositioned { widths[index] = it.size.width.toFloat() }
+                        .selectable(index == selectedIndex, enabled = isTabEnabled(index), role = androidx.compose.ui.semantics.Role.Tab, onClick = { onSelect(index) }),
+                    contentAlignment = Alignment.Center
                 ) {
-                    Text(menuString(label), fontWeight = FontWeight.SemiBold, maxLines = 2,
-                        overflow = TextOverflow.Ellipsis)
+                    Text(menuString(label), style = MaterialTheme.typography.titleMedium, maxLines = 1, fontWeight = FontWeight.SemiBold,
+                        color = if (index == selectedIndex) scheme.onBackground else scheme.onSurfaceVariant)
                 }
             }
         }
         Canvas(Modifier.fillMaxWidth().height(LibrarySectionIndicatorHeight).then(indicatorModifier)) {
             val position = progress().coerceIn(0f, labels.lastIndex.toFloat())
-            val index = if (rtl) labels.lastIndex - position else position
-            val tabWidth = size.width / labels.size
-            val indicatorWidth = minOf(56.dp.toPx(), tabWidth)
+            val from = position.toInt(); val to = minOf(from + 1, labels.lastIndex); val part = position - from
+            fun startOf(index: Int) = widths.take(index).sum() + index * with(density) { gap.toPx() }
+            val start = startOf(from) + (startOf(to) - startOf(from)) * part
+            val width = widths[from] + (widths[to] - widths[from]) * part
             drawRoundRect(
                 color = scheme.primary,
-                topLeft = Offset(tabWidth * (0.5f + index) - indicatorWidth / 2f, 0f),
-                size = Size(indicatorWidth, size.height),
+                topLeft = Offset(if (rtl) size.width - start - width else start, 0f),
+                size = Size(width, size.height),
                 cornerRadius = CornerRadius(size.height / 2f)
             )
         }
@@ -309,7 +194,7 @@ internal fun LibraryTopAndFilterBarPreview() {
             activeNavTab = VeritasHomeTab.HOME,
             documents = emptyList(),
             queuedDocuments = emptyList(),
-            uiState = ReaderUiState(),
+            uiState = ReaderUi(),
             currentStreak = 3,
             statusFilter = "All",
             onStatusFilterChange = {},
@@ -329,7 +214,7 @@ internal fun LibraryTopAndFilterBarPreview() {
 
 @Composable
 internal fun LibraryDocumentFilters(
-    documents: List<SavedDocument>, queuedDocuments: List<SavedDocument>, uiState: ReaderUiState,
+    documents: List<SavedDocument>, queuedDocuments: List<SavedDocument>, uiState: ReaderUi,
     statusFilter: String, onStatusFilterChange: (String) -> Unit,
     sourceFilter: String, onSourceFilterChange: (String) -> Unit,
     collectionFilter: String, onCollectionFilterChange: (String) -> Unit,
@@ -340,8 +225,10 @@ internal fun LibraryDocumentFilters(
     ) {
         Row(
             modifier = Modifier
-                .fillMaxWidth()
-                .horizontalScroll(rememberScrollState()),
+                .pageBleed()
+                .padding(top = 14.dp)
+                .horizontalScroll(rememberScrollState())
+                .padding(horizontal = PageMargin),
             horizontalArrangement = Arrangement.spacedBy(8.dp)
         ) {
                                         // Dynamic filters based on actual available document states and collections
@@ -431,31 +318,7 @@ internal fun LibraryDocumentFilters(
                                         chips.forEach { chip ->
                                             val label = if (chip.catalog) localizedCatalogLabel(chip.label) else chip.label
                                             val countedLabel = menuString(com.veritas.reader.R.string.filter_count, label, localizedUiValue(chip.count))
-                                            if (chip.active) {
-                                                Button(
-                                                    onClick = chip.apply,
-                                                    shape = VeritasPackStyle.chipShape(),
-                                                    colors = ButtonDefaults.buttonColors(
-                                                        containerColor = VeritasPackStyle.filterContainerColor(MaterialTheme.colorScheme),
-                                                        contentColor = VeritasPackStyle.onFilterContainerColor(MaterialTheme.colorScheme)
-                                                    ),
-                                                    contentPadding = PaddingValues(horizontal = 14.dp, vertical = 4.dp)
-                                                ) {
-                                                    Text(countedLabel, style = MaterialTheme.typography.labelMedium)
-                                                }
-                                            } else {
-                                                OutlinedButton(
-                                                    onClick = chip.apply,
-                                                    shape = VeritasPackStyle.chipShape(),
-                                                    border = VeritasPackStyle.cardBorder(MaterialTheme.colorScheme),
-                                                    colors = ButtonDefaults.outlinedButtonColors(
-                                                        contentColor = MaterialTheme.colorScheme.onSurfaceVariant
-                                                    ),
-                                                    contentPadding = PaddingValues(horizontal = 14.dp, vertical = 4.dp)
-                                                ) {
-                                                    Text(countedLabel, style = MaterialTheme.typography.labelMedium)
-                                                }
-                                            }
+                                            FilterChip(selected = chip.active, onClick = chip.apply, label = { Text(countedLabel) })
                                         }
                                     }
     }

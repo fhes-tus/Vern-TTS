@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="book_detail_pages">%1$s Seiten</string>
+    <string name="book_detail_time_minutes">%1$s Min.</string>
+    <string name="book_detail_time_hours">%1$s Std. %2$s Min.</string>
+    <string name="book_detail_downloaded">Heruntergeladen</string>
+    <string name="book_detail_by">Von: %1$s</string>
+</resources>

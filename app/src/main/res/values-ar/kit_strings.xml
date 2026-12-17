@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="kit_field_error">تحقّق من هذا الحقل</string>
+    <string name="kit_exit_message">تم حفظ موضعك.</string>
+    <string name="kit_exit_stay">البقاء</string>
+</resources>

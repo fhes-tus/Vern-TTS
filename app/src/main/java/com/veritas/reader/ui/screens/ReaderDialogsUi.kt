@@ -18,32 +18,19 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.outlined.BookmarkRemove
 import androidx.compose.material.icons.outlined.Info
-import androidx.compose.material.icons.outlined.Timer
 import com.veritas.reader.VernAlertDialog as AlertDialog
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -51,7 +38,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.veritas.reader.AiAssistantOption
@@ -66,11 +52,12 @@ import com.veritas.reader.ReaderPart
 import com.veritas.reader.ReaderTextModel
 import com.veritas.reader.ShareScope
 import com.veritas.reader.VeritasPackStyle
-import com.veritas.reader.VeritasSleepTimerAction
-import com.veritas.reader.VeritasSleepTimerFormatter
-import com.veritas.reader.VeritasSleepTimerPresets
-import com.veritas.reader.VeritasSleepTimerRequest
-import com.veritas.reader.VeritasSleepTimerSnapshot
+import com.veritas.reader.ui.kit.Button
+import com.veritas.reader.ui.kit.FilledTonalButton
+import com.veritas.reader.ui.kit.ModalBottomSheet
+import com.veritas.reader.ui.kit.OutlinedTextField
+import com.veritas.reader.ui.kit.RadioButton
+import com.veritas.reader.ui.kit.TextButton
 
 
 internal data class ReaderDocDetailItem(val label: String, val value: String)
@@ -173,192 +160,6 @@ internal fun ReaderDocumentDetailsDialog(
 
 
 
-@Composable
-fun SleepTimerDialog(
-    activeTimer: VeritasSleepTimerSnapshot?,
-    onSetTimer: (VeritasSleepTimerRequest) -> Unit,
-    onCancelTimer: () -> Unit,
-    onDismiss: () -> Unit
-) {
-    var tickerNow by remember { mutableLongStateOf(System.currentTimeMillis()) }
-    LaunchedEffect(activeTimer) {
-        if (activeTimer != null && (activeTimer.stopAtEndOfSection || activeTimer.isActive())) {
-            while (true) {
-                kotlinx.coroutines.delay(1000L)
-                tickerNow = System.currentTimeMillis()
-            }
-        }
-    }
-
-    var selectedDurationMillis by remember {
-        mutableLongStateOf(activeTimer?.durationMillis?.takeIf { it > 0L } ?: (15L * 60L * 1000L))
-    }
-    var selectedAction by remember {
-        mutableStateOf(activeTimer?.action ?: VeritasSleepTimerAction.PAUSE)
-    }
-    var modeBySection by remember {
-        mutableStateOf(activeTimer?.stopAtEndOfSection ?: false)
-    }
-    var customMinutes by remember { mutableStateOf("") }
-    val customDuration = customMinutes.toLongOrNull()?.times(60_000)
-    val durationValid = customMinutes.isEmpty() || (customDuration != null && customDuration in 60_000L..43_200_000L)
-    val isTimerActive = activeTimer != null && (activeTimer.stopAtEndOfSection || activeTimer.isActive(tickerNow))
-    val activeLabel = activeTimer?.takeIf { it.stopAtEndOfSection || it.isActive(tickerNow) }?.menuLabel(tickerNow)
-
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = {
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Icon(Icons.Outlined.Timer, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
-                Text(com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.ui_sleep_timer))
-            }
-        },
-        text = {
-            Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                if (isTimerActive && activeLabel != null) {
-                    Card(
-                        modifier = Modifier.fillMaxWidth(),
-                        shape = VeritasPackStyle.cardShape(),
-                        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer.copy(alpha = VeritasPackStyle.surfaceAlpha())),
-                        border = androidx.compose.foundation.BorderStroke(
-                            width = 1.dp,
-                            color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f)
-                        )
-                    ) {
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(12.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.SpaceBetween
-                        ) {
-                            Column(
-                                modifier = Modifier.weight(1f),
-                                verticalArrangement = Arrangement.spacedBy(2.dp)
-                            ) {
-                                Text(activeLabel, style = MaterialTheme.typography.titleSmall)
-                                Text(
-                                    activeTimer.action.label,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                    style = MaterialTheme.typography.bodySmall
-                                )
-                            }
-                            OutlinedButton(
-                                onClick = onCancelTimer,
-                                shape = VeritasPackStyle.chipShape(),
-                                colors = ButtonDefaults.outlinedButtonColors(contentColor = MaterialTheme.colorScheme.onSurfaceVariant)
-                            ) {
-                                Text(com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.ui_cancel_timer))
-                            }
-                        }
-                    }
-                }
-
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(16.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Row(
-                        modifier = Modifier.clickable { modeBySection = false },
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        RadioButton(selected = !modeBySection, onClick = { modeBySection = false })
-                        Spacer(modifier = Modifier.width(4.dp))
-                        Text(com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.ui_countdown))
-                    }
-                    Row(
-                        modifier = Modifier.clickable { modeBySection = true },
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        RadioButton(selected = modeBySection, onClick = { modeBySection = true })
-                        Spacer(modifier = Modifier.width(4.dp))
-                        Text(com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.ui_end_of_section))
-                    }
-                }
-
-                if (!modeBySection) {
-                    VeritasSleepTimerPresets.durationsMillis.chunked(3).forEach { row ->
-                        Row(
-                            horizontalArrangement = Arrangement.spacedBy(8.dp),
-                            modifier = Modifier.fillMaxWidth()
-                        ) {
-                            row.forEach { duration ->
-                                val selected = customMinutes.isEmpty() && selectedDurationMillis == duration
-                                val content: @Composable () -> Unit = {
-                                    Text(VeritasSleepTimerFormatter.formatDuration(duration))
-                                }
-                                if (selected) {
-                                    Button(
-                                        onClick = { selectedDurationMillis = duration; customMinutes = "" },
-                                        modifier = Modifier.weight(1f),
-                                        shape = VeritasPackStyle.chipShape()
-                                    ) { content() }
-                                } else {
-                                    OutlinedButton(
-                                        onClick = { selectedDurationMillis = duration; customMinutes = "" },
-                                        modifier = Modifier.weight(1f),
-                                        shape = VeritasPackStyle.chipShape()
-                                    ) { content() }
-                                }
-                            }
-                        }
-                    }
-                    OutlinedTextField(customMinutes, { customMinutes = it.filter(Char::isDigit).take(3) },
-                        label = { Text(menuString(R.string.timer_custom_minutes)) },
-                        supportingText = { Text(menuString(R.string.timer_custom_range)) },
-                        singleLine = true, isError = !durationValid,
-                        keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(
-                            keyboardType = androidx.compose.ui.text.input.KeyboardType.Number
-                        ), modifier = Modifier.fillMaxWidth())
-                }
-
-                Text(menuString(R.string.timer_finish_action), style = MaterialTheme.typography.titleSmall)
-                VeritasSleepTimerAction.entries.forEach { action ->
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .clickable { selectedAction = action },
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        RadioButton(
-                            selected = selectedAction == action,
-                            onClick = { selectedAction = action })
-                        Text(com.veritas.reader.ui.screens.localizedCatalogLabel(action.label))
-                    }
-                }
-            }
-        },
-        confirmButton = {
-            Button(
-                onClick = {
-                    onSetTimer(
-                        VeritasSleepTimerRequest(
-                            durationMillis = if (modeBySection) 0L else customDuration ?: selectedDurationMillis,
-                            action = selectedAction,
-                            stopAtEndOfSection = modeBySection
-                        )
-                    )
-                    onDismiss()
-                },
-                enabled = modeBySection || durationValid,
-                shape = VeritasPackStyle.chipShape()
-            ) {
-                Text(if (isTimerActive) com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.ui_update_timer) else com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.ui_start_timer))
-            }
-        },
-        dismissButton = {
-            TextButton(onClick = onDismiss, shape = VeritasPackStyle.chipShape()) {
-                Text(com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.ui_close))
-            }
-        }
-    )
-}
-
-
-
-
-
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun ReaderDialogsAndSheetsHost(
@@ -406,7 +207,16 @@ internal fun ReaderDialogsAndSheetsHost(
     currentPart: ReaderPart?,
     annotations: List<ReaderAnnotation>,
     onAddBookmarkGroup: (List<Int>, String) -> Unit,
-    onDismissShareToAi: () -> Unit
+    onDismissShareToAi: () -> Unit,
+    onPitchChange: (Float) -> Unit = {},
+    onVoiceSelected: (com.veritas.reader.TtsVoiceOption) -> Unit = {},
+    onPreviewVoice: (com.veritas.reader.TtsVoiceOption) -> Unit = {},
+    onLoadVoices: () -> Unit = {},
+    voicesLoading: Boolean = false,
+    onListenFontChange: (String) -> Unit = {},
+    onOpenOutline: () -> Unit = {},
+    onOpenBookmarks: () -> Unit = {},
+    voiceEngineControls: VoiceEngineControls = VoiceEngineControls()
 ) {
     val context = LocalContext.current
 
@@ -443,7 +253,20 @@ internal fun ReaderDialogsAndSheetsHost(
             onOpenSleepTimer = onOpenSleepTimer,
             onOpenVoiceStudio = onOpenVoiceStudio,
             onOpenNarrationStudio = onOpenNarrationStudio,
-            onExportAudio = onExportAudio
+            onExportAudio = onExportAudio,
+            pitch = state.pitch,
+            onPitchChange = onPitchChange,
+            voices = state.voices,
+            voiceSettings = state.voiceSettings,
+            voicesLoading = voicesLoading,
+            onLoadVoices = onLoadVoices,
+            onVoiceSelected = onVoiceSelected,
+            onPreviewVoice = onPreviewVoice,
+            listenFontId = state.readerSettings.listenFontId,
+            onListenFontChange = onListenFontChange,
+            onOpenOutline = onOpenOutline,
+            onOpenBookmarks = onOpenBookmarks,
+            voiceEngineControls = voiceEngineControls
         )
     }
 
@@ -515,7 +338,7 @@ internal fun ReaderDialogsAndSheetsHost(
                         color = MaterialTheme.colorScheme.onSurface
                     )
                     if (isAlreadyBookmarked) {
-                        OutlinedButton(
+                        FilledTonalButton(
                             onClick = {
                                 targetIndexes.forEach { idx ->
                                     if (state.annotations.any { it.chunkIndex == idx && it.type == AnnotationType.BOOKMARK }) {
@@ -524,12 +347,7 @@ internal fun ReaderDialogsAndSheetsHost(
                                 }
                                 onDismissColorPalette()
                                 clearNativeTextSelection(selectedTextView)
-                            },
-                            shape = com.veritas.reader.VeritasPackStyle.chipShape(),
-                            colors = ButtonDefaults.outlinedButtonColors(
-                                contentColor = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-                        ) {
+                            }) {
                             Icon(
                                 Icons.Outlined.BookmarkRemove,
                                 contentDescription = null,
@@ -812,7 +630,6 @@ fun JumpToPageDialog(
                     } else null,
                     textStyle = MaterialTheme.typography.titleLarge.copy(
                         textAlign = TextAlign.Center),
-                    shape = com.veritas.reader.VeritasPackStyle.compactShape(),
                     keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(
                         keyboardType = androidx.compose.ui.text.input.KeyboardType.Number
                     ),
@@ -830,9 +647,7 @@ fun JumpToPageDialog(
                         onDismiss()
                     }
                 },
-                enabled = isValid,
-                shape = VeritasPackStyle.chipShape()
-            ) {
+                enabled = isValid) {
                 Text(com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.ui_jump), style = MaterialTheme.typography.labelLarge)
             }
         },

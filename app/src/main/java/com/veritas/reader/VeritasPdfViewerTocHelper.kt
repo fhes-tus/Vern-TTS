@@ -24,6 +24,17 @@ internal fun VeritasPdfViewerActivity.loadPdfMetadataAndLinks(uri: Uri) {
         if (isExtractingToc) return
         isExtractingToc = true
         lifecycleScope.launch(Dispatchers.IO) {
+            // The contents list and links are read once per file and kept: parsing a long PDF again on every open was slow.
+            val cacheFile = document?.let { pdfOutlineCacheFile(this@loadPdfMetadataAndLinks, it) }
+            cacheFile?.let(::readPdfOutlineCache)?.let { (toc, links) ->
+                withContext(Dispatchers.Main) {
+                    pdfTocItems = toc
+                    pdfLinksByPage = links
+                    allDocumentLinks = links.values.flatten()
+                }
+                isExtractingToc = false
+                return@launch
+            }
             runCatching {
                 PDFBoxResourceLoader.init(applicationContext)
                 val memorySetting = com.tom_roush.pdfbox.io.MemoryUsageSetting.setupMixed(10L * 1024 * 1024).apply {
@@ -37,6 +48,10 @@ internal fun VeritasPdfViewerActivity.loadPdfMetadataAndLinks(uri: Uri) {
                         }
                         val links = extractLinksFromPdf(pdDoc)
                         val allLinks = links.values.flatten()
+                        cacheFile?.let { file ->
+                            runCatching { writePdfOutlineCache(file, toc, links) }
+                            document?.let { CacheJanitor.replaceOutline(it.id, file) }
+                        }
                         withContext(Dispatchers.Main) {
                             pdfLinksByPage = links
                             allDocumentLinks = allLinks
@@ -251,16 +266,16 @@ internal fun VeritasPdfViewerActivity.loadPdfMetadataAndLinks(uri: Uri) {
             }
             runCatching {
                 activity.startActivity(intent)
-                Toast.makeText(this, "Opening link: ${hit.url}", Toast.LENGTH_SHORT).show()
+                Toast.makeText(this, AppText.get(this, R.string.toast_opening_link), Toast.LENGTH_SHORT).show()
             }.onFailure {
-                Toast.makeText(this, "Could not open link: ${hit.url}", Toast.LENGTH_SHORT).show()
+                Toast.makeText(this, com.veritas.reader.AppText.get(this, com.veritas.reader.R.string.toast_link_failed), Toast.LENGTH_SHORT).show()
             }
             return true
         }
 
         if (hit.targetPageIndex != null) {
             navigateToPdfPage(hit.targetPageIndex)
-            Toast.makeText(this, "Jumped to page ${hit.targetPageIndex + 1}", Toast.LENGTH_SHORT).show()
+            Toast.makeText(this, AppText.get(this, R.string.toast_jumped_to_page, localNumber(hit.targetPageIndex + 1)), Toast.LENGTH_SHORT).show()
             return true
         }
 
@@ -281,12 +296,7 @@ internal fun VeritasPdfViewerActivity.loadPdfMetadataAndLinks(uri: Uri) {
                 level = item.level, pageNumber = item.pageNumber, source = "PDF bookmarks"
             )
         }
-        val location = IntArray(2)
-        val anchor = outlineButton
-        anchor?.getLocationOnScreen(location)
-        val origin = if (anchor != null) androidx.compose.ui.geometry.Offset(
-            location[0] + anchor.width / 2f, location[1] + anchor.height / 2f
-        ) else androidx.compose.ui.geometry.Offset.Unspecified
+        val origin = androidx.compose.ui.geometry.Offset.Unspecified
         val host = androidx.compose.ui.platform.ComposeView(this)
         val parent = findViewById<android.view.ViewGroup>(android.R.id.content)
         fun dismissOutline() {
@@ -332,7 +342,7 @@ internal fun VeritasPdfViewerActivity.loadPdfMetadataAndLinks(uri: Uri) {
                         dismissOutline()
                         if (!link.url.isNullOrBlank()) {
                             runCatching { startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(link.url))) }
-                                .onFailure { Toast.makeText(activity, "Could not open link: ${link.url}", Toast.LENGTH_SHORT).show() }
+                                .onFailure { Toast.makeText(activity, com.veritas.reader.AppText.get(activity, com.veritas.reader.R.string.toast_link_failed), Toast.LENGTH_SHORT).show() }
                         } else link.targetPageIndex?.let { navigateToPdfPage(it) }
                     }
                 )
@@ -340,6 +350,38 @@ internal fun VeritasPdfViewerActivity.loadPdfMetadataAndLinks(uri: Uri) {
         }
     }
 
+
+/** Where a PDF's contents list and links are kept, named by the book and the size and date of its stored file. */
+internal fun pdfOutlineCacheFile(context: android.content.Context, document: SavedDocument): java.io.File? {
+    val stored = DocumentRepository(context).originalFile(document)
+    val stamp = stored?.let { "${it.length()}-${it.lastModified()}" } ?: document.originalFileName.hashCode().toString()
+    val dir = java.io.File(context.cacheDir, "pdf_outline").apply { mkdirs() }
+    return java.io.File(dir, "${document.id}-$stamp.json")
+}
+
+internal fun writePdfOutlineCache(file: java.io.File, toc: List<PdfTocItem>, links: Map<Int, List<PdfLinkItem>>) {
+    val root = org.json.JSONObject()
+    root.put("toc", org.json.JSONArray().apply { toc.forEach { put(org.json.JSONObject().put("t", it.title).put("n", it.pageNumber).put("i", it.pageIndex).put("l", it.level)) } })
+    root.put("links", org.json.JSONArray().apply { links.forEach { (page, items) -> items.forEach { link ->
+        put(org.json.JSONObject().put("p", page).put("n", link.pageNumber).put("x", link.bounds.left.toDouble()).put("y", link.bounds.top.toDouble())
+            .put("r", link.bounds.right.toDouble()).put("b", link.bounds.bottom.toDouble()).put("label", link.label)
+            .put("url", link.url ?: org.json.JSONObject.NULL).put("target", link.targetPageIndex ?: org.json.JSONObject.NULL))
+    } } })
+    val temp = java.io.File(file.parentFile, file.name + ".tmp")
+    temp.writeText(root.toString()); temp.renameTo(file)
+}
+
+internal fun readPdfOutlineCache(file: java.io.File): Pair<List<PdfTocItem>, Map<Int, List<PdfLinkItem>>>? = runCatching {
+    if (!file.exists()) return null
+    val root = org.json.JSONObject(file.readText())
+    val toc = root.getJSONArray("toc").let { a -> (0 until a.length()).map { a.getJSONObject(it) }
+        .map { PdfTocItem(it.getString("t"), it.getInt("n"), it.getInt("i"), it.optInt("l")) } }
+    val links = root.getJSONArray("links").let { a -> (0 until a.length()).map { a.getJSONObject(it) }.map { o ->
+        o.getInt("p") to PdfLinkItem(o.getInt("n"), RectF(o.getDouble("x").toFloat(), o.getDouble("y").toFloat(), o.getDouble("r").toFloat(), o.getDouble("b").toFloat()),
+            o.optString("label"), o.optString("url").takeIf { !o.isNull("url") && it.isNotBlank() }, if (o.isNull("target")) null else o.getInt("target"))
+    } }.groupBy({ it.first }, { it.second })
+    toc to links
+}.getOrNull()
 
 data class PdfTocItem(
     val title: String,

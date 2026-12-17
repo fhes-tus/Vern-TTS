@@ -23,118 +23,26 @@ import androidx.core.view.WindowInsetsCompat
 import androidx.lifecycle.lifecycleScope
 import kotlinx.coroutines.launch
 
-private class PdfControlButton(context: android.content.Context) : TextView(context) {
+private class PdfControlButton(context: android.content.Context) : androidx.appcompat.widget.AppCompatTextView(context) {
     override fun getAccessibilityClassName(): CharSequence = android.widget.Button::class.java.name
 }
 
 internal fun VeritasPdfViewerActivity.buildLayout(title: String) {
-        // FrameLayout so the PDF stays full-screen underneath and the bars float
-        // OVER it — sliding them away never resizes or jumps the document.
+        // FrameLayout so the PDF stays full-screen underneath and the bars float OVER it — sliding them away never
+        // resizes or jumps the document. The bars are the Compose bars shared with the original view (owner approved,
+        // 15 December 2026, PdfViewerChrome.kt); they sit in plain containers so showChrome/hideChrome keep working.
         val root = VernFoldFrameLayout(this).apply {
             setBackgroundColor(colorBackground)
         }
+        pdfChrome.landscape.value = resources.configuration.orientation == Configuration.ORIENTATION_LANDSCAPE
+        pdfChrome.tone.value = paperToneMode
+        pdfChrome.swipe.value = pdfChromeSettings.pdfNavigationMode == "swipe"
+        pdfChrome.sync.value = isSyncEnabled
 
-        val toolbar = LinearLayout(this).apply {
-            orientation = LinearLayout.HORIZONTAL
-            gravity = Gravity.CENTER_VERTICAL
-            setPadding(8.dp, statusBarHeight() + 8.dp, 6.dp, 4.dp)
-            setBackgroundColor(colorToolbar)
-            elevation = 6f
-            layoutParams = FrameLayout.LayoutParams(
-                FrameLayout.LayoutParams.MATCH_PARENT,
-                FrameLayout.LayoutParams.WRAP_CONTENT,
-                Gravity.TOP
-            )
+        val toolbar = FrameLayout(this).apply {
+            layoutParams = FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.WRAP_CONTENT, Gravity.TOP)
+            addView(pdfTopBar(title), FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.WRAP_CONTENT))
         }
-        applyToolbarInsets(toolbar)
-        toolbar.addView(iconButton(R.drawable.ic_m3_chevron_left, glyphSizeDp = 18, targetWidthDp = 38) { finish() }.apply {
-            contentDescription = getString(R.string.ui_back)
-        })
-
-        val titleCol = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            setPadding(4.dp, 0, 4.dp, 0)
-            layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
-        }
-        val titleView = TextView(this).apply {
-            text = title
-            setTextColor(colorTextPrimary)
-            textSize = 15f
-            typeface = Typeface.DEFAULT_BOLD
-            maxLines = 1
-            ellipsize = TextUtils.TruncateAt.END
-        }
-        val subRow = LinearLayout(this).apply {
-            orientation = LinearLayout.HORIZONTAL
-            gravity = Gravity.CENTER_VERTICAL
-            setPadding(0, 2.dp, 0, 0)
-        }
-        val badgeView = TextView(this).apply {
-            text = "PDF"
-            setTextColor(colorPrimary)
-            textSize = 9f
-            typeface = Typeface.DEFAULT_BOLD
-            setPadding(5.dp, 1.dp, 5.dp, 1.dp)
-            background = rounded(colorSyncBackground, 4.dp)
-        }
-        val subTextView = TextView(this).apply {
-            text = " • ${getString(R.string.ui_original_view)}"
-            setTextColor(colorTextSecondary)
-            textSize = 11f
-            maxLines = 1
-        }
-        subRow.addView(badgeView)
-        subRow.addView(subTextView)
-        titleCol.addView(titleView)
-        titleCol.addView(subRow)
-        toolbar.addView(titleCol)
-
-        // Modern Material 3 Live Sync Pill Chip
-        val pill = LinearLayout(this).apply {
-            orientation = LinearLayout.HORIZONTAL
-            gravity = Gravity.CENTER_VERTICAL
-            setPadding(8.dp, 5.dp, 8.dp, 5.dp)
-            background = rounded(colorSyncBackground, 14.dp)
-            layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply {
-                marginEnd = 4.dp
-            }
-        }
-        val label = TextView(this).apply {
-            text = "🔗 ${getString(R.string.pdf_live_sync)}"
-            setTextColor(colorPrimary)
-            textSize = 11f
-            typeface = Typeface.DEFAULT_BOLD
-        }
-        pill.addView(label)
-        syncPill = pill
-        syncLabel = label
-
-        pill.setOnClickListener {
-            isSyncEnabled = !isSyncEnabled
-            updateSyncPillUi()
-            if (isSyncEnabled) {
-                pendingManualPageSync = true
-                lifecycleScope.launch { updateSentenceHighlight(forceSync = true) }
-                Toast.makeText(activity, R.string.pdf_sync_enabled, Toast.LENGTH_SHORT).show()
-            } else {
-                Toast.makeText(activity, R.string.pdf_sync_disabled, Toast.LENGTH_SHORT).show()
-            }
-        }
-        toolbar.addView(pill)
-
-        toolbar.addView(iconButton(R.drawable.ic_m3_search, glyphSizeDp = 18, targetWidthDp = 38) { toggleSearch() }.apply {
-            contentDescription = getString(R.string.ui_search)
-        })
-        toolbar.addView(iconButton(R.drawable.ic_m3_toc, glyphSizeDp = 18, targetWidthDp = 38) { showTableOfContentsDialog() }.also {
-            it.contentDescription = getString(R.string.ui_table_of_contents)
-            outlineButton = it
-        })
-        toolbar.addView(iconButton(R.drawable.ic_m3_contrast, glyphSizeDp = 18, targetWidthDp = 38) { cyclePaperToneMode() }.apply {
-            contentDescription = getString(R.string.ui_paper_tone)
-        })
-        toolbar.addView(iconButton(R.drawable.ic_m3_more_vert, glyphSizeDp = 18, targetWidthDp = 38) { showTopMenu(toolbar) }.apply {
-            contentDescription = getString(R.string.ui_more_options)
-        })
         toolbarChrome = toolbar
 
         fragmentContainer = FrameLayout(this).apply {
@@ -151,192 +59,11 @@ internal fun VeritasPdfViewerActivity.buildLayout(title: String) {
             )
         }
 
-        val controlsOuter = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            gravity = Gravity.CENTER_HORIZONTAL
-            setPadding(16.dp, 4.dp, 16.dp, 6.dp)
-            setBackgroundColor(Color.TRANSPARENT)
-            elevation = 0f
-            layoutParams = FrameLayout.LayoutParams(
-                FrameLayout.LayoutParams.MATCH_PARENT,
-                FrameLayout.LayoutParams.WRAP_CONTENT,
-                Gravity.BOTTOM
-            )
+        val controlsOuter = FrameLayout(this).apply {
+            addView(pdfDock())
         }
-        applyDeckInsets(controlsOuter)
         bottomChrome = controlsOuter
-
-        // The material host caps its measured parent width, including after split-window resize.
-        val barWidthPx = LinearLayout.LayoutParams.MATCH_PARENT
-
-        val controls = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            clipToOutline = true
-            background = GradientDrawable().apply {
-                setColor(colorPlayerSurface)
-                cornerRadius = 28.dp.toFloat()
-                setStroke(1.dp, colorOutline)
-            }
-            elevation = if (!isLightTheme) 10.dp.toFloat() else 8.dp.toFloat()
-            layoutParams = LinearLayout.LayoutParams(
-                barWidthPx,
-                LinearLayout.LayoutParams.WRAP_CONTENT
-            ).apply {
-                gravity = Gravity.CENTER_HORIZONTAL
-            }
-        }
-
-        // The original accent stays with the expanded controls.
-        val accentStrip = View(this).apply {
-            visibility = View.GONE
-            setBackgroundColor(if (PlaybackStateStore.isPlaying) colorActiveStrip else colorOutline)
-            layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 2.dp)
-        }
-
-        // ── Header row (always visible) ─────────────────────────────────────
-        val controlRow = VernPdfControlsHeader(this).apply { gravity = Gravity.CENTER_VERTICAL }
-        panelExpanded = false
-        panelControlsHeader = controlRow
-        panelAccentStrip = accentStrip
-
-        // Brand tile — tap to expand/collapse
-        val brand = FrameLayout(this).apply {
-            background = rounded(colorSyncBackground, 10.dp)
-            layoutParams = LinearLayout.LayoutParams(38.dp, 38.dp)
-            addView(ImageView(context).apply {
-                setImageResource(R.drawable.veritas_reader_icon)
-                scaleType = ImageView.ScaleType.FIT_CENTER
-                setPadding(4.dp, 4.dp, 4.dp, 4.dp)
-            }, FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT))
-            setOnClickListener { togglePanelExpand() }
-            isFocusable = false
-            importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS
-        }
-        controlRow.summary.addView(brand)
-
-        // Status text
-        panelStatusLabel = TextView(this).apply {
-            text = getString(if (PlaybackStateStore.isPlaying) R.string.ui_now_reading else R.string.pdf_ready_to_read)
-            setTextColor(colorTextPrimary)
-            textSize = 12f
-            typeface = Typeface.DEFAULT_BOLD
-            maxLines = 1
-            ellipsize = TextUtils.TruncateAt.END
-            layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f).apply {
-                marginStart = 8.dp
-                marginEnd = 2.dp
-            }
-        }
-        controlRow.summary.addView(panelStatusLabel)
-
-        // Playback controls
-        controlRow.transport.addView(iconButton(R.drawable.ic_m3_fast_rewind) { sendPlaybackIntent(this, PlaybackActions.ACTION_PREVIOUS) }.apply {
-            contentDescription = getString(R.string.ui_previous_sentence)
-        })
-        playPauseControl = prominentButton("") {
-            val preparing = PlaybackStateStore.isPreparingFor(document?.id)
-            sendPlaybackIntent(this, if (PlaybackStateStore.isPlaying || preparing) PlaybackActions.ACTION_PAUSE else PlaybackActions.ACTION_PLAY,
-                documentId = document?.id)
-            updatePlaybackControls()
-        }
-        applyPlayPauseIcon(PlaybackStateStore.isPlaying)
-        controlRow.transport.addView(requireNotNull(playPauseControl))
-        controlRow.transport.addView(iconButton(R.drawable.ic_m3_fast_forward) { sendPlaybackIntent(this, PlaybackActions.ACTION_NEXT) }.apply {
-            contentDescription = getString(R.string.ui_next_sentence)
-        })
-        val isLandscape = resources.configuration.orientation == Configuration.ORIENTATION_LANDSCAPE
-        val rotateIcon = if (isLandscape) R.drawable.ic_m3_stay_primary_portrait else R.drawable.ic_m3_stay_primary_landscape
-        val rotBtn = iconButton(rotateIcon) { rotateViewer() }.apply {
-            contentDescription = getString(R.string.ui_rotate_view_90)
-        }
-        rotateControl = rotBtn
-        controlRow.transport.addView(rotBtn)
-
-        // Expand arrow indicator
-        panelExpandArrow = iconButton(R.drawable.ic_m3_expand_less) { togglePanelExpand() }.apply {
-            contentDescription = getString(R.string.ui_expand_player_panel)
-            foreground?.setTint(colorTextSecondary)
-        }
-        controlRow.transport.addView(panelExpandArrow)
-
-        // ── Expanded content (initially hidden) ─────────────────────────────
-        val expandedSection = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            setPadding(16.dp, 0.dp, 16.dp, 8.dp)
-            visibility = View.GONE
-            // height = 0 initially so animation starts from 0
-        }
-        expandedPanelContent = expandedSection
-
-        // Divider
-        expandedSection.addView(View(this).apply {
-            setBackgroundColor(colorOutline)
-        }, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 1.dp).apply {
-            topMargin = 2.dp; bottomMargin = 10.dp
-        })
-
-        // Status message row
-        val expandedStatus = TextView(this).apply {
-            text = PlaybackStateStore.statusMessage.ifBlank { getString(R.string.ui_original_view) }
-            setTextColor(colorTextSecondary)
-            textSize = 12f
-            maxLines = 1
-            ellipsize = TextUtils.TruncateAt.END
-            setPadding(0, 0, 0, 10.dp)
-        }
-        expandedSection.addView(expandedStatus)
-
-        // Speed slider
-        panelSpeedLabel = labeledSeekBar(
-            menu = expandedSection,
-            valueLabel = R.string.pdf_speed_value,
-            min = 0.5f,
-            max = 2.0f,
-            current = PlaybackStateStore.rate,
-            onSliderCreated = { panelSpeedSlider = it }
-        ) { value -> adjustPlayback(rate = value, pitch = PlaybackStateStore.pitch) }
-
-        // Pitch slider
-        panelPitchLabel = labeledSeekBar(
-            menu = expandedSection,
-            valueLabel = R.string.pdf_pitch_value,
-            min = 0.7f,
-            max = 1.4f,
-            current = PlaybackStateStore.pitch,
-            onSliderCreated = { panelPitchSlider = it }
-        ) { value -> adjustPlayback(rate = PlaybackStateStore.rate, pitch = value) }
-
-        // Bottom row: Voice Studio + Queue
-        val bottomRow = LinearLayout(this).apply {
-            orientation = LinearLayout.HORIZONTAL
-            gravity = Gravity.CENTER_VERTICAL
-            setPadding(0, 8.dp, 0, 0)
-        }
-        bottomRow.addView(TextView(this).apply {
-            text = if (PlaybackStateStore.queueCount == 0) getString(R.string.ui_queue_empty)
-                   else getString(R.string.pdf_queue_count, PlaybackStateStore.queueCount)
-            setTextColor(colorTextSecondary)
-            textSize = 13f
-            layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
-        })
-        bottomRow.addView(TextView(this).apply {
-            text = "${getString(R.string.ui_voice_studio)} ›"
-            setTextColor(colorPrimary)
-            textSize = 13f
-            typeface = Typeface.DEFAULT_BOLD
-            setOnClickListener { openVoiceAndLanguage() }
-        })
-        expandedSection.addView(bottomRow)
-
-        controls.addView(accentStrip)
-        controls.addView(controlRow)
-        controls.addView(expandedSection)
-        val controlViewport = android.widget.ScrollView(this).apply {
-            background = controls.background
-            controls.background = null
-            addView(controls, FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.WRAP_CONTENT))
-        }
-        controlsOuter.addView(installPdfPlayerMaterial(controlViewport, barWidthPx))
+        placePdfDock()
 
         root.addView(fragmentContainer)
         root.addView(toolbar)
@@ -349,22 +76,21 @@ internal fun VeritasPdfViewerActivity.buildLayout(title: String) {
         listOfNotNull(toolbarChrome, bottomChrome).forEach { it.visibility = View.INVISIBLE }
     }
 
-
-
-    private fun VeritasPdfViewerActivity.applyToolbarInsets(toolbar: View) {
-        ViewCompat.setOnApplyWindowInsetsListener(toolbar) { view, insets ->
-            val safe = insets.getInsets(WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout())
-            view.setPadding(8.dp + safe.left, safe.top + 14.dp, 6.dp + safe.right, 8.dp)
-            insets
-        }
-    }
-
-    private fun VeritasPdfViewerActivity.applyDeckInsets(deck: View) {
-        ViewCompat.setOnApplyWindowInsetsListener(deck) { view, insets ->
-            val safe = insets.getInsets(WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout())
-            view.setPadding(20.dp + safe.left, 6.dp, 20.dp + safe.right, safe.bottom + 10.dp)
-            insets
-        }
+    /**
+     * The dock's place: along the bottom in portrait, standing upright at the right edge in landscape
+     * (owner, 16 December 2026). Called when the viewer is built and whenever the phone turns.
+     */
+    internal fun VeritasPdfViewerActivity.placePdfDock() {
+        val dock = bottomChrome as? FrameLayout ?: return
+        val landscape = pdfChrome.landscape.value
+        val wrap = FrameLayout.LayoutParams.WRAP_CONTENT
+        val match = FrameLayout.LayoutParams.MATCH_PARENT
+        dock.layoutParams = if (landscape) FrameLayout.LayoutParams(wrap, match, Gravity.END or Gravity.CENTER_VERTICAL)
+            else FrameLayout.LayoutParams(match, wrap, Gravity.BOTTOM)
+        dock.getChildAt(0)?.layoutParams = if (landscape) FrameLayout.LayoutParams(wrap, match) else FrameLayout.LayoutParams(match, wrap)
+        dock.translationX = 0f
+        dock.translationY = 0f
+        updatePdfSwipeViewport()
     }
 
     internal fun VeritasPdfViewerActivity.configureSystemBars() {
@@ -411,142 +137,6 @@ internal fun VeritasPdfViewerActivity.buildLayout(title: String) {
         ViewCompat.requestApplyInsets(root)
     }
 
-    // Material play/pause glyphs rendered as a centered foreground drawable; the
-    // control stays a TextView so the prominentButton styling is unchanged.
-    internal fun VeritasPdfViewerActivity.applyPlayPauseIcon(playing: Boolean) {
-        val control = playPauseControl ?: return
-        control.text = ""
-        val preparing = PlaybackStateStore.isPreparingFor(document?.id)
-        if (preparing) {
-            val loading = (control.foreground as? PlaybackLoadingDrawable) ?: PlaybackLoadingDrawable(
-                if (isLightTheme) Color.WHITE else Color.rgb(8, 34, 40), resources.displayMetrics.density)
-                .also { control.foreground = it }
-            control.foregroundGravity = Gravity.CENTER
-            control.contentDescription = getString(R.string.pdf_cancel_preparing)
-            syncPlaybackLoadingMotion(loading)
-            return
-        }
-        (control.foreground as? PlaybackLoadingDrawable)?.stop()
-        control.contentDescription = getString(if (playing) R.string.ui_pause else R.string.ui_play)
-        val icon = androidx.core.content.ContextCompat.getDrawable(
-            this,
-            if (playing) R.drawable.ic_widget_pause else R.drawable.ic_widget_play
-        )?.mutate()
-        icon?.setTint(if (isLightTheme) Color.WHITE else Color.rgb(8, 34, 40))
-        control.foreground = icon
-        control.foregroundGravity = Gravity.CENTER
-    }
-
-    internal fun VeritasPdfViewerActivity.updatePlaybackControls() {
-        val playing = PlaybackStateStore.isPlaying
-        applyPlayPauseIcon(playing)
-        panelStatusLabel?.text = getString(when {
-            PlaybackStateStore.isPreparingFor(document?.id) -> R.string.pdf_preparing_reading
-            playing -> R.string.ui_now_reading
-            else -> R.string.pdf_ready_to_read
-        })
-        panelSpeedLabel?.text = getString(R.string.pdf_speed_value, PlaybackStateStore.rate)
-        panelPitchLabel?.text = getString(R.string.pdf_pitch_value, PlaybackStateStore.pitch)
-        panelSpeedSlider?.let { if (!it.isTrackingTouch) it.currentVal = PlaybackStateStore.rate }
-        panelPitchSlider?.let { if (!it.isTrackingTouch) it.currentVal = PlaybackStateStore.pitch }
-    }
-
-    internal fun VeritasPdfViewerActivity.togglePanelExpand() {
-        val section = expandedPanelContent ?: return
-        val previousAnimation = panelExpansionAnimator
-        val start = when {
-            section.visibility != View.VISIBLE -> 0
-            previousAnimation != null -> section.layoutParams.height.coerceAtLeast(0)
-            else -> section.height
-        }
-        panelExpansionAnimator = null
-        previousAnimation?.cancel()
-        panelExpanded = !panelExpanded
-        panelControlsHeader?.expanded = panelExpanded
-        panelAccentStrip?.visibility = if (panelExpanded) View.VISIBLE else View.GONE
-        panelExpandArrow?.let { arrow ->
-            applyIconGlyph(arrow, if (panelExpanded) R.drawable.ic_m3_expand_more else R.drawable.ic_m3_expand_less)
-            arrow.foreground?.setTint(colorTextSecondary)
-            arrow.contentDescription = getString(if (panelExpanded) R.string.ui_collapse_player else R.string.ui_expand_player_panel)
-        }
-        showChrome(keepVisible = true)
-        fun settle() {
-            section.layoutParams.height = WRAP_CONTENT
-            section.visibility = if (panelExpanded) View.VISIBLE else View.GONE
-            section.requestLayout()
-        }
-        val animate = !pdfChromeSettings.reduceMotion && ValueAnimator.areAnimatorsEnabled()
-        if (!animate) {
-            settle()
-        } else {
-            section.visibility = View.VISIBLE
-            val target = if (panelExpanded) {
-                section.measure(
-                    View.MeasureSpec.makeMeasureSpec(
-                        (section.parent as? View)?.width?.takeIf { it > 0 } ?: section.width,
-                        View.MeasureSpec.AT_MOST
-                    ),
-                    View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED)
-                )
-                section.measuredHeight
-            } else 0
-            section.layoutParams.height = start
-            section.requestLayout()
-            val animation = ValueAnimator.ofInt(start, target).apply {
-                duration = if (panelExpanded) 225 else 155
-                interpolator = PathInterpolator(0.22f, 1f, 0.36f, 1f)
-                addUpdateListener {
-                    section.layoutParams.height = it.animatedValue as Int
-                    section.requestLayout()
-                }
-                doOnEnd {
-                    if (panelExpansionAnimator === it) {
-                        panelExpansionAnimator = null
-                        settle()
-                    }
-                }
-            }
-            panelExpansionAnimator = animation
-            animation.start()
-        }
-        if (chromeVisible && !chromeMenuOpen) scheduleChromeAutoHide()
-    }
-
-    private fun VeritasPdfViewerActivity.iconButton(iconRes: Int, glyphSizeDp: Int = 24, targetWidthDp: Int = 48, action: () -> Unit): TextView {
-        return PdfControlButton(this).apply {
-            setTextColor(colorTextPrimary)
-            gravity = Gravity.CENTER
-            layoutParams = LinearLayout.LayoutParams(targetWidthDp.dp, 48.dp)
-            isFocusable = true
-            // The glyph stays centered independently of the touch target.
-            applyIconGlyph(this, iconRes, glyphSizeDp)
-            setOnClickListener {
-                action()
-                if (chromeVisible && !chromeMenuOpen) scheduleChromeAutoHide()
-            }
-        }
-    }
-
-    private fun VeritasPdfViewerActivity.applyIconGlyph(view: TextView, iconRes: Int, glyphSizeDp: Int = 24) {
-        val icon = androidx.core.content.ContextCompat.getDrawable(this, iconRes)?.mutate()
-        icon?.setTint(colorTextPrimary)
-        view.text = ""
-        view.foreground = icon?.let { drawable ->
-            object : android.graphics.drawable.InsetDrawable(drawable, 0) {
-                override fun getIntrinsicWidth() = glyphSizeDp.dp
-                override fun getIntrinsicHeight() = glyphSizeDp.dp
-            }
-        }
-        view.foregroundGravity = Gravity.CENTER
-    }
-
-    internal fun VeritasPdfViewerActivity.updateRotateIcon() {
-        val rotBtn = rotateControl ?: return
-        val isLandscape = resources.configuration.orientation == Configuration.ORIENTATION_LANDSCAPE
-        val rotateIcon = if (isLandscape) R.drawable.ic_m3_stay_primary_portrait else R.drawable.ic_m3_stay_primary_landscape
-        applyIconGlyph(rotBtn, rotateIcon)
-    }
-
     internal fun VeritasPdfViewerActivity.prominentButton(label: String, action: () -> Unit): TextView {
         return PdfControlButton(this).apply {
             text = label
@@ -568,18 +158,6 @@ internal fun VeritasPdfViewerActivity.buildLayout(title: String) {
                 action()
                 if (chromeVisible && !chromeMenuOpen) scheduleChromeAutoHide()
             }
-        }
-    }
-
-    internal fun VeritasPdfViewerActivity.brandTile(): View {
-        return FrameLayout(this).apply {
-            background = rounded(colorSyncBackground, 10.dp)
-            layoutParams = LinearLayout.LayoutParams(38.dp, 38.dp)
-            addView(ImageView(context).apply {
-                setImageResource(R.drawable.veritas_reader_icon)
-                scaleType = ImageView.ScaleType.FIT_CENTER
-                setPadding(4.dp, 4.dp, 4.dp, 4.dp)
-            }, FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT))
         }
     }
 

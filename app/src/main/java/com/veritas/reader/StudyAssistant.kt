@@ -7,16 +7,26 @@ import kotlin.math.roundToInt
 
 data class Flashcard(
     val front: String,
-    val back: String
-)
+    val back: String,
+    /** Page the AI took this from. Shown to the reader by [withPage]; not stored on its own. */
+    val page: Int? = null
+) {
+    fun withPage(label: (Int) -> String): Flashcard =
+        if (page == null) this else Flashcard(front, "$back\n\n${label(page)}")
+}
 
 data class QuizQuestion(
     val question: String,
     val answer: String,
     val options: List<String>,
     val explanation: String = "",
-    val attachments: List<ManagedAttachment> = emptyList()
+    val attachments: List<ManagedAttachment> = emptyList(),
+    /** Page the AI took this from. Shown to the reader by [withPage]; not stored on its own. */
+    val page: Int? = null
 ) {
+    fun withPage(label: (Int) -> String): QuizQuestion =
+        if (page == null) this else copy(explanation = "$explanation\n\n${label(page)}".trim(), page = null)
+
     val isPlayable: Boolean get() = question.isNotBlank() && options.size >= 2 &&
         options.all { it.isNotBlank() } && options.distinct().size == options.size && answer in options
 
@@ -280,7 +290,7 @@ object AiResultParser {
                     val front = obj.optString("front", "").ifBlank { obj.optString("question", "").ifBlank { obj.optString("term", "") } }
                     val back = obj.optString("back", "").ifBlank { obj.optString("answer", "").ifBlank { obj.optString("definition", "") } }
                     if (front.isNotBlank() && back.isNotBlank()) {
-                        cards.add(Flashcard(front.trim(), back.trim()))
+                        cards.add(Flashcard(front.trim(), back.trim(), obj.pageOrNull()))
                     }
                 }
             } else if (jsonSnippet.startsWith("{")) {
@@ -292,7 +302,7 @@ object AiResultParser {
                         val front = cardObj.optString("front", "").ifBlank { cardObj.optString("question", "").ifBlank { cardObj.optString("term", "") } }
                         val back = cardObj.optString("back", "").ifBlank { cardObj.optString("answer", "").ifBlank { cardObj.optString("definition", "") } }
                         if (front.isNotBlank() && back.isNotBlank()) {
-                            cards.add(Flashcard(front.trim(), back.trim()))
+                            cards.add(Flashcard(front.trim(), back.trim(), cardObj.pageOrNull()))
                         }
                     }
                 }
@@ -387,6 +397,8 @@ object AiResultParser {
         return parseQuizFromText(trimmed)
     }
 
+    private fun JSONObject.pageOrNull(): Int? = optInt("page", 0).takeIf { it > 0 }
+
     private fun parseQuizFromJson(text: String): List<QuizQuestion>? {
         if (!text.contains('{') && !text.contains('[')) return null
         return runCatching {
@@ -427,7 +439,7 @@ object AiResultParser {
                         else resolveQuizAnswer(rawAnswer, optionsByLabel)
 
                     if (q.isNotBlank() && opts.size >= 2 && opts.all { it.isNotBlank() } && opts.distinct().size == opts.size && ans != null) {
-                        questions.add(QuizQuestion(q.trim(), ans, opts, explanation.trim()))
+                        questions.add(QuizQuestion(q.trim(), ans, opts, explanation.trim(), page = obj.pageOrNull()))
                     }
                 }
             }

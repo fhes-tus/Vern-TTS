@@ -42,11 +42,14 @@ internal class PcmOutputOwnership<T>(
         if (owner === requester) { track?.let(interrupt); owner = null }
     }
 
-    @Synchronized fun release(borrowed: Writer<T>) {
+    /** A track that failed stays failed, so [broken] makes the next sentence open a new one. */
+    @Synchronized fun release(borrowed: Writer<T>, broken: Boolean = false) {
         if (writer !== borrowed) return
         writer = null
-        if (closed) disposeTrack()
+        if (closed || broken) disposeTrack()
     }
+
+    @Synchronized fun withTrack(action: (T) -> Unit) { track?.let(action) }
 
     @Synchronized fun close() {
         if (closed) return

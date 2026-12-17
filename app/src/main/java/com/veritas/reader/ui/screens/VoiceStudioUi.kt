@@ -1,12 +1,10 @@
 package com.veritas.reader.ui.screens
 
-import androidx.compose.foundation.clickable
+import androidx.annotation.OptIn
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -14,40 +12,20 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.relocation.BringIntoViewRequester
-import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.outlined.VolumeUp
 import androidx.compose.material.icons.filled.ArrowDropDown
 import androidx.compose.material.icons.filled.Check
-import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.outlined.Delete
-import androidx.compose.material.icons.outlined.GraphicEq
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.Checkbox
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.FilledTonalButton
-import androidx.compose.material3.FilterChip
-import androidx.compose.material3.HorizontalDivider
+import com.veritas.reader.ui.kit.DropdownMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.RadioButton
-import androidx.compose.material3.Slider
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -55,8 +33,8 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -67,29 +45,43 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.unit.dp
+import com.veritas.reader.R
 import com.veritas.reader.SpeechDelivery
 import com.veritas.reader.TtsEngineOption
 import com.veritas.reader.TtsVoiceOption
-import com.veritas.reader.VeritasPackStyle
+import com.veritas.reader.VernAlertDialog as AlertDialog
 import com.veritas.reader.VoiceManager
 import com.veritas.reader.VoiceSettings
-import com.veritas.reader.voicePresets
 import com.veritas.reader.tts.DownloadState
 import com.veritas.reader.tts.OfflineEngineType
 import com.veritas.reader.tts.OfflineVoiceDescriptor
 import com.veritas.reader.tts.VoiceModelManager
-import com.veritas.reader.R
-import com.veritas.reader.VernAlertDialog as AlertDialog
-import androidx.compose.ui.semantics.stateDescription
+import com.veritas.reader.ui.kit.FilledTonalButton
+import com.veritas.reader.ui.kit.FilterChip
+import com.veritas.reader.ui.kit.LinearProgressIndicator
+import com.veritas.reader.ui.kit.OutlinedTextField
+import com.veritas.reader.ui.kit.RadioButton
+import com.veritas.reader.ui.kit.Slider
+import com.veritas.reader.ui.kit.TextButton
+import com.veritas.reader.ui.kit.VernMaterial
+import com.veritas.reader.ui.kit.dangerTextColors
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.layout.Box
+import androidx.compose.material.icons.filled.PlayArrow
+import androidx.compose.ui.text.style.TextOverflow
+import com.veritas.reader.VeritasPackStyle
+import com.veritas.reader.ui.kit.Card
+import com.veritas.reader.ui.kit.DropdownMenu
+import com.veritas.reader.ui.kit.FilledIconButton
+import com.veritas.reader.voicePresets
+import java.text.NumberFormat
+import java.util.Locale
+import kotlin.math.roundToInt
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import java.text.NumberFormat
-import kotlin.math.roundToInt
-import java.util.Locale
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -134,7 +126,7 @@ fun VoiceStudioDialog(
                     }
                     onRefreshEngines(); onLoadVoices()
                 }
-            }) { Text(menuString(R.string.ui_delete_voice_model)) } },
+            }, colors = dangerTextColors()) { Text(menuString(R.string.ui_delete_voice_model)) } },
             dismissButton = { TextButton(onClick = { pendingDelete = null }) { Text(menuString(R.string.ui_cancel)) } })
     }
     pendingDownload?.let { voice ->
@@ -161,13 +153,10 @@ fun VoiceStudioDialog(
     val currentLocale = LocalConfiguration.current.locales[0]
     val voiceShapingLabel = menuString(R.string.ui_voice_shaping)
     val voiceDownloadStates by VoiceModelManager.downloadState.collectAsState()
-    val libraryAnchor = remember { BringIntoViewRequester() }
-    var managerMenuExpanded by rememberSaveable { mutableStateOf(false) }
-    var languageMenuExpanded by rememberSaveable { mutableStateOf(false) }
     var browsingLanguage by rememberSaveable { mutableStateOf<String?>(null) }
     var voiceSearchQuery by rememberSaveable { mutableStateOf("") }
     var expandedEngine by rememberSaveable { mutableStateOf<String?>(null) }
-    var downloadsExpanded by rememberSaveable { mutableStateOf(false) }
+    var filter by rememberSaveable { mutableStateOf(VoiceFilter.ALL) }
     var phoneDirectoryExpanded by rememberSaveable { mutableStateOf(false) }
     var presetsOpen by rememberSaveable { mutableStateOf(false) }
 
@@ -223,224 +212,307 @@ fun VoiceStudioDialog(
         onLoadVoices()
     }
 
-    FullScreenSettingsScaffold(title = menuString(R.string.settings_voice_and_language), onBack = onDismiss) {
-        val cloudEditor = CloudVoiceSettingsPanel(
+    var moreOpen by rememberSaveable { mutableStateOf(false) }
+    // Read again when coming back from More options, where the online voice is switched on and off.
+    val cloud = remember(moreOpen) { com.veritas.reader.CloudVoiceStore.load(downloadContext) }
+    FullScreenSettingsScaffold(title = menuString(R.string.vc_title), onBack = onDismiss) {
+        if (cloud.enabled) SheetGroup {
+            SheetItem(menuString(R.string.vc_online_now), "${cloud.provider.title} · ${menuString(R.string.vc_online_detail)}", onClick = { moreOpen = true })
+        } else VoiceNowCard(
+            name = localizedSettingsOption(activeVoiceDisplayName),
+            detail = selectedVoice?.let { voiceProviderLabel(it, currentLocale) } ?: voiceLanguageLabel(settings.localeTag, currentLocale),
+            settings = settings,
+            onSample = onPreviewActiveVoiceWithPreset,
+            onChange = onPresetSelected
+        )
+        Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Box(Modifier.weight(1f)) { SettingsHubSectionTitle(menuString(R.string.voice_choose_individual)) }
+                var languagesOpen by remember { mutableStateOf(false) }
+                TextButton(onClick = { languagesOpen = true }, modifier = Modifier.testTag("voice-library-language"), enabled = languageTags.isNotEmpty()) {
+                    Text(voiceLanguageLabel(selectedLanguageTag, currentLocale), maxLines = 1)
+                    Icon(Icons.Default.ArrowDropDown, null)
+                }
+                DropdownMenu(languagesOpen, { languagesOpen = false }) {
+                    DropdownMenuItem(text = { Text(menuString(R.string.voice_studio_use_language_default)) }, onClick = {
+                        languagesOpen = false
+                        onLanguageSelected(selectedLanguageTag)
+                    })
+                    Spacer(Modifier.height(8.dp))
+                    languageTags.forEach { localeTag ->
+                        DropdownMenuItem(
+                            text = { Text(voiceLanguageLabel(localeTag, currentLocale)) },
+                            modifier = Modifier.testTag("voice-library-language-$localeTag"),
+                            trailingIcon = if (localeTag == selectedLanguageTag) {
+                                { Icon(Icons.Default.Check, contentDescription = menuString(R.string.ui_selected)) }
+                            } else null,
+                            onClick = {
+                                languagesOpen = false
+                                voiceSearchQuery = ""
+                                browsingLanguage = localeTag
+                            }
+                        )
+                    }
+                }
+            }
+            Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                VoiceFilter.entries.forEach { choice ->
+                    FilterChip(filter == choice, {
+                        filter = choice
+                        if (choice == VoiceFilter.ONLINE && !settings.showNetworkVoices) onShowNetworkVoicesChange(true)
+                    }, label = { Text(menuString(choice.label), maxLines = 1) }, modifier = Modifier.testTag("voice-filter-${choice.name}"))
+                }
+            }
+            if (visibleVoices.size > 12) OutlinedTextField(
+                value = voiceSearchQuery,
+                onValueChange = { voiceSearchQuery = it },
+                label = { Text(menuString(R.string.ui_search_voices_or_languages)) },
+                trailingIcon = if (voiceSearchQuery.isNotBlank()) {
+                    { TextButton(onClick = { voiceSearchQuery = "" }) { Text(menuString(R.string.ui_clear)) } }
+                } else null,
+                singleLine = true,
+                modifier = Modifier.fillMaxWidth()
+            )
+            VoiceList(
+                voices = filteredLanguageVoices.filter(filter::accepts),
+                engines = engines, settings = settings, loading = loadingVoices, showAll = voiceSearchQuery.isNotBlank(),
+                expandedEngine = expandedEngine, downloadStates = voiceDownloadStates, activeHere = !cloud.enabled,
+                onToggleGroup = { engine -> expandedEngine = if (expandedEngine == engine) null else engine },
+                onSelect = onVoiceSelected, onPreview = onPreviewVoice, onDownload = { pendingDownload = it }
+            )
+        }
+        SheetGroup {
+            SheetItem(menuString(R.string.vc_more), menuString(R.string.vc_more_detail), Modifier.testTag("voice-more"), onClick = { moreOpen = true })
+        }
+    }
+
+    if (moreOpen) FullScreenSettingsScaffold(title = menuString(R.string.vc_more), onBack = { moreOpen = false }) {
+        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            SheetGroup {
+                SheetItem(
+                    menuString(R.string.ui_voice_presets),
+                    menuString(
+                        R.string.voice_studio_preset_values,
+                        localizedSettingsOption(settings.profileName),
+                        voiceMultiplier(settings.preferredRate, currentLocale),
+                        voiceMultiplier(settings.preferredPitch, currentLocale)
+                    ),
+                    Modifier.testTag("voice-studio-customize"), onClick = { presetsOpen = true }
+                )
+                SheetSwitchItem(voiceShapingLabel, null, settings.voiceShaping,
+                    Modifier.testTag("voice-shaping-toggle").semantics { contentDescription = voiceShapingLabel }, onChange = onVoiceShapingChange)
+            }
+            SettingsNote(menuString(R.string.ui_turn_off_the_app_s_tone_profile_speed_and_pitch_stay_as_selected))
+        }
+        SheetGroup {
+            VoiceStudioEnginePicker(
+                settings = settings,
+                engines = engines,
+                onUseSystemDefault = { moreOpen = false; showEngineVoices(""); onUseSystemDefault() },
+                onSelect = { engine ->
+                    moreOpen = false
+                    showEngineVoices(engine.packageName)
+                    val needsDownload = VoiceManager.isVeritasEngine(engine.packageName) &&
+                        vernVoices.none { it.enginePackage == engine.packageName && VoiceModelManager.isVoiceInstalled(downloadContext, it.name) }
+                    if (!needsDownload && settings.enginePackage != engine.packageName) onEngineSelected(engine)
+                }
+            )
+            SheetSwitchItem(menuString(R.string.ui_include_online_network_voices), null, settings.showNetworkVoices, onChange = onShowNetworkVoicesChange)
+        }
+        DownloadedVoices(voiceDownloadStates) { pendingDelete = it }
+        SheetGroup {
+            ExpandItem(menuString(R.string.cloud_more_phone_voices), menuString(R.string.voice_studio_phone_more_hint), phoneDirectoryExpanded) {
+                phoneDirectoryExpanded = !phoneDirectoryExpanded
+            }
+            if (phoneDirectoryExpanded) {
+                PhoneVoiceDirectory()
+                SheetItem(menuString(R.string.voice_studio_refresh_engines), onClick = { onRefreshEngines(); onLoadVoices() }, trailing = null)
+                SheetItem(menuString(R.string.ui_add_language_voice), onClick = onAddLanguageVoice)
+                SheetItem(menuString(R.string.ui_system_tts_settings), onClick = onOpenSystemTtsSettings)
+            }
+        }
+        CloudVoiceSettingsPanel(
             onUsePhoneVoice = onUseSystemDefault,
             previewRate = SpeechDelivery.userRate(settings.preferredRate),
             previewPitch = SpeechDelivery.userPitch(settings.preferredPitch)
-        ) { editingCloud ->
-            if (!editingCloud) {
-                Card(
-                    modifier = Modifier.fillMaxWidth(),
-                    shape = VeritasPackStyle.cardShape(),
-                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer),
-                    border = VeritasPackStyle.cardBorder(MaterialTheme.colorScheme)
-                ) {
-                    Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                        Text(menuString(R.string.ui_active_voice), style = MaterialTheme.typography.labelMedium)
-                        Text(localizedSettingsOption(activeVoiceDisplayName), style = MaterialTheme.typography.titleLarge)
-                        Text(
-                            voiceLanguageLabel(selectedVoice?.localeTag ?: settings.localeTag, currentLocale),
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            FilledTonalButton(onClick = {
-                                onPreviewActiveVoiceWithPreset(settings.preferredRate, settings.preferredPitch)
-                            }) {
-                                Icon(Icons.Outlined.GraphicEq, contentDescription = null, modifier = Modifier.size(18.dp))
-                                Spacer(Modifier.width(6.dp))
-                                Text(menuString(R.string.ui_sample))
-                            }
-                            TextButton(onClick = { presetsOpen = true }, modifier = Modifier.testTag("voice-studio-customize")) {
-                                Text(menuString(R.string.voice_studio_customize))
-                            }
-                        }
-                    }
-                }
-
-                Box(Modifier.bringIntoViewRequester(libraryAnchor)) {
-                    SettingsHubSectionTitle(menuString(R.string.ui_language_voice_library))
-                }
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Box(Modifier.weight(1f)) {
-                        OutlinedButton(
-                            onClick = { languageMenuExpanded = true },
-                            enabled = languageTags.isNotEmpty(),
-                            contentPadding = PaddingValues(horizontal = 12.dp),
-                            modifier = Modifier.fillMaxWidth().testTag("voice-library-language")
-                        ) {
-                            Text(
-                                voiceLanguageLabel(selectedLanguageTag, currentLocale),
-                                modifier = Modifier.weight(1f),
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis
-                            )
-                            Icon(Icons.Default.ArrowDropDown, contentDescription = null)
-                        }
-                        DropdownMenu(
-                            expanded = languageMenuExpanded,
-                            onDismissRequest = { languageMenuExpanded = false },
-                            modifier = Modifier.widthIn(max = 320.dp).heightIn(max = 360.dp)
-                        ) {
-                            DropdownMenuItem(
-                                text = { Text(menuString(R.string.voice_studio_use_language_default)) },
-                                onClick = {
-                                    languageMenuExpanded = false
-                                    onLanguageSelected(selectedLanguageTag)
-                                }
-                            )
-                            HorizontalDivider()
-                            languageTags.forEach { localeTag ->
-                                DropdownMenuItem(
-                                    text = { Text(voiceLanguageLabel(localeTag, currentLocale)) },
-                                    modifier = Modifier.testTag("voice-library-language-$localeTag"),
-                                    trailingIcon = if (localeTag == selectedLanguageTag) {
-                                        { Icon(Icons.Default.Check, contentDescription = menuString(R.string.ui_selected)) }
-                                    } else null,
-                                    onClick = {
-                                        languageMenuExpanded = false
-                                        voiceSearchQuery = ""
-                                        browsingLanguage = localeTag
-                                    }
-                                )
-                            }
-                        }
-                    }
-                    VoiceStudioEnginePicker(
-                        settings = settings,
-                        engines = engines,
-                        expanded = managerMenuExpanded,
-                        onExpandedChange = { managerMenuExpanded = it },
-                        onUseSystemDefault = {
-                            showEngineVoices("")
-                            onUseSystemDefault()
-                        },
-                        onSelect = { engine ->
-                            showEngineVoices(engine.packageName)
-                            if (VoiceManager.isVeritasEngine(engine.packageName) &&
-                                vernVoices.none {
-                                    it.enginePackage == engine.packageName &&
-                                        VoiceModelManager.isVoiceInstalled(downloadContext, it.name)
-                                }
-                            ) {
-                                downloadsExpanded = true
-                            } else if (settings.enginePackage != engine.packageName) {
-                                onEngineSelected(engine)
-                            }
-                        },
-                        modifier = Modifier.weight(1f)
-                    )
-                }
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Checkbox(
-                        checked = settings.showNetworkVoices,
-                        onCheckedChange = onShowNetworkVoicesChange
-                    )
-                    Text(com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.ui_include_online_network_voices), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurface)
-                }
-                OutlinedTextField(
-                    value = voiceSearchQuery,
-                    onValueChange = { voiceSearchQuery = it },
-                    label = { Text(menuString(R.string.ui_search_voices_or_languages)) },
-                    trailingIcon = if (voiceSearchQuery.isNotBlank()) {
-                        { TextButton(onClick = { voiceSearchQuery = "" }) { Text(menuString(R.string.ui_clear)) } }
-                    } else null,
-                    singleLine = true,
-                    modifier = Modifier.fillMaxWidth()
-                )
-                VoiceStudioLibrary(
-                    voices = filteredLanguageVoices,
-                    engines = engines,
-                    settings = settings,
-                    loading = loadingVoices,
-                    searching = voiceSearchQuery.isNotBlank(),
-                    expandedEngine = expandedEngine,
-                    downloadStates = voiceDownloadStates,
-                    onToggleGroup = { engine -> expandedEngine = if (expandedEngine == engine) null else engine },
-                    onSelect = onVoiceSelected,
-                    onPreview = onPreviewVoice,
-                    onDownload = { pendingDownload = it },
-                    onDelete = { pendingDelete = it }
-                )
-
-                val showDownloads = downloadsExpanded || voiceDownloadStates.values.any {
-                    it is DownloadState.Downloading || it is DownloadState.Failed
-                }
-                VoiceStudioDisclosure(
-                    title = menuString(R.string.ui_vern_voice_models),
-                    summary = menuString(R.string.voice_studio_models_hint),
-                    expanded = showDownloads,
-                    onClick = { downloadsExpanded = !downloadsExpanded }
-                )
-                if (showDownloads) {
-                    VoiceStudioModelDownloads(
-                        downloadStates = voiceDownloadStates,
-                        onBrowseLite = {
-                            showEngineVoices(VoiceManager.VERITAS_LITE)
-                            downloadScope.launch { libraryAnchor.bringIntoView() }
-                        },
-                        onDownload = { pendingDownload = it },
-                        onDelete = { pendingDelete = it }
-                    )
-                }
-            }
-        }
-        if (!cloudEditor) {
-            VoiceStudioDisclosure(
-                title = menuString(R.string.cloud_more_phone_voices),
-                summary = menuString(R.string.voice_studio_phone_more_hint),
-                expanded = phoneDirectoryExpanded,
-                onClick = { phoneDirectoryExpanded = !phoneDirectoryExpanded }
-            )
-            if (phoneDirectoryExpanded) {
-                PhoneVoiceDirectory()
-                TextButton(onClick = { onRefreshEngines(); onLoadVoices() }) {
-                    Text(menuString(R.string.voice_studio_refresh_engines))
-                }
-                TextButton(onClick = onAddLanguageVoice) {
-                    Text(menuString(R.string.ui_add_language_voice))
-                }
-                TextButton(onClick = onOpenSystemTtsSettings) {
-                    Text(menuString(R.string.ui_system_tts_settings))
-                }
-            }
-
-            HorizontalDivider()
-            Row(Modifier.fillMaxWidth().padding(vertical = 8.dp), verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                Column(Modifier.weight(1f)) {
-                    Text(com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.ui_voice_shaping), style = MaterialTheme.typography.titleSmall)
-                    Text(com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.ui_turn_off_the_app_s_tone_profile_speed_and_pitch_stay_as_selected),
-                        style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                }
-                com.veritas.reader.ui.VeritasSwitch(checked = settings.voiceShaping, onCheckedChange = onVoiceShapingChange,
-                    modifier = Modifier.testTag("voice-shaping-toggle").semantics { contentDescription = voiceShapingLabel })
-            }
-        }
-        VoiceStudioDisclosure(
-            title = menuString(R.string.ui_voice_presets),
-            summary = menuString(
-                R.string.voice_studio_preset_values,
-                localizedSettingsOption(settings.profileName),
-                voiceMultiplier(settings.preferredRate, currentLocale),
-                voiceMultiplier(settings.preferredPitch, currentLocale)
-            ),
-            onClick = { presetsOpen = true }
         )
-        TextButton(onClick = onDismiss, modifier = Modifier.align(Alignment.End)) {
-            Text(menuString(R.string.ui_done))
+    }
+    if (presetsOpen) VoiceStudioPresetsDialog(
+        settings = settings,
+        onPreview = onPreviewActiveVoiceWithPreset.takeUnless { cloud.enabled },
+        onApply = { name, rate, pitch ->
+            onPresetSelected(name, rate, pitch)
+            presetsOpen = false
+        },
+        onDismiss = { presetsOpen = false }
+    )
+}
+
+private enum class VoiceFilter(val label: Int) {
+    ALL(R.string.ui_all), NATURAL(R.string.vc_natural), OFFLINE(R.string.vc_offline), ONLINE(R.string.vc_online);
+
+    fun accepts(voice: TtsVoiceOption): Boolean = when (this) {
+        ALL -> true
+        NATURAL -> voice.quality >= android.speech.tts.Voice.QUALITY_VERY_HIGH
+        OFFLINE -> !voice.requiresNetwork
+        ONLINE -> voice.requiresNetwork
+    }
+}
+
+/** The voice in use with the three things people change: hear it, its speed, its pitch. */
+@Composable
+private fun VoiceNowCard(name: String, detail: String, settings: VoiceSettings, onSample: (Float, Float) -> Unit, onChange: (String, Float, Float) -> Unit) {
+    val scheme = MaterialTheme.colorScheme
+    val locale = LocalConfiguration.current.locales[0]
+    var rate by remember(settings.preferredRate) { mutableStateOf(SpeechDelivery.userRate(settings.preferredRate)) }
+    var pitch by remember(settings.preferredPitch) { mutableStateOf(SpeechDelivery.userPitch(settings.preferredPitch)) }
+    fun save() {
+        val preset = voicePresets().firstOrNull { it.rate == rate && it.pitch == pitch }
+        onChange(preset?.name ?: settings.profileName, rate, pitch)
+    }
+    Card(Modifier.fillMaxWidth().testTag("voice-now"), shape = VeritasPackStyle.cardShape()) {
+        Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            Row(Modifier.padding(bottom = 8.dp), horizontalArrangement = Arrangement.spacedBy(14.dp), verticalAlignment = Alignment.CenterVertically) {
+                PersonBadge(name, scheme.primary)
+                Column(Modifier.weight(1f)) {
+                    Text(name, style = MaterialTheme.typography.titleLarge, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                    Text(detail, style = MaterialTheme.typography.bodyMedium, color = scheme.onSurfaceVariant)
+                }
+                FilledIconButton(onClick = { onSample(rate, pitch) }, modifier = Modifier.size(52.dp).testTag("voice-now-sample")) {
+                    Icon(Icons.Filled.PlayArrow, menuString(R.string.ui_sample), Modifier.size(26.dp))
+                }
+            }
+            VoiceStudioDeliverySlider(menuString(R.string.ui_speed), rate, .5f..2f, locale, ::save) { rate = it }
+            VoiceStudioDeliverySlider(menuString(R.string.ui_pitch), pitch, .7f..1.4f, locale, ::save) { pitch = it }
         }
-        if (presetsOpen) {
-            VoiceStudioPresetsDialog(
-                settings = settings,
-                onPreview = onPreviewActiveVoiceWithPreset.takeUnless { cloudEditor },
-                onApply = { name, rate, pitch ->
-                    onPresetSelected(name, rate, pitch)
-                    presetsOpen = false
-                },
-                onDismiss = { presetsOpen = false }
-            )
+    }
+}
+
+// Three per engine before "Show all" (owner, 16 December 2026).
+private const val VOICES_SHOWN = 3
+
+/**
+ * Voices by where they come from, the one in use first. A package that is not on the phone yet is one row, because
+ * its voices come and go together.
+ */
+@Composable
+private fun VoiceList(
+    voices: List<TtsVoiceOption>,
+    engines: List<TtsEngineOption>,
+    settings: VoiceSettings,
+    loading: Boolean,
+    showAll: Boolean,
+    expandedEngine: String?,
+    downloadStates: Map<String, DownloadState>,
+    activeHere: Boolean,
+    onToggleGroup: (String) -> Unit,
+    onSelect: (TtsVoiceOption) -> Unit,
+    onPreview: (TtsVoiceOption) -> Unit,
+    onDownload: (OfflineVoiceDescriptor) -> Unit
+) {
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    val locale = LocalConfiguration.current.locales[0]
+    if (loading) Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
+        CircularProgressIndicator(modifier = Modifier.size(20.dp), strokeWidth = 2.dp)
+        Text(menuString(R.string.ui_loading_voice_models), style = MaterialTheme.typography.bodyMedium)
+    } else if (voices.isEmpty()) SettingsNote(menuString(R.string.vc_none))
+
+    val activeEngine = VoiceManager.engineForVoice(settings.voiceName) ?: settings.enginePackage
+    val models = remember { VoiceModelManager.availableVoices.associateBy { it.id } }
+    fun installed(voice: TtsVoiceOption) = models[voice.name]?.let { VoiceModelManager.isVoiceInstalled(context, it.id) } ?: true
+    fun active(voice: TtsVoiceOption) = activeHere && voice.enginePackage == activeEngine && voice.name == settings.voiceName
+    val groups = voices.groupBy { it.enginePackage }.toList()
+        .sortedWith(compareBy({ it.first != activeEngine }, { (_, group) -> group.none(::installed) }))
+    groups.forEach { (engine, group) ->
+        val title = when (engine) {
+            VoiceManager.VERITAS_STUDIO -> "Vern Studio"
+            VoiceManager.VERITAS_LITE -> "Vern Lite"
+            VoiceManager.KITTEN -> "Kitten"
+            else -> engines.firstOrNull { it.packageName == engine }?.label ?: menuString(R.string.voice_studio_phone_engine)
+        }
+        val shared = group.firstNotNullOfOrNull { models[it.name] }?.takeIf { it.engineType != OfflineEngineType.PIPER }
+        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            if (shared != null && group.none(::installed)) {
+                val state = group.firstNotNullOfOrNull { voice -> VoiceModelManager.stateFor(voice.name, downloadStates)?.takeIf { it is DownloadState.Downloading || it is DownloadState.Failed } }
+                SheetGroup {
+                    Column(Modifier.fillMaxWidth().sheetRow().padding(start = 16.dp, end = 8.dp, top = 10.dp, bottom = 10.dp).testTag("voice-group-$engine")) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                                Text(title, style = MaterialTheme.typography.bodyLarge)
+                                Text(voicePackageSummary(shared, locale), Modifier.testTag("voice-package-summary-$engine"),
+                                    style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            }
+                            if (state !is DownloadState.Downloading) TextButton(onClick = { onDownload(shared) }, modifier = Modifier.testTag("voice-get-$engine")) {
+                                Text(menuString(R.string.vc_get, VoiceModelManager.downloadSizeMb(shared).roundToInt()))
+                            }
+                        }
+                        if (state is DownloadState.Downloading) DownloadProgress(state) {
+                            scope.launch { VoiceModelManager.availableVoices.filter { it.engineType == shared.engineType }.forEach { VoiceModelManager.cancelDownload(context, it.id) } }
+                        } else if (state is DownloadState.Failed) DownloadError(state)
+                    }
+                }
+                return@Column
+            }
+            Text(title, style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            val ordered = group.sortedWith(compareBy({ !active(it) }, { !installed(it) }))
+            val expanded = showAll || expandedEngine == engine || group.size <= VOICES_SHOWN + 1
+            SheetGroup {
+                ordered.forEachIndexed { index, voice ->
+                    val state = VoiceModelManager.stateFor(voice.name, downloadStates)
+                    if (!expanded && index >= VOICES_SHOWN && state !is DownloadState.Downloading && state !is DownloadState.Failed) return@forEachIndexed
+                    val model = models[voice.name]
+                    val here = installed(voice)
+                    val upgrade = model != null && VoiceModelManager.needsQualityUpgrade(context, model.id)
+                    val current = active(voice)
+                    Column(
+                        Modifier.fillMaxWidth().sheetRow()
+                            .selectable(selected = current, enabled = here, role = Role.RadioButton) { onSelect(voice) }
+                            .padding(start = if (here) 4.dp else 16.dp, end = 8.dp, top = 4.dp, bottom = 4.dp)
+                    ) {
+                        Row(Modifier.heightIn(min = 52.dp), verticalAlignment = Alignment.CenterVertically) {
+                            if (here) IconButton(onClick = { onPreview(voice) }) {
+                                Icon(Icons.AutoMirrored.Outlined.VolumeUp, menuString(R.string.ui_preview_voice), tint = VernMaterial.ink())
+                            }
+                            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                                Text(model?.name ?: voice.label.ifBlank { voice.name }, style = MaterialTheme.typography.bodyLarge)
+                                Text(voiceProviderLabel(voice, locale), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            }
+                            if (current) Icon(Icons.Default.Check, null, Modifier.padding(horizontal = 8.dp).size(22.dp), tint = VernMaterial.ink())
+                            if (model != null && state !is DownloadState.Downloading && (!here || upgrade)) TextButton(onClick = { onDownload(model) }) {
+                                Text(if (upgrade && here) menuString(R.string.settings_update_voice_size, model.downloadSizeMb.toInt())
+                                    else menuString(R.string.vc_get, model.downloadSizeMb.toInt()))
+                            }
+                        }
+                        if (model != null && state is DownloadState.Downloading) DownloadProgress(state) { scope.launch { VoiceModelManager.cancelDownload(context, model.id) } }
+                        if (state is DownloadState.Failed) DownloadError(state)
+                    }
+                }
+                if (!showAll && group.size > VOICES_SHOWN + 1) ExpandItem(if (expanded) menuString(R.string.vc_show_fewer) else menuString(R.string.vc_show_all, group.size), null, expanded,
+                    Modifier.testTag("voice-group-$engine")) { onToggleGroup(engine) }
+            }
+        }
+    }
+}
+
+/** What Vern's own voices take up, and the way to remove them. */
+@Composable
+private fun DownloadedVoices(downloadStates: Map<String, DownloadState>, onDelete: (OfflineVoiceDescriptor) -> Unit) {
+    val context = LocalContext.current
+    val locale = LocalConfiguration.current.locales[0]
+    val installed = remember(downloadStates) { VoiceModelManager.availableVoices.filter { VoiceModelManager.isVoiceInstalled(context, it.id) } }
+    val packages = installed.filter { it.engineType != OfflineEngineType.PIPER }.distinctBy { it.engineType }
+    val single = installed.filter { it.engineType == OfflineEngineType.PIPER }
+    if (installed.isEmpty()) return
+    SettingsSection(menuString(R.string.vc_downloaded)) {
+        SheetGroup {
+            (packages + single).forEach { voice ->
+                val whole = voice.engineType != OfflineEngineType.PIPER
+                SheetItem(if (whole) VoiceModelManager.availablePackages.first { it.engineType == voice.engineType }.title else voice.name,
+                    if (whole) voicePackageSummary(voice, locale) else voiceLanguageLabel(voice.localeTag, locale), onClick = { onDelete(voice) }) {
+                    Icon(Icons.Outlined.Delete, menuString(R.string.ui_delete_voice_model), tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+            }
         }
     }
 }
@@ -449,11 +521,8 @@ fun VoiceStudioDialog(
 private fun VoiceStudioEnginePicker(
     settings: VoiceSettings,
     engines: List<TtsEngineOption>,
-    expanded: Boolean,
-    onExpandedChange: (Boolean) -> Unit,
     onUseSystemDefault: () -> Unit,
-    onSelect: (TtsEngineOption) -> Unit,
-    modifier: Modifier
+    onSelect: (TtsEngineOption) -> Unit
 ) {
     val options = listOf(
         TtsEngineOption(VoiceManager.VERITAS_STUDIO, "Vern Studio"),
@@ -463,210 +532,49 @@ private fun VoiceStudioEnginePicker(
     val current = options.firstOrNull { it.packageName == settings.enginePackage }?.label
         ?: settings.engineLabel.ifBlank { settings.enginePackage }
     val engineLabel = menuString(R.string.voice_studio_phone_engine)
-    Box(modifier) {
-        OutlinedButton(
-            onClick = { onExpandedChange(true) },
-            modifier = Modifier.fillMaxWidth().semantics { contentDescription = engineLabel },
-            contentPadding = PaddingValues(horizontal = 12.dp)
-        ) {
-            Text(localizedSettingsOption(current), Modifier.weight(1f), maxLines = 1, overflow = TextOverflow.Ellipsis)
-            Icon(Icons.Default.ArrowDropDown, contentDescription = null)
-        }
-        DropdownMenu(expanded, onDismissRequest = { onExpandedChange(false) }, modifier = Modifier.heightIn(max = 360.dp)) {
+    PickItem(engineLabel, localizedSettingsOption(current), Modifier.semantics { contentDescription = engineLabel }) { close ->
+        DropdownMenuItem(
+            text = { Text(menuString(R.string.ui_use_system_default)) },
+            onClick = { close(); onUseSystemDefault() }
+        )
+        options.forEach { engine ->
             DropdownMenuItem(
-                text = { Text(menuString(R.string.ui_use_system_default)) },
-                onClick = { onExpandedChange(false); onUseSystemDefault() }
+                text = { Text(engine.label) },
+                trailingIcon = if (settings.enginePackage == engine.packageName) {
+                    { Icon(Icons.Default.Check, contentDescription = menuString(R.string.ui_selected)) }
+                } else null,
+                onClick = {
+                    close()
+                    onSelect(engine)
+                }
             )
-            options.forEach { engine ->
-                DropdownMenuItem(
-                    text = { Text(engine.label) },
-                    trailingIcon = if (settings.enginePackage == engine.packageName) {
-                        { Icon(Icons.Default.Check, contentDescription = menuString(R.string.ui_selected)) }
-                    } else null,
-                    onClick = {
-                        onExpandedChange(false)
-                        onSelect(engine)
-                    }
-                )
-            }
+        }
+    }
+}
+
+/** A row that shows or hides the rows under it. */
+@Composable
+internal fun ExpandItem(title: String, detail: String?, expanded: Boolean, modifier: Modifier = Modifier, enabled: Boolean = true, onClick: () -> Unit) {
+    val state = menuString(if (expanded) R.string.voice_list_expanded else R.string.voice_list_collapsed)
+    SheetItem(title, detail, modifier.semantics { stateDescription = state }, enabled, onClick = onClick) {
+        Icon(Icons.Default.ArrowDropDown, null, Modifier.graphicsLayer { rotationZ = if (expanded) 180f else 0f }, tint = MaterialTheme.colorScheme.onSurfaceVariant)
+    }
+}
+
+@Composable
+private fun DownloadProgress(state: DownloadState.Downloading, onCancel: () -> Unit) {
+    Column(Modifier.padding(end = 8.dp)) {
+        LinearProgressIndicator(progress = { (state.percent / 100f).coerceIn(0f, 1f) }, modifier = Modifier.fillMaxWidth())
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(downloadStateLabel(state), Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            TextButton(onClick = onCancel) { Text(menuString(R.string.voice_cancel_download)) }
         }
     }
 }
 
 @Composable
-private fun VoiceStudioLibrary(
-    voices: List<TtsVoiceOption>,
-    engines: List<TtsEngineOption>,
-    settings: VoiceSettings,
-    loading: Boolean,
-    searching: Boolean,
-    expandedEngine: String?,
-    downloadStates: Map<String, DownloadState>,
-    onToggleGroup: (String) -> Unit,
-    onSelect: (TtsVoiceOption) -> Unit,
-    onPreview: (TtsVoiceOption) -> Unit,
-    onDownload: (OfflineVoiceDescriptor) -> Unit,
-    onDelete: (OfflineVoiceDescriptor) -> Unit
-) {
-    val context = LocalContext.current
-    val scope = rememberCoroutineScope()
-    val locale = LocalConfiguration.current.locales[0]
-    if (loading) {
-        Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
-            CircularProgressIndicator(modifier = Modifier.size(20.dp), strokeWidth = 2.dp)
-            Text(menuString(R.string.ui_loading_voice_models), style = MaterialTheme.typography.bodyMedium)
-        }
-    } else if (voices.isEmpty()) {
-        Text(menuString(R.string.ui_no_voices_found_matching_search_filter), style = MaterialTheme.typography.bodyMedium)
-    }
-
-    val activeEngine = VoiceManager.engineForVoice(settings.voiceName) ?: settings.enginePackage
-    val models = remember { VoiceModelManager.availableVoices.associateBy { it.id } }
-    voices.groupBy { it.enginePackage }.forEach { (engine, group) ->
-        val expanded = searching || expandedEngine == engine
-        val groupTitle = when (engine) {
-            VoiceManager.VERITAS_STUDIO -> "Vern Studio"
-            VoiceManager.VERITAS_LITE -> "Vern Lite"
-            VoiceManager.KITTEN -> "Kitten"
-            else -> engines.firstOrNull { it.packageName == engine }?.label ?: menuString(R.string.voice_studio_phone_engine)
-        }
-        val shared = group.firstNotNullOfOrNull { models[it.name] }?.takeIf { it.engineType != OfflineEngineType.PIPER }
-        val expansion = menuString(if (expanded) R.string.voice_list_expanded else R.string.voice_list_collapsed)
-        Row(
-            Modifier.fillMaxWidth().testTag("voice-group-$engine")
-                .semantics { stateDescription = expansion }
-                .clickable(enabled = !searching, role = Role.Button) { onToggleGroup(engine) }
-                .padding(vertical = 10.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Column(Modifier.weight(1f)) {
-                Text(groupTitle, style = MaterialTheme.typography.titleSmall)
-                Text(menuString(R.string.voice_list_count, group.size), style = MaterialTheme.typography.bodySmall)
-                if (shared != null) {
-                    Text(voicePackageSummary(shared, locale), Modifier.testTag("voice-package-summary-$engine"),
-                        style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                }
-            }
-            Icon(Icons.Default.ArrowDropDown, null, Modifier.graphicsLayer { rotationZ = if (expanded) 180f else 0f })
-        }
-        group.forEach { voice ->
-            val state = VoiceModelManager.stateFor(voice.name, downloadStates)
-            if (expanded || state is DownloadState.Downloading || state is DownloadState.Failed) {
-                val model = models[voice.name]
-                val installed = model == null || VoiceModelManager.isVoiceInstalled(context, model.id)
-                val canUpgrade = model != null && VoiceModelManager.needsQualityUpgrade(context, model.id)
-                val isActive = activeEngine == engine && settings.voiceName == voice.name
-                Surface(
-                    modifier = Modifier.fillMaxWidth().selectable(selected = isActive, enabled = installed, role = Role.RadioButton) { onSelect(voice) },
-                    shape = VeritasPackStyle.compactShape(),
-                    color = if (isActive) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceContainerLow
-                ) {
-                    Column(Modifier.padding(horizontal = 12.dp, vertical = 6.dp)) {
-                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                            if (installed) RadioButton(selected = isActive, onClick = null)
-                            Column(Modifier.weight(1f)) {
-                                Text(model?.name ?: voice.label.ifBlank { voice.name }, style = MaterialTheme.typography.bodyLarge)
-                                Text(voiceProviderLabel(voice, locale), style = MaterialTheme.typography.bodySmall,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant)
-                            }
-                            if (installed) {
-                                IconButton(onClick = { onPreview(voice) }) {
-                                    Icon(Icons.Outlined.GraphicEq, contentDescription = menuString(R.string.ui_preview_voice))
-                                }
-                            }
-                            if (model?.engineType == OfflineEngineType.PIPER && installed && state !is DownloadState.Downloading) {
-                                IconButton(onClick = { onDelete(model) }) {
-                                    Icon(Icons.Outlined.Delete, contentDescription = menuString(R.string.ui_delete_voice_model))
-                                }
-                            }
-                        }
-                        if (model != null && state is DownloadState.Downloading) {
-                            Text(downloadStateLabel(state), style = MaterialTheme.typography.bodySmall)
-                            TextButton(onClick = { scope.launch { VoiceModelManager.cancelDownload(context, model.id) } }) {
-                                Text(menuString(R.string.voice_cancel_download))
-                            }
-                        } else if (model != null && (!installed || canUpgrade)) {
-                            TextButton(onClick = { onDownload(model) }) {
-                                Text(when {
-                                    model.engineType != OfflineEngineType.PIPER -> menuString(R.string.voice_download_package)
-                                    canUpgrade -> menuString(R.string.settings_update_voice_size, model.downloadSizeMb.toInt())
-                                    else -> menuString(R.string.settings_get_voice_size, model.downloadSizeMb.toInt())
-                                })
-                            }
-                        }
-                        if (state is DownloadState.Failed) {
-                            Text(if (state.messageId != 0) menuString(state.messageId) else state.reason,
-                                style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error)
-                        }
-                    }
-                }
-            }
-        }
-    }
-}
-
-@OptIn(ExperimentalLayoutApi::class)
-@Composable
-private fun VoiceStudioModelDownloads(
-    downloadStates: Map<String, DownloadState>,
-    onBrowseLite: () -> Unit,
-    onDownload: (OfflineVoiceDescriptor) -> Unit,
-    onDelete: (OfflineVoiceDescriptor) -> Unit
-) {
-    val context = LocalContext.current
-    val scope = rememberCoroutineScope()
-    val locale = LocalConfiguration.current.locales[0]
-    Card(
-        modifier = Modifier.fillMaxWidth(),
-        shape = VeritasPackStyle.cardShape(),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
-        border = VeritasPackStyle.cardBorder(MaterialTheme.colorScheme)
-    ) {
-        Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Text(menuString(R.string.ui_download_voices_for_offline_reading_update_older_piper_voices_usi),
-                style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            VoiceModelManager.availablePackages.forEach { pack ->
-                val models = VoiceModelManager.availableVoices.filter { it.engineType == pack.engineType }
-                val target = models.firstOrNull { it.id == pack.targetVoiceId }
-                val installed = VoiceModelManager.isVoiceInstalled(context, pack.targetVoiceId)
-                val related = models.mapNotNull { VoiceModelManager.stateFor(it.id, downloadStates) }
-                val state = related.firstOrNull { it is DownloadState.Downloading }
-                    ?: related.firstOrNull { it is DownloadState.Failed }
-                    ?: downloadStates[pack.targetVoiceId]
-                HorizontalDivider()
-                Text(pack.title, style = MaterialTheme.typography.titleSmall)
-                Text(if (target != null && pack.engineType != OfflineEngineType.PIPER) voicePackageSummary(target, locale)
-                    else menuString(R.string.voice_individual_downloads),
-                    style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                if (state is DownloadState.Downloading) {
-                    LinearProgressIndicator(progress = { (state.percent / 100f).coerceIn(0f, 1f) }, modifier = Modifier.fillMaxWidth())
-                    Text(downloadStateLabel(state), style = MaterialTheme.typography.bodySmall)
-                    TextButton(onClick = { scope.launch { models.forEach { VoiceModelManager.cancelDownload(context, it.id) } } }) {
-                        Text(menuString(R.string.voice_cancel_download))
-                    }
-                } else {
-                    if (state is DownloadState.Failed) {
-                        Text(if (state.messageId != 0) menuString(state.messageId) else state.reason,
-                            style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error)
-                    }
-                    when {
-                        pack.engineType == OfflineEngineType.PIPER -> TextButton(onClick = onBrowseLite) {
-                            Text(menuString(R.string.voice_choose_individual))
-                        }
-                        installed && target != null -> FlowRow(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                            Text(menuString(R.string.ui_installed), Modifier.align(Alignment.CenterVertically),
-                                style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.primary)
-                            TextButton(onClick = { onDelete(target) }) { Text(menuString(R.string.ui_delete_voice_model)) }
-                        }
-                        target != null -> FilledTonalButton(onClick = { onDownload(target) }) {
-                            Text(menuString(R.string.ui_download))
-                        }
-                    }
-                }
-            }
-        }
-    }
-}
+private fun DownloadError(state: DownloadState.Failed) = Text(if (state.messageId != 0) menuString(state.messageId) else state.reason,
+    style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.error)
 
 @Composable
 private fun voicePackageSummary(model: OfflineVoiceDescriptor, locale: Locale): String = menuString(
@@ -674,42 +582,6 @@ private fun voicePackageSummary(model: OfflineVoiceDescriptor, locale: Locale): 
     NumberFormat.getNumberInstance(locale).apply { maximumFractionDigits = 1 }.format(VoiceModelManager.downloadSizeMb(model)),
     VoiceModelManager.availableVoices.count { it.engineType == model.engineType }
 )
-
-@Composable
-private fun VoiceStudioDisclosure(
-    title: String,
-    summary: String,
-    onClick: () -> Unit,
-    expanded: Boolean? = null,
-    modifier: Modifier = Modifier
-) {
-    val expansion = expanded?.let { menuString(if (it) R.string.voice_list_expanded else R.string.voice_list_collapsed) }
-    Surface(
-        modifier = modifier.fillMaxWidth(),
-        shape = VeritasPackStyle.compactShape(),
-        color = MaterialTheme.colorScheme.surfaceContainerLow,
-        border = VeritasPackStyle.cardBorder(MaterialTheme.colorScheme)
-    ) {
-        Row(
-            modifier = Modifier.fillMaxWidth()
-                .semantics { expansion?.let { stateDescription = it } }
-                .clickable(role = Role.Button, onClick = onClick)
-                .padding(horizontal = 14.dp, vertical = 12.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(8.dp)
-        ) {
-            Column(Modifier.weight(1f)) {
-                Text(title, style = MaterialTheme.typography.titleSmall)
-                Text(summary, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            }
-            if (expanded != null) {
-                Icon(Icons.Default.ArrowDropDown, null, Modifier.graphicsLayer { rotationZ = if (expanded) 180f else 0f })
-            } else {
-                Icon(Icons.Outlined.GraphicEq, null, modifier = Modifier.size(20.dp))
-            }
-        }
-    }
-}
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -779,6 +651,7 @@ private fun VoiceStudioDeliverySlider(
     value: Float,
     range: ClosedFloatingPointRange<Float>,
     locale: Locale,
+    onDone: () -> Unit = {},
     onChange: (Float) -> Unit
 ) {
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
@@ -789,6 +662,7 @@ private fun VoiceStudioDeliverySlider(
         value = value,
         onValueChange = { onChange((it * 100f).roundToInt() / 100f) },
         valueRange = range,
+        onValueChangeFinished = onDone,
         modifier = Modifier.semantics { contentDescription = label }
     )
 }
@@ -798,25 +672,22 @@ private fun voiceMultiplier(value: Float, locale: Locale): String =
 
 @Composable
 private fun voiceLanguageLabel(localeTag: String, displayLocale: Locale): String {
-    if (localeTag.isBlank()) return localizedSettingsOption(com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.settings_option_default_language))
+    if (localeTag.isBlank()) return localizedSettingsOption(menuString(R.string.settings_option_default_language))
     val locale = Locale.forLanguageTag(localeTag)
     return locale.getDisplayName(displayLocale).ifBlank { localeTag }
 }
 
 @Composable
-private fun voiceProviderLabel(voice: TtsVoiceOption, displayLocale: Locale): String {
-    val language = voiceLanguageLabel(voice.localeTag, displayLocale)
-    val network = localizedSettingsOption(if (voice.requiresNetwork) com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.settings_option_network_voice) else com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.settings_option_offline_voice))
-    if(VoiceManager.isVeritasVoice(voice.name)) return "$language · $network"
-    return com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.settings_voice_details, language, network, voice.quality, voice.latency)
-}
+private fun voiceProviderLabel(voice: TtsVoiceOption, displayLocale: Locale): String =
+    "${voiceLanguageLabel(voice.localeTag, displayLocale)} · " +
+        menuString(if (voice.requiresNetwork) R.string.settings_option_network_voice else R.string.settings_option_offline_voice)
 
 @Composable
 private fun downloadStateLabel(state: DownloadState.Downloading): String =
-    com.veritas.reader.ui.screens.menuString(when {
-        state.retrying -> com.veritas.reader.R.string.voice_download_retrying
-        state.queued -> com.veritas.reader.R.string.settings_queued
-        state.installing -> com.veritas.reader.R.string.settings_installing
-        state.totalBytes <= 0 -> com.veritas.reader.R.string.settings_downloading
-        else -> com.veritas.reader.R.string.settings_downloading_percent
+    menuString(when {
+        state.retrying -> R.string.voice_download_retrying
+        state.queued -> R.string.settings_queued
+        state.installing -> R.string.settings_installing
+        state.totalBytes <= 0 -> R.string.settings_downloading
+        else -> R.string.settings_downloading_percent
     }, state.percent)

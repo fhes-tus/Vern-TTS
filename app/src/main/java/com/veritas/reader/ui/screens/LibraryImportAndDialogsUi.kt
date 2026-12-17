@@ -16,17 +16,11 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import com.veritas.reader.VernAlertDialog as AlertDialog
-import androidx.compose.material3.Button
-import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -41,7 +35,6 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.LayoutDirection
@@ -52,6 +45,8 @@ import com.veritas.reader.FlashcardProgress
 import com.veritas.reader.FlashcardSet
 import com.veritas.reader.GeneralNote
 import com.veritas.reader.PasteFlashcardsDialog
+import com.veritas.reader.restoreStreak
+import kotlinx.coroutines.launch
 import com.veritas.reader.PasteQuizDialog
 import com.veritas.reader.QuizPlayerDialog
 import com.veritas.reader.QuizSet
@@ -61,9 +56,18 @@ import com.veritas.reader.SavedDocument
 import com.veritas.reader.VeritasPackStyle
 import com.veritas.reader.VeritasReadingListCatalog
 import com.veritas.reader.VocabularyEntry
-import com.veritas.reader.ui.ReaderUiState
+import com.veritas.reader.ui.ReaderUi
 import com.veritas.reader.ui.VeritasMotion
 import kotlinx.coroutines.launch
+import com.veritas.reader.ui.kit.Button
+import com.veritas.reader.ui.kit.Card
+import com.veritas.reader.ui.kit.LinearProgressIndicator
+import com.veritas.reader.ui.kit.ModalBottomSheet
+import com.veritas.reader.ui.kit.OutlinedTextField
+import com.veritas.reader.ui.kit.TextButton
+import com.veritas.reader.ui.kit.dangerTextColors
+import com.veritas.reader.ui.kit.dangerButtonColors
+import com.veritas.reader.ui.kit.VernMaterial
 
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -162,7 +166,7 @@ internal fun LibraryDialogsAndSheetsHost(
     onRemoveVocabularyWord: (String, String) -> Unit,
     isOpeningDocument: Boolean,
     onDismissOpeningDocument: () -> Unit = {},
-    uiState: ReaderUiState
+    uiState: ReaderUi
 ) {
     LocalContext.current
 
@@ -201,7 +205,7 @@ internal fun LibraryDialogsAndSheetsHost(
                         onDeleteQuiz(deletingQuiz.id)
                         onDismissQuizToDelete()
                     }
-                ) {
+                , colors = dangerButtonColors()) {
                     Text(com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.ui_delete))
                 }
             },
@@ -249,7 +253,7 @@ internal fun LibraryDialogsAndSheetsHost(
                                 Column(modifier = Modifier.padding(10.dp), verticalArrangement = Arrangement.spacedBy(3.dp)) {
                                     Text(hit.document.title, style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
                                     Text(hit.snippet, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 3, overflow = TextOverflow.Ellipsis)
-                                    Text(com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.l10n_dynamic_095, com.veritas.reader.ui.screens.localizedUiValue(hit.sentenceIndex + 1)), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.primary)
+                                    Text(com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.l10n_dynamic_095, com.veritas.reader.ui.screens.localizedUiValue(hit.sentenceIndex + 1)), style = MaterialTheme.typography.labelSmall, color = VernMaterial.ink())
                                 }
                             }
                         }
@@ -407,7 +411,7 @@ internal fun LibraryDialogsAndSheetsHost(
                         onClearSelectedDocuments()
                         onDismissConfirmBatchDelete()
                     }
-                ) { Text(com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.ui_delete)) }
+                , colors = dangerTextColors()) { Text(com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.ui_delete)) }
             },
             dismissButton = {
                 TextButton(onClick = { onDismissConfirmBatchDelete() }) { Text(com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.ui_cancel)) }
@@ -427,7 +431,7 @@ internal fun LibraryDialogsAndSheetsHost(
                         onClearSelectedAnnotations()
                         onDismissConfirmAnnotationDelete()
                     }
-                ) { Text(com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.ui_delete)) }
+                , colors = dangerTextColors()) { Text(com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.ui_delete)) }
             },
             dismissButton = {
                 TextButton(onClick = { onDismissConfirmAnnotationDelete() }) { Text(com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.ui_cancel)) }
@@ -438,9 +442,19 @@ internal fun LibraryDialogsAndSheetsHost(
     }
 
     if (showHomeSidebar) {
+        val sidebarContext = androidx.compose.ui.platform.LocalContext.current.applicationContext
         HomeSidebarDialog(
             name = welcomeName,
             snapshot = readerTrackerSnapshot,
+            libraryCount = uiState.documents.size,
+            collectionsCount = uiState.readingListCatalog.lists.size,
+            historyCount = uiState.readingHistory.size,
+            onRestoreStreak = {
+                kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.Dispatchers.IO).launch {
+                    runCatching { com.veritas.reader.DocumentRepository(sidebarContext).restoreStreak() }
+                    com.veritas.reader.ReadingSessionTracker.get(sidebarContext).flush()
+                }
+            },
             onDismiss = { onDismissHomeSidebar() },
             onOpenLibrary = {
                 onNavigateToTab(VeritasHomeTab.LIBRARY)
@@ -563,7 +577,7 @@ internal fun LibraryDialogsAndSheetsHost(
                         }
                         onDismissConfirmDeleteVocabDocId()
                     }
-                ) {
+                , colors = dangerButtonColors()) {
                     Text(com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.ui_delete_all))
                 }
             },
@@ -582,9 +596,7 @@ internal fun LibraryDialogsAndSheetsHost(
         ) {
             Card(
                 shape = MaterialTheme.shapes.large,
-                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-                elevation = CardDefaults.cardElevation(defaultElevation = 8.dp)
-            ) {
+                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)) {
                 Row(
                     modifier = Modifier.padding(24.dp),
                     verticalAlignment = Alignment.CenterVertically,

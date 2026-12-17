@@ -1,6 +1,11 @@
 package com.veritas.reader.ui.screens
 
 
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.ui.platform.testTag
+import androidx.compose.material.icons.filled.StayCurrentLandscape
+import androidx.compose.material.icons.filled.StayCurrentPortrait
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -17,10 +22,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.PlaylistPlay
-import androidx.compose.material.icons.automirrored.outlined.MenuBook
-import androidx.compose.material.icons.filled.Bookmark
 import androidx.compose.material.icons.filled.BookmarkAdd
-import androidx.compose.material.icons.filled.CollectionsBookmark
 import androidx.compose.material.icons.filled.ContentCopy
 import androidx.compose.material.icons.filled.EditNote
 import androidx.compose.material.icons.filled.History
@@ -32,33 +34,24 @@ import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.SelectAll
 import androidx.compose.material.icons.filled.Timer
 import androidx.compose.material.icons.outlined.AutoAwesome
-import androidx.compose.material.icons.outlined.Bolt
 import androidx.compose.material.icons.outlined.Close
 import androidx.compose.material.icons.outlined.EditNote
 import androidx.compose.material.icons.outlined.FileDownload
 import androidx.compose.material.icons.outlined.Info
-import androidx.compose.material.icons.outlined.Palette
 import androidx.compose.material.icons.outlined.RecordVoiceOver
 import androidx.compose.material.icons.outlined.School
 import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material.icons.outlined.Spellcheck
 import androidx.compose.material.icons.outlined.TheaterComedy
 import androidx.compose.material.icons.outlined.Translate
-import androidx.compose.material.icons.outlined.Swipe
 import androidx.compose.material.icons.outlined.ViewCarousel
-import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.HorizontalDivider
+import com.veritas.reader.ui.kit.DropdownMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -87,6 +80,12 @@ import com.veritas.reader.aiAssistantIcon
 import com.veritas.reader.aiAssistantOptions
 import com.veritas.reader.installedPackageForOption
 import com.veritas.reader.openPlayStoreForPackage
+import com.veritas.reader.ui.kit.Card
+import com.veritas.reader.ui.kit.DropdownMenu
+import com.veritas.reader.ui.kit.OutlinedTextField
+import com.veritas.reader.ui.kit.Surface
+import com.veritas.reader.ui.kit.TextButton
+import com.veritas.reader.ui.kit.VernMaterial
 
 
 @Composable
@@ -192,7 +191,7 @@ internal fun ReaderToolsMenu(
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
         }
-        HorizontalDivider(modifier = Modifier.padding(vertical = 6.dp))
+        Spacer(Modifier.height(12.dp))
         Text(
             com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.ui_read),
             modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
@@ -209,11 +208,6 @@ internal fun ReaderToolsMenu(
                 )
             },
             onClick = { choose(onOpenJumpToPage) }
-        )
-        DropdownMenuItem(
-            text = { Text(com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.ui_rsvp_speed_reader)) },
-            leadingIcon = { Icon(Icons.Outlined.Bolt, contentDescription = null, tint = MaterialTheme.colorScheme.primary) },
-            onClick = { choose(onOpenRsvpSpeedReader) }
         )
         FeatureDropdownMenuItem(
             feature = readerFeature(VeritasFeatureId.SLEEP_TIMER),
@@ -233,23 +227,7 @@ internal fun ReaderToolsMenu(
             onClick = { choose(onOpenReadingHistory) },
             leadingIcon = Icons.Filled.History
         )
-        HorizontalDivider(modifier = Modifier.padding(vertical = 6.dp))
-        Text(
-            com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.ui_notes_and_bookmarks),
-            modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
-            style = MaterialTheme.typography.labelLarge)
-        DropdownMenuItem(
-            text = { Text(com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.ui_bookmarks)) },
-            leadingIcon = { Icon(Icons.Filled.Bookmark, contentDescription = null) },
-            onClick = { choose(onOpenBookmarks) }
-        )
-        FeatureDropdownMenuItem(
-            feature = readerFeature(VeritasFeatureId.BOOKMARKS_AND_NOTES),
-            label = "Document notes${if (noteCount > 0) " • $noteCount sentence${if (noteCount == 1) "" else "s"}" else ""}",
-            onClick = { choose(onOpenDocumentNotes) },
-            leadingIcon = Icons.Filled.EditNote
-        )
-        HorizontalDivider(modifier = Modifier.padding(vertical = 6.dp))
+        Spacer(Modifier.height(12.dp))
         Text(
             com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.ui_study),
             modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
@@ -262,11 +240,7 @@ internal fun ReaderToolsMenu(
         if (showAiChooser) {
             Surface(
                 shape = RoundedCornerShape(12.dp),
-                color = MaterialTheme.colorScheme.surfaceContainerLow,
-                border = androidx.compose.foundation.BorderStroke(
-                    1.dp,
-                    MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)
-                ),
+                color = VernCard.color(androidx.compose.material3.MenuDefaults.containerColor),
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(horizontal = 12.dp, vertical = 4.dp)
@@ -275,7 +249,7 @@ internal fun ReaderToolsMenu(
                     Text(
                         text = com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.ui_default_assistant_app),
                         style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.primary,
+                        color = VernMaterial.ink(),
                         modifier = Modifier.padding(horizontal = 14.dp, vertical = 4.dp)
                     )
                     aiAssistantOptions.filter { it.packageName.isNotBlank() }.forEach { option ->
@@ -325,7 +299,7 @@ internal fun ReaderToolsMenu(
         )
         FeatureDropdownMenuItem(
             feature = readerFeature(VeritasFeatureId.TRANSLATION_HANDOFF),
-            label = com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.ui_translation_handoff),
+            label = com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.translate_title),
             leadingIcon = Icons.Outlined.Translate,
             onClick = { choose(onOpenTranslationTools) }
         )
@@ -335,7 +309,7 @@ internal fun ReaderToolsMenu(
             leadingIcon = Icons.Outlined.EditNote,
             onClick = { choose(onOpenTextEditor) }
         )
-        HorizontalDivider(modifier = Modifier.padding(vertical = 6.dp))
+        Spacer(Modifier.height(12.dp))
         Text(
             com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.ui_voice_and_settings),
             modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
@@ -357,11 +331,6 @@ internal fun ReaderToolsMenu(
             leadingIcon = Icons.Outlined.Spellcheck,
             onClick = { choose(onOpenPronunciationRules) }
         )
-        DropdownMenuItem(
-            text = { Text(com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.ui_reader_appearance)) },
-            leadingIcon = { Icon(Icons.Outlined.Palette, contentDescription = null) },
-            onClick = { choose(onOpenReaderSettings) }
-        )
         FeatureDropdownMenuItem(
             feature = readerFeature(VeritasFeatureId.QUEUE_AUDIO_EXPORT),
             label = com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.ui_export_audio),
@@ -375,28 +344,16 @@ internal fun ReaderToolsMenu(
 internal fun ReaderNavigationOverflowItems(settings: com.veritas.reader.ReaderSettings,
     onSave: (com.veritas.reader.ReaderSettings) -> Unit) {
     var layoutsOpen by remember { mutableStateOf(false) }
-    var effectsOpen by remember { mutableStateOf(false) }
     val layouts = listOf("pages" to "Page swipe", "scroll" to "Vertical scroll")
-    val effects = listOf("slide" to "Slide", "flip" to "Page curl", "hinge" to "Light flip", "none" to "None")
-    androidx.compose.material3.DropdownMenuItem(
+    com.veritas.reader.ui.kit.DropdownMenuItem(
         text = { Text(com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.l10n_dynamic_135, com.veritas.reader.ui.screens.localizedUiValue(layouts.firstOrNull { it.first == settings.readingLayout }?.second.orEmpty()))) },
         leadingIcon = { Icon(Icons.Outlined.ViewCarousel, contentDescription = null) },
         trailingIcon = { Icon(if (layoutsOpen) Icons.Filled.KeyboardArrowUp else Icons.Filled.KeyboardArrowDown, contentDescription = null) },
-        onClick = { layoutsOpen = !layoutsOpen; effectsOpen = false })
+        onClick = { layoutsOpen = !layoutsOpen })
     if (layoutsOpen) layouts.forEach { (id, title) ->
-        androidx.compose.material3.DropdownMenuItem(text = { Text(title) },
-            leadingIcon = { androidx.compose.material3.RadioButton(settings.readingLayout == id, onClick = null) },
+        com.veritas.reader.ui.kit.DropdownMenuItem(text = { Text(title) },
+            leadingIcon = { com.veritas.reader.ui.kit.RadioButton(settings.readingLayout == id, onClick = null) },
             onClick = { onSave(settings.copy(readingLayout = id)); layoutsOpen = false })
-    }
-    androidx.compose.material3.DropdownMenuItem(
-        text = { Text(com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.l10n_dynamic_136, com.veritas.reader.ui.screens.localizedUiValue(effects.firstOrNull { it.first == settings.pageTurnStyle }?.second.orEmpty()))) },
-        leadingIcon = { Icon(Icons.Outlined.Swipe, contentDescription = null) },
-        trailingIcon = { Icon(if (effectsOpen) Icons.Filled.KeyboardArrowUp else Icons.Filled.KeyboardArrowDown, contentDescription = null) },
-        onClick = { effectsOpen = !effectsOpen; layoutsOpen = false })
-    if (effectsOpen) effects.forEach { (id, title) ->
-        androidx.compose.material3.DropdownMenuItem(text = { Text(title) },
-            leadingIcon = { androidx.compose.material3.RadioButton(settings.pageTurnStyle == id, onClick = null) },
-            onClick = { onSave(settings.copy(pageTurnStyle = id)); effectsOpen = false })
     }
 }
 
@@ -438,158 +395,6 @@ fun Map<VeritasFeatureId, ResolvedVeritasFeature>.requireResolvedFeature(
     id: VeritasFeatureId
 ): ResolvedVeritasFeature = getValue(id)
 
-
-
-internal fun countSearchOccurrences(source: String, query: String): Int {
-    val needle = query.trim()
-    if (source.isBlank() || needle.isBlank()) return 0
-    var count = 0
-    var cursor = 0
-    while (cursor <= source.length - needle.length) {
-        val found = source.indexOf(needle, startIndex = cursor, ignoreCase = true)
-        if (found < 0) break
-        count++
-        cursor = found + needle.length.coerceAtLeast(1)
-        if (count >= 500) break
-    }
-    return count
-}
-
-@Composable
-internal fun SelectedTextToolbar(
-    text: String,
-    onDismiss: () -> Unit,
-    onTranslate: () -> Unit,
-    onCopy: () -> Unit,
-    onSelectAll: () -> Unit,
-    onSearch: () -> Unit,
-    onBookmark: () -> Unit,
-    onNote: () -> Unit,
-    onGoogle: () -> Unit,
-    onShare: () -> Unit,
-    onEditSpeech: () -> Unit,
-    onEditExtracted: () -> Unit,
-    onAskAi: () -> Unit,
-    onReadAloud: () -> Unit,
-    onReadFromHere: () -> Unit
-) {
-    var showMore by remember { mutableStateOf(false) }
-    Card(
-        shape = MaterialTheme.shapes.small,
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.inverseSurface)
-    ) {
-        Row(
-            modifier = Modifier
-                .padding(horizontal = 8.dp, vertical = 6.dp)
-                .horizontalScroll(rememberScrollState()),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(4.dp)
-        ) {
-            TextButton(onClick = { onReadFromHere() }) {
-                Icon(
-                    imageVector = Icons.Filled.PlayArrow,
-                    contentDescription = com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.ui_read_from_here),
-                    tint = MaterialTheme.colorScheme.inverseOnSurface,
-                    modifier = Modifier.size(20.dp)
-                )
-            }
-            TextButton(onClick = { onTranslate(); onDismiss() }) {
-                Icon(
-                    imageVector = Icons.Outlined.Translate,
-                    contentDescription = com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.ui_translate),
-                    tint = MaterialTheme.colorScheme.inverseOnSurface,
-                    modifier = Modifier.size(20.dp)
-                )
-            }
-            TextButton(onClick = { onCopy(); onDismiss() }) {
-                Icon(
-                    imageVector = Icons.Filled.ContentCopy,
-                    contentDescription = com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.ui_copy),
-                    tint = MaterialTheme.colorScheme.inverseOnSurface,
-                    modifier = Modifier.size(20.dp)
-                )
-            }
-            TextButton(onClick = { onSelectAll() }) {
-                Icon(
-                    imageVector = Icons.Filled.SelectAll,
-                    contentDescription = com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.ui_select_all),
-                    tint = MaterialTheme.colorScheme.inverseOnSurface,
-                    modifier = Modifier.size(20.dp)
-                )
-            }
-            TextButton(onClick = { onSearch(); onDismiss() }) {
-                Icon(
-                    imageVector = Icons.Filled.Search,
-                    contentDescription = com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.ui_search),
-                    tint = MaterialTheme.colorScheme.inverseOnSurface,
-                    modifier = Modifier.size(20.dp)
-                )
-            }
-            TextButton(onClick = { onBookmark(); onDismiss() }) {
-                Icon(
-                    imageVector = Icons.Filled.BookmarkAdd,
-                    contentDescription = com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.ui_bookmark),
-                    tint = MaterialTheme.colorScheme.inverseOnSurface,
-                    modifier = Modifier.size(20.dp)
-                )
-            }
-            TextButton(onClick = { onNote(); onDismiss() }) {
-                Icon(
-                    imageVector = Icons.Filled.EditNote,
-                    contentDescription = com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.ui_add_note),
-                    tint = MaterialTheme.colorScheme.inverseOnSurface,
-                    modifier = Modifier.size(22.dp)
-                )
-            }
-            Box {
-                TextButton(onClick = { showMore = true }) {
-                    Icon(
-                        imageVector = Icons.Filled.MoreVert,
-                        contentDescription = com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.ui_more),
-                        tint = MaterialTheme.colorScheme.inverseOnSurface,
-                        modifier = Modifier.size(20.dp)
-                    )
-                }
-                DropdownMenu(
-                    expanded = showMore,
-                    onDismissRequest = { showMore = false },
-                    modifier = Modifier.width(280.dp)
-                ) {
-                    Text(
-                        text.take(90),
-                        modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
-                        maxLines = 3,
-                        overflow = TextOverflow.Ellipsis,
-                        style = MaterialTheme.typography.bodySmall
-                    )
-                    HorizontalDivider()
-                    DropdownMenuItem(
-                        text = { Text(com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.ui_read_from_here)) },
-                        onClick = { showMore = false; onReadFromHere() })
-                    DropdownMenuItem(
-                        text = { Text(com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.ui_web_lookup)) },
-                        onClick = { showMore = false; onGoogle(); onDismiss() })
-                    DropdownMenuItem(
-                        text = { Text(com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.ui_share)) },
-                        onClick = { showMore = false; onShare(); onDismiss() })
-                    DropdownMenuItem(
-                        text = { Text(com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.ui_edit_selected_text)) },
-                        onClick = { showMore = false; onEditExtracted(); onDismiss() })
-                    DropdownMenuItem(
-                        text = { Text(com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.ui_edit_speech_pronunciation)) },
-                        onClick = { showMore = false; onEditSpeech(); onDismiss() })
-                    DropdownMenuItem(
-                        text = { Text(com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.ui_read_aloud_selection)) },
-                        onClick = { showMore = false; onReadAloud() })
-                    DropdownMenuItem(
-                        text = { Text(com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.ui_ask_ai)) },
-                        onClick = { showMore = false; onAskAi(); onDismiss() })
-                }
-            }
-        }
-    }
-}
-
 @Composable
 internal fun SearchPanel(
     visible: Boolean,
@@ -620,13 +425,7 @@ internal fun SearchPanel(
             .navigationBarsPadding()
             .imePadding(),
         shape = RoundedCornerShape(28.dp),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHighest),
-        border = androidx.compose.foundation.BorderStroke(
-            width = 1.dp,
-            color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f)
-        ),
-        elevation = CardDefaults.cardElevation(defaultElevation = 8.dp)
-    ) {
+        colors = CardDefaults.cardColors(containerColor = VernCard.color())) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
@@ -681,17 +480,7 @@ internal fun SearchPanel(
                     }
                 },
                 singleLine = true,
-                textStyle = MaterialTheme.typography.bodyMedium,
-                colors = OutlinedTextFieldDefaults.colors(
-                    focusedBorderColor = Color.Transparent,
-                    unfocusedBorderColor = Color.Transparent,
-                    disabledBorderColor = Color.Transparent,
-                    errorBorderColor = Color.Transparent,
-                    focusedContainerColor = MaterialTheme.colorScheme.surface.copy(alpha = 0.7f),
-                    unfocusedContainerColor = MaterialTheme.colorScheme.surface.copy(alpha = 0.5f)
-                ),
-                shape = RoundedCornerShape(24.dp)
-            )
+                textStyle = MaterialTheme.typography.bodyMedium)
 
             if (matchCount > 0) {
                 Surface(

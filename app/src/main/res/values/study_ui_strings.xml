@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="study_ui_due">%1$s due</string>
+    <string name="study_ui_no_quizzes">No quizzes yet</string>
+    <string name="study_ui_no_quizzes_detail">Make a quiz from one of your books, or paste one from an AI app.</string>
+    <string name="study_ui_no_words_detail">Words you look up while reading are kept here with their meaning.</string>
+    <string name="study_ui_no_history">No reading history yet</string>
+    <string name="study_ui_no_history_detail">Books you open are listed here, newest first.</string>
+    <string name="study_ui_removed_book">No longer in your library</string>
+    <string name="study_ui_remove_from_history">Remove from history</string>
+    <string name="study_ui_level_perfect">Every answer was right.</string>
+    <string name="study_ui_level_passing">Most answers were right.</string>
+    <string name="study_ui_level_review">Worth going over again.</string>
+    <string name="study_ui_level_unplayed">Not taken yet.</string>
+    <string name="study_hub_study_a_book">Study a book</string>
+    <string name="study_hub_make">Make something</string>
+    <string name="study_hub_by_book">By book</string>
+    <string name="study_hub_a_to_z">A–Z</string>
+    <string name="study_hub_saved_count">%1$s saved</string>
+</resources>

@@ -15,8 +15,9 @@ data class ReaderSettings(
     val autoPlayQueue: Boolean = true,
     val themeId: String = VeritasThemeCatalog.DEFAULT_ID,
     val previousThemeId: String? = null,
-    val themePackId: String = "veritas_media",
+    val themePackId: String = VeritasThemePackCatalog.DEFAULT_ID,
     val customAccentColor: String = "",
+    val wallpaperColors: Boolean = false,
     val adaptiveCover: Boolean = false,
     // false = subtle container-tone hero card (theme-matched); true = the original
     // vivid accent-gradient "poster" style. User-selectable — neither is imposed.
@@ -34,7 +35,12 @@ data class ReaderSettings(
     val glassFloatingControls: Boolean = false,
     // Typeface for the whole app, chrome and reading text alike. "system" keeps the
     // platform default; see VeritasUiFont.
-    val uiFontId: String = "system",
+    val uiFontId: String = DEFAULT_UI_FONT_ID,
+    // Font for the reading text only. Blank = same as uiFontId. A built-in font id
+    // or "dl:<id>" for a font downloaded in the reader (see ReaderFonts.kt).
+    val readerFontId: String = "",
+    // Font for the Listen page's text, independent of the reader. Blank = app font.
+    val listenFontId: String = "",
     // Accessibility / Focus: bold initial word letters to guide eye fixation
     val bionicReading: Boolean = false,
     // Shake phone in final 60s of sleep timer to extend by 10 minutes
@@ -67,6 +73,7 @@ data class ReaderSettings(
         .put("previousThemeId", previousThemeId)
         .put("themePackId", themePackId)
         .put("customAccentColor", normalizeCustomAccent(customAccentColor))
+        .put("wallpaperColors", wallpaperColors)
         .put("adaptiveCover", adaptiveCover)
         .put("vibrantHero", vibrantHero)
         .put("autoBackupWeekly", autoBackupWeekly)
@@ -76,6 +83,8 @@ data class ReaderSettings(
         .put("reduceTransparency", reduceTransparency)
         .put("glassFloatingControls", glassFloatingControls)
         .put("uiFontId", uiFontId)
+        .put("readerFontId", readerFontId)
+        .put("listenFontId", listenFontId)
         .put("bionicReading", bionicReading)
         .put("shakeToExtendSleepTimer", shakeToExtendSleepTimer)
         .put("collapsibleReaderBars", collapsibleReaderBars)
@@ -91,9 +100,15 @@ data class ReaderSettings(
         .put("pdfNavigationMode", pdfNavigationMode)
 
     companion object {
+        /** New installs use Crisp (Outfit); see docs/ui-review-2026-12-07.md, "Decision: identity default". */
+        const val DEFAULT_UI_FONT_ID = "crisp"
+        /** Saved settings that predate a key keep the look they had: Midnight and the system font. */
+        private const val LEGACY_THEME_ID = "midnight_system"
+        private const val LEGACY_UI_FONT_ID = "system"
+
         fun fromJson(obj: JSONObject): ReaderSettings {
-            val rawThemeId = obj.optString("themeId", VeritasThemeCatalog.DEFAULT_ID)
-            val migratedPack = if (rawThemeId == "material_you") "material_you" else obj.optString("themePackId", "veritas_media")
+            val rawThemeId = obj.optString("themeId", LEGACY_THEME_ID)
+            val migratedPack = if (rawThemeId == "material_you") "material_you" else obj.optString("themePackId", VeritasThemePackCatalog.DEFAULT_ID)
             val migratedTheme = if (rawThemeId == "material_you") "default_dark_2026" else rawThemeId
             return ReaderSettings(
                 fontSizeSp = obj.optInt("fontSizeSp", 18).coerceIn(10, 28),
@@ -106,6 +121,7 @@ data class ReaderSettings(
                 previousThemeId = obj.optString("previousThemeId").takeIf { it.isNotBlank() },
                 themePackId = VeritasThemePackCatalog.normalizePackId(migratedPack),
                 customAccentColor = normalizeCustomAccent(obj.optString("customAccentColor", "")),
+                wallpaperColors = obj.optBoolean("wallpaperColors", false),
                 adaptiveCover = obj.optBoolean("adaptiveCover", false),
                 vibrantHero = obj.optBoolean("vibrantHero", false),
                 autoBackupWeekly = obj.optBoolean("autoBackupWeekly", true),
@@ -114,7 +130,9 @@ data class ReaderSettings(
                 reduceMotion = obj.optBoolean("reduceMotion", false),
                 reduceTransparency = obj.optBoolean("reduceTransparency", false),
                 glassFloatingControls = obj.optBoolean("glassFloatingControls", false),
-                uiFontId = obj.optString("uiFontId", "system"),
+                uiFontId = obj.optString("uiFontId", LEGACY_UI_FONT_ID),
+                readerFontId = obj.optString("readerFontId", ""),
+                listenFontId = obj.optString("listenFontId", ""),
                 bionicReading = obj.optBoolean("bionicReading", false),
                 shakeToExtendSleepTimer = obj.optBoolean("shakeToExtendSleepTimer", true),
                 collapsibleReaderBars = obj.optBoolean("collapsibleReaderBars", true),
@@ -188,10 +206,13 @@ data class BookCharacter(
     val pitchMultiplier: Float = 1.0f,
     val rateMultiplier: Float = 1.0f,
     val enginePackage: String? = null,
-    val localeTag: String = ""
+    val localeTag: String = "",
+    /** The book this person belongs to; blank means every book. */
+    val bookId: String = ""
 ) {
     fun toJson(): JSONObject = JSONObject()
         .put("id", id)
+        .put("bookId", bookId)
         .put("name", name)
         .put("genderLabel", genderLabel)
         .put("voiceName", voiceName ?: "")
@@ -208,6 +229,7 @@ data class BookCharacter(
             voiceName = obj.optString("voiceName").takeIf { it.isNotBlank() },
             enginePackage = if (obj.isNull("enginePackage")) null else obj.optString("enginePackage"),
             localeTag = obj.optString("localeTag"),
+            bookId = obj.optString("bookId"),
             pitchMultiplier = SpeechDelivery.userPitch(obj.optDouble("pitchMultiplier", 1.0).toFloat()),
             rateMultiplier = SpeechDelivery.userRate(obj.optDouble("rateMultiplier", 1.0).toFloat())
         )
@@ -230,6 +252,14 @@ data class NarrationSettings(
     val punctuationExpressionEnabled: Boolean = true,
     val punctuationExpressionStrength: Float = 0.5f
 ) {
+    /** The cast for one book: its own characters, plus any that were saved for every book. */
+    internal fun forBook(documentId: String?): NarrationSettings =
+        copy(characterProfiles = characterProfiles.filter { it.bookId.isBlank() || it.bookId == documentId }.sortedBy { it.bookId.isBlank() })
+
+    /** Characters whose voice cannot be used right now speak in the reading voice instead of stopping the book. */
+    internal fun withoutVoices(unavailable: Set<String>): NarrationSettings = if (unavailable.isEmpty()) this else
+        copy(characterProfiles = characterProfiles.map { if (it.voiceName in unavailable) it.copy(voiceName = null, enginePackage = null, localeTag = "") else it })
+
     internal fun normalizedDelivery(): NarrationSettings = copy(
         narratorRateMultiplier = SpeechDelivery.legacyRate(narratorRateMultiplier),
         narratorPitchMultiplier = SpeechDelivery.legacyPitch(narratorPitchMultiplier),
@@ -325,20 +355,12 @@ object NarrationAnalyzer {
                 ?: BookCharacter("narrator", "Narrator", pitchMultiplier = settings.narratorPitchMultiplier, rateMultiplier = settings.narratorRateMultiplier)
         }
         if (settings.fullCastEnabled && resolved.speaker != null) {
-            val profiles = settings.characterProfiles.filter { it.id != "narrator" && it.id != "dialogue" }
-            profiles.firstOrNull { it.name.equals(resolved.speaker, ignoreCase = true) }?.let { return it }
             // "Holmes" can identify "Sherlock Holmes" only when that surname is unambiguous in the cast.
-            profiles.filter { it.name.substringAfterLast(' ').equals(resolved.speaker, ignoreCase = true) }
-                .singleOrNull()?.let { return it }
+            CastNames.find(resolved.speaker, settings.characterProfiles.filter { it.id != "narrator" && it.id != "dialogue" }) { it.name }
+                ?.let { return it }
         }
         return settings.characterProfiles.firstOrNull { it.id == "dialogue" }
             ?: BookCharacter("dialogue", "Dialogue (Default)", pitchMultiplier = settings.dialoguePitchMultiplier, rateMultiplier = settings.dialogueRateMultiplier)
-    }
-
-    fun labelFor(text: String, settings: NarrationSettings): String {
-        if (!settings.enabled) return "Narrator"
-        val char = getActiveCharacter(text, settings)
-        return char.name
     }
 
     fun effectiveRate(baseRate: Float, settings: NarrationSettings, text: String, allowPunctuationExpression: Boolean = true, cue: NarrationCue? = null): Float {
@@ -557,8 +579,22 @@ data class ReaderTrackerSnapshot(
     val measuredReadingMillisByDate: Map<String, Long> = emptyMap(),
     val listeningMillisByDate: Map<String, Long> = emptyMap(),
     val legacyReadingMillisByDate: Map<String, Long> = emptyMap(),
-    val completionDates: Map<String, Long> = emptyMap()
+    val completionDates: Map<String, Long> = emptyMap(),
+    /** Reading and listening per day for the last 8 weeks, oldest first, unlike [weeklyHistory], which is time in the app. */
+    val readingWeeks: List<WeekBars> = emptyList(),
+    /** Missed days the reader restored; they count for streaks only, not for time or the calendar. */
+    val restoredDateKeys: Set<String> = emptySet(),
+    /** The days a restore would fill now, empty when nothing can be restored. */
+    val restoreGap: List<String> = emptyList(),
+    val restoresLeftThisMonth: Int = 0,
+    val readingWordsPerMinute: Int? = null,
+    /** Hour of the day (0-23) with the most reading and listening over the last 30 days. */
+    val peakHour: Int? = null,
+    val lastWeekReadingMillis: Long = 0L,
+    val daysReadThisWeek: Int = 0,
+    val goal: ReadingGoalProgress? = null
 ) {
+    val canRestoreStreak: Boolean get() = restoreGap.isNotEmpty() && restoresLeftThisMonth > 0
     companion object {
         fun empty(): ReaderTrackerSnapshot = ReaderTrackerSnapshot()
     }
@@ -567,18 +603,116 @@ data class ReaderTrackerSnapshot(
 object ReaderTrackerMath {
     const val COMPLETION_THRESHOLD = 0.90f
 
+    /*
+     * Streak rules (owner, 15 December 2026). A streak counts days with reading or listening. One missed day in each
+     * Monday-to-Sunday week is a free rest day, as long as reading resumes the next day; it keeps the run alive but
+     * adds nothing to it. Restored days (see [restorableGap]) count as reading days here, and only here.
+     */
+
+    /**
+     * The streak still alive today: it ends today once today has reading, otherwise it ends yesterday, so a run is
+     * not shown as 0 before the day's first reading. Yesterday may be the week's rest day.
+     */
     fun currentStreak(openDateKeys: Set<String>, todayKey: String): Int {
-        return streakEndingAt(openDateKeys, todayKey)
+        val today = parse(todayKey) ?: return 0
+        val days = parsed(openDateKeys)
+        return walkBack(days, if (today in days) today else today.minusDays(1))
     }
 
+    /** The run that ends exactly on [endingKey], which must be a reading day; 0 if it is not. */
+    fun streakEndingOn(openDateKeys: Set<String>, endingKey: String): Int {
+        val end = parse(endingKey) ?: return 0
+        val days = parsed(openDateKeys)
+        return if (end in days) walkBack(days, end) else 0
+    }
+
+    /** One pass from the first reading day to the last; walking back from every day took seconds with years of reading. */
     fun longestStreak(openDateKeys: Set<String>): Int {
-        if (openDateKeys.isEmpty()) return 0
+        val days = parsed(openDateKeys)
+        val first = days.minOrNull() ?: return 0
+        val last = days.max()
         var longest = 0
-        openDateKeys.sorted().forEach { key ->
-            longest = maxOf(longest, streakEndingAt(openDateKeys, key))
+        var run = 0
+        val restedWeeks = HashSet<java.time.LocalDate>()
+        var day = first
+        while (!day.isAfter(last)) {
+            when {
+                day in days -> { run += 1; longest = maxOf(longest, run) }
+                run > 0 && day.plusDays(1) in days && restedWeeks.add(weekOf(day)) -> Unit
+                else -> { run = 0; restedWeeks.clear() }
+            }
+            day = day.plusDays(1)
         }
         return longest
     }
+
+    /**
+     * The missed days a restore would fill, or empty when there is nothing to restore: today is not read yet, the
+     * rest day does not already keep the streak alive, the gap since the last reading day is 1 to 3 days, and the run
+     * before it was at least 2 days.
+     */
+    fun restorableGap(openDateKeys: Set<String>, todayKey: String): List<String> {
+        val today = parse(todayKey) ?: return emptyList()
+        val days = parsed(openDateKeys)
+        if (today in days) return emptyList()
+        val lastRead = days.filter { it.isBefore(today) }.maxOrNull() ?: return emptyList()
+        val missed = generateSequence(lastRead.plusDays(1)) { it.plusDays(1) }.takeWhile { it.isBefore(today) }.toList()
+        if (missed.isEmpty() || missed.size > 3) return emptyList()
+        if (currentStreak(openDateKeys, todayKey) > 0) return emptyList()
+        if (walkBack(days, lastRead) < 2) return emptyList()
+        return missed.map { it.toString() }
+    }
+
+    private fun walkBack(days: Set<java.time.LocalDate>, end: java.time.LocalDate): Int {
+        var streak = 0
+        var day = end
+        val restedWeeks = HashSet<java.time.LocalDate>()
+        while (true) {
+            when {
+                day in days -> streak += 1
+                day.minusDays(1) in days && restedWeeks.add(weekOf(day)) -> Unit
+                else -> return streak
+            }
+            day = day.minusDays(1)
+        }
+    }
+
+    private fun weekOf(day: java.time.LocalDate) = day.minusDays((day.dayOfWeek.value - 1).toLong())
+    private fun parse(key: String) = runCatching { java.time.LocalDate.parse(key) }.getOrNull()
+    private fun parsed(keys: Set<String>): Set<java.time.LocalDate> = keys.mapNotNullTo(HashSet()) { parse(it) }
+
+    /** A book is finished once its last sentence is reached, read or heard. */
+    fun reachesEnd(index: Int, count: Int): Boolean = count > 0 && index >= count - 1
+
+    /** The date of a finish recorded after the fact, which nobody knows. */
+    const val UNKNOWN_FINISH = 0L
+
+    /**
+     * The first version of [missingCompletions] (15 December 2026, morning) dated each finish by the book's last
+     * change, which put old finishes in this month. Those are recognised by that exact time and made undated.
+     */
+    fun undateGuessedFinishes(completions: List<ReaderTrackerCompletion>, documents: List<SavedDocument>): List<ReaderTrackerCompletion> {
+        val byId = documents.associateBy { it.id }
+        return completions.map { c ->
+            val book = byId[c.documentId]
+            if (book != null && c.completedAt != UNKNOWN_FINISH && c.completedAt == book.updatedAt) c.copy(completedAt = UNKNOWN_FINISH) else c
+        }
+    }
+
+    /**
+     * Books read to the end that Insights does not count yet. Until 15 December 2026 only Listen reaching the end, or
+     * marking a book by hand, recorded a finish. When that happened is unknown, so they are dated 0: they count as
+     * finished, but not in any month, year or goal.
+     */
+    fun missingCompletions(documents: List<SavedDocument>, known: List<ReaderTrackerCompletion>): List<ReaderTrackerCompletion> {
+        val counted = known.mapTo(HashSet()) { it.documentId }
+        return documents.filter { reachesEnd(it.currentIndex, it.chunkCount) && it.id !in counted }
+            .map { ReaderTrackerCompletion(it.id, it.title, UNKNOWN_FINISH) }
+    }
+
+    /** Reading plus listening for each day in [keys]. */
+    fun dayTotals(keys: List<String>, reading: Map<String, Long>, listening: Map<String, Long>): List<Long> =
+        keys.map { (reading[it] ?: 0L) + (listening[it] ?: 0L) }
 
     fun weeklyUsage(days: List<ReaderTrackerDay>, weekKeys: List<String>): Pair<Long, Long> {
         val byDate = days.associateBy { it.dateKey }
@@ -594,23 +728,8 @@ object ReaderTrackerMath {
             .size
     }
 
-    private fun streakEndingAt(openDateKeys: Set<String>, endingKey: String): Int {
-        var cursor = calendarFromDateKey(endingKey) ?: return 0
-        var streak = 0
-        while (true) {
-            val key = dateKey(cursor.timeInMillis)
-            if (key !in openDateKeys) return streak
-            streak += 1
-            cursor.add(Calendar.DAY_OF_YEAR, -1)
-        }
-    }
-
     fun dateKey(timestamp: Long): String = SimpleDateFormat("yyyy-MM-dd", Locale.US).format(Date(timestamp))
 
-    private fun calendarFromDateKey(key: String): Calendar? {
-        val date = runCatching { SimpleDateFormat("yyyy-MM-dd", Locale.US).parse(key) }.getOrNull() ?: return null
-        return Calendar.getInstance().apply { time = date }
-    }
 }
 
 data class QuestProgress(

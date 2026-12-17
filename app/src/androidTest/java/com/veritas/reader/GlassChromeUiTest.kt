@@ -27,7 +27,6 @@ import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.test.platform.app.InstrumentationRegistry
 import com.veritas.reader.ui.screens.LibraryBottomNavBar
 import com.veritas.reader.ui.screens.VeritasHomeTab
-import com.veritas.reader.ui.screens.PlayerPanel
 import org.junit.Assert.*
 import org.junit.Rule
 import org.junit.Test
@@ -94,86 +93,6 @@ class GlassChromeUiTest {
         assertTrue("Curved lens must visibly distort the page beyond a blurred tint ($changed/$samples)", changed > samples / 20)
     }
 
-    @Test fun readerPanelsKeepPlaybackAndExpandedControlsInBothGlassModes() {
-        val originalGlass = VeritasThemeState.glassFloatingControls
-        val originalReduce = VeritasThemeState.reduceTransparency
-        val originalTheme = VeritasThemeState.themeId
-        var pack by mutableStateOf("liquid_glass")
-        var actualDocument by mutableStateOf(false)
-        var played = 0
-        try {
-            VeritasThemeState.reduceTransparency = false
-            VeritasThemeState.themeId = "light"
-            rule.setContent {
-                CompositionLocalProvider(LocalVeritasPackId provides pack) {
-                    MaterialTheme {
-                        val backdrop = rememberVeritasLayerBackdrop()
-                        VeritasBackdropProvider(backdrop) {
-                            Box(Modifier.fillMaxSize().testTag("reader-fixture")) {
-                                androidx.compose.foundation.Canvas(Modifier.fillMaxSize().recordVeritasBackdrop(backdrop, true)) {
-                                    drawRect(Color(0xFF35A8C8))
-                                    for (stripe in 0..30) drawRect(Color.White,
-                                        topLeft = androidx.compose.ui.geometry.Offset(0f, stripe * 80f),
-                                        size = androidx.compose.ui.geometry.Size(size.width, 22f))
-                                }
-                                Box(Modifier.align(Alignment.BottomCenter)) {
-                                    key(pack, actualDocument) {
-                                        if (actualDocument) DocPlayerPanel(
-                                            false, "Ready to read", 1f, 1f, 18, queueCount = 0,
-                                            canGoPrevious = true, canGoNext = true, onPrevious = {}, onPlayPause = { played++ }, onNext = {},
-                                            onRateChange = {}, onPitchChange = {}, onFontSizeChange = {}, onOpenVoiceStudio = {},
-                                            voices = emptyList(), voiceSettings = VoiceSettings(), onVoiceSelected = {}
-                                        ) else PlayerPanel(
-                                            false, false, "Ready to read", 1f, 1f, 18, queueCount = 0,
-                                            canGoPrevious = true, canGoNext = true, onPrevious = {}, onPlayPause = { played++ }, onStop = {}, onNext = {},
-                                            onRateChange = {}, onPitchChange = {}, onFontSizeChange = {}, onOpenVoiceStudio = {}, onPlayQueue = {}, onOpenAudioMode = {},
-                                            voices = emptyList(), voiceSettings = VoiceSettings(), onVoiceSelected = {}
-                                        )
-                                    }
-                                }
-                            }
-                        }
-                    }
-                }
-            }
-            listOf("liquid_glass", "material_you").forEach { mode ->
-                listOf(false, true).forEach { actual ->
-                    rule.runOnIdle {
-                        pack = mode
-                        actualDocument = actual
-                        VeritasThemeState.glassFloatingControls = mode != "liquid_glass"
-                    }
-                    rule.waitForIdle()
-                    val before = played
-                    rule.runOnIdle { PlaybackStateStore.beginPreparing(null) }
-                    rule.onNodeWithContentDescription("Cancel starting playback").assertExists()
-                    rule.runOnIdle { PlaybackStateStore.finishPreparing() }
-                    rule.onNodeWithContentDescription("Play").performClick()
-                    assertEquals(before + 1, played)
-                    if (!actual) rule.onNodeWithContentDescription("Expand Player Panel").performClick()
-                    else {
-                        val play = rule.onNodeWithContentDescription("Play").fetchSemanticsNode().boundsInRoot
-                        val root = rule.onNodeWithTag("reader-fixture").fetchSemanticsNode().boundsInRoot
-                        rule.onNodeWithTag("reader-fixture").performTouchInput {
-                            swipe(play.center - root.topLeft, play.center - root.topLeft - androidx.compose.ui.geometry.Offset(0f, 800f), 600)
-                        }
-                    }
-                    rule.waitForIdle()
-                    rule.onNodeWithText("Speed", substring = true).assertExists()
-                    val context = InstrumentationRegistry.getInstrumentation().targetContext
-                    File(context.getExternalFilesDir(null), "reader-${if (actual) "actual" else "text"}-$mode.png").outputStream().use {
-                        rule.onNodeWithTag("reader-fixture").captureToImage().asAndroidBitmap().compress(Bitmap.CompressFormat.PNG, 100, it)
-                    }
-                }
-            }
-        } finally {
-            rule.runOnIdle {
-                VeritasThemeState.glassFloatingControls = originalGlass
-                VeritasThemeState.reduceTransparency = originalReduce
-                VeritasThemeState.themeId = originalTheme
-            }
-        }
-    }
 
     @Test fun notesKeepsARealGapAndAllTabsWorkInBothGlassModes() {
         val originalGlass = VeritasThemeState.glassFloatingControls
@@ -197,7 +116,7 @@ class GlassChromeUiTest {
                     }
                 }
             }
-            listOf("liquid_glass", "material_you").forEach { mode ->
+            listOf("liquid_glass", "neumorphic").forEach { mode ->
                 rule.runOnIdle {
                     pack = mode
                     VeritasThemeState.glassFloatingControls = mode != "liquid_glass"

@@ -1,0 +1,69 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="narration_title" formatted="false">Narration</string>
+    <string name="narration_switch_detail" formatted="false">Give the narrator and the people in your book their own voices.</string>
+    <string name="narration_voices" formatted="false">Voices</string>
+    <string name="narration_status_narrator" formatted="false">Narrator</string>
+    <string name="narration_status_dialogue" formatted="false">Dialogue</string>
+    <string name="narration_dialogue" formatted="false">Other dialogue</string>
+    <string name="narration_reading_voice" formatted="false">Reading voice</string>
+    <string name="narration_in_book" formatted="false">Speaking in this book</string>
+    <string name="narration_lines">Lines spoken: %1$s</string>
+    <string name="narration_give_voice" formatted="false">Give a voice</string>
+    <string name="narration_finding" formatted="false">Finding who speaks in this book…</string>
+    <string name="narration_none" formatted="false">No named speakers found. Dialogue still gets its own voice.</string>
+    <string name="narration_cast_all" formatted="false">Choose voices for everyone</string>
+    <string name="narration_show_all">Show all %1$s</string>
+    <string name="narration_add" formatted="false">Add a character</string>
+    <string name="narration_open_book" formatted="false">Open a book to see who speaks in it.</string>
+    <string name="narration_cloud" formatted="false">Your cloud voice reads everyone, so characters sound the same. Choose a phone or Vern voice to hear them apart.</string>
+    <string name="narration_passage" formatted="false">From your page</string>
+    <string name="narration_example" formatted="false">Example</string>
+    <string name="narration_sample" formatted="false">Alice opened the door. “Are you ready to begin?” she said. “Almost,” Tom replied.</string>
+    <string name="narration_listen" formatted="false">Listen to this page</string>
+    <string name="narration_voice" formatted="false">Voice</string>
+    <string name="narration_voice_for">Voice for %1$s</string>
+    <string name="narration_more_voices" formatted="false">Get more voices</string>
+    <string name="narration_female" formatted="false">Female</string>
+    <string name="narration_male" formatted="false">Male</string>
+    <string name="narration_higher" formatted="false">higher</string>
+    <string name="narration_lower" formatted="false">lower</string>
+    <string name="narration_reset" formatted="false">Reset speed and pitch</string>
+    <string name="narration_strength" formatted="false">Strength</string>
+    <string name="narration_expression_detail" formatted="false">Questions and exclamations change the pace and pitch a little.</string>
+    <string name="pron_title" formatted="false">Pronunciation</string>
+    <string name="pron_add" formatted="false">Add a word</string>
+    <string name="pron_edit" formatted="false">Change this word</string>
+    <string name="pron_empty" formatted="false">When Vern says a name or word wrongly, add it here with how it should sound.</string>
+    <string name="pron_common" formatted="false">Common fixes</string>
+    <string name="pron_common_detail" formatted="false">Abbreviations, reference numbers and symbols</string>
+    <string name="pron_book_says" formatted="false">When the book says</string>
+    <string name="pron_vern_says" formatted="false">Vern says</string>
+    <string name="pron_hint" formatted="false">Write it the way it sounds, such as “sequel” for SQL.</string>
+    <string name="pron_skip" formatted="false">Don’t read it aloud</string>
+    <string name="pron_will_say" formatted="false">Vern will say</string>
+    <string name="pron_not_read" formatted="false">Not read aloud</string>
+    <string name="pron_says">Says “%1$s”</string>
+    <string name="pron_more" formatted="false">More options</string>
+    <string name="pron_more_detail" formatted="false">Capital letters, patterns and testing</string>
+    <string name="pron_try" formatted="false">Try it on your own text</string>
+    <string name="pron_delete" formatted="false">Delete this word</string>
+    <string name="editor_title" formatted="false">Edit text</string>
+    <string name="editor_fix_lines" formatted="false">Fix broken lines</string>
+    <string name="editor_nothing_to_fix" formatted="false">Nothing to fix on this page.</string>
+    <string name="editor_select_first" formatted="false">Select some text first.</string>
+    <string name="editor_pages_changed">Pages changed: %1$s</string>
+    <string name="editor_replace" formatted="false">Replace</string>
+    <string name="editor_replace_all" formatted="false">All</string>
+    <string name="editor_heading" formatted="false">Heading</string>
+    <string name="editor_strike" formatted="false">Strikethrough</string>
+    <string name="editor_quote" formatted="false">Quotation</string>
+    <string name="editor_capitals" formatted="false">CAPITALS</string>
+    <string name="editor_title_case" formatted="false">Capital On Each Word</string>
+    <string name="editor_wait_for_import" formatted="false">Wait for the import to finish before saving changes to this book.</string>
+    <string name="editor_book_changed" formatted="false">This book changed while you were editing. Copy or export your text before opening it again.</string>
+    <string name="editor_not_saved" formatted="false">Your changes weren’t saved. They are still here, so try saving again.</string>
+    <string name="editor_saved" formatted="false">Text saved.</string>
+    <string name="shelf_not_started" formatted="false">Not started</string>
+    <string name="library_my_books" formatted="false">My books</string>
+</resources>

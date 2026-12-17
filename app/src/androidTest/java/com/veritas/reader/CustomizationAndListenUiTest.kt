@@ -120,7 +120,7 @@ class CustomizationAndListenUiTest {
                 VeritasTheme {
                     androidx.compose.material3.Surface {
                         Column(Modifier.fillMaxSize().padding(18.dp)) {
-                            com.veritas.reader.ui.screens.StudyHubOverview(com.veritas.reader.ui.ReaderUiState(), emptyList(), 0,
+                            com.veritas.reader.ui.screens.StudyHubOverview(com.veritas.reader.ui.ReaderUi(com.veritas.reader.ui.ReaderUiState()), emptyList(), 0,
                                 StudyReviewSummary(emptyList(), 0), { selected = it }, {}, {}, {}, {}, {}, {})
                         }
                     }
@@ -168,6 +168,7 @@ class CustomizationAndListenUiTest {
     @Test fun customizationChoicesPersistAndInvalidValuesFallBack() {
         var settings by mutableStateOf(ReaderSettings())
         rule.setContent { MaterialTheme { CustomizationSettingsDialog(settings, { settings = it }, {}) } }
+        if (rule.onAllNodesWithTag("icon-show-all").fetchSemanticsNodes().isNotEmpty()) rule.onNodeWithTag("icon-show-all").performScrollTo().performClick()
         rule.onNodeWithTag("icon-palette-forest").performScrollTo().performClick()
         rule.onNodeWithTag("customization-rise").performScrollTo().performClick()
         rule.onNodeWithTag("scattered-cards-switch").performScrollTo().performClick()

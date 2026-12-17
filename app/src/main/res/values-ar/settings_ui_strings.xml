@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="storage_originals">"الكتب والملفات الأصلية"</string>
+    <string name="storage_text">"النص المستخرج"</string>
+    <string name="storage_covers">"الأغلفة والصور المصغّرة"</string>
+    <string name="storage_database">"قاعدة البيانات"</string>
+    <string name="storage_cache">"الملفات المؤقتة والصوت"</string>
+    <string name="look_home_card">"بطاقة ملوّنة في الصفحة الرئيسية"</string>
+    <string name="look_home_card_detail">"املأ بطاقة متابعة القراءة بلونك المميّز."</string>
+    <string name="look_pure_black">"AMOLED"</string>
+    <string name="look_pure_black_detail">"تستخدم السمات الداكنة الأسود الحقيقي، ما يوفّر الطاقة على شاشات OLED."</string>
+    <string name="look_glass">"عناصر تحكّم زجاجية"</string>
+    <string name="look_glass_detail">"شريط تنقّل ومشغّل وأزرار عائمة شفافة. وهي مفعّلة دائمًا في Liquid Glass."</string>
+    <string name="import_page_cleanup">"تنظيف الصفحات"</string>
+    <string name="import_reading_text">"قراءة النص"</string>
+    <string name="manual_steps">"خطوة بخطوة"</string>
+</resources>

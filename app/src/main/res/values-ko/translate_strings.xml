@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Translate sheet. -->
+    <string name="translate_title">번역</string>
+    <string name="translate_to">번역할 언어</string>
+    <string name="translate_from">원문 언어</string>
+    <string name="translate_detecting">확인 중…</string>
+    <string name="translate_choose">선택</string>
+    <string name="translate_using">번역 도구</string>
+    <string name="translate_phone">이 휴대전화에서</string>
+    <string name="translate_phone_hint">무료. 한 번 다운로드하면 오프라인 사용 가능</string>
+    <string name="translate_vern_hint">AI 키 사용. 대체로 더 자연스럽습니다</string>
+    <string name="translate_selection">선택 영역</string>
+    <string name="translate_sentence">문장</string>
+    <string name="translate_whole_book">책 전체는 다른 앱에서 번역됩니다.</string>
+    <string name="translate_google_too_long">Google 번역은 최대 5,000자까지 지원합니다. 더 짧은 부분을 선택하세요.</string>
+    <string name="translate_same_language">이 텍스트는 이미 %1$s입니다. 다른 언어를 선택하세요.</string>
+    <string name="translate_not_on_phone">이 휴대전화는 %1$s 번역을 지원하지 않습니다. 다른 번역 도구를 선택하세요.</string>
+    <string name="translate_search">언어 검색</string>
+    <string name="translate_download_needed">이 휴대전화에서 번역하려면 언어마다 약 30MB를 한 번 다운로드해야 합니다. 텍스트는 휴대전화에만 남습니다. Google ML Kit는 사용 및 성능 측정항목을 수집합니다.</string>
+    <string name="translate_preparing">언어 다운로드 중…</string>
+    <string name="translate_working">번역 중…</string>
+    <string name="translate_show_original">원문 표시</string>
+    <string name="translate_rest">나머지 번역</string>
+    <string name="translate_no_voice">휴대전화에 %1$s 음성이 없습니다. Android의 텍스트 음성 변환 설정에서 추가하세요.</string>
+    <string name="translate_needs_play">이 휴대전화에서 번역하려면 Google Play에서 설치한 Vern이 필요합니다. 다른 번역 도구를 선택하세요.</string>
+    <string name="translate_download_failed">언어 다운로드가 완료되지 않았습니다. 연결을 확인하고 다시 시도하세요.</string>
+    <string name="translate_phone_failed">이 휴대전화에서 텍스트를 번역하지 못했습니다. 다시 시도하거나 다른 번역 도구를 선택하세요.</string>
+    <string name="translate_send">앱 선택</string>
+    <string name="translate_paste">번역을 여기에 붙여넣기</string>
+    <string name="translate_paste_empty">먼저 다른 앱에서 번역을 복사한 다음 여기에 붙여넣으세요.</string>
+    <string name="translate_note_title">번역: %1$s</string>
+</resources>

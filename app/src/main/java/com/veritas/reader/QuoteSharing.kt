@@ -25,15 +25,18 @@ import java.io.StringReader
 import java.util.zip.ZipFile
 import org.xmlpull.v1.XmlPullParser
 
+/** A quote that cannot be made, with the message to show in the reader's language (16 December 2026; was English). */
+internal class QuoteProblem(@androidx.annotation.StringRes val messageRes: Int) : IllegalArgumentException()
+
 internal object QuoteSelection {
     const val MAX_SENTENCES = 5
     const val MAX_CHARACTERS = 2400
 
     fun toggle(chunks: List<String>, selection: List<Int>, index: Int): List<Int> {
-        require(index in chunks.indices) { "Choose a readable sentence." }
+        if (index !in chunks.indices) throw QuoteProblem(R.string.quote_problem_readable)
         val current = selection.distinct().filter { it in chunks.indices }.sorted()
         if (index in current) return current - index
-        require(current.size < MAX_SENTENCES) { "You can share up to five sentences at a time." }
+        if (current.size >= MAX_SENTENCES) throw QuoteProblem(R.string.quote_problem_five)
         val next = (current + index).sorted()
         text(chunks, next)
         return next
@@ -42,18 +45,26 @@ internal object QuoteSelection {
     fun text(chunks: List<String>, selection: List<Int>): String {
         require(selection.size in 1..MAX_SENTENCES && selection.distinct().size == selection.size)
         val sentences = selection.sorted().map { index ->
-            require(index in chunks.indices && chunks[index].length <= MAX_CHARACTERS * 2) { "Choose shorter sentences for this quote card." }
+            if (index !in chunks.indices || chunks[index].length > MAX_CHARACTERS * 2) throw QuoteProblem(R.string.quote_problem_too_long)
             ReaderTextIndex.stripInternalMarkers(chunks[index]).trim()
         }
-        require(sentences.all { it.isNotBlank() }) { "Choose a readable sentence." }
-        require(sentences.sumOf { it.length } + (sentences.size - 1) * 2 <= MAX_CHARACTERS) {
-            "This quote is too long for one card. Choose shorter sentences."
-        }
+        if (sentences.any { it.isBlank() }) throw QuoteProblem(R.string.quote_problem_readable)
+        if (sentences.sumOf { it.length } + (sentences.size - 1) * 2 > MAX_CHARACTERS) throw QuoteProblem(R.string.quote_problem_too_long)
         return sentences.joinToString("\n\n")
     }
 }
 
-internal data class QuotePalette(val id: String, val name: String, val background: Int, val ink: Int, val accent: Int)
+internal data class QuotePalette(val id: String, val name: String, val background: Int, val ink: Int, val accent: Int) {
+    /** The colour's name in the reader's language. */
+    @get:androidx.annotation.StringRes val label: Int get() = when (id) {
+        "cream" -> R.string.palette_cream; "ink" -> R.string.palette_ink; "sage" -> R.string.palette_sage
+        "rose" -> R.string.palette_rose; "teal" -> R.string.palette_teal; "charcoal" -> R.string.palette_charcoal
+        "lavender" -> R.string.palette_lavender; "sky" -> R.string.palette_sky; "sand" -> R.string.palette_sand
+        "terracotta" -> R.string.palette_terracotta; "plum" -> R.string.palette_plum; "forest" -> R.string.palette_forest
+        "burgundy" -> R.string.palette_burgundy; "theme" -> R.string.palette_theme
+        else -> R.string.palette_snow
+    }
+}
 internal val quotePalettes = listOf(
     QuotePalette("cream", "Cream", 0xFFF6F0E6.toInt(), 0xFF292925.toInt(), 0xFF9E4B38.toInt()),
     QuotePalette("ink", "Ink", 0xFF142034.toInt(), 0xFFF7F0E7.toInt(), 0xFF9FC4EF.toInt()),
@@ -149,7 +160,7 @@ internal object QuoteCardRenderer {
         }
         val creditHeight = creditLayout?.let { it.height + 28 } ?: 0
         val height = maxOf(1350, quoteLayout.height + creditHeight + 580)
-        require(height <= 1920) { "This quote is too long for one image. Choose fewer sentences." }
+        if (height > 1920) throw QuoteProblem(R.string.quote_problem_too_long)
         val bitmap = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)
         try {
             val canvas = Canvas(bitmap)

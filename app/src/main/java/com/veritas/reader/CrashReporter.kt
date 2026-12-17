@@ -34,11 +34,92 @@ object CrashReporter {
                     appendLine("Thread: ${thread.name}")
                     appendLine()
                     appendLine(android.util.Log.getStackTraceString(throwable))
+                    // Host, status and time of the last requests only: no paths, no queries.
+                    VernHttp.recentRequests().takeLast(10).takeIf { it.isNotEmpty() }?.let { lines ->
+                        appendLine("Recent network:")
+                        lines.forEach(::appendLine)
+                    }
                 }
                 File(appContext.filesDir, FILE_NAME).writeText(DiagnosticRedactor.redact(report))
             }
             previous?.uncaughtException(thread, throwable)
         }
+    }
+
+    private const val EXIT_PREFS = "vern_process_exits"
+    private const val EXIT_SEEN = "last_seen_exit"
+    private const val EXIT_HISTORY = "exit_history.txt"
+
+    /**
+     * Android keeps the reasons the app's process ended. Freezes ("not responding") and
+     * low-memory kills never reach the crash handler, so they are read here, on a background
+     * thread: the last ten are kept in [EXIT_HISTORY], and a freeze becomes a report that
+     * the next start offers to share, as a crash does.
+     */
+    fun recordProcessExits(context: Context) {
+        if (android.os.Build.VERSION.SDK_INT < android.os.Build.VERSION_CODES.R) return
+        val appContext = context.applicationContext
+        Thread({
+            runCatching {
+                val manager = appContext.getSystemService(Context.ACTIVITY_SERVICE) as android.app.ActivityManager
+                val prefs = appContext.getSharedPreferences(EXIT_PREFS, Context.MODE_PRIVATE)
+                val seen = prefs.getLong(EXIT_SEEN, 0L)
+                val exits = manager.getHistoricalProcessExitReasons(appContext.packageName, 0, 10)
+                    .filter { it.timestamp > seen }
+                if (exits.isEmpty()) return@runCatching
+                val stamp = SimpleDateFormat("yyyy-MM-dd HH:mm:ss", Locale.US)
+                val history = File(appContext.filesDir, EXIT_HISTORY)
+                val lines = (runCatching { history.readLines() }.getOrDefault(emptyList()) +
+                    exits.sortedBy { it.timestamp }.map { "${stamp.format(Date(it.timestamp))}  ${exitReason(it.reason)}  ${it.description.orEmpty()}" })
+                    .takeLast(10)
+                history.writeText(lines.joinToString("\n"))
+                val freeze = exits.filter { it.reason == android.app.ApplicationExitInfo.REASON_ANR }.maxByOrNull { it.timestamp }
+                val report = File(appContext.filesDir, FILE_NAME)
+                if (freeze != null && !report.exists()) {
+                    val trace = runCatching {
+                        freeze.traceInputStream?.use { input -> String(input.readNBytesCompat(48 * 1024), Charsets.UTF_8) }
+                    }.getOrNull().orEmpty()
+                    val version = runCatching {
+                        appContext.packageManager.getPackageInfo(appContext.packageName, 0).versionName
+                    }.getOrNull() ?: "?"
+                    report.writeText(DiagnosticRedactor.redact(buildString {
+                        appendLine("Vern stopped responding")
+                        appendLine("Version: $version")
+                        appendLine("Device: ${android.os.Build.MANUFACTURER} ${android.os.Build.MODEL} (Android ${android.os.Build.VERSION.RELEASE})")
+                        appendLine("Time: ${stamp.format(Date(freeze.timestamp))}")
+                        appendLine("Reason: ${freeze.description.orEmpty()}")
+                        appendLine()
+                        appendLine("Recent exits:")
+                        lines.forEach { appendLine(it) }
+                        appendLine()
+                        appendLine(trace)
+                    }))
+                }
+                prefs.edit().putLong(EXIT_SEEN, exits.maxOf { it.timestamp }).apply()
+            }
+        }, "VernExitRecorder").start()
+    }
+
+    private fun exitReason(reason: Int): String = when (reason) {
+        android.app.ApplicationExitInfo.REASON_ANR -> "not responding"
+        android.app.ApplicationExitInfo.REASON_CRASH, android.app.ApplicationExitInfo.REASON_CRASH_NATIVE -> "crash"
+        android.app.ApplicationExitInfo.REASON_LOW_MEMORY -> "low memory"
+        android.app.ApplicationExitInfo.REASON_EXCESSIVE_RESOURCE_USAGE -> "excessive resource use"
+        android.app.ApplicationExitInfo.REASON_USER_REQUESTED, android.app.ApplicationExitInfo.REASON_USER_STOPPED -> "closed by user"
+        android.app.ApplicationExitInfo.REASON_EXIT_SELF -> "exited"
+        android.app.ApplicationExitInfo.REASON_SIGNALED -> "stopped by system"
+        else -> "other ($reason)"
+    }
+
+    private fun java.io.InputStream.readNBytesCompat(limit: Int): ByteArray {
+        val out = java.io.ByteArrayOutputStream()
+        val buffer = ByteArray(8 * 1024)
+        while (out.size() < limit) {
+            val read = read(buffer, 0, minOf(buffer.size, limit - out.size()))
+            if (read <= 0) break
+            out.write(buffer, 0, read)
+        }
+        return out.toByteArray()
     }
 
     /** Shows a report/dismiss dialog if the previous session crashed. Call from onCreate. */

@@ -8,7 +8,6 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
 import androidx.compose.animation.scaleOut
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -21,7 +20,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -44,6 +42,7 @@ import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.Job
 import kotlin.math.roundToInt
+import com.veritas.reader.ui.kit.Surface
 
 /**
  * Small, circular, movable batch import floater.
@@ -91,8 +90,9 @@ internal fun BatchImportFloater(
 
     AnimatedVisibility(
         visible = visible,
-        enter = scaleIn(spring(dampingRatio = Spring.DampingRatioMediumBouncy)) + fadeIn(),
-        exit = scaleOut() + fadeOut(),
+        // Grows from nearly its size, without the bounce: nothing should appear from nothing in a calm app.
+        enter = scaleIn(com.veritas.reader.ui.VeritasMotion.spatialFast(), initialScale = .92f) + fadeIn(com.veritas.reader.ui.VeritasMotion.effectsFast()),
+        exit = scaleOut(com.veritas.reader.ui.VeritasMotion.spatialFast(), targetScale = .92f) + fadeOut(com.veritas.reader.ui.VeritasMotion.effectsFast()),
         modifier = Modifier.align(AbsoluteAlignment.TopLeft)
             .absoluteOffset { IntOffset(offsetX.coerceIn(minX, maxX).roundToInt(), offsetY.coerceIn(minY, maxY).roundToInt()) }
     ) {
@@ -128,10 +128,7 @@ internal fun BatchImportFloater(
                 modifier = Modifier.size(50.dp),
                 shape = CircleShape,
                 color = MaterialTheme.colorScheme.primaryContainer,
-                shadowElevation = 6.dp,
-                tonalElevation = 2.dp,
-                border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.35f))
-            ) {
+                shadowElevation = 6.dp) {
                 Box(
                     modifier = Modifier.fillMaxSize(),
                     contentAlignment = Alignment.Center

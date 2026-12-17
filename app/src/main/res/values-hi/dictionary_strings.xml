@@ -1,6 +1,5 @@
 <resources>
     <string name="dict_title">शब्दकोश</string>
-    <string name="dict_subtitle">परिभाषाएं, उदाहरण और वैकल्पिक ऑफ़लाइन अंग्रेजी पैक</string>
     <string name="dict_remove_title">ऑफ़लाइन शब्दकोश हटाएं?</string>
     <string name="dict_remove_message">सहेजी गई शब्दावली और उदाहरण सुरक्षित रहेंगे। आप इसे बाद में फिर से डाउनलोड कर सकते हैं।</string>
     <string name="dict_remove_action">हटाएं</string>
@@ -47,7 +46,7 @@
     <string name="dict_page">पृष्ठ %1$d</string>
     <string name="quote_sentence_label">वाक्य %1$d</string>
     <string name="quote_text_subtraction">उद्धरण पाठ (केवल छोटा करें)</string>
-    <string name="quote_subtraction_hint">उद्धरण को छोटा करने के लिए पाठ हटाएं • लोप चिह्न (...) स्वचालित रूप से जुड़ जाते हैं</string>
+    <string name="quote_subtraction_hint">उद्धरण को छोटा करने के लिए पाठ हटाएं • लोप चिह्न (…) स्वचालित रूप से जुड़ जाते हैं</string>
     <string name="dict_save_vocabs">शब्दावली में सहेजें</string>
     <string name="dict_saved_vocabs">शब्दावली में सहेजा गया</string>
     <string name="dict_saving_vocabs">सहेजा जा रहा है…</string>

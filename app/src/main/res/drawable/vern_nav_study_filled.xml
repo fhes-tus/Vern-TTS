@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The filled graduation cap for the chosen Study tab (16 December 2026). -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp" android:height="24dp" android:viewportWidth="24" android:viewportHeight="24">
+    <path android:fillColor="#FF000000"
+        android:pathData="M12,3.2l10.2,5.1a0.8,0.8 0,0 1,0 1.4L12,14.8 1.8,9.7a0.8,0.8 0,0 1,0 -1.4z" />
+    <path android:fillColor="#FF000000"
+        android:pathData="M5.5,12.2l6.5,3.3 6.5,-3.3v4c0,2 -3,3.4 -6.5,3.4s-6.5,-1.4 -6.5,-3.4z" />
+    <path android:fillColor="#FF000000"
+        android:pathData="M20.3,10.1h1.5v5.4a0.75,0.75 0,0 1,-1.5 0z" />
+</vector>

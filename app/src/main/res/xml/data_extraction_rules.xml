@@ -10,6 +10,9 @@
         <exclude domain="file" path="covers" />
         <exclude domain="file" path="restore_transactions" />
         <exclude domain="file" path="scan_imports" />
+        <!-- Downloaded voices are 64–132 MB each; over the 25 MB cloud quota Android skips
+             the whole backup. They re-download, and device transfer still copies them. -->
+        <exclude domain="file" path="tts" />
     </cloud-backup>
     <device-transfer>
         <exclude domain="sharedpref" path="veritas_reader_secrets.xml" />

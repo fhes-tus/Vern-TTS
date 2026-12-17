@@ -1,6 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="speech_syntax_example_result">"示例输入 → 朗读结果"</string>
     <string name="speech_syntax_digits">"匹配一个或多个数字。"</string>
     <string name="speech_syntax_word">"匹配一个词。"</string>
     <string name="speech_syntax_text">"匹配单行文字。"</string>

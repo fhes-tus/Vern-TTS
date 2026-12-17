@@ -3,6 +3,15 @@
         <item name="android:windowEnterAnimation">@anim/vern_dialog_enter</item>
         <item name="android:windowExitAnimation">@anim/vern_dialog_exit</item>
     </style>
+    <!-- Full-screen pages slide over the one behind, with no fade. -->
+    <style name="VernPageMotion">
+        <item name="android:windowEnterAnimation">@anim/vern_page_enter</item>
+        <item name="android:windowExitAnimation">@anim/vern_page_exit</item>
+    </style>
+    <style name="VernPageMotionRtl">
+        <item name="android:windowEnterAnimation">@anim/vern_page_enter_rtl</item>
+        <item name="android:windowExitAnimation">@anim/vern_page_exit_rtl</item>
+    </style>
     <style name="VernOverlayMotion">
         <item name="android:windowEnterAnimation">@anim/vern_overlay_enter</item>
         <item name="android:windowExitAnimation">@anim/vern_overlay_exit</item>

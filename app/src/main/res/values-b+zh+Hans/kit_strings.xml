@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="kit_field_error">请检查此字段</string>
+    <string name="kit_exit_message">阅读位置已保存。</string>
+    <string name="kit_exit_stay">留下</string>
+</resources>

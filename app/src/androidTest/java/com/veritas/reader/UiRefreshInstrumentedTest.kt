@@ -75,7 +75,7 @@ class UiRefreshInstrumentedTest {
             compose.onNodeWithTag("home_pager").performTouchInput {
                 swipe(androidx.compose.ui.geometry.Offset(right - 12, centerY), androidx.compose.ui.geometry.Offset(left + 12, centerY))
             }
-            compose.onNodeWithText("Classics").assertIsSelected()
+            compose.onNodeWithText("Discover").assertIsSelected()
             assertEquals(before, compose.onNodeWithTag("shared_home_header").fetchSemanticsNode().boundsInRoot)
             compose.onAllNodesWithTag("shared_home_header").assertCountEquals(1)
             compose.onNodeWithTag("library_search_toggle").performClick()
@@ -86,7 +86,7 @@ class UiRefreshInstrumentedTest {
             compose.onNodeWithTag("library_search_toggle").performClick()
             compose.onNodeWithTag("library_search").assertTextContains("")
             compose.onNodeWithTag("library_search").performTextInput("Separate library query")
-            compose.onNodeWithText("Classics").performClick()
+            compose.onNodeWithText("Discover").performClick()
             compose.onNodeWithTag("classics_search").assertTextContains("Meditations")
             scenario.recreate()
             awaitTab("Library")

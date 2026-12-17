@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="study_ui_due">%1$s à revoir</string>
+    <string name="study_ui_no_quizzes">Pas encore de quiz</string>
+    <string name="study_ui_no_quizzes_detail">Créez un quiz à partir d’un de vos livres, ou collez-en un depuis une application d’IA.</string>
+    <string name="study_ui_no_words_detail">Les mots recherchés pendant la lecture sont conservés ici avec leur sens.</string>
+    <string name="study_ui_no_history">Pas encore d’historique de lecture</string>
+    <string name="study_ui_no_history_detail">Les livres que vous ouvrez apparaissent ici, les plus récents en premier.</string>
+    <string name="study_ui_removed_book">N’est plus dans votre bibliothèque</string>
+    <string name="study_ui_remove_from_history">Retirer de l’historique</string>
+    <string name="study_ui_level_perfect">Toutes les réponses étaient justes.</string>
+    <string name="study_ui_level_passing">La plupart des réponses étaient justes.</string>
+    <string name="study_ui_level_review">À revoir.</string>
+    <string name="study_ui_level_unplayed">Pas encore faits.</string>
+    <string name="study_hub_study_a_book">Étudier un livre</string>
+    <string name="study_hub_make">Créer quelque chose</string>
+    <string name="study_hub_by_book">Par livre</string>
+    <string name="study_hub_a_to_z">A–Z</string>
+    <string name="study_hub_saved_count">%1$s enregistrés</string>
+</resources>

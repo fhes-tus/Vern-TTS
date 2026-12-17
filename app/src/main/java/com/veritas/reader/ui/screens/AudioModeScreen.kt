@@ -14,7 +14,6 @@ import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.scaleIn
 import androidx.compose.animation.scaleOut
-import androidx.compose.ui.graphics.Path
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.rememberCoroutineScope
 import kotlinx.coroutines.launch
@@ -25,7 +24,6 @@ import androidx.compose.animation.shrinkVertically
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.animation.togetherWith
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.border
 import androidx.compose.foundation.ExperimentalFoundationApi
@@ -68,42 +66,35 @@ import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.FormatSize
 import androidx.compose.material.icons.filled.Fullscreen
 import androidx.compose.material.icons.filled.FullscreenExit
-import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.Pause
+import androidx.compose.material.icons.outlined.Palette
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Share
 import androidx.compose.material.icons.filled.SkipNext
 import androidx.compose.material.icons.filled.SkipPrevious
 import androidx.compose.material.icons.outlined.BookmarkAdd
-import androidx.compose.material.icons.outlined.ContentCopy
 import androidx.compose.material.icons.outlined.FileDownload
+import androidx.compose.material.icons.outlined.Description
+import androidx.compose.material.icons.outlined.Bookmarks
 import androidx.compose.material.icons.outlined.FormatQuote
+import androidx.compose.material.icons.outlined.Pending
 import androidx.compose.material.icons.outlined.Image
 import androidx.compose.material.icons.outlined.Lightbulb
 import androidx.compose.material.icons.outlined.RecordVoiceOver
 import androidx.compose.material.icons.outlined.Speed
 import androidx.compose.material.icons.outlined.TheaterComedy
 import androidx.compose.material.icons.outlined.Timer
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
-import androidx.compose.material3.FilterChip
-import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.HorizontalDivider
+import com.veritas.reader.ui.kit.DropdownMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
@@ -119,6 +110,7 @@ import androidx.compose.ui.input.nestedscroll.NestedScrollSource
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.asImageBitmap
@@ -156,7 +148,6 @@ import com.veritas.reader.PlaybackStateStore
 import com.veritas.reader.QuoteSelection
 import com.veritas.reader.R
 import com.veritas.reader.ReaderMode
-import com.veritas.reader.ReaderModeToggle
 import com.veritas.reader.ReadingSessionTracker
 import com.veritas.reader.VeritasPackStyle
 import com.veritas.reader.VeritasThemeState
@@ -178,6 +169,13 @@ import kotlin.math.roundToInt
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
+import com.veritas.reader.ui.kit.Button
+import com.veritas.reader.ui.kit.Card
+import com.veritas.reader.ui.kit.DropdownMenu
+import com.veritas.reader.ui.kit.Surface
+import com.veritas.reader.ui.kit.TextButton
+import androidx.compose.material3.LocalContentColor
+import com.veritas.reader.ui.kit.VernMaterial
 
 private const val LISTEN_HINTS_PREFS_NAME = "vern_listening_nav_hints"
 private const val PREF_HIDE_COVER_TAP_HINT = "hide_cover_tap_hint_permanently"
@@ -200,6 +198,7 @@ internal object AudioCoverCache {
     fun put(key: String, pair: Pair<android.graphics.Bitmap, androidx.palette.graphics.Palette?>) {
         memoryCache.put(key, pair)
     }
+    fun clear() = memoryCache.evictAll()
 }
 
 @Composable
@@ -222,12 +221,9 @@ internal fun ListenSelectionActionCard(
             .padding(horizontal = 4.dp, vertical = 4.dp),
         shape = RoundedCornerShape(18.dp),
         colors = CardDefaults.cardColors(
-            containerColor = scheme.surfaceVariant.copy(alpha = 0.96f),
+            containerColor = VernCard.color(scheme.background),
             contentColor = scheme.onSurfaceVariant
-        ),
-        border = BorderStroke(1.dp, scheme.outlineVariant.copy(alpha = 0.40f)),
-        elevation = CardDefaults.cardElevation(defaultElevation = 6.dp)
-    ) {
+        )) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
@@ -351,14 +347,12 @@ internal fun ListenSelectionActionCard(
                     Text(
                         text = com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.ui_read_from_here),
                         style = MaterialTheme.typography.labelMedium,
-                        color = scheme.primary
+                        color = VernMaterial.ink()
                     )
                 }
                 Spacer(Modifier.width(4.dp))
                 Button(
-                    onClick = onPreviewQuote,
-                    shape = RoundedCornerShape(50)
-                ) {
+                    onClick = onPreviewQuote) {
                     Text(
                         text = com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.ui_create_quote_card),
                         style = MaterialTheme.typography.labelMedium
@@ -368,6 +362,9 @@ internal fun ListenSelectionActionCard(
         }
     }
 }
+
+/** The Listen page's own text font (ReaderSettings.listenFontId). */
+private val LocalListenFontFamily = androidx.compose.runtime.staticCompositionLocalOf<androidx.compose.ui.text.font.FontFamily?> { null }
 
 @Composable
 fun AudioModeScreen(
@@ -398,8 +395,27 @@ fun AudioModeScreen(
     fontSizeSp: Int = 18,
     onFontSizeChange: (Int) -> Unit = {},
     contentWindowInsets: WindowInsets = WindowInsets.safeDrawing,
-    onShareQuoteReady: ((File) -> Unit)? = null
+    onShareQuoteReady: ((File) -> Unit)? = null,
+    pitch: Float = 1.0f,
+    onPitchChange: (Float) -> Unit = {},
+    voices: List<com.veritas.reader.TtsVoiceOption> = emptyList(),
+    voiceSettings: com.veritas.reader.VoiceSettings = com.veritas.reader.VoiceSettings(),
+    voicesLoading: Boolean = false,
+    onLoadVoices: () -> Unit = {},
+    onVoiceSelected: (com.veritas.reader.TtsVoiceOption) -> Unit = {},
+    onPreviewVoice: (com.veritas.reader.TtsVoiceOption) -> Unit = {},
+    listenFontId: String = "",
+    onListenFontChange: (String) -> Unit = {},
+    onOpenOutline: () -> Unit = {},
+    onOpenBookmarks: () -> Unit = {},
+    voiceEngineControls: VoiceEngineControls = VoiceEngineControls()
 ) {
+    var showSpeedSheet by remember { mutableStateOf(false) }
+    var showVoiceSheet by remember { mutableStateOf(false) }
+    var showFontSheet by remember { mutableStateOf(false) }
+    val listenFontContext = LocalContext.current
+    val listenFontFamily = remember(listenFontId) { com.veritas.reader.readerFontFamily(listenFontContext, listenFontId) }
+    androidx.compose.runtime.CompositionLocalProvider(LocalListenFontFamily provides listenFontFamily) {
     val scheme = MaterialTheme.colorScheme
     val glass = VeritasPackStyle.glassChromeEnabled() && isDeviceGlassCapable()
 
@@ -421,6 +437,12 @@ fun AudioModeScreen(
     }
     BackHandler(quoteSelection.isNotEmpty() && !showQuotePreview) { quoteSelection = emptyList() }
     var toolsExpanded by remember { mutableStateOf(false) }
+    var showLookSheet by remember { mutableStateOf(false) }
+    val look = rememberListenLook()
+    val listenCover = rememberListenCover("${documentId ?: title}:${coverFile?.absolutePath}:${coverFile?.lastModified()}",
+        look.backdrop != ListenBackdropStyle.THEME)
+    // On the artwork backgrounds the page is dark whatever the theme, so words and buttons turn white, as in LastWave.
+    val onArtwork = look.backdrop.onArtwork && listenCover != null
     var showTextSize by remember { mutableStateOf(false) }
     var ratesExpanded by remember { mutableStateOf(false) }
     var scrub by remember(documentId) { mutableStateOf<Float?>(null) }
@@ -476,7 +498,8 @@ fun AudioModeScreen(
             quoteSelection = next
             if (next.isEmpty()) showQuotePreview = false
         } catch (error: IllegalArgumentException) {
-            android.widget.Toast.makeText(context, error.message, android.widget.Toast.LENGTH_SHORT).show()
+            val message = (error as? com.veritas.reader.QuoteProblem)?.messageRes ?: com.veritas.reader.R.string.quote_problem_readable
+            android.widget.Toast.makeText(context, com.veritas.reader.AppText.get(context, message), android.widget.Toast.LENGTH_SHORT).show()
         }
     }
     if (quoteSelection.isNotEmpty()) {
@@ -537,7 +560,7 @@ fun AudioModeScreen(
             val isLandscapeSplit = maxWidth >= 600.dp && maxWidth > maxHeight
             Canvas(Modifier.fillMaxSize().recordVeritasBackdrop(backdrop, glass)) {
                 drawRect(scheme.background)
-                if (glass) {
+                if (look.backdrop == ListenBackdropStyle.THEME && glass) {
                     drawRect(
                         Brush.radialGradient(
                             listOf(scheme.primary.copy(alpha = .14f), Color.Transparent),
@@ -549,6 +572,13 @@ fun AudioModeScreen(
                 }
             }
 
+            ListenBackdrop(look.backdrop, listenCover, isPlaying, title.hashCode())
+            val artScheme = if (onArtwork) scheme.copy(
+                background = Color(0xFF15151A), onBackground = Color.White, surface = Color(0xFF1C1C22), onSurface = Color.White,
+                onSurfaceVariant = Color.White.copy(alpha = .72f)
+            ) else scheme
+            androidx.compose.runtime.CompositionLocalProvider(LocalListenOnArtwork provides onArtwork) {
+            MaterialTheme(colorScheme = artScheme, typography = MaterialTheme.typography, shapes = MaterialTheme.shapes) {
             Column(
                 Modifier
                     .fillMaxSize()
@@ -570,10 +600,18 @@ fun AudioModeScreen(
                             Modifier.size(48.dp),
                             onClick = onDismiss
                         )
-                        ReaderModeToggle(readerMode, onReaderModeChange, hasCanvas, Modifier.weight(1f))
+                        ReadListenPill(readerMode, onReaderModeChange, Modifier.weight(1f).height(48.dp))
+                        // Original document, same icon and route as the reader's top bar.
+                        ListenControl(
+                            Icons.Outlined.Description,
+                            com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.ui_original),
+                            glass,
+                            Modifier.size(48.dp).testTag("listen-original"),
+                            onClick = { onReaderModeChange(com.veritas.reader.ReaderMode.ORIGINAL) }
+                        )
                         Box {
                             ListenControl(
-                                Icons.Default.MoreVert,
+                                Icons.Outlined.Pending,
                                 com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.ui_more_options_86c0a35),
                                 glass,
                                 Modifier.size(48.dp),
@@ -591,18 +629,28 @@ fun AudioModeScreen(
                                     }
                                 )
                                 DropdownMenuItem(
-                                    text = { Text(com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.ui_full_screen_reading)) },
-                                    leadingIcon = { Icon(Icons.Default.Fullscreen, null) },
+                                    text = { Text(menuString(R.string.listen_look_title)) },
+                                    leadingIcon = { Icon(Icons.Outlined.Palette, null) },
+                                    modifier = Modifier.testTag("listen-look"),
                                     onClick = {
                                         toolsExpanded = false
-                                        showRead = true
-                                        fullScreenRead = true
+                                        showLookSheet = true
+                                    }
+                                )
+                                // Timer, voice and full screen already have buttons on this page;
+                                // the menu holds what is not on screen.
+                                DropdownMenuItem(
+                                    text = { Text(menuString(R.string.ui_outline)) },
+                                    // Same contents icon as the reader's top bar.
+                                    leadingIcon = { Icon(androidx.compose.ui.res.painterResource(R.drawable.ic_m3_toc), null) },
+                                    onClick = {
+                                        toolsExpanded = false
+                                        onOpenOutline()
                                     }
                                 )
                                 listOf(
-                                    Triple("Sleep timer", Icons.Outlined.Timer, onOpenSleepTimer),
-                                    Triple("Voice & language", Icons.Outlined.RecordVoiceOver, onOpenVoiceStudio),
-                                    Triple("Narration mode", Icons.Outlined.TheaterComedy, onOpenNarrationStudio),
+                                    Triple(menuString(R.string.ui_bookmarks), Icons.Outlined.Bookmarks, onOpenBookmarks),
+                                    Triple(menuString(R.string.listen_narration_mode), Icons.Outlined.TheaterComedy, onOpenNarrationStudio),
                                     Triple(menuString(R.string.ui_export_audio), Icons.Outlined.FileDownload, onExportAudio)
                                 ).forEach { (label, icon, action) ->
                                     DropdownMenuItem(
@@ -622,7 +670,7 @@ fun AudioModeScreen(
                 // Discreet First-Time Discoverability Hints (independent session "Remove" vs persistent "Don't show again")
                 if (showCoverTapHint) {
                     ListenNavigationDiscoveryHint(
-                        message = "• Tap cover to switch to read view\n• Tap play to listen along",
+                        message = menuString(R.string.listen_hint_cover),
                         testTagPrefix = "listen-cover-hint",
                         onRemoveForSession = {
                             ListenNavigationHintSessionState.coverTapHintDismissedThisSession = true
@@ -635,7 +683,7 @@ fun AudioModeScreen(
                     )
                 } else if (showGalleryReturnHint) {
                     ListenNavigationDiscoveryHint(
-                        message = "• Single tap: Show book cover\n• Double tap: Play from sentence\n• Long press: Select sentence to share",
+                        message = menuString(R.string.listen_hint_text),
                         testTagPrefix = "listen-read-hint",
                         onRemoveForSession = {
                             ListenNavigationHintSessionState.galleryReturnHintDismissedThisSession = true
@@ -777,9 +825,9 @@ fun AudioModeScreen(
                                     },
                                     rate = rate,
                                     ratesExpanded = ratesExpanded,
-                                    onRatesExpandedChange = { ratesExpanded = it },
+                                    onRatesExpandedChange = { if (it) showSpeedSheet = true },
                                     onRateChange = onRateChange,
-                                    onOpenVoiceStudio = onOpenVoiceStudio,
+                                    onOpenVoiceStudio = { showVoiceSheet = true },
                                     onOpenSleepTimer = onOpenSleepTimer,
                                     onSentenceClick = onSentenceClick,
                                     glass = glass,
@@ -935,9 +983,9 @@ fun AudioModeScreen(
                             },
                             rate = rate,
                             ratesExpanded = ratesExpanded,
-                            onRatesExpandedChange = { ratesExpanded = it },
+                            onRatesExpandedChange = { if (it) showSpeedSheet = true },
                             onRateChange = onRateChange,
-                            onOpenVoiceStudio = onOpenVoiceStudio,
+                            onOpenVoiceStudio = { showVoiceSheet = true },
                             onOpenSleepTimer = onOpenSleepTimer,
                             onSentenceClick = onSentenceClick,
                             glass = glass,
@@ -946,45 +994,47 @@ fun AudioModeScreen(
                     }
                 }
             }
+            }
+            }
         }
     }
 
     val readingTextSizeLabel = menuString(com.veritas.reader.R.string.ui_reading_text_size)
     if (showTextSize) {
-        AlertDialog(
-            onDismissRequest = { showTextSize = false },
-            title = { Text(readingTextSizeLabel) },
-            text = {
-                Column {
-                    Text(
-                        com.veritas.reader.ui.screens.menuString(
-                            com.veritas.reader.R.string.l10n_dynamic_067,
-                            com.veritas.reader.ui.screens.localizedUiValue(fontSizeSp)
-                        )
-                    )
-                    VeritasSleekSlider(
-                        value = fontSizeSp.toFloat(),
-                        onValueChange = { onFontSizeChange(it.roundToInt().coerceIn(10, 28)) },
-                        valueRange = 10f..28f,
-                        stepIncrement = 1f,
-                        sliderHeight = 48.dp,
-                        modifier = Modifier.semantics {
-                            contentDescription = readingTextSizeLabel
-                            progressBarRangeInfo = ProgressBarRangeInfo(fontSizeSp.toFloat(), 10f..28f, 17)
-                            setProgress {
-                                onFontSizeChange(it.roundToInt().coerceIn(10, 28))
-                                true
-                            }
-                        }
-                    )
-                }
-            },
-            confirmButton = {
-                TextButton({ showTextSize = false }) {
-                    Text(com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.ui_done))
-                }
-            }
+        ListenTextSheet(
+            fontSizeSp = fontSizeSp,
+            fontId = listenFontId.ifBlank { com.veritas.reader.VeritasThemeState.uiFontId },
+            onFontSizeChange = onFontSizeChange,
+            onOpenFonts = { showFontSheet = true },
+            onDismiss = { showTextSize = false }
         )
+    }
+    if (showFontSheet) {
+        ReaderFontSheet(
+            selectedFontId = listenFontId.ifBlank { com.veritas.reader.VeritasThemeState.uiFontId },
+            onBack = { showFontSheet = false; showTextSize = true },
+            onDismiss = { showFontSheet = false },
+            onSelect = onListenFontChange
+        )
+    }
+    if (showLookSheet) ListenLookSheet(onDismiss = { showLookSheet = false })
+    if (showSpeedSheet) {
+        ListenSpeedPitchSheet(rate, pitch, onRateChange, onPitchChange, onDismiss = { showSpeedSheet = false })
+    }
+    if (showVoiceSheet) {
+        ReaderVoiceListSheet(
+            voices = voices,
+            voiceSettings = voiceSettings,
+            loading = voicesLoading,
+            onLoadVoices = onLoadVoices,
+            onBack = { showVoiceSheet = false },
+            onDismiss = { showVoiceSheet = false },
+            onVoiceSelected = onVoiceSelected,
+            onPreviewVoice = onPreviewVoice,
+            onOpenAdvanced = onOpenVoiceStudio,
+            engineControls = voiceEngineControls
+        )
+    }
     }
 }
 
@@ -1085,7 +1135,8 @@ private fun ListenPlayerControlsPanel(
         // Retained Listening player sentence progress / seek slider
         Column {
             val readingPositionLabel = menuString(com.veritas.reader.R.string.ui_reading_progress)
-            VeritasSleekSlider(
+            ListenSeekbar(
+                ListenLook.seekbar,
                 position,
                 onScrubChange,
                 modifier = Modifier.semantics {
@@ -1101,14 +1152,11 @@ private fun ListenPlayerControlsPanel(
                     }
                 },
                 valueRange = 0f..lastIndex.coerceAtLeast(1).toFloat(),
-                stepIncrement = 1f,
                 enabled = totalChunks > 1,
-                sliderHeight = if (compactVertical) 34.dp else 40.dp,
-                trackHeight = 3.dp,
-                thumbSize = 14.dp,
-                wavy = true,
-                isPlaying = isPlaying,
-                onValueChangeFinished = onScrubFinished
+                playing = isPlaying,
+                height = if (compactVertical) 34.dp else 40.dp,
+                onValueChangeFinished = onScrubFinished,
+                onArtwork = LocalListenOnArtwork.current
             )
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                 val currentPosition = if (totalChunks > 0) position.roundToInt() + 1 else 0
@@ -1127,51 +1175,30 @@ private fun ListenPlayerControlsPanel(
                 )
             }
         }
-        Row(
-            Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(14.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            ListenControl(
-                Icons.Default.SkipPrevious,
-                com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.ui_previous_sentence),
-                glass,
-                Modifier.size(if (compactVertical) 52.dp else 60.dp),
-                onClick = onPrevious
-            )
-            ListenControl(
-                if (isPlaying) Icons.Default.Pause else Icons.Default.PlayArrow,
-                if (preparing) {
-                    com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.l10n_cancel_starting_playback)
-                } else if (isPlaying) {
-                    com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.ui_pause)
-                } else {
-                    com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.ui_play)
-                },
-                glass,
-                Modifier
-                    .weight(1f)
-                    .height(if (compactVertical) 56.dp else 64.dp),
-                label = if (preparing) {
-                    com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.l10n_starting)
-                } else if (isPlaying) {
-                    com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.ui_pause)
-                } else {
-                    com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.ui_play)
-                },
-                playback = true,
-                preparing = preparing,
-                emphasized = true,
-                onClick = onPlayPause
-            )
-            ListenControl(
-                Icons.Default.SkipNext,
-                com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.ui_next_sentence),
-                glass,
-                Modifier.size(if (compactVertical) 52.dp else 60.dp),
-                onClick = onNext
-            )
+        // The player buttons in the design chosen in Listening player look (LastWave's five designs).
+        val playDescription = if (preparing) {
+            com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.l10n_cancel_starting_playback)
+        } else if (isPlaying) {
+            com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.ui_pause)
+        } else {
+            com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.ui_play)
         }
+        val playLabel = if (preparing) {
+            com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.l10n_starting)
+        } else if (isPlaying) {
+            com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.ui_pause)
+        } else {
+            com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.ui_play)
+        }
+        ListenTransport(
+            ListenLook.buttons, isPlaying, preparing, compactVertical, playLabel, playDescription,
+            com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.ui_previous_sentence),
+            com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.ui_next_sentence),
+            onPrevious, onPlayPause, onNext,
+            onArtwork = LocalListenOnArtwork.current,
+            glassOn = glass && !LocalListenOnArtwork.current,
+            glass = { shape -> if (glass && !LocalListenOnArtwork.current) Modifier.veritasGlassBackdrop(shape, true, surfaceOpacity = .28f) else Modifier }
+        )
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             Box(Modifier.weight(1f)) {
                 ListenControl(
@@ -1184,26 +1211,6 @@ private fun ListenPlayerControlsPanel(
                     label = String.format(Locale.US, "%.2f", rate).trimEnd('0').trimEnd('.') + "x",
                     onClick = { onRatesExpandedChange(true) }
                 )
-                DropdownMenu(ratesExpanded, { onRatesExpandedChange(false) }) {
-                    listOf(.8f, 1f, 1.25f, 1.5f, 2f).forEach { speed ->
-                        DropdownMenuItem(
-                            text = { Text("${speed}x") },
-                            onClick = {
-                                onRateChange(speed)
-                                onRatesExpandedChange(false)
-                            }
-                        )
-                    }
-                    HorizontalDivider()
-                    DropdownMenuItem(
-                        text = { Text(com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.ui_slower_0_05)) },
-                        onClick = { onRateChange((rate - .05f).coerceAtLeast(.5f)) }
-                    )
-                    DropdownMenuItem(
-                        text = { Text(com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.ui_faster_0_05)) },
-                        onClick = { onRateChange((rate + .05f).coerceAtMost(3f)) }
-                    )
-                }
             }
             ListenControl(
                 Icons.Outlined.RecordVoiceOver,
@@ -1244,12 +1251,9 @@ private fun ListenNavigationDiscoveryHint(
             .testTag("$testTagPrefix-banner"),
         shape = RoundedCornerShape(18.dp),
         colors = CardDefaults.cardColors(
-            containerColor = scheme.surfaceVariant.copy(alpha = 0.96f),
+            containerColor = VernCard.color(scheme.background),
             contentColor = scheme.onSurfaceVariant
-        ),
-        border = BorderStroke(1.dp, scheme.outlineVariant.copy(alpha = 0.40f)),
-        elevation = CardDefaults.cardElevation(defaultElevation = 4.dp)
-    ) {
+        )) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
@@ -1279,7 +1283,7 @@ private fun ListenNavigationDiscoveryHint(
                         )
                     }
                     Text(
-                        text = "Listen Gestures",
+                        text = menuString(R.string.listen_hint_title),
                         style = MaterialTheme.typography.titleSmall,
                         fontWeight = FontWeight.SemiBold,
                         color = scheme.onSurface
@@ -1326,7 +1330,7 @@ private fun ListenNavigationDiscoveryHint(
                     Text(
                         text = com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.ui_don_t_show_again),
                         style = MaterialTheme.typography.labelMedium,
-                        color = scheme.primary
+                        color = VernMaterial.ink()
                     )
                 }
                 Spacer(modifier = Modifier.width(4.dp))
@@ -1335,10 +1339,10 @@ private fun ListenNavigationDiscoveryHint(
                     contentPadding = PaddingValues(horizontal = 8.dp, vertical = 2.dp)
                 ) {
                     Text(
-                        text = "Got it",
+                        text = menuString(R.string.listen_hint_got_it),
                         style = MaterialTheme.typography.labelMedium,
                         fontWeight = FontWeight.Bold,
-                        color = scheme.primary
+                        color = VernMaterial.ink()
                     )
                 }
             }
@@ -1665,10 +1669,10 @@ private fun ListenSentenceList(
                                         onSentenceDoubleClick(index)
                                     }
                                 },
-                                onLongClickLabel = "Select for quote",
+                                onLongClickLabel = menuString(R.string.listen_select_for_quote),
                                 onLongClick = { onSentenceLongClick(index) }
                             ),
-                        style = MaterialTheme.typography.bodyLarge.copy(fontSize = fontSizeSp.sp, lineHeight = (fontSizeSp * 1.5f).sp),
+                        style = MaterialTheme.typography.bodyLarge.copy(fontSize = fontSizeSp.sp, lineHeight = (fontSizeSp * 1.5f).sp, fontFamily = LocalListenFontFamily.current),
                         color = scheme.onBackground
                     )
                 }
@@ -1811,20 +1815,11 @@ private fun ListenTableRowCard(
     val cardBg = when {
         quoteSelected -> scheme.primaryContainer
         active -> scheme.primary.copy(alpha = 0.14f)
-        isHeaderRow -> scheme.surfaceVariant.copy(alpha = 0.50f)
-        else -> scheme.surfaceVariant.copy(alpha = 0.30f)
+        else -> VernCard.color(scheme.background)
     }
-    val cardBorder = when {
-        quoteSelected -> scheme.primary
-        active -> scheme.primary.copy(alpha = 0.55f)
-        isHeaderRow -> scheme.outlineVariant.copy(alpha = 0.40f)
-        else -> scheme.outlineVariant.copy(alpha = 0.20f)
-    }
-
     Surface(
         shape = RoundedCornerShape(16.dp),
         color = cardBg,
-        border = androidx.compose.foundation.BorderStroke(1.dp, cardBorder),
         modifier = modifier
             .fillMaxWidth()
             .padding(horizontal = 16.dp)
@@ -1839,7 +1834,7 @@ private fun ListenTableRowCard(
             .combinedClickable(
                 onClick = onClick,
                 onDoubleClick = onDoubleClick,
-                onLongClickLabel = "Select for quote",
+                onLongClickLabel = menuString(R.string.listen_select_for_quote),
                 onLongClick = onLongClick
             )
     ) {
@@ -1857,7 +1852,7 @@ private fun ListenTableRowCard(
                         text = "TABLE HEADER",
                         style = MaterialTheme.typography.labelSmall,
                         fontWeight = FontWeight.Bold,
-                        color = scheme.primary
+                        color = VernMaterial.ink()
                     )
                 }
                 Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
@@ -1869,7 +1864,7 @@ private fun ListenTableRowCard(
                                     fontSize = (fontSizeSp * 0.95f).sp,
                                     fontWeight = FontWeight.Bold
                                 ),
-                                color = scheme.primary
+                                color = VernMaterial.ink()
                             )
                         }
                     }
@@ -1901,6 +1896,7 @@ private fun ListenTableRowCard(
                             Text(
                                 text = cellText,
                                 style = MaterialTheme.typography.bodyLarge.copy(
+                                    fontFamily = LocalListenFontFamily.current,
                                     fontSize = fontSizeSp.sp,
                                     lineHeight = (fontSizeSp * 1.45f).sp,
                                     fontWeight = if (isColActive) FontWeight.SemiBold else FontWeight.Normal
@@ -1925,22 +1921,24 @@ private fun ListenControl(
     playback: Boolean = false,
     preparing: Boolean = false,
     emphasized: Boolean = false,
+    shape: androidx.compose.ui.graphics.Shape = RoundedCornerShape(50),
     onClick: () -> Unit
 ) {
+    // Glass refracts the plain page, not the artwork background, so on artwork the buttons are white veils instead.
+    @Suppress("NAME_SHADOWING") val glass = glass && !LocalListenOnArtwork.current
     val scheme = MaterialTheme.colorScheme
-    val shape = RoundedCornerShape(50)
     val interaction = remember { MutableInteractionSource() }
     Surface(
         onClick = onClick,
         modifier = modifier
             .pressScale(interaction, .97f)
             .veritasGlassBackdrop(shape, glass, surfaceOpacity = .28f)
-            .semantics { if (!playback) contentDescription = description },
+            .semantics { if (!playback || label == null) contentDescription = description },
         shape = shape,
         interactionSource = interaction,
-        color = if (glass) Color.Transparent else if (emphasized) scheme.primaryContainer else scheme.surfaceContainerHigh,
-        contentColor = scheme.onSurface,
-        border = if (glass) null else BorderStroke(1.dp, scheme.outlineVariant.copy(alpha = .6f))
+        color = if (glass) Color.Transparent else if (LocalListenOnArtwork.current) Color.White.copy(alpha = if (emphasized) .22f else .14f)
+            else if (emphasized) scheme.primary else VernCard.color(scheme.background),
+        contentColor = if (LocalListenOnArtwork.current) Color.White else if (emphasized && !glass) scheme.onPrimary else scheme.onSurface,
     ) {
         Row(
             Modifier.padding(horizontal = if (label == null) 0.dp else 10.dp),
@@ -1948,7 +1946,7 @@ private fun ListenControl(
             horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally)
         ) {
             if (playback) {
-                PlaybackControlIcon(icon == Icons.Default.Pause, preparing, tint = scheme.onSurface, size = 30.dp)
+                PlaybackControlIcon(icon == Icons.Default.Pause, preparing, tint = LocalContentColor.current, size = 30.dp)
             } else {
                 Icon(icon, null, Modifier.size(if (label == null) 25.dp else 20.dp))
             }

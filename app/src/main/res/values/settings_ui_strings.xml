@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="storage_originals">"Original books &amp; files"</string>
+    <string name="storage_text">"Extracted text"</string>
+    <string name="storage_covers">"Covers &amp; thumbnails"</string>
+    <string name="storage_database">"Database"</string>
+    <string name="storage_cache">"Temporary files &amp; audio"</string>
+    <string name="look_home_card">"Colourful card on Home"</string>
+    <string name="look_home_card_detail">"Fill the Continue reading card with your accent colour."</string>
+    <string name="look_pure_black">"AMOLED"</string>
+    <string name="look_pure_black_detail">"Dark themes use true black, which saves power on OLED screens."</string>
+    <string name="look_glass">"Glass controls"</string>
+    <string name="look_glass_detail">"See-through navigation, player and floating buttons. Liquid Glass always has them."</string>
+    <string name="import_page_cleanup">"Page cleanup"</string>
+    <string name="import_reading_text">"Reading the text"</string>
+    <string name="manual_steps">"Step by step"</string>
+</resources>

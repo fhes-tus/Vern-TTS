@@ -3,7 +3,6 @@ package com.veritas.reader
 import java.net.URI
 
 internal const val AI_STUDY_EXCERPT_LIMIT = 25_000
-internal const val AI_STUDY_LONG_EXCERPT_LIMIT = 30_000
 
 /** Captured once per request, including the credential and the destination it belongs to. */
 internal class AiStudyProfile private constructor(
@@ -52,20 +51,8 @@ internal class AiStudyProfile private constructor(
     }
 }
 
-internal fun studyRequestText(scopeText: String?, wholeDocumentText: () -> String): String {
-    val text = scopeText ?: wholeDocumentText()
-    require(text.isNotBlank()) { "Choose a passage that contains readable text." }
-    return text
-}
-
 internal fun explicitStudyPageRange(first: String, last: String, pageCount: Int): IntRange? {
     val start = first.toIntOrNull() ?: return null
     val end = last.toIntOrNull() ?: return null
     return (start..end).takeIf { start in 1..pageCount && end in start..pageCount }
-}
-
-internal fun boundedStudySource(text: String, limit: Int): String {
-    val excerpt = text.take(limit)
-    require(excerpt.isNotBlank()) { "Choose a passage that contains readable text." }
-    return if (excerpt.last().isHighSurrogate()) excerpt.dropLast(1) else excerpt
 }

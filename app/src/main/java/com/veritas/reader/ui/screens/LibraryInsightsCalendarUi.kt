@@ -4,32 +4,22 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.CalendarMonth
-import androidx.compose.material.icons.filled.ChevronLeft
-import androidx.compose.material.icons.filled.ChevronRight
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -41,7 +31,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
@@ -49,13 +38,17 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.veritas.reader.R
-import com.veritas.reader.VeritasPackStyle
 import java.text.SimpleDateFormat
 import java.util.Calendar
 import java.util.Date
 import java.util.Locale
+import com.veritas.reader.ui.kit.Card
+import com.veritas.reader.ui.kit.VernMaterial
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowLeft
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
+import androidx.compose.ui.text.style.TextOverflow
+import com.veritas.reader.ui.kit.VernSegments
 
 internal data class DayData(
     val dayOfMonth: Int,
@@ -117,78 +110,13 @@ internal fun CalendarHeatMap(
         list
     }
 
+    val scheme = MaterialTheme.colorScheme
     val todayKey = remember { SimpleDateFormat("yyyy-MM-dd", Locale.US).format(Date()) }
 
-    Card(
-        modifier = Modifier.fillMaxWidth(),
-        shape = VeritasPackStyle.cardShape(),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
-        border = VeritasPackStyle.cardBorder(MaterialTheme.colorScheme)
-    ) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .background(Brush.linearGradient(listOf(MaterialTheme.colorScheme.tertiaryContainer.copy(alpha = .18f), MaterialTheme.colorScheme.primaryContainer.copy(alpha = .12f))))
-                .padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp)
-        ) {
-            // Wrap the view switch below the title on narrow or enlarged-text screens.
-            FlowRow(
-                verticalArrangement = Arrangement.spacedBy(8.dp),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    Icon(
-                        imageVector = Icons.Filled.CalendarMonth,
-                        contentDescription = null,
-                        tint = MaterialTheme.colorScheme.primary,
-                        modifier = Modifier.size(22.dp)
-                    )
-                    Text(
-                        text = com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.ui_reading_activity),
-                        style = MaterialTheme.typography.titleMedium,
-                        color = MaterialTheme.colorScheme.onSurface
-                    )
-                }
-
-                // Segmented Pill Toggle: Month vs Year
-                Surface(
-                    shape = RoundedCornerShape(20.dp),
-                    color = MaterialTheme.colorScheme.surfaceContainerHigh,
-                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.25f))
-                ) {
-                    Row(modifier = Modifier.padding(2.dp)) {
-                        Surface(
-                            onClick = { isYearView = false },
-                            shape = RoundedCornerShape(16.dp),
-                            color = if (!isYearView) MaterialTheme.colorScheme.primary else Color.Transparent
-                        ) {
-                            Text(
-                                com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.ui_month),
-                                style = MaterialTheme.typography.labelSmall,
-                                color = if (!isYearView) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurfaceVariant,
-                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
-                            )
-                        }
-                        Surface(
-                            onClick = { isYearView = true },
-                            shape = RoundedCornerShape(16.dp),
-                            color = if (isYearView) MaterialTheme.colorScheme.primary else Color.Transparent
-                        ) {
-                            Text(
-                                com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.ui_year),
-                                style = MaterialTheme.typography.labelSmall,
-                                color = if (isYearView) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurfaceVariant,
-                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
-                            )
-                        }
-                    }
-                }
-            }
+    Card(Modifier.fillMaxWidth()) {
+        Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Text(menuString(R.string.ui_reading_activity), style = MaterialTheme.typography.titleMedium.asBookTitle(), color = scheme.onSurface)
+            VernSegments(listOf(false, true), isYearView, { isYearView = it }) { year -> Text(menuString(if (year) R.string.ui_year else R.string.ui_month)) }
 
             val periodDays = if (isYearView) months.flatMap { it.days.filterNotNull() }
                 else months.getOrNull(selectedMonthIndex)?.days.orEmpty().filterNotNull()
@@ -196,7 +124,6 @@ internal fun CalendarHeatMap(
             summary?.invoke(periodDays.map { it.dateKey }.filter { it <= todayKey }, periodLabel)
 
             if (!isYearView) {
-                // ==================== MONTH VIEW (DEFAULT) ====================
                 val currentMonthData = months.getOrNull(selectedMonthIndex) ?: months[0]
                 val validDays = currentMonthData.days.filterNotNull()
                 val activeDaysInMonth = validDays.count { it.dateKey <= todayKey && activeDateKeys.contains(it.dateKey) }
@@ -216,20 +143,20 @@ internal fun CalendarHeatMap(
                         },
                         modifier = Modifier.size(48.dp)
                     ) {
-                        Icon(Icons.Filled.ChevronLeft, contentDescription = com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.ui_previous_month))
+                        Icon(Icons.AutoMirrored.Filled.KeyboardArrowLeft, contentDescription = menuString(R.string.ui_previous_month))
                     }
 
                     Column(horizontalAlignment = Alignment.CenterHorizontally) {
                         Text(
                             text = "${currentMonthData.name} $selectedYear",
-                            style = MaterialTheme.typography.titleMedium,
-                            color = MaterialTheme.colorScheme.onSurface
+                            style = MaterialTheme.typography.bodyLarge,
+                            color = scheme.onSurface
                         )
                         if (selectedMonthIndex != currentMonth || selectedYear != currentYear) {
                             Text(
-                                text = com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.l10n_dynamic_097, com.veritas.reader.ui.screens.localizedUiValue(monthNames[currentMonth])),
-                                style = MaterialTheme.typography.labelSmall,
-                                color = MaterialTheme.colorScheme.primary,
+                                text = menuString(R.string.l10n_dynamic_097, localizedUiValue(monthNames[currentMonth])),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = VernMaterial.ink(),
                                 modifier = Modifier.clickable {
                                     selectedMonthIndex = currentMonth
                                     selectedYear = currentYear
@@ -247,35 +174,19 @@ internal fun CalendarHeatMap(
                         },
                         modifier = Modifier.size(48.dp)
                     ) {
-                        Icon(Icons.Filled.ChevronRight, contentDescription = com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.ui_next_month))
+                        Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = menuString(R.string.ui_next_month))
                     }
                 }
 
-                // Month Summary Pill
-                Surface(
-                    shape = RoundedCornerShape(10.dp),
-                    color = MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.5f),
-                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.15f)),
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(horizontal = 12.dp, vertical = 6.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.SpaceBetween
-                    ) {
-                        Text(
-                            text = if (activeDaysInMonth > 0) com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.l10n_dynamic_098, com.veritas.reader.ui.screens.localizedUiValue(activeDaysInMonth), com.veritas.reader.ui.screens.localizedUiValue(currentMonthData.name)) else com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.l10n_dynamic_099, com.veritas.reader.ui.screens.localizedUiValue(currentMonthData.name)),
-                            style = MaterialTheme.typography.labelSmall,
-                            color = if (activeDaysInMonth > 0) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                        Text(
-                            text = com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.l10n_dynamic_100, com.veritas.reader.ui.screens.localizedUiValue(percentage)),
-                            style = MaterialTheme.typography.labelSmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                    }
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    // The streak's mark is the app's fire icon, not an emoji in the text (owner, 15 December 2026).
+                    if (activeDaysInMonth > 0) StreakFlame(Modifier.padding(top = 1.dp))
+                    Text(
+                        if (activeDaysInMonth > 0) menuString(R.string.l10n_dynamic_098, localizedUiValue(activeDaysInMonth), localizedUiValue(currentMonthData.name))
+                        else menuString(R.string.l10n_dynamic_099, localizedUiValue(currentMonthData.name)),
+                        style = MaterialTheme.typography.bodyMedium, color = scheme.onSurface, modifier = Modifier.weight(1f)
+                    )
+                    Text(menuString(R.string.l10n_dynamic_100, localizedUiValue(percentage)), style = MaterialTheme.typography.bodyMedium, color = scheme.onSurfaceVariant)
                 }
 
                 // Weekday Header
@@ -287,8 +198,9 @@ internal fun CalendarHeatMap(
                     weekdays.forEach { day ->
                         Text(
                             text = day,
-                            style = MaterialTheme.typography.labelSmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = scheme.onSurfaceVariant,
+                            maxLines = 1,
                             modifier = Modifier.weight(1f),
                             textAlign = TextAlign.Center
                         )
@@ -317,26 +229,20 @@ internal fun CalendarHeatMap(
                                     val isSelected = selectedDayData?.dateKey == day.dateKey
 
                                     val cellBg = when {
-                                        isActive -> MaterialTheme.colorScheme.primary
-                                        isOpened -> MaterialTheme.colorScheme.primary.copy(alpha = 0.28f)
-                                        isFuture -> Color.Transparent
-                                        else -> MaterialTheme.colorScheme.surfaceContainerHighest.copy(alpha = 0.55f)
+                                        isActive -> scheme.primary
+                                        isOpened -> scheme.primary.copy(alpha = 0.28f)
+                                        else -> Color.Transparent
                                     }
 
                                     val textColor = when {
-                                        isActive -> MaterialTheme.colorScheme.onPrimary
-                                        isOpened -> MaterialTheme.colorScheme.primary
-                                        isFuture -> MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.3f)
-                                        isToday -> MaterialTheme.colorScheme.primary
-                                        else -> MaterialTheme.colorScheme.onSurface
+                                        isActive -> scheme.onPrimary
+                                        isFuture -> scheme.onSurfaceVariant.copy(alpha = 0.4f)
+                                        else -> scheme.onSurface
                                     }
 
                                     val borderStroke = when {
-                                        isSelected -> BorderStroke(2.dp, MaterialTheme.colorScheme.tertiary)
-                                        isToday -> BorderStroke(2.dp, MaterialTheme.colorScheme.primary)
-                                        isOpened && !isActive -> BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.45f))
-                                        isFuture -> BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.15f))
-                                        !isActive -> BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.10f))
+                                        isSelected -> BorderStroke(2.dp, scheme.onSurface)
+                                        isToday -> BorderStroke(2.dp, scheme.tertiary) // Shows on a filled day too.
                                         else -> null
                                     }
 
@@ -361,9 +267,9 @@ internal fun CalendarHeatMap(
                                         contentAlignment = Alignment.Center
                                     ) {
                                         Text(
-                                            text = "${day.dayOfMonth}",
+                                            text = localizedUiValue(day.dayOfMonth),
                                             style = MaterialTheme.typography.bodySmall.copy(
-                                                fontWeight = if (isActive || isToday || isSelected) FontWeight.Black else FontWeight.Normal
+                                                fontWeight = if (isActive || isToday || isSelected) FontWeight.Bold else FontWeight.Normal
                                             ),
                                             color = textColor,
                                             modifier = Modifier.clearAndSetSemantics {},
@@ -376,165 +282,54 @@ internal fun CalendarHeatMap(
                     }
                 }
 
-                // Interactive Day Info Card
                 val inspectedDay = selectedDayData ?: validDays.firstOrNull { it.dateKey == todayKey }
                 if (inspectedDay != null && inspectedDay.dateKey.isNotBlank()) {
-                    val isInspectedActive = activeDateKeys.contains(inspectedDay.dateKey)
-                    val isInspectedOpened = openedDateKeys.contains(inspectedDay.dateKey)
-                    val dateFormatted = remember(inspectedDay) {
-                        java.text.DateFormat.getDateInstance(java.text.DateFormat.FULL, locale).format(Date(inspectedDay.timeMillis))
-                    }
-                    Surface(
-                        shape = RoundedCornerShape(10.dp),
-                        color = if (isInspectedActive) MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.35f)
-                                else MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.35f),
-                        border = BorderStroke(
-                            1.dp,
-                            if (isInspectedActive) MaterialTheme.colorScheme.primary.copy(alpha = 0.3f)
-                            else MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.15f)
-                        ),
-                        modifier = Modifier.fillMaxWidth()
-                    ) {
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(horizontal = 12.dp, vertical = 8.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(8.dp)
-                        ) {
+                    val active = inspectedDay.dateKey in activeDateKeys
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                        if (active) StreakFlame(size = 26.dp)
+                        Column {
+                            Text(spokenDateFormat.format(Date(inspectedDay.timeMillis)), style = MaterialTheme.typography.bodyMedium, color = scheme.onSurface)
                             Text(
-                                if (isInspectedActive) "🔥" else if (isInspectedOpened) "⚡" else "📅",
-                                style = MaterialTheme.typography.titleSmall
+                                when {
+                                    active -> readingMillisByDate[inspectedDay.dateKey]?.takeIf { it > 0L }?.let { menuString(R.string.l10n_dynamic_101, localizedUiValue(it / 60_000L)) }
+                                        ?: menuString(R.string.ui_reading_recorded_duration_not_available)
+                                    inspectedDay.dateKey in openedDateKeys -> menuString(R.string.ui_vern_opened)
+                                    else -> menuString(R.string.ui_no_reading_activity_recorded)
+                                },
+                                style = MaterialTheme.typography.bodyMedium, color = scheme.onSurfaceVariant
                             )
-                            Column {
-                                Text(
-                                    text = dateFormatted,
-                                    style = MaterialTheme.typography.labelSmall,
-                                    color = MaterialTheme.colorScheme.onSurface
-                                )
-                                Text(
-                                    text = when {
-                                        isInspectedActive -> readingMillisByDate[inspectedDay.dateKey]?.takeIf { it > 0L }?.let { com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.l10n_dynamic_101, com.veritas.reader.ui.screens.localizedUiValue(it / 60_000L)) } ?: com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.ui_reading_recorded_duration_not_available)
-                                        isInspectedOpened -> com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.ui_vern_opened)
-                                        else -> com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.ui_no_reading_activity_recorded)
-                                    },
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                                )
-                            }
                         }
                     }
                 }
             } else {
-                // ==================== YEAR OVERVIEW GRID ====================
-                // Quick Month Chips
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .horizontalScroll(rememberScrollState()),
-                    horizontalArrangement = Arrangement.spacedBy(6.dp)
-                ) {
-                    monthNames.forEachIndexed { mIdx, name ->
-                        val activeInMonth = months[mIdx].days.filterNotNull().count { activeDateKeys.contains(it.dateKey) }
-                        Surface(
-                            onClick = {
-                                selectedMonthIndex = mIdx
-                                isYearView = false
-                            },
-                            shape = RoundedCornerShape(12.dp),
-                            color = if (selectedMonthIndex == mIdx) MaterialTheme.colorScheme.primaryContainer
-                                    else MaterialTheme.colorScheme.surfaceContainerHigh,
-                            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.15f))
-                        ) {
-                            Row(
-                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(4.dp)
+                // Two months to a row, each with its count of reading days. A month opens in the month view.
+                months.withIndex().chunked(2).forEach { pair ->
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(20.dp)) {
+                        pair.forEach { (monthIndex, month) ->
+                            val readingDays = month.days.count { it != null && it.dateKey in activeDateKeys }
+                            Column(
+                                Modifier.weight(1f).clip(RoundedCornerShape(8.dp))
+                                    .clickable(role = Role.Button) { selectedMonthIndex = monthIndex; isYearView = false }.padding(vertical = 4.dp),
+                                verticalArrangement = Arrangement.spacedBy(2.dp)
                             ) {
-                                Text(
-                                    name.take(3),
-                                    style = MaterialTheme.typography.labelSmall,
-                                    color = if (selectedMonthIndex == mIdx) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface
-                                )
-                                if (activeInMonth > 0) {
-                                    Text(
-                                        "$activeInMonth",
-                                        style = MaterialTheme.typography.labelSmall,
-                                        color = MaterialTheme.colorScheme.primary,
-                                        fontWeight = FontWeight.Black
-                                    )
+                                Row(Modifier.fillMaxWidth().padding(bottom = 4.dp)) {
+                                    Text(month.name, style = MaterialTheme.typography.bodyMedium, color = scheme.onSurface, maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f),
+                                        fontWeight = if (monthIndex == selectedMonthIndex) FontWeight.Bold else FontWeight.Normal)
+                                    if (readingDays > 0) Text(localizedUiValue(readingDays), style = MaterialTheme.typography.bodyMedium, color = scheme.onSurfaceVariant)
                                 }
-                            }
-                        }
-                    }
-                }
-
-                // Responsive 2-Column Year Matrix Grid
-                val monthPairs = months.chunked(2)
-                Column(
-                    modifier = Modifier.fillMaxWidth(),
-                    verticalArrangement = Arrangement.spacedBy(12.dp)
-                ) {
-                    monthPairs.forEach { pair ->
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.spacedBy(12.dp)
-                        ) {
-                            pair.forEach { month ->
-                                Card(
-                                    modifier = Modifier
-                                        .weight(1f)
-                                        .clickable {
-                                            selectedMonthIndex = monthNames.indexOf(month.name).coerceAtLeast(0)
-                                            isYearView = false
-                                        },
-                                    shape = RoundedCornerShape(12.dp),
-                                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.5f)),
-                                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.15f))
-                                ) {
-                                    Column(modifier = Modifier.padding(8.dp)) {
-                                        Text(
-                                            text = month.name.take(3),
-                                            style = MaterialTheme.typography.labelSmall,
-                                            color = MaterialTheme.colorScheme.primary,
-                                            modifier = Modifier.padding(bottom = 4.dp)
-                                        )
-                                        val miniWeeks = month.days.chunked(7)
-                                        miniWeeks.forEach { week ->
-                                            Row(
-                                                modifier = Modifier.fillMaxWidth(),
-                                                horizontalArrangement = Arrangement.spacedBy(2.dp)
-                                            ) {
-                                                week.forEach { day ->
-                                                    if (day == null) {
-                                                        Spacer(modifier = Modifier.weight(1f))
-                                                    } else {
-                                                        val isActive = activeDateKeys.contains(day.dateKey)
-                                                        val isOpened = openedDateKeys.contains(day.dateKey)
-                                                        val isFuture = day.dateKey > todayKey
-                                                        val miniBg = when {
-                                                            isActive -> MaterialTheme.colorScheme.primary
-                                                            isOpened -> MaterialTheme.colorScheme.primary.copy(alpha = 0.28f)
-                                                            isFuture -> Color.Transparent
-                                                            else -> MaterialTheme.colorScheme.surfaceContainerHighest.copy(alpha = 0.4f)
-                                                        }
-                                                        Box(
-                                                            modifier = Modifier
-                                                                .weight(1f)
-                                                                .aspectRatio(1f)
-                                                                .clip(RoundedCornerShape(3.dp))
-                                                                .background(miniBg)
-                                                        )
-                                                    }
-                                                }
-                                            }
-                                            Spacer(modifier = Modifier.height(2.dp))
+                                month.days.chunked(7).forEach { week ->
+                                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(2.dp)) {
+                                        week.forEach { day ->
+                                            Box(Modifier.weight(1f).aspectRatio(1f).clip(RoundedCornerShape(3.dp)).background(when {
+                                                day == null || day.dateKey > todayKey -> Color.Transparent
+                                                day.dateKey in activeDateKeys -> scheme.primary
+                                                day.dateKey in openedDateKeys -> scheme.primary.copy(alpha = .28f)
+                                                else -> scheme.outlineVariant.copy(alpha = .5f)
+                                            }))
                                         }
                                     }
                                 }
-                            }
-                            if (pair.size == 1) {
-                                Spacer(modifier = Modifier.weight(1f))
                             }
                         }
                     }

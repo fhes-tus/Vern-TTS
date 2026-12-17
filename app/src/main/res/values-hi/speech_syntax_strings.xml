@@ -1,6 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="speech_syntax_example_result">"उदाहरण इनपुट → बोला गया परिणाम"</string>
     <string name="speech_syntax_digits">"एक या अधिक अंकों से मेल खाता है।"</string>
     <string name="speech_syntax_word">"एक शब्द से मेल खाता है।"</string>
     <string name="speech_syntax_text">"एक पंक्ति के टेक्स्ट से मेल खाता है।"</string>

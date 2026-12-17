@@ -1,26 +1,31 @@
 package com.veritas.reader.ui.screens
 
+import androidx.compose.ui.res.painterResource
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.width
+import androidx.compose.material.icons.filled.Check
+import com.veritas.reader.R
+import com.veritas.reader.ui.kit.VernMaterial
 import androidx.compose.material.icons.automirrored.outlined.MenuBook
 
 import androidx.compose.ui.text.TextLayoutResult
 import com.veritas.reader.ui.NotesPaperTemplate
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
@@ -31,7 +36,6 @@ import androidx.compose.material.icons.automirrored.filled.Redo
 import androidx.compose.material.icons.automirrored.filled.Undo
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.AddBox
-import androidx.compose.material.icons.filled.Archive
 import androidx.compose.material.icons.filled.CheckBoxOutlineBlank
 import androidx.compose.material.icons.filled.Checklist
 import androidx.compose.material.icons.filled.Close
@@ -56,7 +60,6 @@ import androidx.compose.material.icons.filled.StrikethroughS
 import androidx.compose.material.icons.filled.TextFields
 import androidx.compose.material.icons.filled.Title
 import androidx.compose.material.icons.filled.WbSunny
-import androidx.compose.material.icons.filled.AttachFile
 import androidx.compose.material.icons.outlined.AttachFile
 import androidx.compose.material.icons.outlined.Checklist
 import androidx.compose.material.icons.outlined.PhotoCamera
@@ -67,22 +70,13 @@ import androidx.compose.material.icons.outlined.Palette
 import androidx.compose.material.icons.outlined.PushPin
 import androidx.compose.material.icons.outlined.VideoLibrary
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.Checkbox
-import androidx.compose.material3.CheckboxDefaults
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
+import com.veritas.reader.ui.kit.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconToggleButton
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBar
-import androidx.compose.material3.TopAppBarDefaults
-import androidx.compose.material3.VerticalDivider
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -106,6 +100,9 @@ import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import com.veritas.reader.ui.kit.Checkbox
+import com.veritas.reader.ui.kit.DropdownMenu
+import com.veritas.reader.ui.kit.TextButton
 
 enum class NotesToolbarMenu {
     NONE,
@@ -132,20 +129,21 @@ internal fun NotesTopAppBar(
     onSave: () -> Unit,
     onOpenSettings: () -> Unit = {}
 ) {
-    TopAppBar(
-        title = { },
-        navigationIcon = {
+    // The note's own colour behind its bar, as before; a plain row instead of Material's top app bar.
+    androidx.compose.foundation.layout.Row(
+        Modifier.fillMaxWidth().background(cardBgColor).statusBarsPadding().height(64.dp).padding(horizontal = 4.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
             IconButton(onClick = onBack) {
-                Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.ui_back))
+                Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = menuString(R.string.ui_back), tint = onCardColor)
             }
-        },
-        actions = {
-            IconButton(onClick = onOpenSettings) { Icon(Icons.Default.Settings, com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.ui_notes_settings_cc5a665)) }
+            androidx.compose.foundation.layout.Spacer(Modifier.weight(1f))
+            IconButton(onClick = onOpenSettings) { Icon(Icons.Default.Settings, menuString(R.string.ui_notes_settings_cc5a665)) }
             IconButton(onClick = onTogglePin) {
                 Icon(
                     imageVector = if (isPinned) Icons.Filled.PushPin else Icons.Outlined.PushPin,
-                    contentDescription = com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.ui_pin_note_ae126ef),
-                    tint = if (isPinned) MaterialTheme.colorScheme.primary else onCardColor.copy(alpha = 0.8f)
+                    contentDescription = menuString(R.string.ui_pin_note_ae126ef),
+                    tint = if (isPinned) VernMaterial.ink(on = cardBgColor) else onCardColor.copy(alpha = 0.8f)
                 )
             }
 
@@ -153,29 +151,29 @@ internal fun NotesTopAppBar(
                 IconButton(onClick = onShowReminderMenu) {
                     Icon(
                         imageVector = if (reminderAt != null) Icons.Filled.NotificationsActive else Icons.Outlined.NotificationAdd,
-                        contentDescription = com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.ui_reminder),
-                        tint = if (reminderAt != null) MaterialTheme.colorScheme.primary else onCardColor.copy(alpha = 0.8f)
+                        contentDescription = menuString(R.string.ui_reminder),
+                        tint = if (reminderAt != null) VernMaterial.ink(on = cardBgColor) else onCardColor.copy(alpha = 0.8f)
                     )
                 }
                 DropdownMenu(expanded = showReminderMenu, onDismissRequest = onDismissReminderMenu) {
                     DropdownMenuItem(
-                        text = { Text(com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.ui_later_today_3_hrs)) },
+                        text = { Text(menuString(R.string.ui_later_today_3_hrs)) },
                         onClick = onSetReminderLaterToday,
                         leadingIcon = { Icon(Icons.Filled.Schedule, contentDescription = null) }
                     )
                     DropdownMenuItem(
-                        text = { Text(com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.ui_tomorrow_morning_9_am)) },
+                        text = { Text(menuString(R.string.ui_tomorrow_morning_9_am)) },
                         onClick = onSetReminderTomorrow,
                         leadingIcon = { Icon(Icons.Filled.WbSunny, contentDescription = null) }
                     )
                     DropdownMenuItem(
-                        text = { Text(com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.ui_pick_date_time)) },
+                        text = { Text(menuString(R.string.ui_pick_date_time)) },
                         onClick = onPickReminderDateTime,
                         leadingIcon = { Icon(Icons.Filled.EditCalendar, contentDescription = null) }
                     )
                     if (reminderAt != null) {
                         DropdownMenuItem(
-                            text = { Text(com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.ui_remove_reminder)) },
+                            text = { Text(menuString(R.string.ui_remove_reminder)) },
                             onClick = onRemoveReminder,
                             leadingIcon = { Icon(Icons.Filled.NotificationsOff, contentDescription = null) }
                         )
@@ -185,19 +183,12 @@ internal fun NotesTopAppBar(
 
             IconButton(onClick = onSave) {
                 Icon(
-                    imageVector = Icons.Filled.Archive,
-                    contentDescription = com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.ui_save_note),
+                    imageVector = Icons.Filled.Check,
+                    contentDescription = menuString(R.string.ui_save_note),
                     tint = onCardColor.copy(alpha = 0.8f)
                 )
             }
-        },
-        colors = TopAppBarDefaults.topAppBarColors(
-            containerColor = cardBgColor,
-            titleContentColor = onCardColor,
-            actionIconContentColor = onCardColor.copy(alpha = 0.8f),
-            navigationIconContentColor = onCardColor
-        )
-    )
+    }
 }
 
 val noteColorPalette: List<Pair<String, String?>> = listOf(
@@ -220,27 +211,8 @@ internal fun NotesColorPaletteRow(
     onColorSelected: (String?) -> Unit,
     modifier: Modifier = Modifier
 ) {
-    Row(
-        modifier = modifier
-            .fillMaxWidth()
-            .horizontalScroll(rememberScrollState())
-            .padding(8.dp),
-        horizontalArrangement = Arrangement.spacedBy(8.dp)
-    ) {
-        noteColorPalette.forEach { (_, hex) ->
-            val color = hex?.let { Color(android.graphics.Color.parseColor(it)) } ?: MaterialTheme.colorScheme.surface
-            Box(
-                modifier = Modifier
-                    .size(36.dp)
-                    .background(color, shape = com.veritas.reader.VeritasPackStyle.compactShape())
-                    .clickable { onColorSelected(hex) }
-                    .border(
-                        width = if (selectedColorHex == hex) 2.dp else 1.dp,
-                        color = if (selectedColorHex == hex) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant,
-                        shape = com.veritas.reader.VeritasPackStyle.compactShape()
-                    )
-            )
-        }
+    Row(modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 12.dp)) {
+        noteColorPalette.forEach { (_, hex) -> NoteColorSwatch(hex, selectedColorHex.equals(hex, ignoreCase = true)) { onColorSelected(hex) } }
     }
 }
 
@@ -257,29 +229,18 @@ internal fun NoteChecklistSection(
 ) {
     val coroutineScope = rememberCoroutineScope()
 
-    Column(
-        modifier = modifier
-            .fillMaxWidth()
-            .padding(horizontal = 8.dp),
-        verticalArrangement = Arrangement.spacedBy(8.dp)
-    ) {
+    // The boxes carry their own touch margin; pull them back so they line up with the title.
+    Column(modifier = modifier.fillMaxWidth().offset(x = (-14).dp)) {
         items.forEachIndexed { idx, (checked, tfv) ->
             val focusRequester = remember(idx) { focusRequesters.getOrPut(idx) { FocusRequester() } }
             var layout by remember { mutableStateOf<TextLayoutResult?>(null) }
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
+            Row {
                 Checkbox(
                     checked = checked,
                     onCheckedChange = { isChecked ->
                         VeritasNoteEditing.toggleChecklistItem(items, idx, isChecked, moveCheckedToBottom = moveCheckedToBottom)
                         onChecklistChanged()
-                    },
-                    colors = CheckboxDefaults.colors(
-                        checkedColor = MaterialTheme.colorScheme.primary,
-                        checkmarkColor = MaterialTheme.colorScheme.onPrimary
-                    )
+                    }
                 )
                 BasicTextField(
                     value = tfv,
@@ -288,12 +249,13 @@ internal fun NoteChecklistSection(
                         items[idx] = checked to newTfv
                         onChecklistChanged()
                     },
-                    textStyle = MaterialTheme.typography.bodyMedium.copy(
-                        color = onCardColor,
+                    textStyle = MaterialTheme.typography.bodyLarge.copy(
+                        color = if (checked) onCardColor.copy(alpha = .6f) else onCardColor,
                         textDecoration = if (checked) TextDecoration.LineThrough else null
                     ),
                     modifier = Modifier
                         .weight(1f)
+                        .padding(vertical = 12.dp)
                         .notesTextPaper(paperTemplate, onCardColor.copy(alpha = .10f), layout)
                         .focusRequester(focusRequester)
                         .onPreviewKeyEvent { keyEvent ->
@@ -328,11 +290,11 @@ internal fun NoteChecklistSection(
                             onChecklistChanged()
                         }
                     },
-                    modifier = Modifier.size(40.dp)
+                    modifier = Modifier.offset(x = 14.dp)
                 ) {
                     Icon(
                         Icons.Filled.Close,
-                        contentDescription = com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.ui_remove_item),
+                        contentDescription = menuString(R.string.ui_remove_item),
                         tint = onCardColor.copy(alpha = 0.5f),
                         modifier = Modifier.size(18.dp)
                     )
@@ -355,13 +317,9 @@ internal fun NoteChecklistSection(
             },
             colors = ButtonDefaults.textButtonColors(contentColor = onCardColor)
         ) {
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                Icon(Icons.Filled.Add, contentDescription = com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.ui_add_item))
-                Text(com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.ui_add_list_item))
-            }
+            Icon(Icons.Filled.Add, contentDescription = null, modifier = Modifier.size(24.dp))
+            Spacer(Modifier.width(12.dp))
+            Text(menuString(R.string.ui_add_list_item))
         }
     }
 }
@@ -415,229 +373,85 @@ internal fun NotesBottomToolbar(
             .navigationBarsPadding()
             .imePadding()
     ) {
-        if (showColorPicker) {
-            NotesColorPaletteRow(
-                selectedColorHex = noteColor,
-                onColorSelected = onColorSelected
-            )
+        Spacer(Modifier.height(8.dp))
+        if (showColorPicker) NotesColorPaletteRow(selectedColorHex = noteColor, onColorSelected = onColorSelected)
+
+        val accent = VernMaterial.ink(on = cardBgColor)
+        val recordTint = when {
+            isRecording -> MaterialTheme.colorScheme.error
+            hasAudio -> accent
+            else -> onCardColor
+        }
+        @Composable
+        fun RecordButton() = FormatToolbarButton(if (isRecording) Icons.Filled.Stop else Icons.Outlined.Mic,
+            menuString(if (isRecording) R.string.ui_stop_recording else R.string.ui_record_audio_9ede70b), recordTint, onClick = onToggleRecording)
+
+        @Composable
+        fun ChecklistButton() = FormatToolbarButton(if (isChecklist) Icons.Filled.Checklist else Icons.Outlined.Checklist,
+            menuString(R.string.ui_checklist_toggle), if (isChecklist) accent else onCardColor, active = isChecklist, onClick = onToggleChecklist)
+
+        @Composable
+        fun Tools(content: @Composable RowScope.() -> Unit) = Row(
+            Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 8.dp, vertical = 4.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            FormatToolbarButton(Icons.Filled.Close, menuString(R.string.ui_close_menu), onCardColor, onClick = onCloseMenu)
+            content()
         }
 
-        Surface(
-            tonalElevation = 3.dp,
-            color = cardBgColor,
-            modifier = Modifier.fillMaxWidth()
-        ) {
-            when (expandedMenu) {
-                NotesToolbarMenu.FORMATTING -> {
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .horizontalScroll(rememberScrollState())
-                            .padding(horizontal = 8.dp, vertical = 6.dp),
-                        horizontalArrangement = Arrangement.spacedBy(4.dp),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        IconButton(onClick = onCloseMenu) {
-                            Icon(Icons.Filled.Close, contentDescription = com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.ui_close_menu), tint = onCardColor)
-                        }
-                        VerticalDivider(
-                            modifier = Modifier
-                                .height(24.dp)
-                                .padding(horizontal = 4.dp),
-                            color = onCardColor.copy(alpha = 0.2f)
-                        )
+        when (expandedMenu) {
+            NotesToolbarMenu.FORMATTING -> Tools {
+                FormatToolbarButton(Icons.Filled.Title, menuString(R.string.l10n_heading), onCardColor) { onCycleHeading() }
+                FormatToolbarButton(Icons.Filled.FormatBold, menuString(R.string.l10n_bold), onCardColor, active = isMarkerActive("**")) { onApplyMarker("**") }
+                FormatToolbarButton(Icons.Filled.FormatItalic, menuString(R.string.l10n_italic), onCardColor, active = isMarkerActive("*")) { onApplyMarker("*") }
+                FormatToolbarButton(Icons.Filled.FormatUnderlined, menuString(R.string.l10n_underline), onCardColor, active = isMarkerActive("__")) { onApplyMarker("__") }
+                FormatToolbarButton(Icons.Filled.StrikethroughS, menuString(R.string.l10n_strikethrough), onCardColor, active = isMarkerActive("~~")) { onApplyMarker("~~") }
+                FormatToolbarButton(Icons.Filled.FormatQuote, menuString(R.string.l10n_quote), onCardColor) { onToggleQuote() }
+                FormatToolbarButton(Icons.Filled.Code, menuString(R.string.l10n_monospace), onCardColor, active = isMarkerActive("`")) { onApplyMarker("`") }
+                FormatToolbarButton(Icons.AutoMirrored.Filled.FormatListBulleted, menuString(R.string.l10n_bullet_list), onCardColor) { onApplyLinePrefix("- ") }
+                FormatToolbarButton(Icons.Filled.FormatListNumbered, menuString(R.string.l10n_numbered_list), onCardColor) { onApplyLinePrefix("1. ") }
+                FormatToolbarButton(Icons.Filled.CheckBoxOutlineBlank, menuString(R.string.l10n_task), onCardColor) { onToggleTask() }
+                FormatToolbarButton(Icons.AutoMirrored.Filled.FormatIndentDecrease, menuString(R.string.l10n_outdent), onCardColor) { onApplyOutdent() }
+                FormatToolbarButton(Icons.AutoMirrored.Filled.FormatIndentIncrease, menuString(R.string.ui_indent), onCardColor) { onApplyIndent() }
+            }
+            NotesToolbarMenu.ATTACHMENTS -> Tools {
+                ChecklistButton()
+                FormatToolbarButton(Icons.Outlined.PhotoCamera, menuString(R.string.ui_take_photo), onCardColor, onClick = onTakePhoto)
+                FormatToolbarButton(Icons.Outlined.Image, menuString(R.string.ui_attach_image), onCardColor, onClick = onPickImage)
+                FormatToolbarButton(Icons.Outlined.VideoLibrary, menuString(R.string.ui_attach_video), onCardColor, onClick = onPickVideo)
+                FormatToolbarButton(Icons.Outlined.AttachFile, menuString(R.string.ui_attach_file), onCardColor, onClick = onPickFile)
+                RecordButton()
+            }
+            NotesToolbarMenu.NONE -> Row(
+                Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 4.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                FormatToolbarButton(Icons.Filled.AddBox, menuString(R.string.ui_add_attachments), onCardColor, onClick = onOpenAttachments)
+                RecordButton()
+                FormatToolbarButton(Icons.Outlined.Palette, menuString(R.string.ui_color_picker), onCardColor, onClick = onToggleColorPicker)
+                if (isChecklist) ChecklistButton()
+                else FormatToolbarButton(Icons.Filled.TextFields, menuString(R.string.ui_formatting_tools), onCardColor, onClick = onOpenFormatting)
+                Spacer(Modifier.weight(1f))
+                FormatToolbarButton(Icons.AutoMirrored.Filled.Undo, menuString(R.string.ui_undo), onCardColor, enabled = canUndo, onClick = onUndo)
+                FormatToolbarButton(Icons.AutoMirrored.Filled.Redo, menuString(R.string.ui_redo), onCardColor, enabled = canRedo, onClick = onRedo)
 
-                        FormatToolbarButton(Icons.Filled.Title, com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.l10n_heading), onCardColor) { onCycleHeading() }
-                        FormatToolbarButton(Icons.Filled.FormatBold, com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.l10n_bold), onCardColor, active = isMarkerActive("**")) { onApplyMarker("**") }
-                        FormatToolbarButton(Icons.Filled.FormatItalic, com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.l10n_italic), onCardColor, active = isMarkerActive("*")) { onApplyMarker("*") }
-                        FormatToolbarButton(Icons.Filled.FormatUnderlined, com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.l10n_underline), onCardColor, active = isMarkerActive("__")) { onApplyMarker("__") }
-                        FormatToolbarButton(Icons.Filled.StrikethroughS, com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.l10n_strikethrough), onCardColor, active = isMarkerActive("~~")) { onApplyMarker("~~") }
-                        FormatToolbarButton(Icons.Filled.FormatQuote, com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.l10n_quote), onCardColor) { onToggleQuote() }
-                        FormatToolbarButton(Icons.Filled.Code, com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.l10n_monospace), onCardColor, active = isMarkerActive("`")) { onApplyMarker("`") }
-                        FormatToolbarButton(Icons.AutoMirrored.Filled.FormatListBulleted, com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.l10n_bullet_list), onCardColor) { onApplyLinePrefix("- ") }
-                        FormatToolbarButton(Icons.Filled.FormatListNumbered, com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.l10n_numbered_list), onCardColor) { onApplyLinePrefix("1. ") }
-                        FormatToolbarButton(Icons.Filled.CheckBoxOutlineBlank, com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.l10n_task), onCardColor) { onToggleTask() }
-                        FormatToolbarButton(Icons.AutoMirrored.Filled.FormatIndentDecrease, com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.l10n_outdent), onCardColor) { onApplyOutdent() }
-                        FormatToolbarButton(Icons.AutoMirrored.Filled.FormatIndentIncrease, com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.ui_indent), onCardColor) { onApplyIndent() }
-                    }
-                }
-                NotesToolbarMenu.ATTACHMENTS -> {
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .horizontalScroll(rememberScrollState())
-                            .padding(horizontal = 8.dp, vertical = 6.dp),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        IconButton(onClick = onCloseMenu) {
-                            Icon(Icons.Filled.Close, contentDescription = com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.ui_close_menu), tint = onCardColor)
-                        }
-                        VerticalDivider(
-                            modifier = Modifier
-                                .height(24.dp)
-                                .padding(horizontal = 4.dp),
-                            color = onCardColor.copy(alpha = 0.2f)
-                        )
-
-                        // Checklist Toggle
-                        IconToggleButton(checked = isChecklist, onCheckedChange = { onToggleChecklist() },
-                            colors = IconButtonDefaults.iconToggleButtonColors(
-                                checkedContainerColor = onCardColor.copy(alpha = .10f),
-                                checkedContentColor = onCardColor
-                            )) {
-                            Icon(
-                                imageVector = if (isChecklist) Icons.Filled.Checklist else Icons.Outlined.Checklist,
-                                contentDescription = com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.ui_checklist_toggle),
-                                tint = if (isChecklist) MaterialTheme.colorScheme.primary else onCardColor.copy(alpha = 0.8f)
-                            )
-                        }
-
-                        IconButton(onClick = onTakePhoto) {
-                            Icon(Icons.Outlined.PhotoCamera, com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.ui_take_photo), tint = onCardColor.copy(alpha = 0.8f))
-                        }
-                        // Attach Image
-                        IconButton(onClick = onPickImage) {
-                            Icon(
-                                imageVector = Icons.Outlined.Image,
-                                contentDescription = com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.ui_attach_image),
-                                tint = onCardColor.copy(alpha = 0.8f)
-                            )
-                        }
-
-                        // Attach Video
-                        IconButton(onClick = onPickVideo) {
-                            Icon(
-                                imageVector = Icons.Outlined.VideoLibrary,
-                                contentDescription = com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.ui_attach_video),
-                                tint = onCardColor.copy(alpha = 0.8f)
-                            )
-                        }
-
-                        // Attach File
-                        IconButton(onClick = onPickFile) {
-                            Icon(
-                                imageVector = Icons.Outlined.AttachFile,
-                                contentDescription = com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.ui_attach_file),
-                                tint = onCardColor.copy(alpha = 0.8f)
-                            )
-                        }
-
-                        // Record Audio
-                        IconButton(onClick = onToggleRecording) {
-                            Icon(
-                                imageVector = if (isRecording) Icons.Filled.Stop else Icons.Outlined.Mic,
-                                contentDescription = if (isRecording) com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.ui_stop_recording) else com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.ui_record_audio_9ede70b),
-                                tint = if (isRecording) MaterialTheme.colorScheme.error else onCardColor.copy(alpha = 0.8f)
-                            )
-                        }
-                    }
-                }
-                NotesToolbarMenu.NONE -> {
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(horizontal = 12.dp, vertical = 6.dp),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Row(
-                            horizontalArrangement = Arrangement.spacedBy(4.dp),
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            IconButton(onClick = onOpenAttachments) {
-                                Icon(Icons.Filled.AddBox, contentDescription = com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.ui_add_attachments), tint = onCardColor.copy(alpha = 0.8f))
-                            }
-                            IconButton(onClick = onToggleRecording) {
-                                Icon(
-                                    imageVector = if (isRecording) Icons.Filled.Stop else Icons.Outlined.Mic,
-                                    contentDescription = if (isRecording) com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.ui_stop_recording) else com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.ui_record_audio_9ede70b),
-                                    tint = if (isRecording) MaterialTheme.colorScheme.error else (if (hasAudio) MaterialTheme.colorScheme.primary else onCardColor.copy(alpha = 0.8f))
-                                )
-                            }
-                            IconButton(onClick = onToggleColorPicker) {
-                                Icon(Icons.Outlined.Palette, contentDescription = com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.ui_color_picker), tint = onCardColor.copy(alpha = 0.8f))
-                            }
-                            if (isChecklist) {
-                                IconToggleButton(checked = true, onCheckedChange = { onToggleChecklist() },
-                                    colors = IconButtonDefaults.iconToggleButtonColors(
-                                        checkedContainerColor = onCardColor.copy(alpha = .10f),
-                                        checkedContentColor = onCardColor
-                                    )) {
-                                    Icon(Icons.Filled.Checklist, com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.ui_checklist_toggle))
-                                }
-                            } else {
-                                IconButton(onClick = onOpenFormatting) {
-                                    Icon(Icons.Filled.TextFields, contentDescription = com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.ui_formatting_tools), tint = onCardColor.copy(alpha = 0.8f))
-                                }
-                            }
-                        }
-
-                        Row(
-                            horizontalArrangement = Arrangement.spacedBy(4.dp),
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            IconButton(
-                                onClick = onUndo,
-                                enabled = canUndo
-                            ) {
-                                Icon(
-                                    Icons.AutoMirrored.Filled.Undo,
-                                    contentDescription = com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.ui_undo),
-                                    tint = onCardColor.copy(alpha = if (canUndo) 0.85f else 0.3f)
-                                )
-                            }
-                            IconButton(
-                                onClick = onRedo,
-                                enabled = canRedo
-                            ) {
-                                Icon(
-                                    Icons.AutoMirrored.Filled.Redo,
-                                    contentDescription = com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.ui_redo),
-                                    tint = onCardColor.copy(alpha = if (canRedo) 0.85f else 0.3f)
-                                )
-                            }
-
-                            var showOverflow by remember { mutableStateOf(false) }
-                            Box {
-                                IconButton(onClick = { showOverflow = true }) {
-                                    Icon(Icons.Filled.MoreVert, contentDescription = com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.ui_more_options), tint = onCardColor.copy(alpha = 0.8f))
-                                }
-                                DropdownMenu(
-                                    expanded = showOverflow,
-                                    onDismissRequest = { showOverflow = false }
-                                ) {
-                                    DropdownMenuItem(text = { Text(com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.ui_notebooks)) },
-                                        leadingIcon = { Icon(Icons.AutoMirrored.Outlined.MenuBook, null) },
-                                        onClick = { showOverflow = false; onNotebooks() })
-                                    DropdownMenuItem(
-                                        text = { Text(com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.ui_share)) },
-                                        onClick = {
-                                            showOverflow = false
-                                            onShare()
-                                        },
-                                        leadingIcon = { Icon(Icons.Filled.Share, contentDescription = null) }
-                                    )
-                                    if (hasExistingNote) {
-                                        DropdownMenuItem(
-                                            text = { Text(com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.ui_delete), color = MaterialTheme.colorScheme.error) },
-                                            onClick = {
-                                                showOverflow = false
-                                                onDelete()
-                                            },
-                                            leadingIcon = { Icon(Icons.Filled.Delete, contentDescription = null, tint = MaterialTheme.colorScheme.error) }
-                                        )
-                                        DropdownMenuItem(
-                                            text = { Text(com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.ui_make_a_copy)) },
-                                            onClick = {
-                                                showOverflow = false
-                                                onCopy()
-                                            },
-                                            leadingIcon = { Icon(Icons.Filled.ContentCopy, contentDescription = null) }
-                                        )
-                                    }
-                                }
-                            }
+                var showOverflow by remember { mutableStateOf(false) }
+                Box {
+                    FormatToolbarButton(Icons.Filled.MoreVert, menuString(R.string.ui_more_options), onCardColor) { showOverflow = true }
+                    DropdownMenu(expanded = showOverflow, onDismissRequest = { showOverflow = false }) {
+                        DropdownMenuItem(text = { Text(menuString(R.string.ui_notebooks)) },
+                            leadingIcon = { Icon(painterResource(R.drawable.ic_vern_journal), null) },
+                            onClick = { showOverflow = false; onNotebooks() })
+                        DropdownMenuItem(text = { Text(menuString(R.string.ui_share)) },
+                            leadingIcon = { Icon(Icons.Filled.Share, null) },
+                            onClick = { showOverflow = false; onShare() })
+                        if (hasExistingNote) {
+                            DropdownMenuItem(text = { Text(menuString(R.string.ui_make_a_copy)) },
+                                leadingIcon = { Icon(Icons.Filled.ContentCopy, null) },
+                                onClick = { showOverflow = false; onCopy() })
+                            DropdownMenuItem(text = { Text(menuString(R.string.ui_delete), color = MaterialTheme.colorScheme.error) },
+                                leadingIcon = { Icon(Icons.Filled.Delete, null, tint = MaterialTheme.colorScheme.error) },
+                                onClick = { showOverflow = false; onDelete() })
                         }
                     }
                 }

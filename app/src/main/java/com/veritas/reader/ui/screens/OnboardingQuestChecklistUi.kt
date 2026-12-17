@@ -9,8 +9,18 @@ import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowForward
@@ -22,24 +32,39 @@ import androidx.compose.material.icons.filled.Explore
 import androidx.compose.material.icons.filled.GraphicEq
 import androidx.compose.material.icons.outlined.EditNote
 import androidx.compose.material3.*
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.*
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.boundsInRoot
 import androidx.compose.ui.layout.onGloballyPositioned
-import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.veritas.reader.R
-import com.veritas.reader.VernDialog
 import com.veritas.reader.VeritasPackStyle
+import com.veritas.reader.VernDialog
 import com.veritas.reader.ui.OnboardingController
-import com.veritas.reader.ui.ReaderUiState
+import com.veritas.reader.ui.ReaderUi
 import com.veritas.reader.ui.VeritasMotion
+import com.veritas.reader.ui.kit.FilledTonalButton
+import com.veritas.reader.ui.kit.LinearProgressIndicator
+import com.veritas.reader.ui.kit.ModalBottomSheet
+import com.veritas.reader.ui.kit.Surface
+import com.veritas.reader.ui.kit.TextButton
+import com.veritas.reader.ui.kit.VernMaterial
 import com.veritas.reader.ui.pressScale
 import kotlinx.coroutines.launch
 
@@ -74,7 +99,7 @@ private enum class ChapterTask(
         Icons.Outlined.EditNote
     );
 
-    fun isComplete(state: ReaderUiState): Boolean = when (this) {
+    fun isComplete(state: ReaderUi): Boolean = when (this) {
         IMPORT -> state.questImportDone
         PACE -> state.questSpeedDone
         BOOKMARK -> state.questBookmarkDone
@@ -85,7 +110,7 @@ private enum class ChapterTask(
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun OnboardingQuestChecklist(
-    state: ReaderUiState,
+    state: ReaderUi,
     hasReading: Boolean,
     onAddReading: () -> Unit,
     onOpenReading: () -> Unit,
@@ -126,8 +151,6 @@ internal fun OnboardingQuestChecklist(
             }
         },
         interactionSource = interaction,
-        color = MaterialTheme.colorScheme.secondaryContainer,
-        contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
         shape = VeritasPackStyle.cardShape()
     ) {
         Column(
@@ -135,16 +158,7 @@ internal fun OnboardingQuestChecklist(
             verticalArrangement = Arrangement.spacedBy(9.dp)
         ) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                if (next == null) {
-                    Icon(Icons.Default.Check, null, Modifier.size(22.dp))
-                } else {
-                    OnboardingArtwork(
-                        R.drawable.vern_setup_read,
-                        aspectRatio = 1.45f,
-                        modifier = Modifier.width(64.dp),
-                        shape = VeritasPackStyle.compactShape()
-                    )
-                }
+                if (next == null) Icon(Icons.Default.Check, null, Modifier.size(22.dp), tint = VernMaterial.ink())
                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
                     Text(menuString(R.string.vern_chapter_title), style = MaterialTheme.typography.titleMedium)
                     AnimatedContent(
@@ -200,10 +214,9 @@ internal fun OnboardingQuestChecklist(
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
-                OutlinedButton(
+                FilledTonalButton(
                     onClick = { closeAnd(onStartTour) },
                     enabled = !closing,
-                    shape = VeritasPackStyle.compactShape(),
                     modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)
                 ) {
                     Icon(Icons.Default.Explore, null, Modifier.size(18.dp))
@@ -211,7 +224,7 @@ internal fun OnboardingQuestChecklist(
                     Text(menuString(R.string.vern_chapter_tour))
                 }
                 ChapterProgress(progress, progressLabel)
-                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                SheetGroup {
                     tasks.forEach { task ->
                         val action = when (task) {
                             ChapterTask.IMPORT -> onAddReading
@@ -270,9 +283,7 @@ private fun ChapterProgress(progress: Float, label: String) {
         LinearProgressIndicator(
             progress = { progress },
             modifier = Modifier.fillMaxWidth().height(4.dp),
-            color = MaterialTheme.colorScheme.primary,
-            trackColor = MaterialTheme.colorScheme.outlineVariant
-        )
+            color = MaterialTheme.colorScheme.primary)
         Text(label, style = MaterialTheme.typography.labelMedium)
     }
 }
@@ -287,45 +298,19 @@ private fun ChapterTaskRow(
     enabled: Boolean,
     onClick: () -> Unit
 ) {
-    val colors = MaterialTheme.colorScheme
-    val shape = VeritasPackStyle.compactShape()
-    val action = if (complete) Modifier else Modifier.clip(shape).clickable(
-        enabled = enabled,
-        role = Role.Button,
-        onClickLabel = menuString(actionLabel),
-        onClick = onClick
-    )
-    Surface(
-        modifier = Modifier.fillMaxWidth().then(action),
-        shape = shape,
-        color = if (next) colors.secondaryContainer else colors.surfaceContainer,
-        contentColor = if (next) colors.onSecondaryContainer else colors.onSurface
+    val scheme = MaterialTheme.colorScheme
+    Row(
+        Modifier.fillMaxWidth().sheetRow()
+            .clickable(enabled && !complete, menuString(actionLabel), Role.Button, onClick = onClick)
+            .heightIn(min = 60.dp).padding(horizontal = 16.dp, vertical = 10.dp),
+        Arrangement.spacedBy(12.dp), Alignment.CenterVertically
     ) {
-        Row(
-            Modifier.fillMaxWidth().heightIn(min = 52.dp).padding(horizontal = 12.dp, vertical = 8.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(10.dp)
-        ) {
-            Surface(
-                shape = CircleShape,
-                color = if (complete) colors.primaryContainer else colors.surface,
-                contentColor = if (complete) colors.onPrimaryContainer else colors.primary
-            ) {
-                Box(Modifier.size(30.dp), contentAlignment = Alignment.Center) {
-                    Icon(
-                        if (complete) Icons.Default.Check else task.icon,
-                        contentDescription = if (complete) menuString(R.string.vern_chapter_done) else null,
-                        modifier = Modifier.size(18.dp)
-                    )
-                }
-            }
-            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                Text(menuString(task.title), style = MaterialTheme.typography.titleSmall)
-                if (!complete) {
-                    Text(menuString(description), style = MaterialTheme.typography.bodySmall)
-                }
-            }
-            if (!complete) Icon(Icons.AutoMirrored.Filled.ArrowForward, null, Modifier.size(17.dp))
+        Icon(if (complete) Icons.Default.Check else task.icon, if (complete) menuString(R.string.vern_chapter_done) else null, Modifier.size(22.dp),
+            tint = if (next || complete) VernMaterial.ink() else scheme.onSurfaceVariant)
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            Text(menuString(task.title), style = MaterialTheme.typography.bodyLarge)
+            if (!complete) Text(menuString(description), style = MaterialTheme.typography.bodyMedium, color = scheme.onSurfaceVariant)
         }
+        if (!complete) SheetChevron()
     }
 }

@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="storage_originals">"Исходные книги и файлы"</string>
+    <string name="storage_text">"Извлечённый текст"</string>
+    <string name="storage_covers">"Обложки и миниатюры"</string>
+    <string name="storage_database">"База данных"</string>
+    <string name="storage_cache">"Временные файлы и аудио"</string>
+    <string name="look_home_card">"Цветная карточка на главной"</string>
+    <string name="look_home_card_detail">"Заливает карточку «Продолжить чтение» акцентным цветом."</string>
+    <string name="look_pure_black">"AMOLED"</string>
+    <string name="look_pure_black_detail">"Тёмные темы используют настоящий чёрный: на OLED-экранах это экономит заряд."</string>
+    <string name="look_glass">"Стеклянные элементы"</string>
+    <string name="look_glass_detail">"Полупрозрачные навигация, плеер и плавающие кнопки. В Liquid Glass они есть всегда."</string>
+    <string name="import_page_cleanup">"Очистка страниц"</string>
+    <string name="import_reading_text">"Чтение текста"</string>
+    <string name="manual_steps">"По шагам"</string>
+</resources>

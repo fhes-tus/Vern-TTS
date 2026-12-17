@@ -13,7 +13,5 @@
     <string name="voice_delete_failed">"음성을 삭제할 수 없습니다. 읽기를 일시 중지하고 음성 미리 듣기나 내보내기가 끝날 때까지 기다린 다음, 다운로드를 취소하고 다시 시도하세요."</string>
     <string name="voice_cancel_download">"다운로드 취소"</string>
     <string name="voice_shared_package_size">"총 %1$s MB · 음성 %2$d개 모두 포함"</string>
-    <string name="voice_download_package">"패키지 다운로드"</string>
-    <string name="voice_individual_downloads">"각 음성은 개별적으로 다운로드됩니다"</string>
     <string name="voice_choose_individual">"음성 선택"</string>
 </resources>

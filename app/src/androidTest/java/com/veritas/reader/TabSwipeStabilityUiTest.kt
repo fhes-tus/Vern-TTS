@@ -4,6 +4,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.*
 import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.createComposeRule
+import com.veritas.reader.ui.ReaderUi
 import com.veritas.reader.ui.ReaderUiState
 import com.veritas.reader.ui.screens.LibraryScreen
 import org.junit.Assert.*
@@ -25,7 +26,7 @@ class TabSwipeStabilityUiTest {
         rule.setContent {
             MaterialTheme {
                 LibraryScreen(
-                    uiState = ReaderUiState(documents = docs, generalNotes = notes), onDraftTextChange = {}, onCreateFromDraft = {},
+                    uiState = ReaderUi(ReaderUiState(documents = docs, generalNotes = notes)), onDraftTextChange = {}, onCreateFromDraft = {},
                     onImportWebArticle = {}, onImportFile = {}, onImportImage = {}, onAdvancedPdfImport = {}, onOpenFileBrowser = {},
                     onBrowseClassicArchive = { _, _, _ -> },
                     onOpenReadingLists = {}, onOpenReadingHistory = {}, onOpenDocument = {}, onOpenDocumentAt = { _, _ -> },

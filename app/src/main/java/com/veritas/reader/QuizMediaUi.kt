@@ -21,6 +21,10 @@ import com.veritas.reader.ui.screens.rememberGeneralNotesMediaManager
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import com.veritas.reader.ui.kit.Card
+import com.veritas.reader.ui.kit.LinearProgressIndicator
+import com.veritas.reader.ui.kit.OutlinedButton
+import com.veritas.reader.ui.kit.TextButton
 
 @Composable
 internal fun QuizQuestionMedia(question: QuizQuestion, ownerId: String, onChange: ((List<ManagedAttachment>) -> Unit)?) {

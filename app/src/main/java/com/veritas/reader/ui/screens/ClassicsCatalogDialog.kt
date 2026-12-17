@@ -4,8 +4,6 @@ import com.veritas.reader.vernScatteredCard
 
 import androidx.compose.ui.platform.testTag
 
-import androidx.compose.foundation.verticalScroll
-import androidx.compose.foundation.rememberScrollState
 
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
@@ -17,7 +15,6 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
@@ -29,43 +26,17 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.LazyRow
-import androidx.compose.foundation.lazy.grid.GridCells
-import androidx.compose.foundation.lazy.grid.GridItemSpan
-import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
-import androidx.compose.foundation.lazy.grid.items
-import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.automirrored.filled.ArrowForward
+import androidx.compose.material.icons.automirrored.outlined.MenuBook
+import androidx.compose.material.icons.outlined.FileDownload
+import androidx.compose.material.icons.filled.FavoriteBorder
+import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.automirrored.filled.List
-import androidx.compose.material.icons.filled.AutoStories
 import androidx.compose.material.icons.filled.Check
-import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.filled.Download
-import androidx.compose.material.icons.filled.GridView
-import androidx.compose.material.icons.filled.Language
-import androidx.compose.material.icons.filled.PlayArrow
-import androidx.compose.material.icons.filled.Search
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilterChip
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
-import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -84,7 +55,6 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontStyle
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
@@ -93,11 +63,11 @@ import androidx.compose.ui.unit.sp
 import com.veritas.reader.VernDialog as Dialog
 import androidx.compose.ui.window.DialogProperties
 import com.veritas.reader.SavedDocument
-import com.veritas.reader.ui.OnboardingController
-import com.veritas.reader.ui.OnboardingStep
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import com.veritas.reader.classicEdition
+import com.veritas.reader.ui.kit.Surface
+import com.veritas.reader.ui.kit.TextButton
 
 data class BookEditionOption(
     val id: String,
@@ -722,7 +692,6 @@ fun ClassicBookCover(
                     shape = shape
                 )
                 .clip(shape)
-                .border(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.25f), shape)
         ) {
             Image(
                 bitmap = coverBmp!!.asImageBitmap(),
@@ -833,32 +802,6 @@ fun ClassicBookCover(
 }
 
 /**
- * Universal Classics & Public Domain Catalog browser with:
- * - Inclusive curation for all ages, moods, and reading paces.
- * - Grid (Bookstore shelf) vs. List view toggle.
- * - Interactive Book Details Bottom Sheet with quotes, synopses, and 1-tap download/open.
- * - Direct 1-tap "Open" if already downloaded into the library.
- */
-@OptIn(ExperimentalMaterial3Api::class)
-@Composable
-fun ClassicsCatalogDialog(
-    existingDocuments: List<SavedDocument>,
-    onDownloadBook: (ClassicBookEntry) -> Unit,
-    onOpenBook: (SavedDocument) -> Unit = {},
-    onOpenOceanOfPdf: (searchQuery: String) -> Unit = {},
-    onOpenBookBrowser: (url: String, name: String, searchQuery: String) -> Unit = { _, _, q -> onOpenOceanOfPdf(q) },
-    onDismiss: () -> Unit
-) {
-    Dialog(onDismissRequest = onDismiss, properties = DialogProperties(usePlatformDefaultWidth = false)) {
-        Surface(color = MaterialTheme.colorScheme.background) {
-            Column(Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding()) {
-                TextButton(onDismiss) { Text(com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.ui_back_to_library)) }
-                ClassicsCatalogContent(existingDocuments, emptyMap(), onDownloadBook, {}, onOpenBook, onOpenBookBrowser)
-            }
-        }
-    }
-}
-/**
  * Universal Classic Book Detail Bottom Sheet showing full synopsis, quote, and direct 1-tap download/open.
  */
 @OptIn(ExperimentalMaterial3Api::class)
@@ -873,7 +816,8 @@ fun ClassicBookDetailSheet(
     downloadState: com.veritas.reader.ClassicDownloadState = com.veritas.reader.ClassicDownloadState(),
     onCancelDownload: () -> Unit = {},
     editionDownloadStates: Map<String, com.veritas.reader.ClassicDownloadState> = emptyMap(),
-    onCancelEdition: (ClassicBookEntry) -> Unit = {}
+    onCancelEdition: (ClassicBookEntry) -> Unit = {},
+    onToggleFavorite: (SavedDocument) -> Unit = {}
 ) {
     var editionId by rememberSaveable(book.id) { mutableStateOf(book.editions.firstOrNull()?.id) }
     val selectedBook = book.editions.firstOrNull { it.id == editionId }?.let { classicEdition(book, it) } ?: book
@@ -882,173 +826,109 @@ fun ClassicBookDetailSheet(
         ?.takeUnless { it.phase == com.veritas.reader.ClassicDownloadPhase.AVAILABLE } ?: com.veritas.reader.ClassicDownloadState()
     val selectedBusy = selectedState.busy || (book.editions.isEmpty() && isDownloading)
 
-    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
-    ModalBottomSheet(
-        shape = com.veritas.reader.VeritasPackStyle.sheetShape(),
-        onDismissRequest = onDismiss,
-        sheetState = sheetState,
-        containerColor = MaterialTheme.colorScheme.surface
-    ) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .verticalScroll(rememberScrollState()).padding(horizontal = 24.dp)
-                .padding(bottom = 36.dp)
-                .navigationBarsPadding(),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(14.dp)
-        ) {
-            // Large Book Cover
-            ClassicBookCover(
-                book = book,
-                width = 110.dp,
-                height = 160.dp,
-                large = true
-            )
-
-            // Title & Author
-            Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                Text(
-                    text = book.title,
-                    style = MaterialTheme.typography.titleLarge,
-                    textAlign = TextAlign.Center
+    val context = LocalContext.current
+    val scheme = MaterialTheme.colorScheme
+    val coverBitmap by androidx.compose.runtime.produceState<Bitmap?>(null, book.id) {
+        value = withContext(Dispatchers.IO) { com.veritas.reader.BookCoverLoader.asset(context, book.id) }
+    }
+    val type = (installedDoc?.originalFileName?.takeIf { '.' in it } ?: selectedBook.downloadUrl.substringBefore('?'))
+        .substringAfterLast('.', "").uppercase().takeIf { it.length in 2..4 } ?: "BOOK"
+    val pages = installedDoc?.pageCount?.takeIf { it > 0 }
+        ?.let { com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.book_detail_pages, localizedUiValue(it)) }
+    val minutes = book.estimatedMinutes
+    val time = when {
+        minutes <= 0 -> null
+        minutes >= 60 -> com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.book_detail_time_hours,
+            localizedUiValue(minutes / 60), localizedUiValue(minutes % 60))
+        else -> com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.book_detail_time_minutes, localizedUiValue(minutes))
+    }
+    val favorite = installedDoc?.favorite == true
+    BookDetailPage(
+        onClose = onDismiss,
+        onShare = {
+            val text = "${book.title} — ${book.author}" +
+                (selectedBook.downloadUrl.takeIf { it.startsWith("http") }?.let { "\n$it" } ?: "")
+            context.startActivity(
+                android.content.Intent.createChooser(
+                    android.content.Intent(android.content.Intent.ACTION_SEND).setType("text/plain")
+                        .putExtra(android.content.Intent.EXTRA_TEXT, text),
+                    null
                 )
-                Spacer(modifier = Modifier.height(2.dp))
-                Text(
-                    text = com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.l10n_dynamic_077, com.veritas.reader.ui.screens.localizedUiValue(book.author)),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.primary)
+            )
+        },
+        coverBitmap = coverBitmap,
+        coverFallback = { ClassicBookCover(book = book, width = 160.dp, height = 235.dp, large = true) },
+        meta = bookDetailMeta(type, pages, time),
+        title = book.title,
+        author = book.author,
+        overview = book.description,
+        actions = listOf(
+            BookDetailAction(
+                painter = { androidx.compose.ui.graphics.vector.rememberVectorPainter(if (installedDoc != null) Icons.Filled.Check else Icons.Outlined.FileDownload) },
+                label = if (installedDoc != null) com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.book_detail_downloaded)
+                    else localizedClassicCatalogAction(selectedBook, selectedState),
+                onClick = { onDownloadBook(selectedBook) },
+                enabled = installedDoc == null,
+                active = installedDoc != null,
+                busy = selectedBusy,
+                tag = "book-detail-download"
+            ),
+            BookDetailAction(
+                painter = { androidx.compose.ui.graphics.vector.rememberVectorPainter(Icons.AutoMirrored.Outlined.MenuBook) },
+                label = com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.ui_read),
+                onClick = { installedDoc?.let { onDismiss(); onOpenBook(it) } ?: onDownloadBook(selectedBook) },
+                tag = "book-detail-read"
+            ),
+            BookDetailAction(
+                painter = { androidx.compose.ui.graphics.vector.rememberVectorPainter(if (favorite) Icons.Filled.Favorite else Icons.Filled.FavoriteBorder) },
+                label = com.veritas.reader.ui.screens.menuString(
+                    if (favorite) com.veritas.reader.R.string.ui_remove_from_favorites else com.veritas.reader.R.string.ui_add_to_favorites
+                ),
+                onClick = { installedDoc?.let(onToggleFavorite) },
+                enabled = installedDoc != null,
+                active = favorite,
+                tag = "book-detail-favorite"
+            )
+        )
+    ) {
+        if (selectedBusy) {
+            Text(localizedClassicDownloadAction(selectedState), style = MaterialTheme.typography.bodySmall, color = scheme.onSurfaceVariant)
+            TextButton({ if (book.editions.isEmpty()) onCancelDownload() else onCancelEdition(selectedBook) }) {
+                Text(com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.ui_cancel_download))
             }
-
-            // Metadata Badges (Genre & Reading Time)
-            Row(
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Surface(
-                    shape = CircleShape,
-                    color = MaterialTheme.colorScheme.secondaryContainer
-                ) {
-                    Text(
-                        text = localizedCatalogLabel(book.genre),
-                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
-                        style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.onSecondaryContainer
-                    )
-                }
-                Surface(
-                    shape = CircleShape,
-                    color = MaterialTheme.colorScheme.surfaceVariant
-                ) {
-                    Text(
-                        text = com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.l10n_dynamic_078, com.veritas.reader.ui.screens.localizedUiValue(book.estimatedMinutes)),
-                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
-                        style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                }
-            }
-
-            // Quote Highlight Card
-            if (book.quote.isNotBlank()) {
-                Card(
-                    colors = CardDefaults.cardColors(
-                        containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f)
-                    ),
-                    shape = RoundedCornerShape(12.dp),
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    Text(
-                        text = "“${book.quote}”",
-                        style = MaterialTheme.typography.bodyMedium,
-                        fontStyle = FontStyle.Italic,
-                        textAlign = TextAlign.Center,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(12.dp)
-                    )
-                }
-            }
-
-            if (book.editions.isNotEmpty()) {
-                Text(com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.ui_choose_an_edition), style = MaterialTheme.typography.titleSmall, modifier = Modifier.fillMaxWidth())
-                book.editions.chunked(2).forEach { pair ->
-                    Row(Modifier.fillMaxWidth().height(androidx.compose.foundation.layout.IntrinsicSize.Max),
-                        horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                        pair.forEach { edition ->
-                            Surface(modifier = Modifier.weight(1f).fillMaxHeight().testTag("edition_${edition.id}").clickable { editionId = edition.id },
-                                shape = com.veritas.reader.VeritasPackStyle.cardShape(),
-                                color = if (edition.id == editionId) MaterialTheme.colorScheme.secondaryContainer else MaterialTheme.colorScheme.surfaceVariant) {
-                                Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                                        androidx.compose.material3.RadioButton(edition.id == editionId, { editionId = edition.id }, Modifier.size(24.dp))
-                                        Text(edition.name, style = MaterialTheme.typography.titleSmall, modifier = Modifier.weight(1f))
-                                    }
-                                    Text(edition.description, style = MaterialTheme.typography.bodySmall)
+        }
+        if (downloadState.message.isNotBlank()) Text(downloadState.message, color = scheme.error)
+        if (book.editions.isNotEmpty()) {
+            Text(com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.ui_choose_an_edition), style = MaterialTheme.typography.titleSmall, modifier = Modifier.fillMaxWidth())
+            book.editions.chunked(2).forEach { pair ->
+                Row(Modifier.fillMaxWidth().height(androidx.compose.foundation.layout.IntrinsicSize.Max),
+                    horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    pair.forEach { edition ->
+                        Surface(modifier = Modifier.weight(1f).fillMaxHeight().testTag("edition_${edition.id}").clickable { editionId = edition.id },
+                            shape = com.veritas.reader.VeritasPackStyle.cardShape(),
+                            color = if (edition.id == editionId) scheme.secondaryContainer else scheme.surfaceVariant) {
+                            Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                                    com.veritas.reader.ui.kit.RadioButton(edition.id == editionId, { editionId = edition.id }, Modifier.size(24.dp))
+                                    Text(edition.name, style = MaterialTheme.typography.titleSmall, modifier = Modifier.weight(1f))
                                 }
+                                Text(edition.description, style = MaterialTheme.typography.bodySmall)
                             }
                         }
-                        if (pair.size == 1) Spacer(Modifier.weight(1f))
                     }
+                    if (pair.size == 1) Spacer(Modifier.weight(1f))
                 }
             }
-            // Full Synopsis
+        }
+        if (book.quote.isNotBlank()) {
             Text(
-                text = book.description,
+                text = "“${book.quote}”",
                 style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurface,
-                textAlign = TextAlign.Start,
+                fontStyle = FontStyle.Italic,
+                fontFamily = FontFamily.Serif,
+                color = scheme.onSurfaceVariant,
                 modifier = Modifier.fillMaxWidth()
             )
-
-            Spacer(modifier = Modifier.height(4.dp))
-
-            if (downloadState.message.isNotBlank()) Text(downloadState.message, color = MaterialTheme.colorScheme.error)
-            if (selectedBusy) TextButton({ if (book.editions.isEmpty()) onCancelDownload() else onCancelEdition(selectedBook) }) { Text(com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.ui_cancel_download)) }
-            // Primary Action Button
-            if (installedDoc != null) {
-                Button(
-                    onClick = {
-                        onDismiss()
-                        onOpenBook(installedDoc)
-                    },
-                    modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(14.dp)
-                ) {
-                    Icon(Icons.Filled.AutoStories, contentDescription = null, modifier = Modifier.size(18.dp))
-                    Spacer(modifier = Modifier.width(6.dp))
-                    Text(com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.ui_open_book), style = MaterialTheme.typography.labelLarge)
-                }
-            } else {
-                Button(
-                    onClick = {
-                        onDownloadBook(selectedBook)
-                    },
-                    enabled = !selectedBusy,
-                    modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(14.dp)
-                ) {
-                    if (selectedBusy) {
-                        CircularProgressIndicator(
-                            modifier = Modifier.size(18.dp),
-                            strokeWidth = 2.dp,
-                            color = MaterialTheme.colorScheme.onPrimary
-                        )
-                        Spacer(modifier = Modifier.width(8.dp))
-                        Text(localizedClassicDownloadAction(selectedState))
-                    } else {
-                        if (!selectedBook.useBookExplorer) {
-                            Icon(if (selectedBook.hasDirectTextDownload) Icons.Filled.Download else Icons.Filled.Language, contentDescription = null, modifier = Modifier.size(18.dp))
-                            Spacer(modifier = Modifier.width(6.dp))
-                        }
-                        Text(
-                            localizedClassicCatalogAction(selectedBook, selectedState),
-                            style = MaterialTheme.typography.labelLarge
-                        )
-                    }
-                }
-            }
         }
     }
 }

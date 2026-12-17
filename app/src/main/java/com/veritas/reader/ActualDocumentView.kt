@@ -1,5 +1,16 @@
 package com.veritas.reader
 
+import kotlin.math.roundToInt
+import com.veritas.reader.ui.screens.viewerBarSlide
+import com.veritas.reader.ui.screens.ViewerAction
+import com.veritas.reader.ui.screens.ViewerMoreSheet
+import com.veritas.reader.ui.screens.ViewerSettings
+import com.veritas.reader.ui.screens.ViewerTextSheet
+import com.veritas.reader.ui.screens.ViewerDock
+import com.veritas.reader.ui.screens.ViewerTopBar
+import com.veritas.reader.ui.screens.OriginalPages
+import kotlinx.coroutines.launch
+import androidx.compose.runtime.produceState
 import android.graphics.Bitmap
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.LinearOutSlowInEasing
@@ -17,7 +28,6 @@ import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
@@ -31,6 +41,7 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -97,18 +108,43 @@ internal fun ActualDocumentView(
     /** Selected text plus the 1-based page it was selected on, so the match can be scoped. */
     onReadFromSentence: ((String, Int) -> Unit)? = null,
     onSelectionAction: (ReaderSelectionAction, String, Int) -> Unit = { _, _, _ -> },
-    initialPaperToneMode: PaperToneMode = PaperToneMode.fromString(repository.loadReaderSettings().paperToneMode),
+    initialPaperToneMode: PaperToneMode? = null,
+    /** The reader's live settings; without them they are read once from the repository. */
+    readerSettings: ReaderSettings? = null,
     onPaperToneModeChange: ((PaperToneMode) -> Unit)? = null,
     readerDocument: ReaderDocument? = null,
+    /** This book's bookmarks and notes, for the Bookmarks panel opened over the page. */
+    annotations: List<ReaderAnnotation> = emptyList(),
+    /** Moves reading to a sentence (a bookmark was chosen); the page follows. */
+    onJumpToSentence: (Int) -> Unit = {},
+    /** Opens Book notes over the page. */
+    onOpenBookNotes: () -> Unit = {},
+    /**
+     * Changes the reader's settings (page effect, Scrolling) through the reader, so the reader shows them too; without
+     * it they are saved straight to the repository.
+     */
+    onReaderSettingsUpdate: ((ReaderSettings.() -> ReaderSettings) -> Unit)? = null,
+    /** Leaves the original for the Listen page; without it, Listen just closes the original. */
+    onListen: (() -> Unit)? = null,
     animatedVisibilityScope: androidx.compose.animation.AnimatedVisibilityScope? = null,
     onClose: () -> Unit
 ) {
     val context = androidx.compose.ui.platform.LocalContext.current
     val resources = LocalResources.current
-    val pageSettings = remember(document.id) { repository.loadReaderSettings() }
+    val storedSettings = remember(document.id, readerSettings == null) { if (readerSettings == null) repository.loadReaderSettings() else null }
+    val pageSettings = readerSettings ?: storedSettings ?: ReaderSettings()
+    val settingsScope = rememberCoroutineScope()
+    /** Saves through the reader when it is there, else straight to the repository; a started save always finishes. */
+    val updateSettings: (ReaderSettings.() -> ReaderSettings) -> Unit = { change ->
+        onReaderSettingsUpdate?.invoke(change) ?: settingsScope.launch(Dispatchers.IO + kotlinx.coroutines.NonCancellable) {
+            repository.saveReaderSettings(repository.loadReaderSettings().change())
+        }
+    }
+    val startPaperTone = initialPaperToneMode ?: PaperToneMode.fromString(pageSettings.paperToneMode)
     val configuration = androidx.compose.ui.platform.LocalConfiguration.current
     val isLandscape = configuration.orientation == android.content.res.Configuration.ORIENTATION_LANDSCAPE
-    val original = repository.originalUri(document)
+    // Looked up once per book, not on every redraw (it checks the file on disk).
+    val original = remember(document.id, document.originalFileName) { repository.originalUri(document) }
     // Opening Original view used to discard where the reader actually was and start at
     // page 1. Seed from the active sentence's own page instead.
     var pageIndex by remember(document.id) {
@@ -125,24 +161,29 @@ internal fun ActualDocumentView(
     var pageTurnDirection by remember(document.id) { mutableIntStateOf(0) }
     var topBarVisible by remember { mutableStateOf(!isLandscape) }
     var bottomBarVisible by remember { mutableStateOf(!isLandscape) }
-    var paperToneMode by remember(initialPaperToneMode) {
-        mutableStateOf(initialPaperToneMode)
+    var paperToneMode by remember(startPaperTone) {
+        mutableStateOf(startPaperTone)
     }
     var selectedCanvasText by remember { mutableStateOf<String?>(null) }
     var showJumpToPageDialog by remember { mutableStateOf(false) }
     var showDocInfoDialog by remember { mutableStateOf(false) }
     var showOutlineDialog by remember { mutableStateOf(false) }
-    TrackReaderOverlay("main", showMenu || showJumpToPageDialog || showDocInfoDialog || showOutlineDialog)
+    var showViewerSettings by remember { mutableStateOf(false) }
+    var showViewerMore by remember { mutableStateOf(false) }
+    var pageEffect by remember(document.id) { mutableStateOf(pageSettings.pageTurnStyle) }
+    // Pages one under the other, shared with the reader's Scrolling switch as the page effect is.
+    var scrolling by remember(document.id) { mutableStateOf(pageSettings.readingLayout == "scroll") }
+    var showBookmarks by remember { mutableStateOf(false) }
+    TrackReaderOverlay("main", showMenu || showJumpToPageDialog || showDocInfoDialog || showOutlineDialog || showViewerSettings || showViewerMore || showBookmarks)
     var outlineOrigin by remember { mutableStateOf(Offset.Unspecified) }
-    val actualReaderDoc = remember(document.id, readerDocument) {
-        readerDocument ?: buildReaderDocument(document, repository.readText(document))
+    // The book's text is read off the main thread when the reader has not handed it over already.
+    val actualReaderDoc by produceState(readerDocument, document.id, readerDocument) {
+        if (value == null) value = withContext(Dispatchers.IO) { buildReaderDocument(document, repository.readText(document)) }
     }
     var documentOutline by remember(document.id) { mutableStateOf<List<VeritasDocumentOutlineEntry>>(emptyList()) }
-    LaunchedEffect(document.id, actualReaderDoc.chunks.size) {
-        withContext(Dispatchers.IO) {
-            val loaded = repository.loadDocumentOutline(document, actualReaderDoc.chunks)
-            documentOutline = loaded
-        }
+    LaunchedEffect(document.id, actualReaderDoc?.chunks?.size) {
+        val chunks = actualReaderDoc?.chunks ?: return@LaunchedEffect
+        documentOutline = withContext(Dispatchers.IO) { repository.loadDocumentOutline(document, chunks) }
     }
     var interactionTrigger by remember { mutableLongStateOf(0L) }
     KeepScreenAwake(enabled = true, interactionTrigger = interactionTrigger)
@@ -160,9 +201,12 @@ internal fun ActualDocumentView(
         showJumpToPageDialog,
         showDocInfoDialog,
         showOutlineDialog,
-        selectedCanvasText
+        selectedCanvasText,
+        showViewerSettings,
+        showViewerMore,
+        showBookmarks
     ) {
-        val overlayOpen = showMenu ||
+        val overlayOpen = showMenu || showViewerSettings || showViewerMore || showBookmarks ||
             showJumpToPageDialog ||
             showDocInfoDialog ||
             showOutlineDialog ||
@@ -181,11 +225,22 @@ internal fun ActualDocumentView(
         }
     }
 
-    val isPdf = remember(document) { detectIsPdf(document, repository, context) }
-    val isImage = remember(document, isPdf) { detectIsImage(document, repository, context, isPdf) }
-    val isPresentation = remember(document, isPdf, isImage) { detectIsPresentation(document, isPdf, isImage) }
-    val isEpub = remember(document, isPdf, isImage, isPresentation) { detectIsEpub(document, isPdf, isImage, isPresentation) }
-    val isDocx = remember(document, isPdf, isImage, isPresentation, isEpub) { detectIsDocx(document, isPdf, isImage, isPresentation, isEpub) }
+    // What kind of file this is can mean reading its first bytes, so it is worked out off the main thread.
+    val kind by produceState<OriginalKind?>(null, document.id, document.originalFileName) {
+        value = withContext(Dispatchers.IO) { detectOriginalKind(document, repository, context) }
+    }
+    val isPdf = kind == OriginalKind.PDF
+    val isImage = kind == OriginalKind.IMAGE
+    val isPresentation = kind == OriginalKind.PRESENTATION
+    val isEpub = kind == OriginalKind.EPUB
+    val isDocx = kind == OriginalKind.DOCX
+    val isText = kind == OriginalKind.TEXT
+    // Kinds whose pages turn in OriginalPages, which owns the swipe.
+    val pagedKind = isPdf || isPresentation || isEpub || isDocx
+    var textOriginal by remember(document.id) { mutableStateOf<List<String>?>(null) }
+    // One open PDF for the whole visit: pages are drawn from it and kept (see PdfPageSource).
+    val pdfSource = remember(original, isPdf) { if (isPdf && original != null) PdfPageSource(context, original) else null }
+    DisposableEffect(pdfSource) { onDispose { pdfSource?.close() } }
 
     var pptxDeck by remember { mutableStateOf<PptxDeck?>(null) }
     var currentSlideImages by remember { mutableStateOf<Map<String, Bitmap>>(emptyMap()) }
@@ -194,12 +249,13 @@ internal fun ActualDocumentView(
     var docxDoc by remember { mutableStateOf<DocxDocument?>(null) }
 
     // Parsing belongs to the document, not the page.
-    LaunchedEffect(original?.toString()) {
+    LaunchedEffect(original?.toString(), kind) {
         message = null
         if (original == null) {
-            message = "No stored original is available for this reading. Re-import the file to enable Original View."
+            message = resources.getString(R.string.ov_no_original)
             return@LaunchedEffect
         }
+        if (kind == null) return@LaunchedEffect
         if (isPresentation) {
             val loaded = withContext(Dispatchers.IO) {
                 runCatching { loadPresentationDeck(context, original, document) }
@@ -210,7 +266,7 @@ internal fun ActualDocumentView(
                 if (pageIndex > pageCount - 1) pageIndex = pageCount - 1
             }.onFailure { e ->
                 if (e is kotlinx.coroutines.CancellationException) throw e
-                message = "Could not load presentation slides: ${e.message ?: "unknown error"}"
+                message = resources.getString(R.string.ov_slides_failed)
             }
         } else if (isEpub) {
             val loaded = withContext(Dispatchers.IO) {
@@ -222,7 +278,7 @@ internal fun ActualDocumentView(
                 if (pageIndex > pageCount - 1) pageIndex = pageCount - 1
             }.onFailure { e ->
                 if (e is kotlinx.coroutines.CancellationException) throw e
-                message = "Could not parse EPUB book: ${e.message ?: "unknown error"}"
+                message = resources.getString(R.string.ov_epub_failed)
             }
         } else if (isDocx) {
             val loaded = withContext(Dispatchers.IO) {
@@ -234,25 +290,31 @@ internal fun ActualDocumentView(
                 if (pageIndex > pageCount - 1) pageIndex = pageCount - 1
             }.onFailure { e ->
                 if (e is kotlinx.coroutines.CancellationException) throw e
-                message = "Could not parse Word document: ${e.message ?: "unknown error"}"
+                message = resources.getString(R.string.ov_docx_failed)
+            }
+        } else if (isText) {
+            val loaded = withContext(Dispatchers.IO) { runCatching { loadTextOriginal(context, original, document.originalFileName) } }
+            loaded.onSuccess { textOriginal = it; pageCount = 1 }.onFailure { e ->
+                if (e is kotlinx.coroutines.CancellationException) throw e
+                message = resources.getString(R.string.ov_unsupported)
             }
         } else if (!isPdf && !isImage) {
-            message = "This file type is preserved as an original document, but Vern cannot render it in-app yet. Use Open original from the menu."
+            message = resources.getString(R.string.ov_unsupported)
         }
     }
 
     // The pager already renders and retains the visible PDF and its neighbours.
-    LaunchedEffect(original?.toString(), isPdf, isImage) {
+    LaunchedEffect(original?.toString(), isPdf, isImage, pdfSource) {
         if (original == null) return@LaunchedEffect
-        if (isPdf) {
+        if (isPdf && pdfSource != null) {
             pdfReady = false
-            val count = withContext(Dispatchers.IO) { DocumentExtractor.getPdfPageCount(context, original) }
+            val count = withContext(Dispatchers.IO) { runCatching { pdfSource.pageCount() }.getOrDefault(0) }
             if (count > 0) {
                 pageCount = count
                 pageIndex = pageIndex.coerceIn(0, count - 1)
                 pdfReady = true
             } else {
-                message = "Could not open this PDF."
+                message = resources.getString(R.string.ov_pdf_failed)
             }
         } else if (isImage) {
             val decoded = withContext(Dispatchers.IO) {
@@ -263,7 +325,7 @@ internal fun ActualDocumentView(
                 pageCount = 1
             }.onFailure { e ->
                 if (e is kotlinx.coroutines.CancellationException) throw e
-                message = "Could not open this image: ${e.message ?: "unknown error"}"
+                message = resources.getString(R.string.ov_image_failed)
             }
         }
     }
@@ -314,7 +376,7 @@ internal fun ActualDocumentView(
     // from the swipe direction while fading, instead of hard-cutting. 0 = just arrived.
     val pageEnter = remember { Animatable(1f) }
     LaunchedEffect(bitmap) {
-        if (bitmap != null && !isPdf && !pageSettings.reduceMotion && pageSettings.pageTurnStyle != "none") {
+        if (bitmap != null && !isPdf && !pageSettings.reduceMotion && pageEffect != "none") {
             pageEnter.snapTo(0f)
             pageEnter.animateTo(1f, tween(durationMillis = 260, easing = LinearOutSlowInEasing))
         }
@@ -398,6 +460,12 @@ internal fun ActualDocumentView(
                 )))
             }
             PaperToneMode.NATURAL_WHITE -> null
+            PaperToneMode.AGED_PAPER -> ColorFilter.colorMatrix(ColorMatrix(floatArrayOf(
+                233f / 255f, 0f, 0f, 0f, 0f,
+                0f, 218f / 255f, 0f, 0f, 0f,
+                0f, 0f, 184f / 255f, 0f, 0f,
+                0f, 0f, 0f, 1f, 0f
+            )))
         }
     }
 
@@ -517,7 +585,7 @@ internal fun ActualDocumentView(
                                     } else if (!isPinchZoom) {
                                         dragTotalX += pan.x
                                         dragTotalY += pan.y
-                                        if (!isPdf && !childHandledGesture && kotlin.math.abs(dragTotalX) > swipeThreshold / 2 && kotlin.math.abs(dragTotalX) > kotlin.math.abs(dragTotalY) * 1.4f) {
+                                        if (!pagedKind && !childHandledGesture && kotlin.math.abs(dragTotalX) > swipeThreshold / 2 && kotlin.math.abs(dragTotalX) > kotlin.math.abs(dragTotalY) * 1.4f) {
                                             change.consume()
                                         }
                                     }
@@ -527,7 +595,7 @@ internal fun ActualDocumentView(
                             if (!isPinchZoom && !childHandledGesture && zoomScale <= 1.05f) {
                                 val absX = kotlin.math.abs(dragTotalX)
                                 val absY = kotlin.math.abs(dragTotalY)
-                                if (!isPdf && absX > swipeThreshold && absX > absY * 1.4f) {
+                                if (!pagedKind && absX > swipeThreshold && absX > absY * 1.4f) {
                                     if (dragTotalX < -swipeThreshold) {
                                         selectPage(pageIndex + 1)
                                     } else if (dragTotalX > swipeThreshold) {
@@ -549,10 +617,21 @@ internal fun ActualDocumentView(
                 contentAlignment = Alignment.Center
             ) {
                 val image = bitmap
+                val toggleBars = { topBarVisible = !topBarVisible; bottomBarVisible = !bottomBarVisible }
+                // Turning pages keep clear of the bars; listed pages run under them (the bars hide on their own).
+                val barsClearance = Modifier.safeDrawingPadding().padding(horizontal = 5.dp)
+                    .padding(top = if (topBarVisible) 56.dp else 4.dp, bottom = if (bottomBarVisible) 76.dp else 4.dp)
+                val pagesModifier = if (scrolling) Modifier.safeDrawingPadding() else Modifier
+                val canvasModifier: (Modifier) -> Modifier = { pageModifier ->
+                    if (scrolling) pageModifier.padding(horizontal = 5.dp) else pageModifier.then(barsClearance)
+                }
                 when {
-                    isPdf && original != null && pdfReady -> {
-                        com.veritas.reader.ui.screens.OriginalPdfPager(original, pageIndex, pageCount, null,
-                            pageSettings, zoomScale > 1.05f, darkThemeColorFilter, ::selectPage)
+                    isPdf && pdfSource != null && pdfReady -> {
+                        OriginalPages(pageIndex, pageCount, pageEffect, pageSettings.reduceMotion, scrolling, zoomScale > 1.05f, ::selectPage,
+                            pagesModifier) { page, pageModifier ->
+                            com.veritas.reader.ui.screens.OriginalPdfPage(pdfSource, page, pageCount, page == pageIndex, scrolling, zoomScale,
+                                viewportWidthPx.toInt(), darkThemeColorFilter, pageModifier)
+                        }
                     }
                     image != null -> {
                         Image(
@@ -564,21 +643,21 @@ internal fun ActualDocumentView(
                         )
                     }
                     isPresentation && pptxDeck != null -> {
-                        val currentSlide = pptxDeck?.slides?.getOrNull(pageIndex.coerceIn(0, (pageCount - 1).coerceAtLeast(0)))
-                        if (currentSlide != null) {
+                        OriginalPages(pageIndex, pageCount, pageEffect, pageSettings.reduceMotion, scrolling, zoomScale > 1.05f, ::selectPage,
+                            pagesModifier) { page, pageModifier ->
+                            val slide = pptxDeck?.slides?.getOrNull(page) ?: return@OriginalPages
+                            // Slide pictures are read for the slide on screen; its neighbours show them once they arrive.
+                            val images = if (page == pageIndex) currentSlideImages else emptyMap()
                             PresentationSlideCanvas(
-                                slide = currentSlide,
+                                slide = slide,
                                 slideCount = pageCount,
-                                slideImages = currentSlideImages.values.toList(),
-                                slideImagesByPath = currentSlideImages,
+                                slideImages = images.values.toList(),
+                                slideImagesByPath = images,
                                 showNotes = showSpeakerNotes,
                                 onToggleNotes = { showSpeakerNotes = !showSpeakerNotes },
-                                onNextSlide = { selectPage(pageIndex + 1) },
-                                onPrevSlide = { selectPage(pageIndex - 1) },
-                                onToggleBars = {
-                                    topBarVisible = !topBarVisible
-                                    bottomBarVisible = !bottomBarVisible
-                                },
+                                onNextSlide = { selectPage(page + 1) },
+                                onPrevSlide = { selectPage(page - 1) },
+                                onToggleBars = toggleBars,
                                 onSelectText = { selectedCanvasText = it },
                                 isPlaying = isPlaying,
                                 activeSentencePage = activeSentencePage,
@@ -586,26 +665,21 @@ internal fun ActualDocumentView(
                                 paperToneMode = paperToneMode,
                                 rotationDegrees = rotationDegrees,
                                 isLandscape = isLandscape,
-                                modifier = Modifier.fillMaxSize().safeDrawingPadding()
-                                    .padding(horizontal = 5.dp)
-                                    .padding(top = if (topBarVisible) 56.dp else 4.dp,
-                                        bottom = if (bottomBarVisible) 76.dp else 4.dp)
+                                modifier = canvasModifier(pageModifier)
                             )
                         }
                     }
                     isEpub && epubBook != null -> {
-                        val currentChapter = epubBook?.chapters?.getOrNull(pageIndex.coerceIn(0, (pageCount - 1).coerceAtLeast(0)))
-                        if (currentChapter != null) {
+                        OriginalPages(pageIndex, pageCount, pageEffect, pageSettings.reduceMotion, scrolling, zoomScale > 1.05f, ::selectPage,
+                            pagesModifier) { page, pageModifier ->
+                            val chapter = epubBook?.chapters?.getOrNull(page) ?: return@OriginalPages
                             EpubBookCanvas(
                                 bookTitle = epubBook?.title ?: document.title,
-                                chapter = currentChapter,
+                                chapter = chapter,
                                 chapterCount = pageCount,
-                                onNextChapter = { selectPage(pageIndex + 1) },
-                                onPrevChapter = { selectPage(pageIndex - 1) },
-                                onToggleBars = {
-                                    topBarVisible = !topBarVisible
-                                    bottomBarVisible = !bottomBarVisible
-                                },
+                                onNextChapter = { selectPage(page + 1) },
+                                onPrevChapter = { selectPage(page - 1) },
+                                onToggleBars = toggleBars,
                                 onSelectText = { selectedCanvasText = it },
                                 isPlaying = isPlaying,
                                 activeSentencePage = activeSentencePage,
@@ -613,26 +687,21 @@ internal fun ActualDocumentView(
                                 paperToneMode = paperToneMode,
                                 rotationDegrees = rotationDegrees,
                                 isLandscape = isLandscape,
-                                modifier = Modifier.fillMaxSize().safeDrawingPadding()
-                                    .padding(horizontal = 5.dp)
-                                    .padding(top = if (topBarVisible) 56.dp else 4.dp,
-                                        bottom = if (bottomBarVisible) 76.dp else 4.dp)
+                                modifier = canvasModifier(pageModifier)
                             )
                         }
                     }
                     isDocx && docxDoc != null -> {
-                        val currentPage = docxDoc?.pages?.getOrNull(pageIndex.coerceIn(0, (pageCount - 1).coerceAtLeast(0)))
-                        if (currentPage != null) {
+                        OriginalPages(pageIndex, pageCount, pageEffect, pageSettings.reduceMotion, scrolling, zoomScale > 1.05f, ::selectPage,
+                            pagesModifier) { page, pageModifier ->
+                            val docPage = docxDoc?.pages?.getOrNull(page) ?: return@OriginalPages
                             DocxDocumentCanvas(
                                 docTitle = docxDoc?.title ?: document.title,
-                                page = currentPage,
+                                page = docPage,
                                 pageCount = pageCount,
-                                onNextPage = { selectPage(pageIndex + 1) },
-                                onPrevPage = { selectPage(pageIndex - 1) },
-                                onToggleBars = {
-                                    topBarVisible = !topBarVisible
-                                    bottomBarVisible = !bottomBarVisible
-                                },
+                                onNextPage = { selectPage(page + 1) },
+                                onPrevPage = { selectPage(page - 1) },
+                                onToggleBars = toggleBars,
                                 onSelectText = { selectedCanvasText = it },
                                 isPlaying = isPlaying,
                                 activeSentencePage = activeSentencePage,
@@ -640,14 +709,23 @@ internal fun ActualDocumentView(
                                 paperToneMode = paperToneMode,
                                 rotationDegrees = rotationDegrees,
                                 isLandscape = isLandscape,
-                                modifier = Modifier.fillMaxSize().safeDrawingPadding()
-                                    .padding(horizontal = 5.dp)
-                                    .padding(top = if (topBarVisible) 56.dp else 4.dp,
-                                        bottom = if (bottomBarVisible) 76.dp else 4.dp)
+                                modifier = canvasModifier(pageModifier)
                             )
                         }
                     }
-                    message == null && (isPdf || isImage || isPresentation || isEpub || isDocx) -> {
+                    isText && textOriginal != null -> {
+                        TextOriginalCanvas(
+                            paragraphs = textOriginal.orEmpty(),
+                            onToggleBars = { topBarVisible = !topBarVisible; bottomBarVisible = !bottomBarVisible },
+                            onSelectText = { selectedCanvasText = it },
+                            isPlaying = isPlaying,
+                            activeSentenceText = activeSentenceText,
+                            paperToneMode = paperToneMode,
+                            modifier = Modifier.fillMaxSize().safeDrawingPadding()
+                                .padding(top = if (topBarVisible) 56.dp else 4.dp, bottom = if (bottomBarVisible) 76.dp else 4.dp)
+                        )
+                    }
+                    message == null && (kind == null || isPdf || isImage || isPresentation || isEpub || isDocx || isText) -> {
                         CircularProgressIndicator(color = MaterialTheme.colorScheme.primary)
                     }
                     else -> {
@@ -661,95 +739,30 @@ internal fun ActualDocumentView(
                 }
             }
 
-            // Universal Zoom Control Pill at Bottom-Right
-            ActualDocumentZoomPill(
-                zoomScale = zoomScale,
-                bottomBarVisible = bottomBarVisible,
-                isLandscape = isLandscape,
-                onZoomIn = {
-                    val next = ((Math.round(zoomScale * 4f) + 1) / 4f).coerceIn(MIN_CANVAS_ZOOM, MAX_CANVAS_ZOOM)
-                    setZoom(next)
-                },
-                onZoomOut = {
-                    val next = ((Math.round(zoomScale * 4f) - 1) / 4f).coerceIn(MIN_CANVAS_ZOOM, MAX_CANVAS_ZOOM)
-                    setZoom(next)
-                },
-                onZoomReset = { setZoom(1f, Offset.Zero) },
-                modifier = Modifier.align(Alignment.BottomEnd)
-            )
+            // Zoom now lives in the Tt sheet (owner approved, 15 December 2026).
         }
 
-        // 2. Floating Top app bar (Modernized Branded Identity)
-        ActualDocumentTopBar(
-            topBarOffset = topBarOffset,
-            document = document,
-            isPdf = isPdf,
-            isPresentation = isPresentation,
-            isEpub = isEpub,
-            isDocx = isDocx,
-            isImage = isImage,
-            pageIndex = pageIndex,
-            pageCount = pageCount,
-            zoomScale = zoomScale,
-            rotationDegrees = rotationDegrees,
-            isLandscape = isLandscape,
-            onPageSelected = ::selectPage,
-            onClose = onClose,
-            onToggleOrientation = {
-                val activity = context as? android.app.Activity
-                activity?.let { act ->
-                    act.requestedOrientation = if (isLandscape) {
-                        android.content.pm.ActivityInfo.SCREEN_ORIENTATION_PORTRAIT
-                    } else {
-                        android.content.pm.ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE
-                    }
-                }
-                zoomScale = 1f
-                zoomOffset = Offset.Zero
-            },
-            topBarVisible = topBarVisible,
-            onToggleFullScreen = {
-                topBarVisible = !topBarVisible
-                bottomBarVisible = !bottomBarVisible
-            },
-            onResetZoom = {
-                zoomScale = 1f
-                zoomOffset = Offset.Zero
-            },
-            paperToneMode = paperToneMode,
-            onPaperToneModeChange = { newMode ->
-                paperToneMode = newMode
-                val curSettings = repository.loadReaderSettings()
-                repository.saveReaderSettings(curSettings.copy(paperToneMode = newMode.name.lowercase()))
-                val toneLabel = resources.getString(when (newMode) {
-                    PaperToneMode.ACTIVE_THEME -> R.string.ui_default
-                    PaperToneMode.DARK -> R.string.ui_dark_slate
-                    PaperToneMode.NATURAL_WHITE -> R.string.ui_bone
-                    PaperToneMode.WARM_SEPIA -> R.string.ui_sepia
-                })
-                android.widget.Toast.makeText(context, resources.getString(R.string.reader_paper_tone_selected, toneLabel), android.widget.Toast.LENGTH_SHORT).show()
-                onPaperToneModeChange?.invoke(newMode)
-            },
-            showMenu = showMenu,
-            onMenuVisibilityChange = { showMenu = it },
-            onOpenJumpToPageDialog = { showJumpToPageDialog = true },
-            onOpenExternal = onOpenExternal,
-            onOpenVoiceStudio = onOpenVoiceStudio,
-            onOpenDocInfo = { showDocInfoDialog = true },
-            onOpenOutline = { showOutlineDialog = true },
-            onOutlinePositioned = { outlineOrigin = it },
-            hasOriginal = original != null,
-            originalUri = original,
-            modifier = Modifier.align(Alignment.TopCenter)
+        // 2. Top bar and dock drawn like the reader's (owner approved, 15 December 2026): DocumentViewerChrome.kt.
+        val pageLabel = resources.getString(R.string.reader_dock_page, com.veritas.reader.ui.screens.localizedUiValue(pageIndex + 1), com.veritas.reader.ui.screens.localizedUiValue(pageCount.coerceAtLeast(1)))
+        ViewerTopBar(
+            title = document.title,
+            subtitle = listOf(pageLabel, document.sourceLabel).filter { it.isNotBlank() }.joinToString(" · "),
+            onBack = onClose,
+            onContents = { showOutlineDialog = true },
+            onTextSettings = { showViewerSettings = true },
+            onSearch = null,
+            onMore = { showViewerMore = true },
+            modifier = Modifier.align(Alignment.TopCenter).viewerBarSlide(topBarVisible, fromTop = true)
         )
 
         // Table of Contents / Smart Outline Dialog
-        if (showOutlineDialog) {
-            val model = remember(document.id, actualReaderDoc.rawText, document.pageCount) {
-                ReaderTextModelCache.get(document.id, actualReaderDoc.rawText, document.pageCount)
+        val outlineDoc = actualReaderDoc
+        if (showOutlineDialog && outlineDoc != null) {
+            val model = remember(document.id, outlineDoc.rawText, document.pageCount) {
+                ReaderTextModelCache.get(document.id, outlineDoc.rawText, document.pageCount)
             }
             SmartOutlineDialog(
-                document = actualReaderDoc,
+                document = outlineDoc,
                 documentOutline = documentOutline,
                 origin = outlineOrigin,
                 currentPage = pageIndex + 1,
@@ -803,33 +816,73 @@ internal fun ActualDocumentView(
             )
         }
 
-        // 3. Floating Bottom Player Panel
-        ActualDocumentBottomBar(
-            documentId = document.id,
-            bottomBarOffset = bottomBarOffset,
+        // 3. The dock: play, Original | Listen, Text (back to the reader) and orientation; a tap on the page hides the bars.
+        ViewerDock(
             isPlaying = isPlaying,
-            statusMessage = statusMessage,
-            rate = rate,
-            pitch = pitch,
-            fontSizeSp = fontSizeSp,
-            sectionSpacingDp = sectionSpacingDp,
-            queueCount = queueCount,
+            isPreparing = PlaybackStateStore.isPreparingFor(document.id),
+            pageLabel = pageLabel,
             canGoPrevious = canGoPrevious,
             canGoNext = canGoNext,
-            onPrevious = onPrevious,
+            isLandscape = isLandscape,
             onPlayPause = onPlayPause,
+            onPrevious = onPrevious,
             onNext = onNext,
-            onRateChange = onRateChange,
-            onPitchChange = onPitchChange,
-            onFontSizeChange = onFontSizeChange,
-            onSectionSpacingChange = onSectionSpacingChange,
-            onOpenVoiceStudio = onOpenVoiceStudio,
-            voices = voices,
-            voiceSettings = voiceSettings,
-            onVoiceSelected = onVoiceSelected,
-            onClose = onClose,
-            modifier = Modifier.align(Alignment.BottomCenter)
+            onListen = onListen ?: onClose,
+            onText = onClose,
+            onToggleOrientation = {
+                (context as? android.app.Activity)?.requestedOrientation = if (isLandscape)
+                    android.content.pm.ActivityInfo.SCREEN_ORIENTATION_PORTRAIT else android.content.pm.ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE
+                zoomScale = 1f
+                zoomOffset = Offset.Zero
+            },
+            modifier = if (isLandscape) Modifier.align(Alignment.CenterEnd).viewerBarSlide(bottomBarVisible, fromTop = false, fromEnd = true)
+                else Modifier.align(Alignment.BottomCenter).viewerBarSlide(bottomBarVisible, fromTop = false),
+            vertical = isLandscape,
+            compactPageLabel = com.veritas.reader.ui.screens.compactPageLabel(pageIndex, pageCount)
         )
+        if (showViewerSettings) ViewerTextSheet(ViewerSettings(
+            paperTone = paperToneMode,
+            onPaperTone = { newMode ->
+                paperToneMode = newMode
+                updateSettings { copy(paperToneMode = newMode.name.lowercase()) }
+                onPaperToneModeChange?.invoke(newMode)
+            },
+            scrolling = scrolling,
+            onScrolling = { on ->
+                scrolling = on
+                val layout = if (on) "scroll" else "pages"
+                updateSettings { copy(readingLayout = layout) }
+            },
+            pageEffect = pageEffect.takeIf { pagedKind },
+            onPageEffect = { effect ->
+                pageEffect = effect
+                updateSettings { copy(pageTurnStyle = effect) }
+            },
+            onBookmarks = { showBookmarks = true },
+            onBookNotes = onOpenBookNotes,
+            zoomPercent = (zoomScale * 100).roundToInt(),
+            onZoomOut = { zoomScale = ((Math.round(zoomScale * 4f) - 1) / 4f).coerceIn(MIN_CANVAS_ZOOM, MAX_CANVAS_ZOOM); if (zoomScale <= 1f) zoomOffset = Offset.Zero },
+            onZoomIn = { zoomScale = ((Math.round(zoomScale * 4f) + 1) / 4f).coerceIn(MIN_CANVAS_ZOOM, MAX_CANVAS_ZOOM) },
+            onFitWidth = { zoomScale = 1f; zoomOffset = Offset.Zero },
+            rate = rate, pitch = pitch, onRate = onRateChange, onPitch = onPitchChange,
+            onOpenVoices = onOpenVoiceStudio,
+            voiceLabel = voiceSettings.voiceLabel.ifBlank { voiceSettings.voiceName }
+        )) { showViewerSettings = false }
+        // Bookmarks open over the page; choosing one moves reading there and the page follows.
+        val bookmarksDoc = actualReaderDoc
+        if (showBookmarks && bookmarksDoc != null) com.veritas.reader.ui.screens.BookmarksOverviewDialog(
+            document = bookmarksDoc,
+            annotations = annotations,
+            onJumpToSection = { index -> showBookmarks = false; onJumpToSentence(index) },
+            onDismiss = { showBookmarks = false }
+        )
+        if (showViewerMore) ViewerMoreSheet(buildList {
+            add(ViewerAction(resources.getString(R.string.ui_jump_to_page), R.drawable.ic_m3_jump_page, "viewer-jump") { showJumpToPageDialog = true })
+            add(ViewerAction(resources.getString(R.string.ui_contents), R.drawable.ic_m3_toc, "viewer-more-contents") { showOutlineDialog = true })
+            if (isPresentation) add(ViewerAction(resources.getString(R.string.ui_speaker_notes), R.drawable.ic_m3_book, "viewer-notes") { showSpeakerNotes = !showSpeakerNotes })
+            add(ViewerAction(resources.getString(R.string.ui_document_info), R.drawable.ic_m3_info, "viewer-info") { showDocInfoDialog = true })
+            if (original != null) add(ViewerAction(resources.getString(R.string.ui_open_in_external_app), R.drawable.ic_m3_open_in_new, "viewer-open-external", onClick = onOpenExternal))
+        }) { showViewerMore = false }
 
         // 4. Gesture Tips Popup centered on the screen, decoupled from the playback bar
         val context = LocalContext.current

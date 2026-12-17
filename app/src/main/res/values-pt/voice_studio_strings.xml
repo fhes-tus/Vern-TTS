@@ -1,7 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="voice_studio_customize">Personalizar</string>
-    <string name="voice_studio_models_hint">Baixar vozes para leitura offline</string>
     <string name="voice_studio_phone_more_hint">Instalar outro mecanismo de voz ou idioma</string>
     <string name="voice_studio_use_language_default">Usar a voz padrão do telefone para este idioma</string>
     <string name="voice_studio_phone_engine">Mecanismo de voz do telefone</string>

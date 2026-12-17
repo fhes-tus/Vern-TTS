@@ -42,11 +42,11 @@ class DictionaryDownloadWorker(context: Context, params: WorkerParameters) : Cor
 
     private fun notification(): ForegroundInfo {
         val manager = applicationContext.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
-        manager.createNotificationChannel(NotificationChannel(TAG, "Dictionary downloads", NotificationManager.IMPORTANCE_LOW))
+        manager.createNotificationChannel(NotificationChannel(TAG, AppText.get(applicationContext, R.string.notif_channel_dictionary), NotificationManager.IMPORTANCE_LOW))
         val notification = NotificationCompat.Builder(applicationContext, TAG)
             .setSmallIcon(android.R.drawable.stat_sys_download)
-            .setContentTitle("English dictionary")
-            .setContentText("Downloading and preparing offline definitions")
+            .setContentTitle(AppText.get(applicationContext, R.string.notif_dictionary_title))
+            .setContentText(AppText.get(applicationContext, R.string.notif_dictionary_text))
             .setOngoing(true).setProgress(0,0,true)
             .addAction(0, "Cancel", WorkManager.getInstance(applicationContext).createCancelPendingIntent(id)).build()
         return if (Build.VERSION.SDK_INT >= 29) ForegroundInfo(49127, notification, ServiceInfo.FOREGROUND_SERVICE_TYPE_DATA_SYNC)

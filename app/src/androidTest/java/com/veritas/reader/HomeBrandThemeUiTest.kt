@@ -15,6 +15,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.text.font.FontWeight
 import androidx.test.platform.app.InstrumentationRegistry
+import com.veritas.reader.ui.ReaderUi
 import com.veritas.reader.ui.ReaderUiState
 import com.veritas.reader.ui.LocalVeritasMotion
 import com.veritas.reader.ui.VeritasMotionScheme
@@ -71,7 +72,7 @@ class HomeBrandThemeUiTest {
                     else { if (dark) Color(0xFFD0B8FF) else Color(0xFF6750A4) }
                 MaterialTheme(colorScheme = if (dark) darkColorScheme(primary = primary) else lightColorScheme(primary = primary)) {
                     Box(Modifier.width(320.dp)) {
-                        LibraryTopAndFilterBar(VeritasHomeTab.HOME, emptyList(), emptyList(), ReaderUiState(), 0,
+                        LibraryTopAndFilterBar(VeritasHomeTab.HOME, emptyList(), emptyList(), ReaderUi(ReaderUiState()), 0,
                             "All", {}, "All", {}, "All", {}, "All", {}, "All", {}, {}, {})
                     }
                 }

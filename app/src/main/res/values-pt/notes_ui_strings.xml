@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="notes_empty_title">Ainda não há notas</string>
+    <string name="notes_empty_detail">Suas notas, listas e gravações de voz ficarão guardadas aqui.</string>
+    <string name="notes_highlights_empty_title">Ainda não há destaques</string>
+    <string name="notes_highlights_empty_detail">Destaque um trecho durante a leitura e ele ficará guardado aqui, junto ao seu livro.</string>
+    <string name="notes_menu_hint">Toque e segure uma nota para fixar, colorir ou compartilhar.</string>
+    <string name="notes_voice_memo_number">Gravação de voz %1$s</string>
+</resources>

@@ -30,9 +30,7 @@ import androidx.compose.material.icons.filled.Security
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -44,7 +42,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
@@ -58,6 +55,8 @@ import java.io.File
 import java.io.FileOutputStream
 import java.net.HttpURLConnection
 import java.net.URL
+import com.veritas.reader.ui.kit.LinearProgressIndicator
+import com.veritas.reader.ui.kit.Surface
 
 /**
  * Universal In-App Browser for Free Book Repositories (Project Gutenberg, Standard Ebooks,
@@ -179,7 +178,7 @@ fun BookCatalogBrowserDialog(
                 throw cancelled
             } catch (error: Exception) {
                 withContext(Dispatchers.Main) {
-                    android.widget.Toast.makeText(context, error.message ?: "Could not download this book.", android.widget.Toast.LENGTH_LONG).show()
+                    android.widget.Toast.makeText(context, com.veritas.reader.AppText.get(context, com.veritas.reader.R.string.toast_book_download_failed), android.widget.Toast.LENGTH_LONG).show()
                 }
             } finally {
                 downloaded?.delete()
@@ -430,11 +429,11 @@ fun BookCatalogBrowserDialog(
             onDismissRequest = { pendingDownload = null },
             title = { Text(com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.ui_download_and_add_this_book)) },
             text = { Text(com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.l10n_dynamic_068, com.veritas.reader.ui.screens.localizedUiValue(Uri.parse(download.url).host))) },
-            confirmButton = { androidx.compose.material3.TextButton(onClick = {
+            confirmButton = { com.veritas.reader.ui.kit.TextButton(onClick = {
                 pendingDownload = null
                 downloadAndImport(download.url, download.userAgent, download.disposition, download.mimeType)
             }) { Text(com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.ui_download)) } },
-            dismissButton = { androidx.compose.material3.TextButton(onClick = { pendingDownload = null }) { Text(com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.ui_cancel)) } }
+            dismissButton = { com.veritas.reader.ui.kit.TextButton(onClick = { pendingDownload = null }) { Text(com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.ui_cancel)) } }
         )
     }
 

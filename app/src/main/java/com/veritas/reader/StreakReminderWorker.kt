@@ -37,7 +37,7 @@ class StreakReminderWorker(
         val reminder = streakReminderFor(today, snapshot, settings.dailyGoalMinutes) ?: return Result.success()
         val manager = applicationContext.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
         manager.createNotificationChannel(
-            NotificationChannel(CHANNEL_ID, "Reading reminders", NotificationManager.IMPORTANCE_DEFAULT)
+            NotificationChannel(CHANNEL_ID, AppText.get(applicationContext, R.string.notif_channel_reminders), NotificationManager.IMPORTANCE_DEFAULT)
         )
         val intent = Intent(applicationContext, MainActivity::class.java).apply {
             flags = Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_CLEAR_TOP
@@ -51,8 +51,8 @@ class StreakReminderWorker(
                 NOTIFICATION_ID,
                 NotificationCompat.Builder(applicationContext, CHANNEL_ID)
                     .setSmallIcon(R.drawable.ic_stat_veritas)
-                    .setContentTitle("Your ${reminder.streakDays}-day streak is at risk")
-                    .setContentText("Read or listen today to keep it going. ${reminder.remainingMinutes} min left toward your daily goal.")
+                    .setContentTitle(AppText.plural(applicationContext, R.plurals.notif_streak_title, reminder.streakDays, reminder.streakDays))
+                    .setContentText(AppText.plural(applicationContext, R.plurals.notif_streak_text, reminder.remainingMinutes.toInt(), reminder.remainingMinutes.toInt()))
                     .setContentIntent(pending)
                     .setAutoCancel(true)
                     .build()
@@ -97,6 +97,6 @@ internal fun streakReminderFor(
     val todayMinutes = (snapshot.readingMillisByDate[todayKey] ?: 0L) / 60_000L
     val remainingMinutes = dailyGoalMinutes - todayMinutes
     if (remainingMinutes <= 0L) return null
-    val streak = ReaderTrackerMath.currentStreak(snapshot.activeDateKeys, today.minusDays(1).toString())
+    val streak = ReaderTrackerMath.streakEndingOn(snapshot.activeDateKeys + snapshot.restoredDateKeys, today.minusDays(1).toString())
     return if (streak >= 2) StreakReminder(streak, remainingMinutes) else null
 }

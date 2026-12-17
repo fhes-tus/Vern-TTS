@@ -2,7 +2,6 @@ package com.veritas.reader
 
 
 import android.app.Activity
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Box
@@ -31,12 +30,12 @@ import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.core.view.WindowCompat
+import com.veritas.reader.ui.bookFace
 
 
-internal val LocalVeritasPackId = staticCompositionLocalOf { "vern_media" }
+internal val LocalVeritasPackId = staticCompositionLocalOf { VeritasThemePackCatalog.DEFAULT_ID }
 
 object VeritasPackStyle {
     /** Shared layout identity used by real screens as well as the pack previews. */
@@ -52,53 +51,17 @@ object VeritasPackStyle {
         "one_ui" -> 18.dp
         "material_you" -> 16.dp
         "liquid_glass" -> 14.dp
-        else -> 12.dp
+        else -> 16.dp
     }
 
     internal val libraryPlayerHeight = 58.dp
     internal const val readerPlayerHeightDp = 52
 
-    internal fun readerPlayerCornerRadius(packId: String): androidx.compose.ui.unit.Dp =
-        when (VeritasThemePackCatalog.normalizePackId(packId)) {
-            "one_ui" -> 20.dp
-            "material_you", "liquid_glass" -> 32.dp
-            else -> 28.dp
-        }
-
     fun chromeElevation(packId: String): androidx.compose.ui.unit.Dp = when (VeritasThemePackCatalog.normalizePackId(packId)) {
         "liquid_glass" -> 6.dp
         "one_ui" -> 5.dp
         "material_you" -> 3.dp
-        else -> 1.dp
-    }
-
-    @Composable
-    fun navigationBrush(scheme: ColorScheme): Brush {
-        val opacity = if (VeritasThemeState.reduceTransparency || VeritasThemeState.themeId.contains("high_contrast")) 1f else chromeOpacity(currentPackId())
-        val isDark = scheme.background.luminance() < 0.3f
-        val highContrastBlack = VeritasThemeState.themeId.contains("high_contrast") || VeritasThemeCatalog.normalizeThemeId(VeritasThemeState.themeId) == "amoled"
-        if (isDark && (VeritasThemeState.amoledMode || highContrastBlack)) return SolidColor(Color.Black.copy(alpha = opacity))
-        if (isDark) {
-            val top = blendColors(scheme.surface, scheme.primary, 0.035f)
-            val bottom = blendColors(scheme.surface, scheme.background, 0.32f)
-            return Brush.verticalGradient(listOf(top.copy(alpha = opacity), bottom.copy(alpha = opacity)))
-        }
-        return when (currentPackId()) {
-            "material_you" -> Brush.verticalGradient(listOf(scheme.secondaryContainer.copy(alpha = opacity), scheme.surface.copy(alpha = opacity)))
-            "one_ui" -> Brush.verticalGradient(listOf(scheme.surfaceContainerHigh.copy(alpha = opacity), scheme.surface.copy(alpha = opacity)))
-            "liquid_glass" -> Brush.verticalGradient(listOf(scheme.surface.copy(alpha = opacity), blendColors(scheme.surface, scheme.primary, 0.04f).copy(alpha = opacity), scheme.surface.copy(alpha = opacity)))
-            else -> SolidColor(scheme.surface.copy(alpha = opacity))
-        }
-    }
-
-    @Composable
-    fun navigationBorderBrush(scheme: ColorScheme): Brush {
-        if (glassChromeEnabled()) return SolidColor(scheme.outlineVariant.copy(alpha = .55f))
-        return when (currentPackId()) {
-            "material_you" -> SolidColor(scheme.outlineVariant.copy(alpha = 0.55f))
-            "one_ui" -> SolidColor(scheme.primary.copy(alpha = 0.28f))
-            else -> SolidColor(scheme.outlineVariant.copy(alpha = 0.35f))
-        }
+        else -> 0.dp // Neumorphic draws its own relief.
     }
 
     fun playerSurfaceColorForPack(scheme: ColorScheme, packId: String, opaque: Boolean = false): Color {
@@ -118,10 +81,9 @@ object VeritasPackStyle {
     )
 
     fun chromeOpacity(packId: String): Float = when (VeritasThemePackCatalog.normalizePackId(packId)) {
-        "one_ui" -> 0.90f
         "liquid_glass" -> 0.36f
-        "material_you" -> 0.85f
-        else -> 0.90f
+        // Without a blur behind it, a see-through bar only mixes the page's words with its own.
+        else -> 1f
     }
 
     fun playerOpacity(packId: String): Float =
@@ -133,30 +95,14 @@ object VeritasPackStyle {
         !VeritasThemeState.reduceTransparency && !VeritasThemeState.themeId.contains("high_contrast")
 
     @Composable
-    fun filterContainerColor(scheme: ColorScheme): Color =
-        if (currentPackId() == "material_you") scheme.tertiaryContainer else scheme.primary
-
-    @Composable
-    fun onFilterContainerColor(scheme: ColorScheme): Color =
-        if (currentPackId() == "material_you") scheme.onTertiaryContainer else scheme.onPrimary
-
-    @Composable
-    fun filterChipColors(scheme: ColorScheme): androidx.compose.material3.SelectableChipColors =
-        if (currentPackId() == "material_you") androidx.compose.material3.FilterChipDefaults.filterChipColors(
-            selectedContainerColor = scheme.tertiaryContainer,
-            selectedLabelColor = scheme.onTertiaryContainer,
-            selectedLeadingIconColor = scheme.onTertiaryContainer
-        ) else androidx.compose.material3.FilterChipDefaults.filterChipColors()
-
-    @Composable
     fun currentPackId(): String = VeritasThemePackCatalog.normalizePackId(LocalVeritasPackId.current)
 
     @Composable
     fun cardShape(): RoundedCornerShape = when (currentPackId()) {
-        "material_you" -> RoundedCornerShape(34.dp)
+        "material_you" -> RoundedCornerShape(28.dp)
         "liquid_glass" -> RoundedCornerShape(34.dp)
-        "one_ui" -> RoundedCornerShape(28.dp)
-        else -> RoundedCornerShape(18.dp)
+        "one_ui" -> RoundedCornerShape(26.dp)
+        else -> RoundedCornerShape(24.dp)
     }
 
     @Composable
@@ -165,15 +111,13 @@ object VeritasPackStyle {
         return RoundedCornerShape(topStart = radius, topEnd = radius)
     }
 
-    fun headerColorForPack(scheme: ColorScheme, packId: String): Color = if (scheme.background.luminance() < .3f) scheme.background else when (VeritasThemePackCatalog.normalizePackId(packId)) {
-        "material_you" -> scheme.primaryContainer
-        "one_ui" -> scheme.background
-        "liquid_glass" -> scheme.surfaceContainerLow
-        else -> scheme.surface
-    }
+    /** Every page's header is the page itself, so tabs, settings and the PDF viewer line up. */
+    @Suppress("UNUSED_PARAMETER")
+    fun headerColorForPack(scheme: ColorScheme, packId: String): Color = scheme.background
 
     @Composable
-    fun headerColor(scheme: ColorScheme): Color = headerColorForPack(scheme, currentPackId())
+    fun headerColor(scheme: ColorScheme): Color =
+        if (com.veritas.reader.ui.kit.VernMaterial.glass()) Color.Transparent else headerColorForPack(scheme, currentPackId())
 
     @Composable
     fun panelColor(scheme: ColorScheme): Color = when (currentPackId()) {
@@ -184,27 +128,11 @@ object VeritasPackStyle {
     }
 
     @Composable
-    fun coverStageShape(inset: androidx.compose.ui.unit.Dp = 8.dp, bottomRadius: androidx.compose.ui.unit.Dp = 10.dp): RoundedCornerShape {
-        val outerRadius = when (currentPackId()) {
-            "material_you", "liquid_glass" -> 34.dp
-            "one_ui" -> 28.dp
-            else -> 18.dp
-        }
-        val topRadius = (outerRadius - inset).coerceAtLeast(8.dp)
-        return RoundedCornerShape(
-            topStart = topRadius,
-            topEnd = topRadius,
-            bottomStart = bottomRadius,
-            bottomEnd = bottomRadius
-        )
-    }
-
-    @Composable
     fun compactShape(): RoundedCornerShape = when (currentPackId()) {
         "material_you" -> RoundedCornerShape(28.dp)
         "liquid_glass" -> RoundedCornerShape(28.dp)
         "one_ui" -> RoundedCornerShape(18.dp)
-        else -> RoundedCornerShape(12.dp)
+        else -> RoundedCornerShape(18.dp)
     }
 
     @Composable
@@ -212,7 +140,14 @@ object VeritasPackStyle {
         "material_you" -> RoundedCornerShape(50)
         "liquid_glass" -> RoundedCornerShape(50)
         "one_ui" -> RoundedCornerShape(16.dp)
-        else -> RoundedCornerShape(10.dp)
+        else -> RoundedCornerShape(14.dp)
+    }
+
+    /** Fields share the button corner, except where that is a pill, which would cut into several lines. */
+    @Composable
+    fun fieldShape(): RoundedCornerShape = when (currentPackId()) {
+        "material_you", "liquid_glass" -> RoundedCornerShape(20.dp)
+        else -> chipShape()
     }
 
     @Composable
@@ -235,41 +170,7 @@ object VeritasPackStyle {
     fun navigationCornerRadius(): androidx.compose.ui.unit.Dp = when (currentPackId()) {
         "material_you", "liquid_glass" -> 34.dp
         "one_ui" -> 28.dp
-        else -> 18.dp
-    }
-
-    @Composable
-    fun bottomNavShape(): RoundedCornerShape {
-        val radius = navigationCornerRadius()
-        return RoundedCornerShape(topStart = radius, topEnd = radius, bottomStart = 0.dp, bottomEnd = 0.dp)
-    }
-
-    @Composable
-    fun bottomNavPadding(): androidx.compose.ui.unit.Dp = 0.dp
-
-    @Composable
-    fun cardBorder(colorScheme: ColorScheme): BorderStroke = if (VeritasThemeState.themeId.contains("high_contrast"))
-        BorderStroke(1.dp, colorScheme.outline) else when (currentPackId()) {
-        "liquid_glass" -> {
-            val dark = colorScheme.background.luminance() < 0.3f
-            BorderStroke(
-                1.dp,
-                Brush.verticalGradient(
-                    if (dark) listOf(
-                        Color.White.copy(alpha = 0.44f),
-                        Color.White.copy(alpha = 0.10f),
-                        colorScheme.primary.copy(alpha = 0.17f),
-                        Color.White.copy(alpha = 0.20f)
-                    ) else listOf(
-                        Color.White.copy(alpha = 0.76f),
-                        colorScheme.primary.copy(alpha = 0.14f),
-                        Color.White.copy(alpha = 0.32f)
-                    )
-                )
-            )
-        }
-        "material_you", "one_ui" -> BorderStroke(0.dp, Color.Transparent)
-        else -> BorderStroke(1.dp, colorScheme.outlineVariant.copy(alpha = 0.4f))
+        else -> 26.dp
     }
 
     @Composable
@@ -279,49 +180,17 @@ object VeritasPackStyle {
         if (dark && (VeritasThemeState.amoledMode || highContrastBlack)) {
             return SolidColor(Color.Black)
         }
+        // Relief only reads when the card and the page are the same material.
+        if (currentPackId() == VeritasThemePackCatalog.NEUMORPHIC) return SolidColor(colorScheme.background)
+        if (com.veritas.reader.ui.kit.VernMaterial.glass()) return remember(colorScheme) { com.veritas.reader.ui.kit.glassPageBrush(colorScheme) }
+        if (currentPackId() == "material_you" || currentPackId() == "one_ui") return SolidColor(colorScheme.background)
         if (dark) {
             val base = colorScheme.background
             val shaded = blendColors(base, colorScheme.surface, 0.24f)
             val themeTint = blendColors(base, colorScheme.primary, 0.045f)
             return Brush.verticalGradient(listOf(base, shaded, themeTint, base))
         }
-        return when (currentPackId()) {
-        "liquid_glass" -> Brush.verticalGradient(
-            listOf(
-                colorScheme.background,
-                blendColors(colorScheme.background, colorScheme.primaryContainer, 0.14f),
-                colorScheme.background
-            )
-        )
-
-        "one_ui" -> Brush.verticalGradient(
-            listOf(
-                blendColors(colorScheme.background, colorScheme.secondaryContainer, 0.20f),
-                colorScheme.background,
-                colorScheme.background,
-                blendColors(colorScheme.background, colorScheme.surfaceVariant, 0.72f)
-            )
-        )
-
-        "material_you" -> Brush.verticalGradient(
-            listOf(
-                colorScheme.background,
-                blendColors(colorScheme.background, colorScheme.surfaceVariant, 0.76f),
-                blendColors(colorScheme.background, colorScheme.primaryContainer, 0.22f),
-                blendColors(colorScheme.background, colorScheme.tertiaryContainer, 0.16f),
-                colorScheme.background
-            )
-        )
-
-        else -> Brush.verticalGradient(
-            listOf(
-                colorScheme.background,
-                blendColors(colorScheme.background, colorScheme.primaryContainer, 0.08f),
-                colorScheme.background,
-                blendColors(colorScheme.background, colorScheme.secondaryContainer, 0.10f)
-            )
-        )
-        }
+        return SolidColor(colorScheme.background)
     }
 
     @Composable
@@ -329,21 +198,12 @@ object VeritasPackStyle {
 }
 
 
-fun packPreviewSymbols(packId: String): String =
-    when (VeritasThemePackCatalog.normalizePackId(packId)) {
-        "material_you" -> "rounded â€¢ adaptive â€¢ soft"
-        "liquid_glass" -> "frosted / translucent / floating"
-        "one_ui" -> "large â€¢ reachable â€¢ calm"
-        else -> "media â€¢ compact â€¢ bold"
-    }
-
-
-// Swatches are the theme's REAL scheme values â€” [background, primary, key accent] â€”
+// Swatches are the theme's REAL scheme values — [background, primary, key accent] —
 // so what the picker shows is exactly what the app paints once the theme is applied.
 fun themePreviewColors(themeId: String): List<Color> {
     return when (VeritasThemeCatalog.normalizeThemeId(themeId)) {
-        "light" -> listOf(Color(0xFFFAF7F2), Color(0xFFC07318), Color(0xFF52695C))
-        "neon" -> listOf(Color(0xFF08090C), Color(0xFF00E5FF), Color(0xFF00E676))
+        "light" -> listOf(Color(0xFFF8F9F8), Color(0xFF1F5C47), Color(0xFF9C3F57))
+        "neon" -> listOf(Color(0xFF08090C), Color(0xFF6FD3E3), Color(0xFF7FD6A4))
         "dark_high_contrast" -> listOf(Color.Black, Color.White, Color(0xFFFFD400))
         "white_high_contrast" -> listOf(Color.White, Color.Black, Color(0xFF004B65))
         "amoled" -> listOf(Color.Black, Color(0xFF90CAF9), Color(0xFF80CBC4))
@@ -360,9 +220,9 @@ fun themePreviewColors(themeId: String): List<Color> {
         "midnight_light" -> listOf(Color(0xFFF8FAFC), Color(0xFF4338CA), Color(0xFF0E7490))
         "midnight_dark" -> listOf(Color(0xFF0F172A), Color(0xFFA79BFF), Color(0xFF9BD8E0))
         "midnight_system" -> listOf(Color(0xFFF8FAFC), Color(0xFF0F172A), Color(0xFFA79BFF))
-        "dark" -> listOf(Color(0xFF151515), Color(0xFFE5A93C), Color(0xFF81B29A))
-        "system" -> listOf(Color(0xFFFAF7F2), Color(0xFF151515), Color(0xFFC07318))
-        else -> listOf(Color(0xFF151515), Color(0xFFE5A93C), Color(0xFF81B29A))
+        "dark" -> listOf(Color(0xFF151515), Color(0xFF93CDB4), Color(0xFFE5A0B1))
+        "system" -> listOf(Color(0xFFF8F9F8), Color(0xFF151515), Color(0xFF1F5C47))
+        else -> listOf(Color(0xFF151515), Color(0xFF93CDB4), Color(0xFFE5A0B1))
     }
 }
 
@@ -466,8 +326,9 @@ internal fun VeritasTheme(systemBarColor: Color? = null, content: @Composable ()
                 val file = CoverExtractor.coverFile(context, activeDocId)
                 if (file != null && file.exists()) {
                     runCatching {
-                        val bmp = android.graphics.BitmapFactory.decodeFile(file.absolutePath)
-                        if (bmp != null) androidx.palette.graphics.Palette.from(bmp).generate() else null
+                        // A small copy is enough to pick colours; the full cover can be several megapixels.
+                        val bmp = BookCoverLoader.decodeLarge(maxSide = 200) { file.inputStream() }
+                        if (bmp != null) androidx.palette.graphics.Palette.from(bmp).generate().also { bmp.recycle() } else null
                     }.getOrNull()
                 } else null
             }
@@ -477,6 +338,7 @@ internal fun VeritasTheme(systemBarColor: Color? = null, content: @Composable ()
         }
     }
 
+    val wallpaper = wallpaperScheme(context, selectedPack, resolvedTheme, !isLight, VeritasThemeState.wallpaperColors)
     val baseColorScheme = veritasColorScheme(resolvedTheme, context)
     val palette = coverPalette
 
@@ -486,7 +348,7 @@ internal fun VeritasTheme(systemBarColor: Color? = null, content: @Composable ()
         baseColorScheme
     }
 
-    val colorScheme = veritasAppearanceColorScheme(
+    val colorScheme = wallpaper ?: veritasAppearanceColorScheme(
         base = blendedColorScheme,
         packId = selectedPack,
         themeId = resolvedTheme,
@@ -527,8 +389,9 @@ internal fun VeritasTheme(systemBarColor: Color? = null, content: @Composable ()
                 shapes = veritasPackShapes(selectedPack),
                 content = {
                     androidx.compose.runtime.CompositionLocalProvider(
-                        androidx.compose.material3.LocalContentColor provides colorScheme.onBackground
-                    ) { content() }
+                        androidx.compose.material3.LocalContentColor provides colorScheme.onBackground,
+                        com.veritas.reader.ui.screens.LocalVernBookFace provides uiFont.bookFace()
+                    ) { com.veritas.reader.ui.kit.VernGlassWindow { content() } }
                 }
             )
         }
@@ -536,8 +399,7 @@ internal fun VeritasTheme(systemBarColor: Color? = null, content: @Composable ()
 }
 
 internal fun veritasPackTypography(base: androidx.compose.material3.Typography, packId: String): androidx.compose.material3.Typography {
-    // Packs own component shapes/materials; text roles stay consistent throughout Vern.
-    return base
+    return platformTypography(base, packId, VeritasThemeState.uiFontId)
 }
 
 internal fun veritasPackShapes(packId: String): Shapes {
@@ -567,16 +429,49 @@ internal fun veritasPackShapes(packId: String): Shapes {
         )
 
         else -> Shapes(
-            extraSmall = RoundedCornerShape(6.dp),
-            small = RoundedCornerShape(10.dp),
-            medium = RoundedCornerShape(14.dp),
-            large = RoundedCornerShape(20.dp),
-            extraLarge = RoundedCornerShape(26.dp)
+            extraSmall = RoundedCornerShape(10.dp),
+            small = RoundedCornerShape(14.dp),
+            medium = RoundedCornerShape(18.dp),
+            large = RoundedCornerShape(24.dp),
+            extraLarge = RoundedCornerShape(30.dp)
         )
     }
 }
 
-internal fun veritasAmoledColorScheme(base: ColorScheme): ColorScheme = veritasDarkSurfaceScheme(base, true)
+/**
+ * Neumorphic clay. Page and cards share one mid-tone, because a highlight needs something darker
+ * than white and a shadow something lighter than black. The theme keeps its hue and accents; only
+ * the neutrals change, and the quieter ink is darkened until it is readable on them.
+ */
+internal fun veritasSoftScheme(base: ColorScheme, amoled: Boolean): ColorScheme {
+    val dark = base.background.luminance() < .3f
+    val clay = when {
+        dark && amoled -> Color.Black
+        dark -> blendColors(Color(0xFF26282D), base.primary, .035f)
+        // One cool, neutral clay whatever the accent, as in design-refs/neumorphic (owner, 15 December 2026); the
+        // theme shows in its accents only.
+        else -> blendColors(Color(0xFFE6E9EF), base.primary, .02f)
+    }
+    // A black page cannot show a shadow, so cards there are lifted by tone as well.
+    val card = if (dark && amoled) blendColors(Color(0xFF15161A), base.primary, .03f) else clay
+    val lifted = blendColors(card, Color.White, if (dark) .035f else .30f)
+    val sunk = blendColors(card, Color.Black, if (dark) .16f else .045f)
+    // Soft slate ink rather than black, which looks cut out of clay.
+    val ink = if (dark) Color(0xFFF1F1F3) else blendColors(Color(0xFF2F3440), base.onSurface, .2f)
+    val quiet = com.veritas.reader.ui.kit.readableInk(
+        if (dark) Color(0xFFB9BCC4) else Color(0xFF6B7180), sunk, 4.6f)
+    fun tint(color: Color) = blendColors(card, color, if (dark) .20f else .16f)
+    return veritasReadableInk(base.copy(
+        background = clay, onBackground = ink, surface = card, onSurface = ink,
+        surfaceDim = sunk, surfaceBright = lifted, surfaceVariant = sunk, onSurfaceVariant = quiet,
+        surfaceContainerLowest = clay, surfaceContainerLow = card, surfaceContainer = card,
+        surfaceContainerHigh = card, surfaceContainerHighest = lifted, surfaceTint = Color.Transparent,
+        primaryContainer = tint(base.primary), onPrimaryContainer = ink,
+        secondaryContainer = tint(base.secondary), onSecondaryContainer = ink,
+        tertiaryContainer = tint(base.tertiary), onTertiaryContainer = ink,
+        outline = blendColors(card, ink, .38f), outlineVariant = blendColors(card, ink, .12f)
+    ))
+}
 
 /** One quiet, theme-tinted neutral ladder. AMOLED moves the dark page tone onto cards. */
 internal fun veritasDarkSurfaceScheme(base: ColorScheme, amoled: Boolean): ColorScheme {
@@ -629,37 +524,11 @@ internal fun veritasPackColorScheme(base: ColorScheme, packId: String, themeId: 
     val pack = VeritasThemePackCatalog.normalizePackId(packId)
     // Keep color identity and accessibility schemes separate from the component material.
     if (themeId.contains("high_contrast")) return base
+    if (pack == VeritasThemePackCatalog.NEUMORPHIC) return veritasSoftScheme(base, amoledMode || themeId == "amoled")
+    if (pack == "material_you") return materialYouScheme(base, amoledMode || themeId == "amoled")
+    if (pack == "one_ui") return oneUiScheme(base)
     if (themeId == "amoled") return veritasDarkSurfaceScheme(base, true)
     val dark = base.background.luminance() < 0.3f
-    val packed = when (pack) {
-        "material_you" -> {
-            // Keep three expressive tonal roles, with a softer tertiary tint for
-            // playback and filters. Wallpaper palettes retain their generated tertiary.
-            val third = if (themeId.isBlank() || themeId == "material_you") base.tertiary
-                else themePreviewColors(themeId).last()
-            val primaryContainer = blendColors(base.surface, base.primary, if (dark) .24f else .22f)
-            val secondaryContainer = blendColors(base.surface, base.secondary, if (dark) .22f else .18f)
-            val tertiaryContainer = blendColors(base.surface, third, if (dark) .14f else .12f)
-            base.copy(
-                primaryContainer = primaryContainer, onPrimaryContainer = base.onSurface,
-                secondaryContainer = secondaryContainer, onSecondaryContainer = base.onSurface,
-                tertiary = third, tertiaryContainer = tertiaryContainer, onTertiaryContainer = base.onSurface,
-                surfaceContainerLowest = base.surface,
-                surfaceContainerLow = blendColors(base.surface, base.primary, if (dark) .045f else .055f),
-                surfaceContainer = blendColors(base.surface, base.secondary, if (dark) .065f else .08f),
-                surfaceContainerHigh = blendColors(base.surface, base.primary, if (dark) .11f else .14f),
-                surfaceContainerHighest = blendColors(base.surface, third, if (dark) .13f else .16f)
-            )
-        }
-        "one_ui" -> base.copy(
-            surfaceContainerLowest = base.background,
-            surfaceContainerLow = blendColors(base.surface, base.background, .30f),
-            surfaceContainer = base.surface,
-            surfaceContainerHigh = blendColors(base.surface, base.onSurface, if (dark) .04f else .025f),
-            surfaceContainerHighest = blendColors(base.surface, base.onSurface, if (dark) .07f else .045f)
-        )
-        // Glass transparency is controlled per surface, keeping text and dialogs opaque.
-        else -> base
-    }
-    return if (dark) veritasDarkSurfaceScheme(packed, amoledMode) else veritasReadableInk(packed)
+    // Glass transparency is controlled per surface, keeping text and dialogs opaque.
+    return if (dark) veritasDarkSurfaceScheme(base, amoledMode) else veritasReadableInk(base)
 }

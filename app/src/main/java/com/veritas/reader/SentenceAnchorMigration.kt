@@ -98,10 +98,8 @@ internal fun DocumentRepository.ensureSentenceIndex(document: SavedDocument): Sa
     }
 
 private fun DocumentRepository.finishSentenceIndexPreferences(journal: JSONObject) {
-    val documents = journal.getString("documents")
-    val editor = prefs.edit().putString(DocumentRepository.KEY_DOCUMENTS, documents)
-        .putString("${DocumentRepository.KEY_DOCUMENTS}__bak", documents)
-        .putString(DocumentRepository.KEY_ANNOTATIONS, journal.getString("annotations"))
+    // Books and annotations are in the database (written with the anchors); only history lives here.
+    val editor = prefs.edit()
         .putString(DocumentRepository.KEY_READING_HISTORY, journal.getString("history"))
         .remove(INDEX_JOURNAL)
     if (journal.has("resumeIndex") && prefs.getString("resume_document_id", null) == journal.getString("id")) {

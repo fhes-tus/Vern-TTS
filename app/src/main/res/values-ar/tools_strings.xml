@@ -1,0 +1,69 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="narration_title" formatted="false">السرد</string>
+    <string name="narration_switch_detail" formatted="false">امنح الراوي وشخصيات كتابك أصواتًا خاصة بهم.</string>
+    <string name="narration_voices" formatted="false">الأصوات</string>
+    <string name="narration_status_narrator" formatted="false">الراوي</string>
+    <string name="narration_status_dialogue" formatted="false">الحوار</string>
+    <string name="narration_dialogue" formatted="false">حوار آخر</string>
+    <string name="narration_reading_voice" formatted="false">صوت القراءة</string>
+    <string name="narration_in_book" formatted="false">المتحدثون في هذا الكتاب</string>
+    <string name="narration_lines">عدد الجمل المنطوقة: %1$s</string>
+    <string name="narration_give_voice" formatted="false">منح صوت</string>
+    <string name="narration_finding" formatted="false">جارٍ البحث عن المتحدثين في هذا الكتاب…</string>
+    <string name="narration_none" formatted="false">لم يُعثر على متحدثين بأسماء. سيبقى للحوار صوته الخاص.</string>
+    <string name="narration_cast_all" formatted="false">اختيار أصوات للجميع</string>
+    <string name="narration_show_all">عرض الكل (%1$s)</string>
+    <string name="narration_add" formatted="false">إضافة شخصية</string>
+    <string name="narration_open_book" formatted="false">افتح كتابًا لترى من يتحدث فيه.</string>
+    <string name="narration_cloud" formatted="false">يقرأ الصوت السحابي الجميع، لذا تبدو الشخصيات متشابهة. اختر صوتًا من الهاتف أو من Vern للتمييز بينها.</string>
+    <string name="narration_passage" formatted="false">من صفحتك</string>
+    <string name="narration_example" formatted="false">مثال</string>
+    <string name="narration_sample" formatted="false">فتحت ليلى الباب. “هل أنت مستعد للبدء؟” قالت. “تقريبًا”، أجاب سامي.</string>
+    <string name="narration_listen" formatted="false">استمع إلى هذه الصفحة</string>
+    <string name="narration_voice" formatted="false">الصوت</string>
+    <string name="narration_voice_for">صوت %1$s</string>
+    <string name="narration_more_voices" formatted="false">الحصول على أصوات أخرى</string>
+    <string name="narration_female" formatted="false">أنثى</string>
+    <string name="narration_male" formatted="false">ذكر</string>
+    <string name="narration_higher" formatted="false">أعلى</string>
+    <string name="narration_lower" formatted="false">أخفض</string>
+    <string name="narration_reset" formatted="false">إعادة ضبط السرعة والطبقة</string>
+    <string name="narration_strength" formatted="false">القوة</string>
+    <string name="narration_expression_detail" formatted="false">تغيّر الأسئلة وعلامات التعجب السرعة والطبقة قليلًا.</string>
+    <string name="pron_title" formatted="false">النطق</string>
+    <string name="pron_add" formatted="false">إضافة كلمة</string>
+    <string name="pron_edit" formatted="false">تغيير هذه الكلمة</string>
+    <string name="pron_empty" formatted="false">عندما ينطق Vern اسمًا أو كلمة بشكل خاطئ، أضفها هنا مع طريقة نطقها الصحيحة.</string>
+    <string name="pron_common" formatted="false">تصحيحات شائعة</string>
+    <string name="pron_common_detail" formatted="false">الاختصارات وأرقام المراجع والرموز</string>
+    <string name="pron_book_says" formatted="false">عندما يقول الكتاب</string>
+    <string name="pron_vern_says" formatted="false">يقول Vern</string>
+    <string name="pron_hint" formatted="false">اكتبها كما تُنطق، مثل “سيكويل” لـ SQL.</string>
+    <string name="pron_skip" formatted="false">عدم قراءتها بصوت عالٍ</string>
+    <string name="pron_will_say" formatted="false">سيقول Vern</string>
+    <string name="pron_not_read" formatted="false">لا تُقرأ بصوت عالٍ</string>
+    <string name="pron_says">يُقال “%1$s”</string>
+    <string name="pron_more" formatted="false">خيارات أخرى</string>
+    <string name="pron_more_detail" formatted="false">الأحرف الكبيرة والأنماط والتجربة</string>
+    <string name="pron_try" formatted="false">جرّبها على نصك</string>
+    <string name="pron_delete" formatted="false">حذف هذه الكلمة</string>
+    <string name="editor_title" formatted="false">تحرير النص</string>
+    <string name="editor_fix_lines" formatted="false">إصلاح الأسطر المقطوعة</string>
+    <string name="editor_nothing_to_fix" formatted="false">لا شيء يحتاج إلى إصلاح في هذه الصفحة.</string>
+    <string name="editor_select_first" formatted="false">حدد نصًا أولًا.</string>
+    <string name="editor_pages_changed">الصفحات المعدلة: %1$s</string>
+    <string name="editor_replace" formatted="false">استبدال</string>
+    <string name="editor_replace_all" formatted="false">الكل</string>
+    <string name="editor_heading" formatted="false">عنوان</string>
+    <string name="editor_strike" formatted="false">يتوسطه خط</string>
+    <string name="editor_quote" formatted="false">اقتباس</string>
+    <string name="editor_capitals" formatted="false">أحرف كبيرة</string>
+    <string name="editor_title_case" formatted="false">حرف كبير لكل كلمة</string>
+    <string name="editor_wait_for_import" formatted="false">انتظر حتى ينتهي الاستيراد قبل حفظ التغييرات على هذا الكتاب.</string>
+    <string name="editor_book_changed" formatted="false">تغيّر هذا الكتاب أثناء التحرير. انسخ النص أو صدّره قبل فتحه مجددًا.</string>
+    <string name="editor_not_saved" formatted="false">لم تُحفظ تغييراتك. ما زالت هنا، فحاول الحفظ مجددًا.</string>
+    <string name="editor_saved" formatted="false">تم حفظ النص.</string>
+    <string name="shelf_not_started" formatted="false">لم يبدأ بعد</string>
+    <string name="library_my_books" formatted="false">كتبي</string>
+</resources>

@@ -594,8 +594,8 @@ sealed interface VeritasTextEditTarget {
         val label: String
     ) : VeritasTextEditTarget
 
-    data class Part(
-        val partIndex: Int,
+    data class Page(
+        val pageNumber: Int,
         val label: String
     ) : VeritasTextEditTarget
 }
@@ -640,10 +640,12 @@ data class PronunciationRule(
 
 
 object VeritasThemePackCatalog {
-    const val DEFAULT_ID = "veritas_media"
+    const val NEUMORPHIC = "neumorphic"
+    /** Also what settings saved with the removed Vern Media pack ("veritas_media") open as. */
+    const val DEFAULT_ID = NEUMORPHIC
 
     val packOptions: List<Pair<String, String>> = listOf(
-        "veritas_media" to "Vern Media",
+        NEUMORPHIC to "Neumorphic",
         "material_you" to "Material You",
         "liquid_glass" to "Liquid Glass",
         "one_ui" to "One UI"
@@ -655,13 +657,13 @@ object VeritasThemePackCatalog {
 
     fun displayName(id: String): String {
         val normalized = normalizePackId(id)
-        return packOptions.firstOrNull { it.first == normalized }?.second ?: "Vern Media"
+        return packOptions.first { it.first == normalized }.second
     }
 }
 
 object VeritasThemeCatalog {
-    const val DEFAULT_ID = "midnight_system"
-    const val DEFAULT_FAMILY = "midnight"
+    const val DEFAULT_ID = "system"
+    const val DEFAULT_FAMILY = "sage"
     const val DEFAULT_MODE = "system"
 
     data class ThemeFamilyInfo(

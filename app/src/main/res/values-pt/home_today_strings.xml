@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="home_today_minutes_of_goal">%1$s de %2$s min hoje</string>
+    <string name="home_today_minutes">%1$s min hoje</string>
+    <string name="home_day_streak">sequência de %1$s dias</string>
+</resources>

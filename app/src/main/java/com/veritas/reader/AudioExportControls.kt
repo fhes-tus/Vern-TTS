@@ -7,9 +7,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.produceState
@@ -21,6 +19,8 @@ import com.veritas.reader.ui.screens.menuString
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.io.File
+import com.veritas.reader.ui.kit.FilledTonalButton
+import com.veritas.reader.ui.kit.TextButton
 
 @Composable
 internal fun AudioExportOptions(
@@ -31,7 +31,7 @@ internal fun AudioExportOptions(
 ) {
     val context = LocalContext.current
     val storage by produceState<Pair<Double, Long>?>(null, chunks, rate) {
-        value = withContext(Dispatchers.IO) { estimateAudioExportSeconds(chunks, rate) to context.cacheDir.usableSpace }
+        value = withContext(Dispatchers.IO) { estimateAudioExportSeconds(chunks, rate) to FreeSpace.available(context.cacheDir, context) }
     }
     VernAlertDialog(
         onDismissRequest = onDismiss,
@@ -48,10 +48,10 @@ internal fun AudioExportOptions(
                     if (wavBytes > free) {
                         Text(menuString(R.string.audio_export_wav_space), color = MaterialTheme.colorScheme.error)
                     }
-                    OutlinedButton(onClick = { onExport(AudioExportFormat.M4A) }, modifier = Modifier.fillMaxWidth()) {
+                    FilledTonalButton(onClick = { onExport(AudioExportFormat.M4A) }, modifier = Modifier.fillMaxWidth()) {
                         Text(menuString(R.string.audio_export_m4a, formatVeritasBytes(AudioExportFormat.M4A.estimateBytes(duration))))
                     }
-                    OutlinedButton(onClick = { onExport(AudioExportFormat.WAV) }, modifier = Modifier.fillMaxWidth()) {
+                    FilledTonalButton(onClick = { onExport(AudioExportFormat.WAV) }, modifier = Modifier.fillMaxWidth()) {
                         Text(menuString(R.string.audio_export_wav, formatVeritasBytes(wavBytes)))
                     }
                     Text(menuString(R.string.audio_export_estimate_help), style = MaterialTheme.typography.bodySmall)

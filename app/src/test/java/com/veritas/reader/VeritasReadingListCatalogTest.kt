@@ -104,4 +104,40 @@ class VeritasReadingListCatalogTest {
             charCount = title.length,
             preview = title
         )
+
+    @Test
+    fun restoringTheSameBackupTwiceDoesNotCopyCollections() {
+        val phone = VeritasReadingListCatalog()
+            .createList(title = "Course", now = 100L, id = "course").addDocuments("course", listOf("a", "b"), now = 100L)
+            .createList(title = "lay", now = 110L, id = "lay")
+
+        val once = phone.mergedWith(phone.lists, now = 200L)
+
+        assertEquals(phone, once)
+        assertEquals(phone, once.mergedWith(phone.lists, now = 300L))
+    }
+
+    @Test
+    fun restoringAddsMissingBooksToTheCollectionOfThatName() {
+        val phone = VeritasReadingListCatalog()
+            .createList(title = "Course", now = 100L, id = "here").addDocuments("here", listOf("a", "b"), now = 100L)
+        val backup = VeritasReadingListCatalog()
+            .createList(title = "course", now = 50L, id = "there").addDocuments("there", listOf("b", "c"), now = 50L)
+            .createList(title = "Poems", now = 60L, id = "poems").addDocuments("poems", listOf("d"), now = 60L)
+
+        val merged = phone.mergedWith(backup.lists, now = 200L)
+
+        assertEquals(listOf("here", "poems"), merged.lists.map { it.id })
+        assertEquals("Course", merged.list("here")!!.title)
+        assertEquals(listOf("a", "b", "c"), merged.list("here")!!.documentIds)
+        assertEquals(listOf("d"), merged.list("poems")!!.documentIds)
+    }
+
+    @Test
+    fun aRenamedCollectionKeepsItsNewNameWhenAnOldBackupIsRestored() {
+        val backup = VeritasReadingListCatalog().createList(title = "Old name", now = 50L, id = "same")
+        val phone = backup.renameList("same", "New name", null, now = 100L)
+
+        assertEquals(listOf("New name"), phone.mergedWith(backup.lists, now = 200L).lists.map { it.title })
+    }
 }

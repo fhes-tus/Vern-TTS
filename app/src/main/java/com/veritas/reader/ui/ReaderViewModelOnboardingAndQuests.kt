@@ -151,11 +151,6 @@ fun ReaderViewModel.dismissQuestChecklist() {
     _uiState.update { it.copy(questChecklistDismissed = true, showFirstChapterPrompt = false) }
 }
 
-fun ReaderViewModel.reopenQuestChecklist() {
-    repository.setQuestChecklistDismissed(false)
-    _uiState.update { it.copy(questChecklistDismissed = false) }
-}
-
 internal fun ReaderViewModel.checkOnboardingOverallCompletion() {
     val state = uiState.value
     if (state.hasCompletedOnboarding && !state.questChecklistDismissed &&

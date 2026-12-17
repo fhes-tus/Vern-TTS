@@ -3,7 +3,6 @@ package com.veritas.reader.menutranslation
 import com.google.android.gms.tasks.Task
 import com.google.mlkit.common.model.DownloadConditions
 import com.google.mlkit.common.model.RemoteModelManager
-import com.google.mlkit.nl.translate.TranslateLanguage
 import com.google.mlkit.nl.translate.Translation
 import com.google.mlkit.nl.translate.TranslateRemoteModel
 import com.google.mlkit.nl.translate.TranslatorOptions
@@ -15,9 +14,9 @@ import kotlin.coroutines.resumeWithException
 
 /** Loaded only after Play has installed menu_translation. Kept by the base R8 rules. */
 class MlKitMenuTranslationEngine : MenuTranslationEngine {
-    override fun client(target: String): MenuTranslator {
+    override fun client(source: String, target: String): MenuTranslator {
         val translator = Translation.getClient(TranslatorOptions.Builder()
-            .setSourceLanguage(TranslateLanguage.ENGLISH).setTargetLanguage(target).build())
+            .setSourceLanguage(source).setTargetLanguage(target).build())
         return object : MenuTranslator {
             override suspend fun prepare(allowMobile: Boolean) {
                 val conditions = DownloadConditions.Builder()

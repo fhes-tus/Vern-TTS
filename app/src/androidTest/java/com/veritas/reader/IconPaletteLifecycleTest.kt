@@ -42,6 +42,7 @@ class IconPaletteLifecycleTest {
                     }
                 }
             }
+            if (rule.onAllNodesWithTag("icon-show-all").fetchSemanticsNodes().isNotEmpty()) rule.onNodeWithTag("icon-show-all").performScrollTo().performClick()
             rule.onNodeWithTag("icon-palette-ocean").performScrollTo().performClick()
             rule.onNodeWithTag("icon-palette-ocean").assertIsDisplayed()
             android.os.SystemClock.sleep(700)

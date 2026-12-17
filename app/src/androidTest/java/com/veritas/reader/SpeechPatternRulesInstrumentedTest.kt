@@ -7,7 +7,7 @@ import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.test.platform.app.InstrumentationRegistry
-import com.veritas.reader.ui.screens.PronunciationRulesDialog
+import com.veritas.reader.ui.screens.PronunciationSheet
 import org.junit.Assert.*
 import org.junit.Rule
 import org.junit.Test
@@ -26,7 +26,7 @@ class SpeechPatternRulesInstrumentedTest {
                 var rules by remember { mutableStateOf(repository.loadPronunciationRules()) }
                 var draft by remember { mutableStateOf(SpeechRuleDraft()) }
                 VeritasTheme {
-                    PronunciationRulesDialog(rules, VoiceSettings(), draft, null, { draft = it }, {
+                    PronunciationSheet(rules, VoiceSettings(), draft, null, { draft = it }, {
                         val candidate = draft.rule()
                         rules = repository.addPronunciationRule(candidate.find, candidate.replaceWith, draft.kind, draft.caseSensitive, draft.id)
                         draft = SpeechRuleDraft()
@@ -54,13 +54,13 @@ class SpeechPatternRulesInstrumentedTest {
     }
 
     @Test fun referencePresetCanBeSavedEditedAndPreviewedAsSpokenNumbers() = withEditor { repository ->
-        ui.onNodeWithText("References [n]").performClick()
-        ui.onNodeWithTag("speech-rule-save").performScrollTo().performClick()
+        addCommonFix("References [n]")
         ui.waitUntil(5000) { repository.loadPronunciationRules().size == 1 }
+        ui.onNodeWithTag("sheet-back").performClick()
         val id = repository.loadPronunciationRules().single().id
         assertEquals("Before after.", DocumentRepository(context).applyPronunciationRules("Before[12] after."))
         ui.onNodeWithTag("speech-rule-edit-$id").performScrollTo().performClick()
-        ui.onNodeWithTag("speech-action-say").performScrollTo().performClick()
+        ui.onNodeWithTag("speech-action-skip").performScrollTo().performClick()
         ui.onNodeWithTag("speech-rule-replacement").performScrollTo().performTextReplacement("reference \$1")
         ui.onNodeWithTag("speech-rule-test-input").performScrollTo().performTextReplacement("Before[12] after.")
         androidx.test.espresso.Espresso.closeSoftKeyboard()
@@ -69,13 +69,14 @@ class SpeechPatternRulesInstrumentedTest {
         val screenshot = File(context.filesDir, "speech-pattern-editor.png")
         screenshot.outputStream().use { ui.onNode(isDialog()).captureToImage().asAndroidBitmap().compress(Bitmap.CompressFormat.PNG, 100, it) }
         preserveSpeechTestArtifact(context, screenshot)
-        ui.onNodeWithTag("speech-rule-save").performScrollTo().performClick()
+        ui.onNodeWithTag("speech-rule-save").performClick()
         ui.waitUntil(5000) { repository.loadPronunciationRules().single().replaceWith == "reference \$1" }
         assertEquals(id, repository.loadPronunciationRules().single().id)
         assertEquals(SpeechRuleKind.PATTERN, DocumentRepository(context).loadPronunciationRules().single().matchKind)
     }
 
     @Test fun invalidRegexCannotBeSavedAndAnEmptyPreviewCannotBeAuditioned() = withEditor { repository ->
+        openMoreOptions()
         ui.onNodeWithTag("speech-kind-REGEX").performScrollTo().performClick()
         ui.onNodeWithTag("speech-action-skip").performScrollTo().performClick()
         ui.onNodeWithTag("speech-rule-find").performTextReplacement("(")
@@ -86,45 +87,37 @@ class SpeechPatternRulesInstrumentedTest {
         ui.onNodeWithTag("speech-rule-test-input").performScrollTo().performTextReplacement("[12]")
         previewEquals("Nothing will be spoken.")
         ui.onNodeWithTag("speech-rule-audition").assertIsNotEnabled()
-        ui.onNodeWithTag("speech-rule-save").performScrollTo().performClick()
+        ui.onNodeWithTag("speech-rule-save").performClick()
         ui.waitUntil(5000) { repository.loadPronunciationRules().size == 1 }
         assertEquals(SpeechRuleKind.REGEX, repository.loadPronunciationRules().single().matchKind)
     }
 
-    @Test fun onlyMultipleSavedRulesCanBeCollapsedAsAGroup() = withEditor { repository ->
-        ui.onNodeWithText("Starred text").performScrollTo().performClick()
-        ui.onNodeWithTag("speech-rule-save").performScrollTo().performClick()
+    @Test fun aWordCanBeSwitchedOffAndDeleted() = withEditor { repository ->
+        addCommonFix("Starred text")
         ui.waitUntil(5000) { repository.loadPronunciationRules().size == 1 }
         val saved = repository.loadPronunciationRules().single()
-        val listToggle = ui.onNodeWithTag("speech-rule-list-toggle")
-        val savedToggle = ui.onNodeWithTag("speech-rule-toggle-${saved.id}")
-        listToggle.assertDoesNotExist()
-        savedToggle.assertExists()
         assertEquals("Keep  end.", repository.applyPronunciationRules("Keep *terro* end."))
-        ui.onNodeWithText("Dr. → Doctor").performScrollTo().performClick()
-        ui.onNodeWithTag("speech-rule-save").performScrollTo().performClick()
-        ui.waitUntil(5000) { repository.loadPronunciationRules().size == 2 }
-        val other = repository.loadPronunciationRules().single { it.id != saved.id }
-        val otherToggle = ui.onNodeWithTag("speech-rule-toggle-${other.id}")
-        savedToggle.assertDoesNotExist()
-        otherToggle.assertDoesNotExist()
-        listToggle.performScrollTo().performClick()
-        savedToggle.assertExists()
-        otherToggle.assertExists()
-        listToggle.performScrollTo().performClick()
-        savedToggle.assertDoesNotExist()
-        otherToggle.assertDoesNotExist()
-        listToggle.performScrollTo().performClick()
-        savedToggle.performScrollTo().performClick()
-        ui.waitUntil(5000) { !repository.loadPronunciationRules().single { it.id == saved.id }.enabled }
+        ui.onNodeWithTag("sheet-back").performClick()
+        ui.onNodeWithTag("speech-rule-toggle-${saved.id}").performScrollTo().performClick()
+        ui.waitUntil(5000) { !repository.loadPronunciationRules().single().enabled }
         assertEquals("Keep *terro* end.", repository.applyPronunciationRules("Keep *terro* end."))
-        ui.onNodeWithTag("speech-rule-remove-${saved.id}").performScrollTo().performClick()
-        ui.waitUntil(5000) { repository.loadPronunciationRules().map { it.id } == listOf(other.id) }
-        listToggle.assertDoesNotExist()
-        otherToggle.assertExists()
+        ui.onNodeWithTag("speech-rule-edit-${saved.id}").performClick()
+        ui.onNodeWithTag("speech-rule-remove").performScrollTo().performClick()
+        ui.waitUntil(5000) { repository.loadPronunciationRules().isEmpty() }
+    }
+
+    private fun addCommonFix(label: String) {
+        ui.onNodeWithTag("speech-rule-common").performScrollTo().performClick()
+        ui.onNodeWithTag("speech-common-$label").performScrollTo().performClick()
+    }
+
+    private fun openMoreOptions() {
+        ui.onNodeWithTag("speech-rule-new").performClick()
+        ui.onNodeWithTag("speech-rule-more").performScrollTo().performClick()
     }
 
     @Test fun bothSyntaxWalkthroughsFillTheRuleAndProduceTheShownPreview() = withEditor { repository ->
+        openMoreOptions()
         for (kind in listOf(SpeechRuleKind.PATTERN, SpeechRuleKind.REGEX)) {
             ui.onNodeWithTag("speech-kind-${kind.name}").performScrollTo().performClick()
             ui.onNodeWithTag("speech-rule-pattern-guide").performScrollTo().performClick()

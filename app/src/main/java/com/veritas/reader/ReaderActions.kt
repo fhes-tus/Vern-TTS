@@ -222,7 +222,7 @@ fun sendPromptToAi(context: Context, settings: AskAiSettings, subject: String, p
     if (selectedPackage.isBlank()) {
         android.util.Log.w("ReaderActions", "No installed AI assistant found")
         copyTextToClipboard(context, "Vern AI prompt", prompt)
-        Toast.makeText(context, "No installed AI assistant found. Prompt copied.", Toast.LENGTH_LONG).show()
+        Toast.makeText(context, com.veritas.reader.AppText.get(context, com.veritas.reader.R.string.toast_no_ai_app), Toast.LENGTH_LONG).show()
         return
     }
     if (!isPackageInstalled(context, selectedPackage)) {
@@ -453,7 +453,7 @@ fun shareBookmarkAsImage(
     } else {
         canvas.drawText(bookTitleClean, 100f, 1150f, bookTitlePaint)
     }
-    canvas.drawText("Shared via Vern", width - 100f, 1220f, brandingPaint)
+    canvas.drawText(AppText.get(context, R.string.share_card_branding), width - 100f, 1220f, brandingPaint)
 
     val dotPaint = Paint().apply {
         color = quoteColor
@@ -577,7 +577,7 @@ fun shareVocabularyAsImage(
     }
 
     var y = 140f
-    canvas.drawText("VERN VOCABULARY", 100f, y, tagPaint)
+    canvas.drawText(AppText.get(context, R.string.share_card_vocabulary).uppercase(AppText.context(context).resources.configuration.locales[0]), 100f, y, tagPaint)
     y += 70f
     canvas.drawText(entry.word, 100f, y, wordPaint)
     if (!entry.pronunciation.isNullOrBlank()) {
@@ -672,7 +672,7 @@ fun shareVocabularyAsImage(
     } else {
         canvas.drawText(bookTitleClean, 100f, 1200f, bookTitlePaint)
     }
-    canvas.drawText("Shared via Vern", width - 100f, 1270f, brandingPaint)
+    canvas.drawText(AppText.get(context, R.string.share_card_branding), width - 100f, 1270f, brandingPaint)
 
     val shareDir = File(context.cacheDir, "shares").apply { mkdirs() }
     val shareFile = File(shareDir, "Vern_Vocab_${System.currentTimeMillis()}.png")
@@ -690,37 +690,6 @@ fun shareVocabularyAsImage(
     } catch (e: Exception) {
         shareVocabularyAsWords(context, bookTitle, entry)
     }
-}
-
-fun shareNoteText(context: Context, noteText: String) {
-    val pm = context.packageManager
-    val sendIntent = Intent(Intent.ACTION_SEND).apply {
-        type = "text/plain"
-        putExtra(Intent.EXTRA_TEXT, noteText)
-    }
-
-    val resolveInfos = pm.queryIntentActivities(sendIntent, 0)
-    val targetIntents = mutableListOf<Intent>()
-    val noteKeywords = listOf("note", "keep", "memo", "journal", "evernote", "onenote", "notion")
-
-    for (info in resolveInfos) {
-        val packageName = info.activityInfo.packageName
-        val label = info.loadLabel(pm).toString()
-        if (noteKeywords.any { packageName.contains(it, ignoreCase = true) || label.contains(it, ignoreCase = true) }) {
-            val intent = Intent(sendIntent).apply {
-                setPackage(packageName)
-                setClassName(packageName, info.activityInfo.name)
-            }
-            targetIntents.add(intent)
-        }
-    }
-
-    val chooserIntent = Intent.createChooser(sendIntent, "Share note via...").apply {
-        if (targetIntents.isNotEmpty()) {
-            putExtra(Intent.EXTRA_INITIAL_INTENTS, targetIntents.toTypedArray())
-        }
-    }
-    context.startActivity(chooserIntent)
 }
 
 fun shareToAi(
@@ -763,7 +732,7 @@ fun shareToAi(
     }
 
     if (selectedSentences.isEmpty()) {
-        Toast.makeText(context, "No content to share", Toast.LENGTH_SHORT).show()
+        Toast.makeText(context, com.veritas.reader.AppText.get(context, com.veritas.reader.R.string.toast_nothing_to_share), Toast.LENGTH_SHORT).show()
         return
     }
 
@@ -805,7 +774,7 @@ fun shareToAi(
     if (!noPrompt) {
         val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
         clipboard.setPrimaryClip(ClipData.newPlainText("Vern Prompt", prompt))
-        Toast.makeText(context, "Prompt copied to clipboard", Toast.LENGTH_SHORT).show()
+        Toast.makeText(context, com.veritas.reader.AppText.get(context, com.veritas.reader.R.string.toast_prompt_copied), Toast.LENGTH_SHORT).show()
     }
 
     val shareDir = File(context.cacheDir, "shares").apply { mkdirs() }
@@ -859,7 +828,7 @@ fun shareToAi(
         }
     } catch (e: Exception) {
         android.util.Log.e("ReaderActions", "Error sharing markdown to AI: ${e.message}", e)
-        Toast.makeText(context, "Error sharing file: ${e.message}", Toast.LENGTH_SHORT).show()
+        Toast.makeText(context, com.veritas.reader.AppText.get(context, com.veritas.reader.R.string.toast_share_failed), Toast.LENGTH_SHORT).show()
     }
 }
 

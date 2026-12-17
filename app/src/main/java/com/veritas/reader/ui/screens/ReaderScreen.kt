@@ -1,5 +1,7 @@
 package com.veritas.reader.ui.screens
 
+import com.veritas.reader.readerTextFontId
+
 import android.app.Activity
 import android.widget.TextView
 import androidx.compose.animation.AnimatedVisibility
@@ -17,6 +19,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
@@ -30,7 +33,6 @@ import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -93,6 +95,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import com.veritas.reader.ui.kit.Surface
 
 data class ReaderScreenState(
     val document: ReaderDocument,
@@ -194,6 +197,10 @@ fun ReaderScreen(
     onEditExtractedSelection: (ReaderTextSelection) -> Unit,
     onPlayQueue: () -> Unit,
     onVoiceSelected: (TtsVoiceOption) -> Unit,
+    onPreviewVoice: (TtsVoiceOption) -> Unit = {},
+    onLoadVoices: () -> Unit = {},
+    voicesLoading: Boolean = false,
+    voiceEngineControls: VoiceEngineControls = VoiceEngineControls(),
     onReaderModeChange: (ReaderMode) -> Unit,
     onPaperToneModeChange: (PaperToneMode) -> Unit = {},
     onAddGeneralNote: () -> Unit = {},
@@ -234,6 +241,9 @@ fun ReaderScreen(
     val density = LocalDensity.current
     LocalHapticFeedback.current
     var showTools by remember { mutableStateOf(false) }
+    var showControlsSheet by remember { mutableStateOf(false) }
+    var showVoiceList by remember { mutableStateOf(false) }
+    var showFontSheet by remember { mutableStateOf(false) }
     var showDocumentDetails by remember { mutableStateOf(false) }
     var showSearch by remember { mutableStateOf(false) }
     LaunchedEffect(state.searchQuery) {
@@ -569,6 +579,7 @@ fun ReaderScreen(
     }
 
     val isCollapsible = state.readerSettings.collapsibleReaderBars
+    val dockRail = dockAsRail()
     var topBarVisible by rememberSaveable(isCollapsible) { mutableStateOf(true) }
     var bottomBarVisible by rememberSaveable(isCollapsible) { mutableStateOf(true) }
 
@@ -646,6 +657,8 @@ fun ReaderScreen(
                         .recordVeritasBackdrop(effectiveBackdrop, isTransitionSettled && glassEnabled)
                         .background(canvasBg)
                         .padding(top = animatedTopPadding.coerceAtLeast(0.dp))
+                        // Landscape: the dock stands at the right edge, so the page stops short of it.
+                        .padding(end = if (dockRail) DockRailSpace else 0.dp)
                 ) {
                     if (document.chunks.isEmpty()) {
                         Box(
@@ -749,7 +762,7 @@ fun ReaderScreen(
                                         snapAnimationSpec = VeritasMotion.spatial<Float>()
                                     ),
                                     pageSpacing = 0.dp,
-                                    beyondViewportPageCount = 1,
+                                    beyondViewportPageCount = if (com.veritas.reader.AppMemory.lowRam) 0 else 1,
                                     key = { pageItems.getOrNull(it)?.pageNumber ?: it }
                                 ) { pageIndex ->
                                     if (curlPages) {
@@ -856,6 +869,7 @@ fun ReaderScreen(
                         },
                         onSelectAskAiAssistant = onSelectAskAiAssistant,
                         onOpenTextEditor = onOpenTextEditor,
+                        onOpenTextSettings = { showControlsSheet = true },
                         onStartRecord = onStartRecord,
                         onOpenReaderSettings = onOpenReaderSettings,
                         onOpenVoiceStudio = onOpenVoiceStudio,
@@ -905,14 +919,14 @@ fun ReaderScreen(
                     // 3. Floating Bottom Player Panel (Collapsible overlay; does not reserve permanent layout height)
                     Box(
                         modifier = Modifier
-                            .align(Alignment.BottomCenter)
-                            .fillMaxWidth()
-                            .graphicsLayer { translationY = bottomBarOffset }
+                            .align(if (dockRail) Alignment.CenterEnd else Alignment.BottomCenter)
+                            .then(if (dockRail) Modifier.fillMaxHeight() else Modifier.fillMaxWidth())
+                            .graphicsLayer { if (dockRail) translationX = bottomBarOffset else translationY = bottomBarOffset }
                             .testTag("reader-bottom-controls")
                     ) {
                         Column(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalAlignment = Alignment.CenterHorizontally
+                            modifier = if (dockRail) Modifier.fillMaxHeight() else Modifier.fillMaxWidth(),
+                            horizontalAlignment = if (dockRail) Alignment.End else Alignment.CenterHorizontally
                         ) {
                             AnimatedVisibility(
                                 visible = isPlaying && (isTablePlaying || isFigurePlaying),
@@ -952,54 +966,21 @@ fun ReaderScreen(
                         val curReadingPage = if (continuous) visibleReadingPage else pagerState.currentPage
                         val totalPages = pageItems.size.coerceAtLeast(1)
 
-                        PlayerPanel(
+                        ReaderDock(
+                            isPlaying = isPlaying,
+                            isPreparing = com.veritas.reader.PlaybackStateStore.isPreparingFor(document.id),
+                            readerMode = state.readerMode,
                             pageIndex = curReadingPage,
                             pageCount = totalPages,
-                            onPageSelected = { targetPageIndex ->
-                                coroutineScope.launch {
-                                    val target = targetPageIndex.coerceIn(0, (pageItems.size - 1).coerceAtLeast(0))
-                                    if (continuous) {
-                                        continuousState.scrollToItem(target)
-                                    } else {
-                                        navigateReaderPage(target)
-                                    }
-                                    pageItems.getOrNull(target)?.takeIf { it.sentenceRanges.isNotEmpty() }?.let {
-                                        handleSentenceClick(it.sentenceStartIndex)
-                                    }
-                                }
-                            },
-                            isPlaying = isPlaying,
-                            isBackgroundActive = isBackgroundActive,
-                            statusMessage = statusMessage,
-                            rate = rate,
-                            pitch = pitch,
-                            fontSizeSp = readerSettings.fontSizeSp,
-                            sectionSpacingDp = readerSettings.sectionSpacingDp,
-                            queueCount = queueCount,
+                            sleepTimer = sleepTimerSnapshot,
                             canGoPrevious = currentIndex > 0,
                             canGoNext = currentIndex < document.chunks.lastIndex || queueCount > 0,
-                            onPrevious = onPrevious,
                             onPlayPause = onPlayPause,
-                            onStop = onStop,
+                            onPrevious = onPrevious,
                             onNext = onNext,
-                            onRateChange = onRateChange,
-                            onPitchChange = onPitchChange,
-                            onFontSizeChange = onFontSizeChange,
-                            onSectionSpacingChange = onSectionSpacingChange,
-                            onOpenVoiceStudio = onOpenVoiceStudio,
-                            onPlayQueue = onPlayQueue,
-                            onOpenAudioMode = { onReaderModeChange(ReaderMode.LISTEN) },
-                            voices = state.voices,
-                            voiceSettings = state.voiceSettings,
-                            onVoiceSelected = onVoiceSelected,
-                            documentId = document.id,
-                            onToggleDocumentMode = {
-                                if (hasCanvas) {
-                                    onOpenCanvas()
-                                } else {
-                                    onReaderModeChange(ReaderMode.ORIGINAL)
-                                }
-                            }
+                            onModeChange = onReaderModeChange,
+                            onOpenTools = { showControlsSheet = true },
+                            vertical = dockRail
                         )
                     }
 
@@ -1105,8 +1086,61 @@ fun ReaderScreen(
         currentPart = currentPart,
         annotations = annotations,
         onAddBookmarkGroup = onAddBookmarkGroup,
-        onDismissShareToAi = onDismissShareToAi
+        onDismissShareToAi = onDismissShareToAi,
+        onPitchChange = onPitchChange,
+        onVoiceSelected = onVoiceSelected,
+        onPreviewVoice = onPreviewVoice,
+        onLoadVoices = onLoadVoices,
+        voicesLoading = voicesLoading,
+        onListenFontChange = { id -> onReadingSettingsChange(readerSettings.copy(listenFontId = id)) },
+        onOpenOutline = { showOutline = true },
+        onOpenBookmarks = { showBookmarks = true },
+        voiceEngineControls = voiceEngineControls
     )
+
+    if (showControlsSheet) {
+        ReaderControlsSheet(
+            readerSettings = readerSettings,
+            rate = rate,
+            pitch = pitch,
+            voiceSettings = state.voiceSettings,
+            onDismiss = { showControlsSheet = false },
+            onReadingSettingsChange = onReadingSettingsChange,
+            onFontSizeChange = onFontSizeChange,
+            onSectionSpacingChange = onSectionSpacingChange,
+            onPaperToneModeChange = onPaperToneModeChange,
+            onRateChange = onRateChange,
+            onPitchChange = onPitchChange,
+            onOpenRsvp = { showRsvpSpeedReader = true },
+            onOpenAppearance = onOpenReaderSettings,
+            onOpenBookmarks = { showBookmarks = true },
+            onOpenBookNotes = onOpenDocumentNotes,
+            onOpenVoiceList = { showVoiceList = true },
+            onOpenFonts = { showFontSheet = true }
+        )
+    }
+    if (showFontSheet) {
+        ReaderFontSheet(
+            selectedFontId = readerSettings.readerTextFontId(),
+            onBack = { showFontSheet = false; showControlsSheet = true },
+            onDismiss = { showFontSheet = false },
+            onSelect = { id -> onReadingSettingsChange(readerSettings.copy(readerFontId = id)) }
+        )
+    }
+    if (showVoiceList) {
+        ReaderVoiceListSheet(
+            voices = state.voices,
+            voiceSettings = state.voiceSettings,
+            loading = voicesLoading,
+            onLoadVoices = onLoadVoices,
+            onBack = { showVoiceList = false; showControlsSheet = true },
+            onDismiss = { showVoiceList = false },
+            onVoiceSelected = onVoiceSelected,
+            onPreviewVoice = onPreviewVoice,
+            onOpenAdvanced = onOpenVoiceStudio,
+            engineControls = voiceEngineControls
+        )
+    }
 
     JumpToPageDialog(
         isOpen = showJumpToPageDialog,

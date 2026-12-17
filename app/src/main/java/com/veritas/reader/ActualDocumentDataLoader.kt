@@ -17,6 +17,28 @@ internal data class RenderedPage(
     val bitmap: Bitmap
 )
 
+/** What an original is, for the original view. */
+internal enum class OriginalKind { PDF, IMAGE, PRESENTATION, EPUB, DOCX, TEXT, OTHER }
+
+/** Works out the kind of original, reading its first bytes when the name does not say; call it off the main thread. */
+internal fun detectOriginalKind(document: SavedDocument, repository: DocumentRepository, context: Context): OriginalKind {
+    val pdf = detectIsPdf(document, repository, context)
+    val image = detectIsImage(document, repository, context, pdf)
+    val slides = detectIsPresentation(document, pdf, image)
+    val epub = detectIsEpub(document, pdf, image, slides)
+    val docx = detectIsDocx(document, pdf, image, slides, epub)
+    return when {
+        pdf -> OriginalKind.PDF
+        image -> OriginalKind.IMAGE
+        slides -> OriginalKind.PRESENTATION
+        epub -> OriginalKind.EPUB
+        docx -> OriginalKind.DOCX
+        ImportFilePolicy.detect(document.originalFileName, document.originalMimeType).let { it == ImportFormat.TEXT || it == ImportFormat.HTML } ->
+            OriginalKind.TEXT
+        else -> OriginalKind.OTHER
+    }
+}
+
 /**
  * Detects whether the given document format is PDF.
  */
@@ -116,6 +138,7 @@ internal fun detectIsDocx(document: SavedDocument, isPdf: Boolean, isImage: Bool
  */
 internal fun loadPresentationDeck(context: Context, original: Uri, document: SavedDocument): PptxDeck {
     val source = DocumentRepository(context).originalFile(document) ?: stageOriginalArchive(context, original)
+    // (The stored original is used directly; only a shared link is copied, once.)
     val header = ByteArray(8).also { bytes -> source.inputStream().use { java.io.DataInputStream(it).readFully(bytes) } }
     return if (PptLegacyExtractor.isPptFile(header)) {
         val bytes = source.inputStream().use { OriginalArchiveEntries.readBounded(it, 64 * 1024 * 1024) }
@@ -161,9 +184,16 @@ internal fun loadDocxDocument(context: Context, original: Uri, title: String, st
     return DocxDocumentParser.parse(storedOriginal ?: stageOriginalArchive(context, original), title, preserveSourceFormatting = true)
 }
 
+/**
+ * A copy of an original that lives elsewhere on the phone, for the zip readers. Until 15 December 2026 a fresh copy was
+ * made on every open, and for slides on every slide turned; now one copy per original is kept for a day and reused.
+ */
 private fun stageOriginalArchive(context: Context, original: Uri): java.io.File {
     val directory = java.io.File(context.cacheDir, "original_view_archives").apply { mkdirs() }
-    val staged = java.io.File(directory, "${java.util.UUID.randomUUID()}.zip")
+    val name = java.security.MessageDigest.getInstance("SHA-256").digest(original.toString().toByteArray())
+        .joinToString("") { "%02x".format(it) }.take(32)
+    val staged = java.io.File(directory, "$name.zip")
+    if (staged.length() > 0 && System.currentTimeMillis() - staged.lastModified() < 24L * 60 * 60 * 1000) return staged
     try {
         context.contentResolver.openInputStream(original)?.use { input ->
             staged.outputStream().use { output ->
@@ -176,6 +206,7 @@ private fun stageOriginalArchive(context: Context, original: Uri): java.io.File 
             }
         } ?: error("Could not read the original document.")
         // Stored originals normally bypass this fallback. Clean expired cache files.
+        staged.setLastModified(System.currentTimeMillis())
         directory.listFiles()?.filter { it != staged && System.currentTimeMillis() - it.lastModified() > 24L * 60 * 60 * 1000 }?.forEach { it.delete() }
         return staged
     } catch (error: Throwable) { staged.delete(); throw error }
@@ -236,5 +267,3 @@ internal fun loadSlideImageMap(context: Context, original: Uri, slide: PptxSlide
         }.getOrNull()
     }.toMap()
 }
-
-internal fun loadSlideImages(context: Context, original: Uri, slide: PptxSlideContent): List<Bitmap> = loadSlideImageMap(context, original, slide).values.toList()

@@ -19,7 +19,8 @@ internal class KittenEngine(context: Context, voiceId: String, role: SpeechModel
     },OfflineTts::free)
     @Volatile private var closed = false
     override val sampleRate: Int get() = 24000
-    override fun isReady() = !closed && runBlocking { native.use { it.isReady } }
+    override fun isReady() = !closed && runBlocking { awaitReady() }
+    override suspend fun awaitReady(): Boolean = !closed && withContext(Dispatchers.Default) { native.use { it.isReady } }
     override suspend fun synthesize(sentence: String,rate: Float,pitch: Float): ShortArray? = synthesizeFloat(sentence,rate,pitch)?.pcm16()
     override suspend fun synthesizeFloat(sentence: String,rate: Float,pitch: Float): FloatPcmAudio? = withContext(Dispatchers.Default) {
         val clean = NeuralSpeechText.prepare(sentence)
@@ -29,11 +30,27 @@ internal class KittenEngine(context: Context, voiceId: String, role: SpeechModel
         if(closed || generated.samples.isEmpty()) return@withContext null
         val pcm = PcmPitchShift.apply(generated.samples, generated.sampleRate, pitch)
         fadeKittenTail(pcm, generated.sampleRate)
-        FloatPcmAudio(pcm, generated.sampleRate)
+        // Kitten stops almost at once after a full stop, so sentences ran into each other (owner, 16 December 2026).
+        val gap = (generated.sampleRate * kittenSentenceGapMs(clean, rate) / 1000L).toInt()
+        FloatPcmAudio(if (gap > 0) pcm.copyOf(pcm.size + gap) else pcm, generated.sampleRate)
     }
     override fun setPlaybackActive(active: Boolean) = native.setPlaybackActive(active)
     override fun shutdown() { closed = true; native.close() }
     override suspend fun awaitShutdown() = native.awaitClosed()
+}
+
+/**
+ * The pause Kitten leaves after [text]: a breath after a sentence, a shorter one after a clause, none mid-sentence.
+ * Faster reading shortens it.
+ */
+internal fun kittenSentenceGapMs(text: String, rate: Float): Long {
+    val end = text.trimEnd().trimEnd('"', '\'', '”', '’', ')', ']').lastOrNull() ?: return 0L
+    val base = when (end) {
+        '.', '!', '?', '…' -> 340L
+        ',', ';', ':', '—', '–' -> 150L
+        else -> 0L
+    }
+    return (base / rate.coerceIn(0.5f, 3f)).toLong()
 }
 
 /** Smooth the discontinuity between the vocoder's final samples and playback silence. */

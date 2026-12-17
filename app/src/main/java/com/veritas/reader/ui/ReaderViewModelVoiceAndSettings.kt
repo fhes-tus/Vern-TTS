@@ -13,7 +13,6 @@ import com.veritas.reader.PlaybackStateStore
 import com.veritas.reader.PronunciationRule
 import com.veritas.reader.ReaderSettings
 import com.veritas.reader.TtsVoiceOption
-import com.veritas.reader.VeritasThemeState
 import com.veritas.reader.VoiceManager
 import com.veritas.reader.VoiceSettings
 import com.veritas.reader.VernSettingsProfile
@@ -27,7 +26,6 @@ import com.veritas.reader.loadPronunciationRules
 import com.veritas.reader.removePronunciationRule
 import com.veritas.reader.sendPlaybackIntent
 import com.veritas.reader.togglePronunciationRule
-import com.veritas.reader.updateVeritasWidgets
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
@@ -97,17 +95,8 @@ fun ReaderViewModel.saveNotesSettings(update: NotesSettings) {
                 _uiState.update { state ->
                     if (state.notesSettings == normalized) state.copy(notesSettings = previous) else state
                 }
-                withContext(Dispatchers.Main) { android.widget.Toast.makeText(getApplication(), "Could not save Notes preferences. Please try again.", android.widget.Toast.LENGTH_LONG).show() }
+                withContext(Dispatchers.Main) { android.widget.Toast.makeText(getApplication(), com.veritas.reader.AppText.get(getApplication(), com.veritas.reader.R.string.toast_notes_prefs_failed), android.widget.Toast.LENGTH_LONG).show() }
             }
-        }
-    }
-}
-
-fun ReaderViewModel.refreshPronunciationRules() {
-    viewModelScope.launch(Dispatchers.IO) {
-        val rules = repository.loadPronunciationRules()
-        withContext(Dispatchers.Main) {
-            _uiState.update { it.copy(pronunciationRules = rules) }
         }
     }
 }
@@ -210,7 +199,7 @@ fun ReaderViewModel.saveVoiceSettings(update: VoiceSettings) {
                 _uiState.update { it.copy(voiceSettings = saved) }
                 PlaybackStateStore.rate = saved.preferredRate
                 PlaybackStateStore.pitch = saved.preferredPitch
-                PlaybackStateStore.statusMessage = "Voice updated: ${saved.displayName}."
+                PlaybackStateStore.statusMessage = com.veritas.reader.AppText.get(getApplication(), com.veritas.reader.R.string.pb_voice_updated, saved.displayName)
                 sendPlaybackIntent(
                     context = getApplication(),
                     action = PlaybackActions.ACTION_UPDATE_PLAYBACK_SETTINGS,
@@ -234,7 +223,6 @@ fun ReaderViewModel.saveNarrationSettings(update: NarrationSettings) {
         withContext(Dispatchers.Main) {
             if (uiState.value.narrationSettings != update) return@withContext
             _uiState.update { it.copy(narrationSettings = saved) }
-            PlaybackStateStore.statusMessage = if (saved.enabled) "Narration mode enabled." else "Narration mode disabled."
             restartCurrentSectionIfPlaying()
         }
     }
@@ -254,15 +242,6 @@ fun ReaderViewModel.saveAskAiSettings(update: AskAiSettings) {
                     importMessage = "Ask AI preference updated: ${saved.assistantLabel}."
                 )
             }
-        }
-    }
-}
-
-fun ReaderViewModel.saveAiPromptTemplate(title: String, instruction: String) {
-    viewModelScope.launch(Dispatchers.IO) {
-        val templates = repository.addAiPromptTemplate(title, instruction)
-        withContext(Dispatchers.Main) {
-            _uiState.update { it.copy(aiPromptTemplates = templates) }
         }
     }
 }
@@ -362,4 +341,56 @@ fun ReaderViewModel.openSystemTtsSettings() {
     runCatching { getApplication<Application>().startActivity(intent) }.onFailure {
         runCatching { getApplication<Application>().startActivity(fallback) }
     }
+}
+
+
+/*
+ * Voice choices shared by Voice & language and the reader/Listen voice lists, so
+ * every screen saves the same VoiceSettings the same way.
+ */
+fun ReaderViewModel.selectVoice(voice: TtsVoiceOption) {
+    val state = uiState.value
+    val targetEngine = VoiceManager.engineForVoice(voice.name) ?: voice.enginePackage
+    val targetEngineLabel = when (targetEngine) {
+        VoiceManager.VERITAS_LITE -> "Vern Lite"
+        VoiceManager.VERITAS_STUDIO -> "Vern Studio"
+        VoiceManager.KITTEN -> "Kitten"
+        "" -> "System default"
+        else -> state.ttsEngines.firstOrNull { it.packageName == targetEngine }?.label ?: targetEngine
+    }
+    saveVoiceSettings(
+        state.voiceSettings.copy(
+            voiceName = voice.name,
+            voiceLabel = voice.label.ifBlank { voice.name },
+            localeTag = voice.localeTag,
+            enginePackage = targetEngine,
+            engineLabel = targetEngineLabel
+        )
+    )
+}
+
+fun ReaderViewModel.selectVoiceEngine(engine: com.veritas.reader.TtsEngineOption) {
+    saveVoiceSettings(
+        uiState.value.voiceSettings.copy(
+            enginePackage = engine.packageName,
+            engineLabel = engine.label,
+            voiceName = "",
+            voiceLabel = "System default voice"
+        )
+    )
+}
+
+fun ReaderViewModel.useSystemDefaultVoice() {
+    saveVoiceSettings(
+        uiState.value.voiceSettings.copy(
+            enginePackage = "",
+            engineLabel = "System default",
+            voiceName = "",
+            voiceLabel = "System default voice"
+        )
+    )
+}
+
+fun ReaderViewModel.refreshVoiceEngines() {
+    updateState { it.copy(ttsEngines = VoiceManager.loadInstalledEngines(getApplication())) }
 }

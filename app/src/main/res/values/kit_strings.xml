@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="kit_field_error">Check this field</string>
+    <string name="kit_exit_message">Your place is saved.</string>
+    <string name="kit_exit_stay">Stay</string>
+</resources>

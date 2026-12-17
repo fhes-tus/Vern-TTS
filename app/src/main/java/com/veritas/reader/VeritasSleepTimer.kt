@@ -49,6 +49,11 @@ data class VeritasSleepTimerSnapshot(
     fun menuLabel(nowMillis: Long = System.currentTimeMillis()): String =
         if (stopAtEndOfSection) "Sleep timer • End of section"
         else "Sleep timer • ${VeritasSleepTimerFormatter.formatRemaining(remainingMillis(nowMillis))}"
+
+    /** [menuLabel] in the reader's language. */
+    fun menuLabel(context: android.content.Context, nowMillis: Long = System.currentTimeMillis()): String =
+        if (stopAtEndOfSection) AppText.get(context, R.string.timer_label_end_of_section)
+        else AppText.get(context, R.string.timer_label_remaining, VeritasSleepTimerFormatter.formatRemaining(context, remainingMillis(nowMillis)))
 }
 
 object VeritasSleepTimerPresets {
@@ -57,6 +62,26 @@ object VeritasSleepTimerPresets {
 }
 
 object VeritasSleepTimerFormatter {
+    /** [formatDuration] in the reader's language and digits. */
+    fun formatDuration(context: android.content.Context, durationMillis: Long): String {
+        val text = AppText.context(context)
+        val numbers = java.text.NumberFormat.getIntegerInstance(text.resources.configuration.locales[0]).apply { isGroupingUsed = false }
+        val totalMinutes = ceil(durationMillis.coerceAtLeast(0L) / 60_000.0).toLong()
+        if (totalMinutes < 60L) return text.getString(R.string.timer_minutes, numbers.format(totalMinutes))
+        val hours = totalMinutes / 60L
+        val minutes = totalMinutes % 60L
+        return if (minutes == 0L) text.getString(R.string.timer_hours, numbers.format(hours))
+        else text.getString(R.string.timer_hours_minutes, numbers.format(hours), numbers.format(minutes))
+    }
+
+    /** [formatRemaining] in the reader's language and digits. */
+    fun formatRemaining(context: android.content.Context, remainingMillis: Long): String {
+        val totalSeconds = ceil(remainingMillis.coerceAtLeast(0L) / 1000.0).toLong()
+        if (totalSeconds / 60L >= 60L) return formatDuration(context, remainingMillis)
+        val locale = AppText.context(context).resources.configuration.locales[0]
+        return String.format(locale, "%d:%02d", totalSeconds / 60L, totalSeconds % 60L)
+    }
+
     fun formatDuration(durationMillis: Long): String {
         val totalMinutes = ceil(durationMillis.coerceAtLeast(0L) / 60_000.0).toLong()
         if (totalMinutes < 60L) return "$totalMinutes min"

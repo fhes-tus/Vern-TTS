@@ -18,7 +18,7 @@ internal object SecureDownloads {
     /** Rebuild origin-sensitive headers after every redirect, never delegate redirects. */
     fun download(url: String, target: File, limit: Long, headers: (URL) -> Map<String, String> = { emptyMap() },
                  checkActive: () -> Unit = {}, onProgress: (Long, Long) -> Unit = { _, _ -> },
-                 openConnection: (URL) -> HttpURLConnection = { it.openConnection() as HttpURLConnection }): Result {
+                 openConnection: (URL) -> HttpURLConnection = { VernHttp.open(it) }): Result {
         var current = httpsUrl(url)
         var complete = false
         try {
@@ -38,7 +38,7 @@ internal object SecureDownloads {
                     } else {
                         require(status == 200) { "Download failed (HTTP $status)." }
                         val expected = connection.contentLengthLong
-                        val available = target.parentFile?.usableSpace ?: 0L
+                        val available = target.parentFile?.let { FreeSpace.available(it) } ?: 0L
                         val effectiveLimit = minOf(limit, available - 16L * 1024 * 1024)
                         require(effectiveLimit > 0 && expected <= effectiveLimit) { "Download is too large or there is insufficient free storage." }
                         var read = 0L

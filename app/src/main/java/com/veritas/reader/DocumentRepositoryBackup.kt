@@ -425,6 +425,7 @@ private fun DocumentRepository.restoreValidatedBackupWithMap(
     require(expected?.allowSettings != false || !containsBackupDeviceSettings(root)) {
         "A shared snapshot cannot change device settings."
     }
+    if (expected?.applySettings == false) deviceSettingsSections.forEach(root::remove)
     if (expected != null && classifyBackupReadings(root, previousDocuments, ::readText) != expected.readings) {
         throw BackupReviewChangedException()
     }
@@ -468,6 +469,7 @@ private fun DocumentRepository.restoreValidatedBackupWithMap(
                 }
             }
             check(editor.commit()) { "Could not recover preferences after restore failure." }
+            ReadingSessionStore.invalidate()
             throw error
         }
     }
@@ -512,8 +514,8 @@ private fun DocumentRepository.applyBackupJsonWithMap(
         // Publish a fresh text file so rollback can keep the previous body intact.
         val fileName = "${UUID.randomUUID()}.txt"
         files.stage(File(docsDir, fileName)) { it.write(text.toByteArray(Charsets.UTF_8)) }
-        val chunks = TextChunker.chunk(text)
         val base = runCatching { SavedDocument.fromJson(obj) }.getOrNull()
+        val chunks = TextChunker.chunk(text, base?.pageCount ?: 0)
         val now = System.currentTimeMillis()
         val document = (base ?: SavedDocument(
             id = newId,
@@ -621,9 +623,9 @@ private fun DocumentRepository.applyBackupJsonWithMap(
             importedRules.add(rule)
         }
     }
-    if (importedRules.isNotEmpty()) {
+    if (importedRules.isNotEmpty() || (replaceExisting && root.has("pronunciationRules"))) {
         val finalRules = if (replaceExisting) importedRules else importedRules + loadPronunciationRules()
-        savePronunciationRules(finalRules.distinctBy { it.id })
+        savePronunciationRules(finalRules.distinctBy { it.id }.distinctBy(SpeechPatternRules::identity))
     }
 
     root.optJSONObject("notesSettings")?.let {
@@ -636,7 +638,14 @@ private fun DocumentRepository.applyBackupJsonWithMap(
         saveVoiceSettings(VoiceSettings.fromJson(it)); true
     } ?: false
     root.optJSONObject("narrationSettings")?.let {
-        saveNarrationSettings(NarrationSettings.fromJson(it))
+        val restored = NarrationSettings.fromJson(it)
+        // A character follows its book, which may have been given a new ID. One whose book did not come back is dropped.
+        val people = restored.characterProfiles.mapNotNull { person ->
+            if (person.bookId.isBlank()) person else idMap[person.bookId]?.let { id -> person.copy(bookId = id) }
+        }
+        val kept = if (replaceExisting) emptyList() else loadNarrationSettings().characterProfiles
+            .filter { mine -> mine.bookId.isNotBlank() && people.none { it.bookId == mine.bookId && CastNames.same(it.name, mine.name) } }
+        saveNarrationSettings(restored.copy(characterProfiles = (people + kept).distinctBy { person -> person.id }))
     }
     root.optJSONObject("askAiSettings")?.let {
         saveAskAiSettings(AskAiSettings.fromJson(it))
@@ -820,31 +829,14 @@ internal fun DocumentRepository.importReadingLists(
     }
     val finalDocumentIds = finalDocuments.map { it.id }.toSet()
     val existingCatalog = if (replaceExisting) VeritasReadingListCatalog() else loadReadingListCatalog()
-    val usedListIds = existingCatalog.lists.map { it.id }.toMutableSet()
-    val importedLists = mutableListOf<VeritasReadingList>()
-    val sourceCatalog = VeritasReadingListCatalog.fromJsonArray(array)
-    sourceCatalog.lists.forEach { list ->
-        val targetId = uniqueReadingListId(list.id, usedListIds)
-        usedListIds.add(targetId)
+    val incoming = VeritasReadingListCatalog.fromJsonArray(array).lists.map { list ->
         val mappedItems = list.items.mapNotNull { item ->
             val mappedDocumentId = documentIdMap[item.documentId] ?: return@mapNotNull null
             if (mappedDocumentId !in finalDocumentIds) return@mapNotNull null
             item.copy(documentId = mappedDocumentId)
         }
-        importedLists.add(
-            list.copy(
-                id = targetId,
-                items = VeritasReadingList.normalizeItems(mappedItems),
-                updatedAt = System.currentTimeMillis()
-            )
-        )
+        list.copy(items = VeritasReadingList.normalizeItems(mappedItems))
     }
-    saveReadingListCatalog(VeritasReadingListCatalog(existingCatalog.lists + importedLists))
-    return importedLists.size
-}
-
-internal fun uniqueReadingListId(preferredId: String, usedIds: Set<String>): String {
-    var candidate = preferredId.trim().ifBlank { UUID.randomUUID().toString() }
-    while (candidate in usedIds) candidate = UUID.randomUUID().toString()
-    return candidate
+    saveReadingListCatalog(existingCatalog.mergedWith(incoming))
+    return incoming.size
 }

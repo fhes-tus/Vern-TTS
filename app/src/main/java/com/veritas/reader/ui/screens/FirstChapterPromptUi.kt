@@ -7,10 +7,8 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.*
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.*
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
@@ -34,6 +32,7 @@ import com.veritas.reader.R
 import com.veritas.reader.VeritasPackStyle
 import com.veritas.reader.ui.VeritasMotion
 import kotlin.math.roundToInt
+import com.veritas.reader.ui.kit.Surface
 
 @Composable
 internal fun FirstChapterPrompt(

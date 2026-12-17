@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="storage_originals">"Livres et fichiers d’origine"</string>
+    <string name="storage_text">"Texte extrait"</string>
+    <string name="storage_covers">"Couvertures et miniatures"</string>
+    <string name="storage_database">"Base de données"</string>
+    <string name="storage_cache">"Fichiers temporaires et audio"</string>
+    <string name="look_home_card">"Carte colorée sur l’accueil"</string>
+    <string name="look_home_card_detail">"Remplit la carte Continuer la lecture avec votre couleur d’accent."</string>
+    <string name="look_pure_black">"AMOLED"</string>
+    <string name="look_pure_black_detail">"Les thèmes sombres utilisent un vrai noir, qui économise l’énergie sur les écrans OLED."</string>
+    <string name="look_glass">"Commandes en verre"</string>
+    <string name="look_glass_detail">"Navigation, lecteur et boutons flottants translucides. Liquid Glass les a toujours."</string>
+    <string name="import_page_cleanup">"Nettoyage des pages"</string>
+    <string name="import_reading_text">"Lecture du texte"</string>
+    <string name="manual_steps">"Étape par étape"</string>
+</resources>

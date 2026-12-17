@@ -37,6 +37,9 @@ object PlaybackActions {
     const val EXTRA_SLEEP_TIMER_STOP_AT_END_OF_SECTION = "sleep_timer_stop_at_end_of_section"
 }
 
+/** Whether a playback status is news, work under way, or a problem the reader should see. */
+enum class PlaybackStatusKind { INFO, PREPARING, PROBLEM }
+
 object PlaybackStateStore {
     var activeDocumentId by mutableStateOf<String?>(null)
     var documentTitle by mutableStateOf("")
@@ -74,7 +77,18 @@ object PlaybackStateStore {
     var isForegroundActive by mutableStateOf(false)
     var playbackFailure by mutableStateOf<String?>(null)
     internal var playbackVoiceNotInstalled by mutableStateOf(false)
-    var statusMessage by mutableStateOf("Ready.")
+    /**
+     * What playback is doing, in the reader's language (see [AppText]); blank means ready. Setting it marks it
+     * [PlaybackStatusKind.INFO]; [showStatus] sets another kind. Screens decide what to show from the kind,
+     * never from the words, which change with the language.
+     */
+    private var statusText by mutableStateOf("")
+    var statusKind by mutableStateOf(PlaybackStatusKind.INFO)
+        private set
+    var statusMessage: String
+        get() = statusText
+        set(value) { statusText = value; statusKind = PlaybackStatusKind.INFO }
+    fun showStatus(text: String, kind: PlaybackStatusKind) { statusText = text; statusKind = kind }
     var readerMode by mutableStateOf(ReaderMode.TEXT)
     var pendingPronunciationFixWord by mutableStateOf<String?>(null)
     internal var pendingOriginalSelection by mutableStateOf<OriginalSelectionRequest?>(null)
@@ -143,7 +157,7 @@ object PlaybackStateStore {
         isForegroundActive = false
         playbackFailure = null
         playbackVoiceNotInstalled = false
-        statusMessage = "Ready."
+        statusMessage = ""
         queueCount = 0
         speechPosition = null
         currentSentenceStart = 0
@@ -197,6 +211,14 @@ object ReaderTextModelCache {
         return model
     }
 
+    /** Keeps only the [keep] most recently used books, for when the app goes to the background. */
+    fun trimTo(keep: Int) {
+        synchronized(cache) {
+            val surplus = cache.size - keep
+            if (surplus > 0) cache.keys.take(surplus).forEach { cache.remove(it) }
+        }
+    }
+
     fun invalidate(documentId: String) {
         synchronized(cache) {
             val prefix = "${documentId.ifBlank { "anonymous" }}:"
@@ -224,8 +246,9 @@ fun buildReaderDocument(metadata: SavedDocument, rawText: String): ReaderDocumen
 }
 
 object TextChunker {
-    fun chunk(text: String): List<String> {
-        return ReaderTextIndex.sentences(text)
+    /** Pass the book's [pageCount]: text without page markers is divided by it, and that can move a sentence break. */
+    fun chunk(text: String, pageCount: Int = 0): List<String> {
+        return ReaderTextIndex.build(text, pageCount).sentences.map { it.text }
     }
 }
 

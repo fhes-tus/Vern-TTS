@@ -23,12 +23,13 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.unit.Constraints
-import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.window.DialogProperties
 import androidx.compose.ui.window.DialogWindowProvider
+import com.veritas.reader.ui.PageLayer
 import com.veritas.reader.ui.VeritasMotion
+import com.veritas.reader.ui.closedByCover
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -38,6 +39,13 @@ import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.map
 import kotlin.math.abs
 import kotlin.math.roundToInt
+import com.veritas.reader.ui.kit.LocalVernCardBase
+import com.veritas.reader.ui.kit.LocalVernOuterRadius
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.unit.dp
+import androidx.compose.material3.MaterialTheme
+import com.veritas.reader.ui.kit.LocalVernFloating
+import com.veritas.reader.ui.kit.windowGlass
 
 internal fun Context.vernActivity(): Activity? = when (this) {
     is Activity -> this
@@ -144,21 +152,32 @@ internal fun VernDialog(
     animateWindow: Boolean = true,
     content: @Composable () -> Unit
 ) {
+    if (closedByCover(onDismissRequest)) return
     androidx.compose.ui.window.Dialog(onDismissRequest, properties) {
+        // A page that is dark in every theme, such as the photo viewer, sets its own after this.
+        if (!properties.usePlatformDefaultWidth) com.veritas.reader.ui.screens.VernDialogBars(MaterialTheme.colorScheme.background)
         if (properties.usePlatformDefaultWidth) {
-            Box(Modifier.vernDialogMotion(enabled = animateWindow).vernDialogPane()) { content() }
+            Box(Modifier.vernDialogMotion(enabled = animateWindow).vernDialogPane()) {
+                CompositionLocalProvider(LocalVernFloating provides true) { content() }
+            }
         } else {
-            VernFoldAwarePane(Modifier.fillMaxSize().vernDialogMotion(spatial = false, enabled = animateWindow)) { content() }
+            PageLayer {
+                VernFoldAwarePane(Modifier.fillMaxSize().vernDialogMotion(page = true, enabled = animateWindow)) {
+                    com.veritas.reader.ui.kit.VernGlassWindow { content() }
+                }
+            }
         }
     }
 }
 
-private fun Modifier.vernDialogMotion(spatial: Boolean = true, enabled: Boolean = true): Modifier = composed {
+private fun Modifier.vernDialogMotion(page: Boolean = false, enabled: Boolean = true): Modifier = composed {
     val window = (LocalView.current.parent as? DialogWindowProvider)?.window
     val style = when {
         !enabled -> 0
-        spatial && !VeritasMotion.scheme.reduceMotion -> R.style.VernDialogMotion
-        else -> R.style.VernOverlayMotion
+        VeritasMotion.scheme.reduceMotion -> R.style.VernOverlayMotion
+        !page -> R.style.VernDialogMotion
+        LocalLayoutDirection.current == LayoutDirection.Rtl -> R.style.VernPageMotionRtl
+        else -> R.style.VernPageMotion
     }
     SideEffect {
         if (window != null && window.attributes.windowAnimations != style) window.setWindowAnimations(style)
@@ -166,6 +185,7 @@ private fun Modifier.vernDialogMotion(spatial: Boolean = true, enabled: Boolean 
     this
 }
 
+/** Every dialog in the app. It shares the sheets' surface, so cards and fields inside it match. */
 @Composable
 internal fun VernAlertDialog(
     onDismissRequest: () -> Unit,
@@ -175,18 +195,34 @@ internal fun VernAlertDialog(
     icon: (@Composable () -> Unit)? = null,
     title: (@Composable () -> Unit)? = null,
     text: (@Composable () -> Unit)? = null,
-    shape: Shape = AlertDialogDefaults.shape,
-    containerColor: Color = AlertDialogDefaults.containerColor,
-    iconContentColor: Color = AlertDialogDefaults.iconContentColor,
-    titleContentColor: Color = AlertDialogDefaults.titleContentColor,
-    textContentColor: Color = AlertDialogDefaults.textContentColor,
-    tonalElevation: Dp = AlertDialogDefaults.TonalElevation,
+    shape: Shape = VeritasPackStyle.cardShape(),
+    containerColor: Color = MaterialTheme.colorScheme.surface,
+    titleContentColor: Color = MaterialTheme.colorScheme.onSurface,
+    textContentColor: Color = MaterialTheme.colorScheme.onSurfaceVariant,
     properties: DialogProperties = DialogProperties()
-) = androidx.compose.material3.AlertDialog(onDismissRequest, confirmButton, modifier.vernDialogMotion().vernDialogPane(), dismissButton,
-    icon, title, text, shape, containerColor, iconContentColor, titleContentColor, textContentColor, tonalElevation, properties)
+) {
+    if (closedByCover(onDismissRequest)) return
+    @Composable
+    fun onDialog(content: @Composable () -> Unit) = CompositionLocalProvider(
+        LocalVernCardBase provides containerColor, LocalVernOuterRadius provides null) { content() }
+    val glass = com.veritas.reader.ui.kit.VernMaterial.glass()
+    androidx.compose.material3.AlertDialog(
+        onDismissRequest = onDismissRequest,
+        confirmButton = { onDialog(confirmButton) },
+        modifier = modifier.vernDialogMotion().vernDialogPane().then(if (glass) Modifier.windowGlass(shape, tint = .72f) else Modifier),
+        dismissButton = dismissButton?.let { { onDialog(it) } },
+        icon = icon, title = title, text = text?.let { { onDialog(it) } },
+        shape = shape, containerColor = if (glass) Color.Transparent else containerColor, titleContentColor = titleContentColor,
+        textContentColor = textContentColor, tonalElevation = 0.dp, properties = properties
+    )
+}
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun VernAlertDialog(onDismissRequest: () -> Unit, modifier: Modifier = Modifier,
-    properties: DialogProperties = DialogProperties(), content: @Composable () -> Unit) =
-    BasicAlertDialog(onDismissRequest, modifier.vernDialogMotion().vernDialogPane(), properties, content)
+    properties: DialogProperties = DialogProperties(), content: @Composable () -> Unit) {
+    if (closedByCover(onDismissRequest)) return
+    BasicAlertDialog(onDismissRequest, modifier.vernDialogMotion().vernDialogPane(), properties) {
+        CompositionLocalProvider(LocalVernFloating provides true) { content() }
+    }
+}

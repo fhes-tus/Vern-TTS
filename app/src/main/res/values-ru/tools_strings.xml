@@ -1,0 +1,69 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="narration_title" formatted="false">Озвучивание</string>
+    <string name="narration_switch_detail" formatted="false">Дайте рассказчику и героям книги собственные голоса.</string>
+    <string name="narration_voices" formatted="false">Голоса</string>
+    <string name="narration_status_narrator" formatted="false">Рассказчик</string>
+    <string name="narration_status_dialogue" formatted="false">Диалог</string>
+    <string name="narration_dialogue" formatted="false">Остальные реплики</string>
+    <string name="narration_reading_voice" formatted="false">Голос чтения</string>
+    <string name="narration_in_book" formatted="false">Кто говорит в этой книге</string>
+    <string name="narration_lines">Реплик: %1$s</string>
+    <string name="narration_give_voice" formatted="false">Назначить голос</string>
+    <string name="narration_finding" formatted="false">Ищем, кто говорит в этой книге…</string>
+    <string name="narration_none" formatted="false">Говорящих с именами не найдено. У диалогов всё равно будет свой голос.</string>
+    <string name="narration_cast_all" formatted="false">Подобрать голоса всем</string>
+    <string name="narration_show_all">Показать всех: %1$s</string>
+    <string name="narration_add" formatted="false">Добавить персонажа</string>
+    <string name="narration_open_book" formatted="false">Откройте книгу, чтобы увидеть, кто в ней говорит.</string>
+    <string name="narration_cloud" formatted="false">Облачный голос читает за всех, поэтому герои звучат одинаково. Выберите голос телефона или Vern, чтобы их различать.</string>
+    <string name="narration_passage" formatted="false">С вашей страницы</string>
+    <string name="narration_example" formatted="false">Пример</string>
+    <string name="narration_sample" formatted="false">Анна открыла дверь. «Вы готовы начать?» — спросила Анна. «Почти», — ответил Том.</string>
+    <string name="narration_listen" formatted="false">Прослушать страницу</string>
+    <string name="narration_voice" formatted="false">Голос</string>
+    <string name="narration_voice_for">Голос: %1$s</string>
+    <string name="narration_more_voices" formatted="false">Загрузить другие голоса</string>
+    <string name="narration_female" formatted="false">Женский</string>
+    <string name="narration_male" formatted="false">Мужской</string>
+    <string name="narration_higher" formatted="false">выше</string>
+    <string name="narration_lower" formatted="false">ниже</string>
+    <string name="narration_reset" formatted="false">Сбросить скорость и высоту</string>
+    <string name="narration_strength" formatted="false">Сила</string>
+    <string name="narration_expression_detail" formatted="false">На вопросах и восклицаниях темп и высота немного меняются.</string>
+    <string name="pron_title" formatted="false">Произношение</string>
+    <string name="pron_add" formatted="false">Добавить слово</string>
+    <string name="pron_edit" formatted="false">Изменить слово</string>
+    <string name="pron_empty" formatted="false">Если Vern неверно произносит имя или слово, добавьте его сюда и напишите, как оно должно звучать.</string>
+    <string name="pron_common" formatted="false">Частые исправления</string>
+    <string name="pron_common_detail" formatted="false">Сокращения, номера ссылок и символы</string>
+    <string name="pron_book_says" formatted="false">Когда в книге написано</string>
+    <string name="pron_vern_says" formatted="false">Vern говорит</string>
+    <string name="pron_hint" formatted="false">Пишите так, как звучит, например «сиквел» для SQL.</string>
+    <string name="pron_skip" formatted="false">Не читать вслух</string>
+    <string name="pron_will_say" formatted="false">Vern скажет</string>
+    <string name="pron_not_read" formatted="false">Не читается вслух</string>
+    <string name="pron_says">Читается как «%1$s»</string>
+    <string name="pron_more" formatted="false">Другие параметры</string>
+    <string name="pron_more_detail" formatted="false">Регистр, шаблоны и проверка</string>
+    <string name="pron_try" formatted="false">Проверить на своём тексте</string>
+    <string name="pron_delete" formatted="false">Удалить слово</string>
+    <string name="editor_title" formatted="false">Правка текста</string>
+    <string name="editor_fix_lines" formatted="false">Склеить строки</string>
+    <string name="editor_nothing_to_fix" formatted="false">На этой странице исправлять нечего.</string>
+    <string name="editor_select_first" formatted="false">Сначала выделите текст.</string>
+    <string name="editor_pages_changed">Изменено страниц: %1$s</string>
+    <string name="editor_replace" formatted="false">Заменить</string>
+    <string name="editor_replace_all" formatted="false">Все</string>
+    <string name="editor_heading" formatted="false">Заголовок</string>
+    <string name="editor_strike" formatted="false">Зачёркнутый</string>
+    <string name="editor_quote" formatted="false">Цитата</string>
+    <string name="editor_capitals" formatted="false">ПРОПИСНЫЕ</string>
+    <string name="editor_title_case" formatted="false">Каждое Слово С Прописной</string>
+    <string name="editor_wait_for_import" formatted="false">Дождитесь окончания импорта, прежде чем сохранять правки в этой книге.</string>
+    <string name="editor_book_changed" formatted="false">Книга изменилась, пока вы её правили. Скопируйте или экспортируйте текст, прежде чем открыть её снова.</string>
+    <string name="editor_not_saved" formatted="false">Изменения не сохранены. Они остались здесь, попробуйте сохранить ещё раз.</string>
+    <string name="editor_saved" formatted="false">Текст сохранён.</string>
+    <string name="shelf_not_started" formatted="false">Не начато</string>
+    <string name="library_my_books" formatted="false">Мои книги</string>
+</resources>

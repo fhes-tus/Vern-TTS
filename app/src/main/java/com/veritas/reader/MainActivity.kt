@@ -9,7 +9,6 @@ import androidx.activity.compose.setContent
 import androidx.activity.viewModels
 import androidx.core.view.WindowCompat
 import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
@@ -80,6 +79,7 @@ open class MainActivity : AppCompatActivity() {
 
     override fun onResume() {
         super.onResume()
+        preferFastestRefreshRate()
         viewModel.reloadReaderSettings()
         updateVeritasWidgets(this)
     }
@@ -166,6 +166,9 @@ open class MainActivity : AppCompatActivity() {
         // device's TTS engine isn't Google's, which degrades highlighting/voice quality.
         CrashReporter.install(this)
         CrashReporter.offerPendingReport(this)
+        CrashReporter.recordProcessExits(this)
+        AppMemory.install(this)
+        CacheJanitor.scheduleAfterStart(this)
         maybeShowTtsEngineHint()
         runCatching { AutoBackupWorker.configure(this, startupAppearance.autoBackupWeekly) }
             .onFailure { android.util.Log.w("AutoBackupWorker", "Could not reconcile weekly backup scheduling.", it) }
@@ -215,6 +218,7 @@ open class MainActivity : AppCompatActivity() {
         VeritasThemeState.themeId = initialSettings.themeId
         VeritasThemeState.themePackId = initialSettings.themePackId
         VeritasThemeState.customAccentColor = initialSettings.customAccentColor
+        VeritasThemeState.wallpaperColors = initialSettings.wallpaperColors
         VeritasThemeState.adaptiveCover = initialSettings.adaptiveCover
         VeritasThemeState.uiFontId = initialSettings.uiFontId
         VeritasThemeState.reduceMotion = initialSettings.reduceMotion

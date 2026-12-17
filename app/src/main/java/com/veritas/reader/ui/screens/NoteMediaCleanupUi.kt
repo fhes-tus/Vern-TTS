@@ -8,6 +8,9 @@ import com.veritas.reader.*
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import com.veritas.reader.ui.kit.OutlinedButton
+import com.veritas.reader.ui.kit.TextButton
+import com.veritas.reader.ui.kit.dangerTextColors
 
 @Composable internal fun NoteMediaCleanupControl(onCleaned: () -> Unit = {}) {
     val context = LocalContext.current
@@ -17,7 +20,7 @@ import kotlinx.coroutines.withContext
     var confirmation by remember { mutableStateOf(false) }
     var status by remember { mutableStateOf("Checking unused attachments…") }
     LaunchedEffect(Unit) {
-        runCatching { withContext(Dispatchers.IO) { repository.findUnusedNoteMedia() } }
+        com.veritas.reader.runCatchingCancellable { withContext(Dispatchers.IO) { repository.findUnusedNoteMedia() } }
             .onSuccess { candidates = it; status = if (it.isEmpty()) "No old unused note attachments" else "${it.size} unused attachments · ${formatVeritasBytes(it.sumOf { it.size })}" }
             .onFailure { status = "Could not safely check attachment references" }
     }
@@ -28,9 +31,9 @@ import kotlinx.coroutines.withContext
         confirmButton = { TextButton(onClick = {
             confirmation = false
             scope.launch {
-                runCatching { withContext(Dispatchers.IO) { repository.removeUnusedNoteMedia(candidates) } }
+                com.veritas.reader.runCatchingCancellable { withContext(Dispatchers.IO) { repository.removeUnusedNoteMedia(candidates) } }
                     .onSuccess { freed -> candidates = emptyList(); status = "Freed ${formatVeritasBytes(freed)} from unused attachments"; onCleaned() }
                     .onFailure { status = "Cleanup stopped; attachment references could not be verified" }
             }
-        }) { Text(com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.ui_remove_unused_files)) } }, dismissButton = { TextButton(onClick = { confirmation = false }) { Text(com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.ui_cancel)) } })
+        }, colors = dangerTextColors()) { Text(com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.ui_remove_unused_files)) } }, dismissButton = { TextButton(onClick = { confirmation = false }) { Text(com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.ui_cancel)) } })
 }

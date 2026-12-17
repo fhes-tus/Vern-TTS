@@ -133,7 +133,7 @@ internal object VocabularyLookup {
     }
 
     private fun fetchJson(url: String): String? {
-        val connection = URI(url).toURL().openConnection() as HttpURLConnection
+        val connection = VernHttp.open(URI(url).toURL())
         return try {
             connection.connectTimeout = 6000
             connection.readTimeout = 6000
@@ -172,7 +172,8 @@ internal object VocabularyLookup {
         if (lookupSource != DictionaryLookupSource.AUTOMATIC) return VocabularyDefinition(UNAVAILABLE)
         val profile = GeminiStudyService.requestProfile(context)
         if (profile.apiKey.isNotBlank() && !sentence.isNullOrBlank()) {
-            val contextual = GeminiStudyService.defineInContext(profile, word, sentence, title).getOrNull()
+            val contextual = try { GeminiStudyService.defineInContext(profile, word, sentence, title) }
+                catch (_: AiException) { null }
             if (!contextual.isNullOrBlank()) return VocabularyDefinition(contextual)
         }
         return VocabularyDefinition(UNAVAILABLE)

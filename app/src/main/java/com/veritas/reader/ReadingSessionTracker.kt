@@ -55,9 +55,10 @@ internal class ReadingSessionTracker private constructor(context: Context) {
                     if (recoveryWritePending || sessions.any { it.closedReason == null }) {
                         // SharedPreferences can expose the new value in memory even when commit fails.
                         recoveryWritePending = true
-                        repository.saveReadingSessions(sessions.map {
-                            if (it.closedReason == null) it.copy(closedReason = "interrupted") else it
-                        })
+                        // One row each for the sessions a stopped app left open, not a rewrite of every session.
+                        sessions.filter { it.closedReason == null }.forEach {
+                            repository.putReadingSession(it.copy(closedReason = "interrupted"))
+                        }
                         recoveryWritePending = false
                         changes.value++
                     }

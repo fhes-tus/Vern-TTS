@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="kit_field_error">이 입력란을 확인하세요</string>
+    <string name="kit_exit_message">읽던 위치가 저장되었습니다.</string>
+    <string name="kit_exit_stay">머무르기</string>
+</resources>

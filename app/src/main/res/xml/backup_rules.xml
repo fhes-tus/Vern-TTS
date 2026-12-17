@@ -9,4 +9,7 @@
     <exclude domain="file" path="covers" />
     <exclude domain="file" path="restore_transactions" />
     <exclude domain="file" path="scan_imports" />
+    <!-- Android 9–11 use these rules for cloud backup and device transfer alike. Downloaded
+         voices exceed the 25 MB cloud quota on their own, so they are re-downloaded instead. -->
+    <exclude domain="file" path="tts" />
 </full-backup-content>

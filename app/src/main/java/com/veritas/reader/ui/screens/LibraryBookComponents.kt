@@ -3,7 +3,6 @@ package com.veritas.reader.ui.screens
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
@@ -23,12 +22,14 @@ import androidx.compose.material.icons.filled.Search
 import com.veritas.reader.*
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import com.veritas.reader.ui.kit.Card
+import com.veritas.reader.ui.kit.vernWell
 
 @Composable
 internal fun LibrarySearchField(value: String, onChange: (String) -> Unit, placeholder: String, modifier: Modifier = Modifier, onDone: (() -> Unit)? = null) {
     val scheme = MaterialTheme.colorScheme
     BasicTextField(value, onChange, modifier.heightIn(min = 48.dp)
-        .background(scheme.surfaceVariant, VeritasPackStyle.chipShape()), singleLine = true,
+        .vernWell(VeritasPackStyle.chipShape()), singleLine = true,
         keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(imeAction = androidx.compose.ui.text.input.ImeAction.Search),
         keyboardActions = androidx.compose.foundation.text.KeyboardActions(onSearch = { onDone?.invoke() }),
         cursorBrush = SolidColor(scheme.primary), textStyle = MaterialTheme.typography.bodyMedium.copy(color = scheme.onSurface),
@@ -46,16 +47,11 @@ internal fun LibrarySearchField(value: String, onChange: (String) -> Unit, place
         })
 }
 
-internal val LibraryShelfWidth = 174.dp
-internal val LibraryCoverHeight = 144.dp
-internal val LibraryArtworkWidth = 80.dp
-internal val LibraryArtworkHeight = 120.dp
 
 @Composable
 internal fun LibraryBookSurface(modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> Unit) {
     Card(modifier, shape = VeritasPackStyle.cardShape(),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface.copy(alpha = VeritasPackStyle.surfaceAlpha())),
-        border = VeritasPackStyle.cardBorder(MaterialTheme.colorScheme), content = content)
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface.copy(alpha = VeritasPackStyle.surfaceAlpha())), content = content)
 }
 
 @Composable
@@ -64,22 +60,9 @@ internal fun DocumentArtwork(document: SavedDocument, modifier: Modifier = Modif
     val cover by produceState<android.graphics.Bitmap?>(null, document.id, document.catalogId) {
         value = withContext(Dispatchers.IO) { BookCoverLoader.document(context, document.id, document.catalogId) }
     }
-    Box(modifier.clip(RoundedCornerShape(6.dp))
-        .border(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = .3f), RoundedCornerShape(6.dp))) {
+    Box(modifier.clip(RoundedCornerShape(6.dp))) {
         if (cover != null) Image(cover!!.asImageBitmap(), null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
         else VeritasCoverPlaceholder(document.id, document.title, document.sourceLabel, Modifier.fillMaxSize(), compact = compact)
     }
 }
 
-@Composable
-internal fun BookCoverStage(
-    modifier: Modifier = Modifier,
-    height: androidx.compose.ui.unit.Dp = 166.dp,
-    inset: androidx.compose.ui.unit.Dp = 8.dp,
-    content: @Composable BoxScope.() -> Unit
-) {
-    val stageShape = VeritasPackStyle.coverStageShape(inset = inset)
-    Box(modifier.fillMaxWidth().height(height).clip(stageShape)
-        .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = .35f)),
-        contentAlignment = Alignment.Center, content = content)
-}

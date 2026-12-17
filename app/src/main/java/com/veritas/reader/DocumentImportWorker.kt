@@ -113,15 +113,15 @@ class DocumentImportWorker(
         val notificationManager = applicationContext.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
         val channel = NotificationChannel(
             "import_channel",
-            "Document Imports",
+            AppText.get(applicationContext, R.string.notif_channel_imports),
             NotificationManager.IMPORTANCE_LOW
         )
         notificationManager.createNotificationChannel(channel)
 
         // Show foreground notification while running
         val notification = NotificationCompat.Builder(applicationContext, "import_channel")
-            .setContentTitle("Importing $title")
-            .setContentText("Vern is extracting text in the background...")
+            .setContentTitle(AppText.get(applicationContext, R.string.notif_import_title, title))
+            .setContentText(AppText.get(applicationContext, R.string.notif_import_text))
             .setSmallIcon(R.drawable.ic_stat_veritas)
             .setOngoing(true)
             .build()

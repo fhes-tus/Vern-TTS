@@ -1,47 +1,41 @@
 package com.veritas.reader.ui.screens
 
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.isSystemInDarkTheme
-import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.EditNote
-import androidx.compose.material.icons.filled.Layers
 import androidx.compose.material.icons.filled.Book
+import androidx.compose.material.icons.filled.Check
+import androidx.compose.material.icons.filled.EditNote
 import androidx.compose.material.icons.filled.Home
+import androidx.compose.material.icons.filled.Layers
 import androidx.compose.material.icons.filled.PlayArrow
-import androidx.compose.material.icons.filled.ArrowDropDown
-import androidx.compose.material.icons.filled.ArrowDropUp
 import androidx.compose.material.icons.filled.BrightnessAuto
 import androidx.compose.material.icons.filled.DarkMode
 import androidx.compose.material.icons.filled.LightMode
-import androidx.compose.material3.Button
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -52,82 +46,64 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontFamily
-import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
+import com.veritas.reader.LocalVeritasPackId
 import com.veritas.reader.PaperToneMode
 import com.veritas.reader.R
 import com.veritas.reader.ReaderSettings
 import com.veritas.reader.VeritasPackStyle
-import com.veritas.reader.LocalVeritasPackId
 import com.veritas.reader.VeritasThemeCatalog
 import com.veritas.reader.VeritasThemePackCatalog
+import com.veritas.reader.VeritasThemeState
+import com.veritas.reader.normalizeCustomAccent
 import com.veritas.reader.themePreviewColors
-import com.veritas.reader.ui.VeritasSwitch
 import com.veritas.reader.ui.VeritasUiFont
 import com.veritas.reader.ui.fontFamily
+import com.veritas.reader.ui.kit.Button
+import com.veritas.reader.ui.kit.LinearProgressIndicator
+import com.veritas.reader.ui.kit.LocalVernCardBase
+import com.veritas.reader.ui.kit.LocalVernOuterRadius
+import com.veritas.reader.ui.kit.OutlinedTextField
+import com.veritas.reader.ui.kit.RadioButton
+import com.veritas.reader.ui.kit.VernMaterial
+import com.veritas.reader.ui.kit.VernSegments
+import com.veritas.reader.ui.kit.inkOn
+import com.veritas.reader.ui.kit.vernCard
+import com.veritas.reader.ui.veritasTypography
+import com.veritas.reader.veritasAppearanceColorScheme
 import com.veritas.reader.veritasColorScheme
+import com.veritas.reader.veritasHeroColors
+import com.veritas.reader.veritasPackShapes
+import com.veritas.reader.veritasPackTypography
 
-/**
- * Typeface picker. Every row is set in the face it offers — a font list rendered
- * in one typeface tells you nothing about the others.
- */
+/** Every row is set in the typeface it offers, so the list itself is the comparison. */
 @Composable
 fun VeritasFontPicker(
     selectedFontId: String,
     onUiFontChange: (String) -> Unit
 ) {
-    val selected = VeritasUiFont.fromId(selectedFontId)
-    Column(modifier = Modifier.fillMaxWidth()) {
-        VeritasUiFont.entries.forEachIndexed { index, font ->
-            if (index > 0) {
-                HorizontalDivider(
-                    modifier = Modifier.padding(start = 16.dp),
-                    thickness = 0.5.dp,
-                    color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.10f)
-                )
-            }
-            val isSelected = font == selected
-            // fontFamily() is null for SYSTEM, and a null fontFamily on Text means
-            // "inherit" — which made the System default row render in whichever face
-            // was currently active instead of the platform one it actually offers.
+    val current = VeritasUiFont.fromId(selectedFontId)
+    SheetGroup {
+        VeritasUiFont.entries.forEach { font ->
+            // A null family would inherit the current typeface instead of showing the phone's own.
             val family = font.fontFamily() ?: FontFamily.Default
             Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clickable { onUiFontChange(font.id) }
-                    .padding(horizontal = 12.dp, vertical = 10.dp),
-                verticalAlignment = Alignment.CenterVertically
+                Modifier.fillMaxWidth().sheetRow()
+                    .selectable(font == current, role = Role.RadioButton) { onUiFontChange(font.id) }
+                    .padding(horizontal = 16.dp, vertical = 12.dp),
+                Arrangement.spacedBy(12.dp), Alignment.CenterVertically
             ) {
-                Column(modifier = Modifier.weight(1f)) {
-                    Text(
-                        text = localizedSettingsOption(font.label),
-                        fontFamily = family,
-                        style = MaterialTheme.typography.titleMedium,
-                        color = MaterialTheme.colorScheme.onSurface
-                    )
-                    Text(
-                        // A pangram-ish specimen: enough letterforms to tell the
-                        // faces apart at a glance.
-                        text = com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.ui_the_quick_brown_fox_jumps_over),
-                        fontFamily = family,
-                        style = MaterialTheme.typography.bodyMedium,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                    Text(
-                        text = font.note,
-                        style = MaterialTheme.typography.labelSmall,
-                        maxLines = 2,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f)
-                    )
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                    Text(localizedSettingsOption(font.label), fontFamily = family, style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurface)
+                    Text(menuString(R.string.ui_the_quick_brown_fox_jumps_over), fontFamily = family, style = MaterialTheme.typography.bodyMedium,
+                        maxLines = 1, overflow = TextOverflow.Ellipsis, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
-                Spacer(modifier = Modifier.width(12.dp))
-                RadioButton(selected = isSelected, onClick = { onUiFontChange(font.id) })
+                if (font == current) Icon(Icons.Default.Check, null, Modifier.size(22.dp), tint = VernMaterial.ink())
             }
         }
     }
@@ -138,33 +114,39 @@ fun VeritasThemePackPicker(
     selectedPackId: String,
     onThemePackChange: (String) -> Unit
 ) {
-    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        VeritasThemePackCatalog.packOptions.chunked(2).forEach { rowPacks ->
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
-                rowPacks.forEach { (packId, label) ->
-                    val selected = VeritasThemePackCatalog.normalizePackId(selectedPackId) == packId
-                    val modifier = Modifier.weight(1f)
-                    if (selected) {
-                        Button(
-                            onClick = { onThemePackChange(packId) },
-                            shape = VeritasPackStyle.chipShape(),
-                            modifier = modifier
-                        ) {
-                            PackChoiceContent(label = label, packId = packId, selected = true)
-                        }
-                    } else {
-                        OutlinedButton(
-                            onClick = { onThemePackChange(packId) },
-                            shape = VeritasPackStyle.chipShape(),
-                            border = VeritasPackStyle.cardBorder(MaterialTheme.colorScheme),
-                            modifier = modifier
-                        ) {
-                            PackChoiceContent(label = label, packId = packId, selected = false)
-                        }
-                    }
-                }
-                if (rowPacks.size == 1) Spacer(modifier = Modifier.weight(1f))
+    val current = VeritasThemePackCatalog.normalizePackId(selectedPackId)
+    LookGrid(VeritasThemePackCatalog.packOptions, columns = 2) { (id, label), modifier ->
+        LookChoice(label, id == current, { onThemePackChange(id) }, modifier) { PackPalettePreview(id) }
+    }
+}
+
+@Composable
+internal fun <T> LookGrid(looks: List<T>, columns: Int, tile: @Composable (T, Modifier) -> Unit) {
+    Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
+        looks.chunked(columns).forEach { row ->
+            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                row.forEach { tile(it, Modifier.weight(1f)) }
+                repeat(columns - row.size) { Spacer(Modifier.weight(1f)) }
             }
+        }
+    }
+}
+
+private val LookShape = RoundedCornerShape(14.dp)
+
+/** A look shown as a small picture of itself. The current one has the accent ring and a check. */
+@Composable
+private fun LookChoice(label: String, selected: Boolean, onClick: () -> Unit, modifier: Modifier, picture: @Composable () -> Unit) {
+    val scheme = MaterialTheme.colorScheme
+    Column(
+        modifier.clip(LookShape).selectable(selected, role = Role.RadioButton, onClick = onClick).padding(bottom = 4.dp),
+        verticalArrangement = Arrangement.spacedBy(6.dp)
+    ) {
+        Box(Modifier.fillMaxWidth().height(76.dp).clip(LookShape)
+            .border(if (selected) 2.5.dp else .5.dp, if (selected) VernMaterial.ink() else scheme.onSurface.copy(alpha = .16f), LookShape)) { picture() }
+        Row(Modifier.heightIn(min = 22.dp).padding(horizontal = 2.dp), Arrangement.spacedBy(4.dp), Alignment.CenterVertically) {
+            Text(label, Modifier.weight(1f), style = MaterialTheme.typography.labelLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            if (selected) Icon(Icons.Default.Check, null, Modifier.size(18.dp), tint = VernMaterial.ink())
         }
     }
 }
@@ -172,176 +154,68 @@ fun VeritasThemePackPicker(
 @Composable
 fun PackPalettePreview(packId: String) {
     val normalized = VeritasThemePackCatalog.normalizePackId(packId)
-    val context = LocalContext.current
-    val resolved = VeritasThemeCatalog.resolveConcreteThemeId(com.veritas.reader.VeritasThemeState.themeId, isSystemInDarkTheme())
-    val scheme = com.veritas.reader.veritasAppearanceColorScheme(veritasColorScheme(resolved, context), normalized, resolved,
-        com.veritas.reader.VeritasThemeState.amoledMode, com.veritas.reader.VeritasThemeState.customAccentColor)
-    androidx.compose.runtime.CompositionLocalProvider(LocalVeritasPackId provides normalized) {
-        MaterialTheme(colorScheme = scheme, shapes = com.veritas.reader.veritasPackShapes(normalized),
-            typography = com.veritas.reader.veritasPackTypography(com.veritas.reader.ui.veritasTypography(com.veritas.reader.ui.VeritasUiFont.fromId(com.veritas.reader.VeritasThemeState.uiFontId)), normalized)) {
-            val shape = VeritasPackStyle.compactShape()
-            Row(Modifier.fillMaxWidth().height(34.dp).clip(shape)
-                .background(VeritasPackStyle.panelColor(scheme))
-                .border(VeritasPackStyle.cardBorder(scheme), shape).padding(horizontal = 8.dp),
-                horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                Text(com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.ui_aa_2c419ec), color = scheme.onSurface, style = MaterialTheme.typography.labelLarge)
-                Box(Modifier.weight(1f).height(2.dp).background(scheme.onSurfaceVariant.copy(alpha = .45f), VeritasPackStyle.chipShape()))
-                Box(Modifier.width(38.dp).height(16.dp).background(scheme.primary, VeritasPackStyle.chipShape()))
+    val resolved = VeritasThemeCatalog.resolveConcreteThemeId(VeritasThemeState.themeId, isSystemInDarkTheme())
+    val scheme = com.veritas.reader.wallpaperScheme(LocalContext.current, normalized, resolved, VeritasThemeCatalog.isDark(resolved), VeritasThemeState.wallpaperColors)
+        ?: veritasAppearanceColorScheme(veritasColorScheme(resolved, LocalContext.current), normalized, resolved,
+        VeritasThemeState.amoledMode, VeritasThemeState.customAccentColor)
+    InPack(normalized, scheme) {
+        Box(Modifier.fillMaxSize().background(scheme.background).background(VeritasPackStyle.backgroundBrush(scheme)).padding(12.dp)) {
+            Row(Modifier.fillMaxSize().vernCard(VeritasPackStyle.compactShape(), VernMaterial.card(scheme.background), lift = 4.dp).padding(horizontal = 12.dp),
+                Arrangement.SpaceBetween, Alignment.CenterVertically) {
+                Text(menuString(R.string.ui_aa_2c419ec), color = scheme.onSurface, style = MaterialTheme.typography.titleLarge)
+                Box(Modifier.width(44.dp).height(24.dp).vernCard(VeritasPackStyle.chipShape(), scheme.primary, lift = 2.dp))
             }
         }
     }
 }
 
+/** Draws [content] as another theme pack would. */
 @Composable
-fun PackChoiceContent(label: String, packId: String, selected: Boolean) {
-    Column(horizontalAlignment = Alignment.Start, modifier = Modifier.fillMaxWidth()) {
-        Text(label, maxLines = 1, overflow = TextOverflow.Ellipsis, fontWeight = if (selected) FontWeight.Black else FontWeight.SemiBold)
-        Spacer(Modifier.height(6.dp))
-        PackPalettePreview(packId = packId)
+private fun InPack(packId: String, scheme: ColorScheme, content: @Composable () -> Unit) {
+    CompositionLocalProvider(LocalVeritasPackId provides packId, LocalVernCardBase provides scheme.background, LocalVernOuterRadius provides null) {
+        MaterialTheme(scheme, veritasPackShapes(packId),
+            veritasPackTypography(veritasTypography(VeritasUiFont.fromId(VeritasThemeState.uiFontId)), packId), content)
     }
 }
 
-/**
- * Live theme preview: a miniature of the actual app UI rendered inside a nested
- * MaterialTheme using the SELECTED theme's real ColorScheme and the pack's shapes/
- * background brush — so it looks exactly like the app will, not an approximation.
- */
+/** A small Home page drawn with the chosen colours, pack and accent. */
 @Composable
 fun ThemePreviewCard(themePackId: String, themeId: String, vibrantHero: Boolean = false, customAccentColor: String = "") {
-    val context = LocalContext.current
-    val normalizedPack = VeritasThemePackCatalog.normalizePackId(themePackId)
-    val resolvedTheme = VeritasThemeCatalog.resolveConcreteThemeId(themeId, isSystemInDarkTheme())
-    val scheme = com.veritas.reader.veritasAppearanceColorScheme(veritasColorScheme(resolvedTheme, context), normalizedPack, resolvedTheme,
-        com.veritas.reader.VeritasThemeState.amoledMode, customAccentColor)
-    val heroColors = com.veritas.reader.veritasHeroColors(scheme, vibrantHero,
-        preserveAccent = com.veritas.reader.normalizeCustomAccent(customAccentColor).isNotEmpty() &&
-            !resolvedTheme.contains("high_contrast"))
-    val heroOnColor = heroColors.content
-    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        Text(
-            com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.ui_live_preview),
-            fontWeight = MaterialTheme.typography.titleLarge.fontWeight,
-            color = MaterialTheme.colorScheme.onBackground,
-            style = MaterialTheme.typography.titleMedium
-        )
-        androidx.compose.runtime.CompositionLocalProvider(LocalVeritasPackId provides normalizedPack) {
-        MaterialTheme(
-            colorScheme = scheme,
-            shapes = com.veritas.reader.veritasPackShapes(normalizedPack),
-            typography = com.veritas.reader.veritasPackTypography(com.veritas.reader.ui.veritasTypography(com.veritas.reader.ui.VeritasUiFont.fromId(com.veritas.reader.VeritasThemeState.uiFontId)), normalizedPack)
-        ) {
-            val previewCardShape = VeritasPackStyle.cardShape()
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(386.dp)
-                    .clip(VeritasPackStyle.cardShape())
-                    .background(VeritasPackStyle.backgroundBrush(scheme))
-                    .border(VeritasPackStyle.cardBorder(scheme), VeritasPackStyle.cardShape())
-                    .padding(14.dp)
+    val packId = VeritasThemePackCatalog.normalizePackId(themePackId)
+    val resolved = VeritasThemeCatalog.resolveConcreteThemeId(themeId, isSystemInDarkTheme())
+    val scheme = com.veritas.reader.wallpaperScheme(LocalContext.current, packId, resolved, VeritasThemeCatalog.isDark(resolved), VeritasThemeState.wallpaperColors)
+        ?: veritasAppearanceColorScheme(veritasColorScheme(resolved, LocalContext.current), packId, resolved,
+        VeritasThemeState.amoledMode, customAccentColor)
+    val hero = veritasHeroColors(scheme, vibrantHero,
+        preserveAccent = normalizeCustomAccent(customAccentColor).isNotEmpty() && !resolved.contains("high_contrast"))
+    val edge = MaterialTheme.colorScheme.onSurface.copy(alpha = .16f)
+    SettingsSection(menuString(R.string.ui_live_preview), "${VeritasThemePackCatalog.displayName(packId)} · ${VeritasThemeCatalog.displayName(themeId)}") {
+        InPack(packId, scheme) {
+            Column(
+                Modifier.fillMaxWidth().clip(LookShape).background(scheme.background).background(VeritasPackStyle.backgroundBrush(scheme))
+                    .border(.5.dp, edge, LookShape).padding(16.dp),
+                verticalArrangement = Arrangement.spacedBy(16.dp)
             ) {
-                Column(modifier = Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    // Top bar with app icon + wordmark + settings dot
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Image(
-                            painter = painterResource(id = R.drawable.veritas_reader_icon),
-                            contentDescription = null,
-                            modifier = Modifier.size(24.dp).clip(RoundedCornerShape(6.dp))
-                        )
-                        Spacer(Modifier.width(6.dp))
-                        Text(com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.ui_vern), fontWeight = MaterialTheme.typography.titleLarge.fontWeight, color = scheme.onBackground, style = MaterialTheme.typography.titleMedium)
-                        Spacer(Modifier.weight(1f))
-                        Box(modifier = Modifier.size(22.dp).background(scheme.surfaceVariant, CircleShape))
+                Row(Modifier.fillMaxWidth().clip(VeritasPackStyle.compactShape()).background(hero.brush).testTag("theme-preview-hero").padding(16.dp),
+                    Arrangement.spacedBy(14.dp), Alignment.CenterVertically) {
+                    Box(Modifier.width(44.dp).aspectRatio(2f / 3f).bookObject(elevation = 4.dp).background(scheme.tertiary))
+                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                        Text(menuString(R.string.ui_continue_reading), color = hero.secondaryContent, style = MaterialTheme.typography.labelMedium)
+                        Text("Pride and Prejudice", color = hero.content, style = MaterialTheme.typography.titleMedium.asBookTitle(), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        LinearProgressIndicator({ .4f }, Modifier.fillMaxWidth().height(4.dp), hero.progress, hero.progress.copy(alpha = .2f))
                     }
-                    // Hero card — reflects the vibrant/subtle toggle, like Home
-                    Box(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .height(78.dp)
-                            .clip(previewCardShape)
-                            .background(heroColors.brush)
-                            .testTag("theme-preview-hero")
-                            .padding(12.dp)
-                    ) {
-                        Column {
-                            Text(
-                                com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.ui_continue_reading),
-                                color = heroOnColor,
-                                style = MaterialTheme.typography.labelLarge,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis
-                            )
-                            Text(
-                                com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.ui_pick_up_where_you_left_off),
-                                color = heroColors.secondaryContent,
-                                style = MaterialTheme.typography.labelSmall,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis
-                            )
-                        }
-                        Box(
-                            modifier = Modifier.align(Alignment.BottomEnd).size(30.dp).background(heroColors.actionContainer, CircleShape),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Box(modifier = Modifier.size(11.dp).background(heroColors.actionContent, CircleShape))
-                        }
+                    Box(Modifier.size(40.dp).background(hero.actionContainer, CircleShape), Alignment.Center) {
+                        Icon(Icons.Default.PlayArrow, null, Modifier.size(20.dp), tint = hero.actionContent)
                     }
-                    // Two content rows on real surface, with sample text
-                    val sampleRows = listOf(
-                        "Dolor sit amet" to "consectetur elit",
-                        "Adipiscing tempor" to "incididunt labore"
-                    )
-                    sampleRows.forEach { (title, sub) ->
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .clip(VeritasPackStyle.compactShape())
-                                .background(VeritasPackStyle.panelColor(scheme))
-                                .padding(8.dp),
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Box(modifier = Modifier.size(22.dp).background(scheme.secondaryContainer, RoundedCornerShape(6.dp)))
-                            Spacer(Modifier.width(8.dp))
-                            Column {
-                                Text(title, color = scheme.onSurface, style = MaterialTheme.typography.labelMedium, fontWeight = MaterialTheme.typography.labelMedium.fontWeight, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                                Text(sub, color = scheme.onSurfaceVariant, style = MaterialTheme.typography.labelSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                            }
-                        }
-                    }
-                    Spacer(Modifier.weight(1f))
-                    Row(Modifier.fillMaxWidth().height(48.dp)
-                        .background(VeritasPackStyle.playerSurfaceColor(scheme), previewCardShape)
-                        .border(VeritasPackStyle.cardBorder(scheme), previewCardShape)
-                        .padding(horizontal = 12.dp), verticalAlignment = Alignment.CenterVertically) {
-                        Icon(Icons.Default.PlayArrow, null, tint = scheme.primary, modifier = Modifier.size(22.dp))
-                        Spacer(Modifier.width(8.dp))
-                        Text(com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.ui_continue_reading), style = MaterialTheme.typography.labelLarge, color = scheme.onSurface)
-                    }
-                    // Bottom nav — active tab in primary, others muted
-                    Row(
-                        modifier = Modifier.fillMaxWidth().height(VeritasPackStyle.navigationHeight(normalizedPack, true).coerceAtMost(40.dp))
-                            .clip(RoundedCornerShape(VeritasPackStyle.navigationCornerRadius()))
-                            .background(VeritasPackStyle.navigationBrush(scheme))
-                            .border(1.dp, VeritasPackStyle.navigationBorderBrush(scheme), RoundedCornerShape(VeritasPackStyle.navigationCornerRadius()))
-                            .padding(horizontal = 12.dp),
-                        horizontalArrangement = Arrangement.SpaceAround,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        listOf(Icons.Default.Home, Icons.Default.Book, Icons.Default.Layers, Icons.Default.EditNote).forEachIndexed { index, icon ->
-                            Box(Modifier.size(30.dp).background(if (index == 0) scheme.primaryContainer else Color.Transparent, VeritasPackStyle.chipShape()), contentAlignment = Alignment.Center) {
-                                Icon(icon, null, tint = if (index == 0) scheme.onPrimaryContainer else scheme.onSurfaceVariant, modifier = Modifier.size(18.dp))
-                            }
-                        }
+                }
+                Row(Modifier.fillMaxWidth().height(44.dp).vernCard(RoundedCornerShape(VeritasPackStyle.navigationCornerRadius()), lift = 4.dp),
+                    Arrangement.SpaceEvenly, Alignment.CenterVertically) {
+                    listOf(Icons.Default.Home, Icons.Default.Book, Icons.Default.Layers, Icons.Default.EditNote).forEachIndexed { index, icon ->
+                        Icon(icon, null, Modifier.size(20.dp), tint = if (index == 0) VernMaterial.ink() else scheme.onSurfaceVariant)
                     }
                 }
             }
         }
-        }
-        Text(
-            "${VeritasThemePackCatalog.displayName(normalizedPack)} · ${VeritasThemeCatalog.displayName(themeId)}",
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant
-        )
     }
 }
 
@@ -352,157 +226,42 @@ fun VeritasThemePicker(
 ) {
     val currentFamily = VeritasThemeCatalog.familyForThemeId(selectedThemeId)
     val currentMode = VeritasThemeCatalog.modeForThemeId(selectedThemeId)
-    val isSystemDark = isSystemInDarkTheme()
+    val dark = currentMode == "dark" || currentMode == "system" && isSystemInDarkTheme()
+    val families = VeritasThemeCatalog.families
+    // Neon has one look only, so it belongs to no mode; picking a mode leaves it for Sage.
+    val neon = families.first { it.id == currentFamily }.isAccent
+    val shown = families.first { it.id == if (neon) "sage" else currentFamily }
 
-    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        // ── 1. Appearance Mode (System Default / Light / Dark) ──
-        Text(
-            text = com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.ui_appearance_mode),
-            style = MaterialTheme.typography.labelMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant
-        )
-
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(8.dp)
-        ) {
-            val modes = listOf(
-                Triple("system", com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.ui_system), Icons.Filled.BrightnessAuto),
-                Triple("light", com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.ui_light), Icons.Filled.LightMode),
-                Triple("dark", com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.ui_dark), Icons.Filled.DarkMode)
-            )
-            modes.forEach { (modeId, label, icon) ->
-                val isSelected = currentMode == modeId && currentFamily != "neon"
-                val isNeonActive = currentFamily == "neon"
-
-                if (isSelected) {
-                    Button(
-                        onClick = {
-                            val newId = VeritasThemeCatalog.resolveThemeIdForStorage(currentFamily, modeId)
-                            onThemeChange(newId)
-                        },
-                        shape = VeritasPackStyle.chipShape(),
-                        modifier = Modifier.weight(1f),
-                        contentPadding = PaddingValues(horizontal = 6.dp, vertical = 8.dp)
-                    ) {
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.Center
-                        ) {
-                            Icon(icon, contentDescription = null, modifier = Modifier.size(16.dp))
-                            Spacer(Modifier.width(4.dp))
-                            Text(
-                                text = label,
-                                style = MaterialTheme.typography.labelSmall,
-                                maxLines = 1
-                            )
-                        }
-                    }
-                } else {
-                    OutlinedButton(
-                        onClick = {
-                            val targetFamily = if (isNeonActive) "sage" else currentFamily
-                            val newId = VeritasThemeCatalog.resolveThemeIdForStorage(targetFamily, modeId)
-                            onThemeChange(newId)
-                        },
-                        shape = VeritasPackStyle.chipShape(),
-                        border = VeritasPackStyle.cardBorder(MaterialTheme.colorScheme),
-                        modifier = Modifier.weight(1f),
-                        contentPadding = PaddingValues(horizontal = 6.dp, vertical = 8.dp)
-                    ) {
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.Center
-                        ) {
-                            Icon(icon, contentDescription = null, modifier = Modifier.size(16.dp))
-                            Spacer(Modifier.width(4.dp))
-                            Text(
-                                text = label,
-                                style = MaterialTheme.typography.labelSmall,
-                                maxLines = 1
-                            )
-                        }
-                    }
-                }
+    Column(verticalArrangement = Arrangement.spacedBy(20.dp)) {
+        // Light or dark is a switch, not a colour, so it does not look like one of the palettes below it.
+        val modes = listOf(Triple("system", R.string.ui_system, Icons.Filled.BrightnessAuto),
+            Triple("light", R.string.ui_light, Icons.Filled.LightMode), Triple("dark", R.string.ui_dark, Icons.Filled.DarkMode))
+        VernSegments(modes, modes.firstOrNull { !neon && it.first == currentMode },
+            { mode -> mode?.let { onThemeChange(VeritasThemeCatalog.resolveThemeIdForStorage(shown.id, it.first)) } },
+            itemModifier = { Modifier.testTag("theme-mode-${it?.first}") }) { mode ->
+            if (mode != null) Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
+                Icon(mode.third, null, Modifier.size(18.dp))
+                Text(menuString(mode.second), maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
         }
-
-        // ── 2. Palette Families (5 Sets) ──
-        Text(
-            text = com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.ui_theme_palette_sets),
-            style = MaterialTheme.typography.labelMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant
-        )
-
-        val coreFamilies = VeritasThemeCatalog.families
-        val pairs = coreFamilies.chunked(2)
-        pairs.forEach { rowFamilies ->
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                rowFamilies.forEach { family ->
-                    val isFamilySelected = currentFamily == family.id
-                    val previewThemeId = when (currentMode) {
-                        "light" -> family.lightThemeId
-                        "dark" -> family.darkThemeId
-                        else -> if (isSystemDark) family.darkThemeId else family.lightThemeId
-                    }
-                    val colors = themePreviewColors(previewThemeId)
-                    val cardModifier = Modifier.weight(1f)
-
-                    if (isFamilySelected) {
-                        Button(
-                            onClick = {
-                                val newId = VeritasThemeCatalog.resolveThemeIdForStorage(family.id, currentMode)
-                                onThemeChange(newId)
-                            },
-                            shape = VeritasPackStyle.chipShape(),
-                            modifier = cardModifier
-                        ) {
-                            ThemeChoiceContent(
-                                label = if (family.isAccent) com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.l10n_neon) else family.displayName,
-                                previewColors = colors,
-                                selected = true
-                            )
-                        }
-                    } else {
-                        OutlinedButton(
-                            onClick = {
-                                val newId = VeritasThemeCatalog.resolveThemeIdForStorage(family.id, currentMode)
-                                onThemeChange(newId)
-                            },
-                            shape = VeritasPackStyle.chipShape(),
-                            border = VeritasPackStyle.cardBorder(MaterialTheme.colorScheme),
-                            modifier = cardModifier
-                        ) {
-                            ThemeChoiceContent(
-                                label = if (family.isAccent) com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.l10n_neon) else family.displayName,
-                                previewColors = colors,
-                                selected = false
-                            )
-                        }
-                    }
-                }
-                if (rowFamilies.size == 1) {
-                    Spacer(Modifier.weight(1f))
-                }
-            }
+        LookGrid(families, columns = 3) { family, modifier ->
+            LookChoice(
+                if (family.isAccent) menuString(R.string.l10n_neon) else family.displayName, family.id == currentFamily,
+                { onThemeChange(VeritasThemeCatalog.resolveThemeIdForStorage(family.id, currentMode)) }, modifier
+            ) { PalettePicture(themePreviewColors(if (dark) family.darkThemeId else family.lightThemeId)) }
         }
-
-
     }
 }
 
+/** A corner of a page in these colours: paper, ink, the accent and the second colour. */
 @Composable
-fun ThemeChoiceContent(label: String, previewColors: List<Color>, selected: Boolean) {
-    Column(horizontalAlignment = Alignment.Start, modifier = Modifier.fillMaxWidth()) {
-        Text(label, maxLines = 1, overflow = TextOverflow.Ellipsis, fontWeight = if (selected) FontWeight.Black else FontWeight.SemiBold)
-        Spacer(Modifier.height(6.dp))
-        Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-            previewColors.forEach { color ->
-                Box(modifier = Modifier.size(12.dp).background(color, CircleShape))
-            }
+private fun PalettePicture(colors: List<Color>, modifier: Modifier = Modifier) {
+    val (paper, accent, second) = colors
+    Column(modifier.fillMaxSize().background(paper).padding(10.dp), Arrangement.SpaceBetween) {
+        Text(menuString(R.string.ui_aa_2c419ec), color = inkOn(paper), style = MaterialTheme.typography.titleLarge)
+        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            Box(Modifier.weight(1f).height(12.dp).background(accent, CircleShape))
+            Box(Modifier.size(12.dp).background(second, CircleShape))
         }
     }
 }
@@ -526,278 +285,41 @@ fun ReaderSettingsDialog(
     onJumpToPage: ((Int) -> Unit)? = null,
     onReadingSettingsChange: (ReaderSettings) -> Unit = {}
 ) {
-    var themePacksExpanded by remember { mutableStateOf(false) }
-    var colourThemesExpanded by remember { mutableStateOf(false) }
-    var typefaceExpanded by remember { mutableStateOf(false) }
-
-    FullScreenSettingsScaffold(title = com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.settings_display_theme), onBack = onDismiss) {
-        // Theme Packs Accordion
-        SettingsHubSectionTitle(com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.ui_theme_packs))
-        Card(
-            modifier = Modifier.fillMaxWidth(),
-            shape = VeritasPackStyle.cardShape(),
-            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
-            border = VeritasPackStyle.cardBorder(MaterialTheme.colorScheme)
-        ) {
-            Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clickable { themePacksExpanded = !themePacksExpanded },
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.SpaceBetween
-                ) {
-                    Column(modifier = Modifier.weight(1f)) {
-                        Text(
-                            com.veritas.reader.ui.screens.menuString(R.string.settings_theme_pack, VeritasThemePackCatalog.displayName(settings.themePackId)),
-                            style = MaterialTheme.typography.titleSmall,
-                            color = MaterialTheme.colorScheme.onSurface
-                        )
-                        Text(
-                            com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.ui_ui_styling_shapes_and_surface_finish),
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                    }
-                    IconButton(onClick = { themePacksExpanded = !themePacksExpanded }) {
-                        Icon(
-                            if (themePacksExpanded) Icons.Filled.ArrowDropUp else Icons.Filled.ArrowDropDown,
-                            contentDescription = if (themePacksExpanded) com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.ui_collapse) else com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.ui_expand),
-                            tint = MaterialTheme.colorScheme.primary
-                        )
-                    }
-                }
-                if (themePacksExpanded) {
-                    HorizontalDivider(modifier = Modifier.padding(vertical = 4.dp))
-                    VeritasThemePackPicker(
-                        selectedPackId = settings.themePackId,
-                        onThemePackChange = onThemePackChange
-                    )
+    FullScreenSettingsScaffold(title = menuString(R.string.settings_display_theme), onBack = onDismiss) {
+        SettingsSection(menuString(R.string.ui_theme_packs)) {
+            VeritasThemePackPicker(settings.themePackId, onThemePackChange)
+            if (com.veritas.reader.supportsWallpaperColors && VeritasThemePackCatalog.normalizePackId(settings.themePackId) == "material_you") SheetGroup {
+                SheetSwitchItem(menuString(R.string.wp_title), menuString(R.string.wp_detail), settings.wallpaperColors, Modifier.testTag("wallpaper-colours")) {
+                    onReadingSettingsChange(settings.copy(wallpaperColors = it))
                 }
             }
         }
-
-        // Colour Themes Accordion
-        SettingsHubSectionTitle(com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.ui_colour_themes))
-        Card(
-            modifier = Modifier.fillMaxWidth(),
-            shape = VeritasPackStyle.cardShape(),
-            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
-            border = VeritasPackStyle.cardBorder(MaterialTheme.colorScheme)
-        ) {
-            Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clickable { colourThemesExpanded = !colourThemesExpanded },
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.SpaceBetween
-                ) {
-                    Column(modifier = Modifier.weight(1f)) {
-                        Text(
-                            com.veritas.reader.ui.screens.menuString(R.string.settings_colour_theme, VeritasThemeCatalog.displayName(settings.themeId)),
-                            style = MaterialTheme.typography.titleSmall,
-                            color = MaterialTheme.colorScheme.onSurface
-                        )
-                        Text(
-                            com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.ui_color_palette_and_document_canvas_tone),
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                    }
-                    IconButton(onClick = { colourThemesExpanded = !colourThemesExpanded }) {
-                        Icon(
-                            if (colourThemesExpanded) Icons.Filled.ArrowDropUp else Icons.Filled.ArrowDropDown,
-                            contentDescription = if (colourThemesExpanded) com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.ui_collapse) else com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.ui_expand),
-                            tint = MaterialTheme.colorScheme.primary
-                        )
-                    }
-                }
-                if (colourThemesExpanded) {
-                    HorizontalDivider(modifier = Modifier.padding(vertical = 4.dp))
-                    VeritasThemePicker(
-                        selectedThemeId = settings.themeId,
-                        onThemeChange = onThemeChange
-                    )
-                }
-            }
+        SettingsSection(menuString(R.string.ui_colour_themes)) {
+            VeritasThemePicker(settings.themeId, onThemeChange)
+            CustomAccentControl(settings.customAccentColor, settings.themeId) { onReadingSettingsChange(settings.copy(customAccentColor = it)) }
         }
-
-        CustomAccentControl(settings.customAccentColor, settings.themeId) {
-            onReadingSettingsChange(settings.copy(customAccentColor = it))
-        }
-
         ThemePreviewCard(
             themePackId = settings.themePackId,
             themeId = settings.themeId,
             vibrantHero = settings.vibrantHero,
             customAccentColor = settings.customAccentColor
         )
-
         ReaderNavigationSettings(settings, onReadingSettingsChange)
-
-        // Typeface Accordion
-        SettingsHubSectionTitle(com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.ui_typeface))
-        Card(
-            modifier = Modifier.fillMaxWidth(),
-            shape = VeritasPackStyle.cardShape(),
-            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
-            border = VeritasPackStyle.cardBorder(MaterialTheme.colorScheme)
-        ) {
-            Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clickable { typefaceExpanded = !typefaceExpanded },
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.SpaceBetween
-                ) {
-                    Column(modifier = Modifier.weight(1f)) {
-                        Text(
-                            com.veritas.reader.ui.screens.menuString(R.string.settings_selected_font, localizedSettingsOption(VeritasUiFont.fromId(settings.uiFontId).label)),
-                            style = MaterialTheme.typography.titleSmall,
-                            color = MaterialTheme.colorScheme.onSurface
-                        )
-                        Text(
-                            com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.ui_reader_typography_font_family),
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                    }
-                    IconButton(onClick = { typefaceExpanded = !typefaceExpanded }) {
-                        Icon(
-                            if (typefaceExpanded) Icons.Filled.ArrowDropUp else Icons.Filled.ArrowDropDown,
-                            contentDescription = if (typefaceExpanded) com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.ui_collapse) else com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.ui_expand),
-                            tint = MaterialTheme.colorScheme.primary
-                        )
-                    }
-                }
-                if (typefaceExpanded) {
-                    HorizontalDivider(modifier = Modifier.padding(vertical = 4.dp))
-                    VeritasFontPicker(
-                        selectedFontId = settings.uiFontId,
-                        onUiFontChange = onUiFontChange
-                    )
-                }
-            }
+        SettingsSection(menuString(R.string.ui_typeface)) { VeritasFontPicker(settings.uiFontId, onUiFontChange) }
+        if (totalPages > 1 && onJumpToPage != null) JumpToPage(currentPage, totalPages) {
+            onJumpToPage(it)
+            onDismiss()
         }
-
-        // Jump to Page Card
-        if (totalPages > 1 && onJumpToPage != null) {
-            SettingsHubSectionTitle(com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.ui_jump_to_page_8a8ded9))
-            Card(
-                modifier = Modifier.fillMaxWidth(),
-                shape = VeritasPackStyle.cardShape(),
-                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
-                border = VeritasPackStyle.cardBorder(MaterialTheme.colorScheme)
-            ) {
-                var inputPageText by remember(currentPage) { mutableStateOf(currentPage.toString()) }
-                var inputError by remember { mutableStateOf(false) }
-
-                Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Text(
-                            com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.ui_page_number),
-                            style = MaterialTheme.typography.bodyLarge,
-                            color = MaterialTheme.colorScheme.onSurface
-                        )
-                        Text(
-                            com.veritas.reader.ui.screens.menuString(R.string.settings_page_position, currentPage, totalPages),
-                            style = MaterialTheme.typography.labelMedium,
-                            color = MaterialTheme.colorScheme.primary
-                        )
-                    }
-
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(10.dp),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        OutlinedTextField(
-                            value = inputPageText,
-                            onValueChange = { newText ->
-                                val digitsOnly = newText.filter { it.isDigit() }
-                                inputPageText = digitsOnly
-                                inputError = digitsOnly.toIntOrNull()?.let { it < 1 || it > totalPages } ?: false
-                            },
-                            singleLine = true,
-                            isError = inputError,
-                            keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(
-                                keyboardType = androidx.compose.ui.text.input.KeyboardType.Number
-                            ),
-                            placeholder = { Text("1 - $totalPages") },
-                            modifier = Modifier.weight(1f),
-                            shape = RoundedCornerShape(12.dp)
-                        )
-
-                        Button(
-                            onClick = {
-                                val target = inputPageText.toIntOrNull()
-                                if (target != null && target in 1..totalPages) {
-                                    onJumpToPage(target)
-                                    onDismiss()
-                                } else {
-                                    inputError = true
-                                }
-                            },
-                            shape = RoundedCornerShape(12.dp),
-                            enabled = inputPageText.toIntOrNull() != null && !inputError
-                        ) {
-                            Text(com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.ui_go))
-                        }
-                    }
-                }
-            }
-        }
-
-        // Preferences Section
-        SettingsHubSectionTitle(com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.ui_display_preferences))
-        Card(Modifier.fillMaxWidth(), shape = VeritasPackStyle.cardShape()) {
-            Row(Modifier.fillMaxWidth().padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
-                Column(Modifier.weight(1f).padding(end = 12.dp)) {
-                    Text(com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.ui_glass_in_other_theme_packs), style = MaterialTheme.typography.titleMedium)
-                    Text(com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.ui_translucent_glass_with_curved_edges_for_navigation_player_and_flo),
-                        style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    if (settings.reduceTransparency) Text(com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.ui_reduce_transparency_currently_keeps_controls_opaque),
-                        style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                }
-                VeritasSwitch(checked = settings.glassFloatingControls, onCheckedChange = { onToggleGlassFloatingControls() })
-            }
-        }
-        Card(
-            modifier = Modifier.fillMaxWidth(),
-            shape = VeritasPackStyle.cardShape(),
-            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
-            border = VeritasPackStyle.cardBorder(MaterialTheme.colorScheme)
-        ) {
-            Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Column(modifier = Modifier.weight(1f)) {
-                        Text(com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.ui_vibrant_hero_card), style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurface)
-                        Text(com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.ui_rich_colors_from_your_selected_theme), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    }
-                    VeritasSwitch(checked = settings.vibrantHero, onCheckedChange = { onToggleVibrantHero() })
-                }
-                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.3f))
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Column(modifier = Modifier.weight(1f)) {
-                        Text(com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.ui_auto_play_queue), style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurface)
-                        Text(com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.ui_automatically_play_next_queued_book), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    }
-                    VeritasSwitch(checked = settings.autoPlayQueue, onCheckedChange = { onToggleAutoPlayQueue() })
-                }
-                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.3f))
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Column(modifier = Modifier.weight(1f)) {
-                        Text(com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.ui_amoled_mode), style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurface)
-                        Text(com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.ui_pure_black_background_for_dark_themes_and_battery_saving), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    }
-                    VeritasSwitch(checked = settings.amoledMode, onCheckedChange = { onToggleAmoledMode() })
-                }
+        SettingsSection(menuString(R.string.ui_display_preferences)) {
+            SheetGroup {
+                SheetSwitchItem(menuString(R.string.look_home_card), menuString(R.string.look_home_card_detail), settings.vibrantHero) { onToggleVibrantHero() }
+                SheetSwitchItem(menuString(R.string.look_pure_black), menuString(R.string.look_pure_black_detail), settings.amoledMode) { onToggleAmoledMode() }
+                SheetSwitchItem(
+                    menuString(R.string.look_glass),
+                    menuString(if (settings.reduceTransparency) R.string.ui_reduce_transparency_currently_keeps_controls_opaque else R.string.look_glass_detail),
+                    settings.glassFloatingControls
+                ) { onToggleGlassFloatingControls() }
+                SheetSwitchItem(menuString(R.string.ui_auto_play_queue), menuString(R.string.ui_automatically_play_next_queued_book), settings.autoPlayQueue) { onToggleAutoPlayQueue() }
             }
         }
         RestorePageDefaults {
@@ -817,85 +339,47 @@ fun ReaderSettingsDialog(
 
 @Composable
 internal fun ReaderNavigationSettings(settings: ReaderSettings, onSave: (ReaderSettings) -> Unit) {
-    SettingsHubSectionTitle(com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.ui_page_navigation))
-    Card(Modifier.fillMaxWidth(), shape = VeritasPackStyle.cardShape(),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
-        border = VeritasPackStyle.cardBorder(MaterialTheme.colorScheme)) {
-        Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Text(com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.ui_reading_layout), style = MaterialTheme.typography.titleMedium)
-            ReaderNavigationChoices("layout", settings.readingLayout,
-                listOf("pages" to com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.settings_page_swipe), "scroll" to com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.settings_vertical_scroll))) { onSave(settings.copy(readingLayout = it)) }
-            Text(com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.ui_text_illustrations_and_tables_use_the_selected_reading_layout), style = MaterialTheme.typography.bodySmall)
-            Text(com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.ui_swipe_effect), style = MaterialTheme.typography.titleMedium)
-            ReaderNavigationChoices("turn", settings.pageTurnStyle,
-                listOf("slide" to com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.settings_slide), "flip" to com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.settings_page_curl), "hinge" to com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.settings_light_flip), "none" to com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.ui_none))) {
+    SettingsSection(menuString(R.string.ui_page_navigation), menuString(R.string.ui_effects_apply_to_text_pages_in_page_swipe_mode_reduce_motion_turn)) {
+        SheetGroup {
+            ReaderNavigationChoice("layout", menuString(R.string.ui_reading_layout), settings.readingLayout,
+                listOf("pages" to menuString(R.string.settings_page_swipe), "scroll" to menuString(R.string.settings_vertical_scroll))) {
+                onSave(settings.copy(readingLayout = it))
+            }
+            ReaderNavigationChoice("turn", menuString(R.string.ui_swipe_effect), settings.pageTurnStyle,
+                listOf("slide" to menuString(R.string.settings_slide), "flip" to menuString(R.string.settings_page_curl),
+                    "hinge" to menuString(R.string.settings_light_flip), "none" to menuString(R.string.ui_none))) {
                 onSave(settings.copy(pageTurnStyle = it))
             }
-            Text(com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.ui_effects_apply_to_text_pages_in_page_swipe_mode_reduce_motion_turn), style = MaterialTheme.typography.bodySmall)
-            Text(com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.ui_original_pdf_navigation), style = MaterialTheme.typography.titleMedium)
-            ReaderNavigationChoices("pdf", settings.pdfNavigationMode, listOf("swipe" to com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.settings_swipe), "scroll" to com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.settings_scroll))) {
+            ReaderNavigationChoice("pdf", menuString(R.string.ui_original_pdf_navigation), settings.pdfNavigationMode,
+                listOf("swipe" to menuString(R.string.settings_swipe), "scroll" to menuString(R.string.settings_scroll))) {
                 onSave(settings.copy(pdfNavigationMode = it))
             }
         }
     }
 }
 
-@OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
+/** One row of a group: what is being chosen, and every choice in sight. */
 @Composable
-private fun ReaderNavigationChoices(group: String, selected: String, choices: List<Pair<String, String>>, onSelect: (String) -> Unit) {
-    androidx.compose.foundation.layout.FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        choices.forEach { (id, label) ->
-            androidx.compose.material3.FilterChip(selected == id, { onSelect(id) }, label = { Text(label) },
-                modifier = Modifier.testTag("reader-$group-$id"))
+private fun ReaderNavigationChoice(group: String, title: String, selected: String, choices: List<Pair<String, String>>, onSelect: (String) -> Unit) {
+    Column(Modifier.fillMaxWidth().sheetRow().padding(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 14.dp), Arrangement.spacedBy(8.dp)) {
+        Text(title, style = MaterialTheme.typography.bodyLarge)
+        VernSegments(choices.map { it.first }, selected, onSelect, itemModifier = { Modifier.testTag("reader-$group-$it") }) { id ->
+            Text(choices.first { it.first == id }.second, textAlign = TextAlign.Center)
         }
     }
 }
 
 @Composable
-private fun PaperToneOptionRow(
-    label: String,
-    description: String,
-    isSelected: Boolean,
-    chipColor: Color,
-    textColor: Color,
-    onClick: () -> Unit
-) {
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clip(RoundedCornerShape(10.dp))
-            .background(
-                if (isSelected) MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.45f)
-                else Color.Transparent
+private fun JumpToPage(currentPage: Int, totalPages: Int, onJump: (Int) -> Unit) {
+    var page by remember(currentPage) { mutableStateOf(currentPage.toString()) }
+    val target = page.toIntOrNull()?.takeIf { it in 1..totalPages }
+    SettingsSection(menuString(R.string.ui_jump_to_page_8a8ded9), menuString(R.string.settings_page_position, currentPage, totalPages)) {
+        Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
+            OutlinedTextField(
+                page, { page = it.filter(Char::isDigit) }, Modifier.weight(1f), singleLine = true, isError = page.isNotEmpty() && target == null,
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number), placeholder = { Text("1 - $totalPages") }
             )
-            .clickable(onClick = onClick)
-            .padding(horizontal = 10.dp, vertical = 8.dp),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        Box(
-            modifier = Modifier
-                .size(32.dp)
-                .clip(CircleShape)
-                .background(chipColor)
-                .border(1.dp, MaterialTheme.colorScheme.outlineVariant, CircleShape),
-            contentAlignment = Alignment.Center
-        ) {
-            Text(com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.ui_aa_2c419ec), color = textColor, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+            Button(onClick = { target?.let(onJump) }, enabled = target != null) { Text(menuString(R.string.ui_go)) }
         }
-        Spacer(modifier = Modifier.width(12.dp))
-        Column(modifier = Modifier.weight(1f)) {
-            Text(
-                label,
-                style = MaterialTheme.typography.bodyMedium,
-                fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
-                color = MaterialTheme.colorScheme.onSurface
-            )
-            Text(
-                description,
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
-        }
-        RadioButton(selected = isSelected, onClick = onClick)
     }
 }

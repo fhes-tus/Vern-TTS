@@ -1,6 +1,5 @@
 <resources>
     <string name="dict_title">Dicionário</string>
-    <string name="dict_subtitle">Definições, exemplos e pacote opcional de inglês offline</string>
     <string name="dict_remove_title">Remover dicionário offline?</string>
     <string name="dict_remove_message">O vocabulário e os exemplos salvos permanecerão. Você pode baixar o dicionário novamente.</string>
     <string name="dict_remove_action">Remover</string>
@@ -47,7 +46,7 @@
     <string name="dict_page">Página %1$d</string>
     <string name="quote_sentence_label">Frase %1$d</string>
     <string name="quote_text_subtraction">Texto da citação (apenas redução)</string>
-    <string name="quote_subtraction_hint">Exclua texto para condensar a citação • Reticências (...) adicionadas automaticamente</string>
+    <string name="quote_subtraction_hint">Exclua texto para condensar a citação • Reticências (…) adicionadas automaticamente</string>
     <string name="dict_save_vocabs">Salvar no vocabulário</string>
     <string name="dict_saved_vocabs">Salvo no vocabulário</string>
     <string name="dict_saving_vocabs">Salvando…</string>

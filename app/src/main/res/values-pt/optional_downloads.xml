@@ -13,7 +13,5 @@
     <string name="voice_delete_failed">"Não foi possível excluir a voz. Pause a leitura, aguarde o fim das prévias ou exportações de voz e cancele o download antes de tentar novamente."</string>
     <string name="voice_cancel_download">"Cancelar download"</string>
     <string name="voice_shared_package_size">"%1$s MB no total · inclui todas as %2$d vozes"</string>
-    <string name="voice_download_package">"Baixar pacote"</string>
-    <string name="voice_individual_downloads">"Cada voz é baixada separadamente"</string>
     <string name="voice_choose_individual">"Escolher uma voz"</string>
 </resources>

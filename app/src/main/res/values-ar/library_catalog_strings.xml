@@ -14,20 +14,4 @@
     <string name="library_read_estimate_minutes">نحو %1$d د</string>
     <string name="library_read_estimate_hours">نحو %1$d س</string>
     <string name="library_read_estimate_hours_minutes">نحو %1$d س و%2$d د</string>
-    <plurals name="library_page_count">
-        <item quantity="zero">%1$d صفحة</item>
-        <item quantity="one">صفحة واحدة</item>
-        <item quantity="two">صفحتان</item>
-        <item quantity="few">%1$d صفحات</item>
-        <item quantity="many">%1$d صفحة</item>
-        <item quantity="other">%1$d صفحة</item>
-    </plurals>
-    <plurals name="library_sentence_count">
-        <item quantity="zero">%1$d جملة</item>
-        <item quantity="one">جملة واحدة</item>
-        <item quantity="two">جملتان</item>
-        <item quantity="few">%1$d جمل</item>
-        <item quantity="many">%1$d جملة</item>
-        <item quantity="other">%1$d جملة</item>
-    </plurals>
 </resources>

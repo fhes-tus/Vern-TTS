@@ -52,10 +52,10 @@ class ClassicBookDownloadWorker(context: Context, params: WorkerParameters) : Co
 
     private fun foreground(title: String): ForegroundInfo {
         val manager = applicationContext.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
-        manager.createNotificationChannel(NotificationChannel("classic_downloads", "Classic book downloads", NotificationManager.IMPORTANCE_LOW))
+        manager.createNotificationChannel(NotificationChannel("classic_downloads", AppText.get(applicationContext, R.string.notif_channel_classics), NotificationManager.IMPORTANCE_LOW))
         val notification = NotificationCompat.Builder(applicationContext, "classic_downloads")
-            .setSmallIcon(R.drawable.ic_stat_veritas).setContentTitle("Adding $title")
-            .setContentText("Downloading to your Vern library").setOngoing(true)
+            .setSmallIcon(R.drawable.ic_stat_veritas).setContentTitle(AppText.get(applicationContext, R.string.notif_classic_title, title))
+            .setContentText(AppText.get(applicationContext, R.string.notif_classic_text)).setOngoing(true)
             .addAction(0, "Cancel", WorkManager.getInstance(applicationContext).createCancelPendingIntent(id)).build()
         val notificationId = (id.hashCode() and 0x3fffffff) * 2 + 1
         return if (Build.VERSION.SDK_INT >= 29) ForegroundInfo(notificationId, notification, ServiceInfo.FOREGROUND_SERVICE_TYPE_DATA_SYNC)

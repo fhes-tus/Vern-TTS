@@ -6,9 +6,7 @@
     <string name="tour_name_input_body">Gib deinen Namen ein, um die Übersicht und deine Nachrichten zu personalisieren.</string>
     <string name="tour_fab_spotlight_title">Aufgabe 1 — Dokument hinzufügen</string>
     <string name="tour_fab_spotlight_body">Tippe auf Hinzufügen, um PDFs, EPUBs, Word- oder Textdateien, Bilder oder Weblinks zu importieren.</string>
-    <string name="tour_checklist_spotlight_title">Deine Aufgabenliste</string>
-    <string name="tour_checklist_spotlight_body">Diese schwebende Liste zeigt offene Aufgaben. Schließe sie ab, um alle Funktionen kennenzulernen.</string>
-    <string name="tour_classics_spotlight_title">Klassikerkatalog</string>
+    <string name="tour_classics_spotlight_title">Entdecken</string>
     <string name="tour_classics_spotlight_body">Stöbere nach Genre, wische durch die Regale und füge einen Titel zu deiner Bibliothek hinzu.</string>
     <string name="tour_insights_spotlight_title">Lesestatistik</string>
     <string name="tour_insights_spotlight_body">Diese Menütaste öffnet deine Übersicht. Tippe auf Weiter, um deine Lesestatistik zu sehen.</string>

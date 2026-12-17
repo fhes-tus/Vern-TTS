@@ -30,38 +30,11 @@ data class TtsVoiceOption(
     val enginePackage: String = ""
 )
 
-private fun inferVoiceGender(name: String): String {
-    val normalized = name.lowercase(Locale.getDefault())
-    val femaleMarkers = listOf(
-        "female", "woman", "girl", "samantha", "susan", "zira", "victoria", "karen",
-        "moira", "tessa", "veena", "joanna", "salli", "kimberly", "ivy", "nicole",
-        "emma", "amy", "olivia", "aria", "jenny", "natasha", "elizabeth"
-    )
-    val maleMarkers = listOf(
-        "male", "man", "boy", "david", "mark", "daniel", "alex", "fred", "tom",
-        "brian", "matthew", "joey", "justin", "russell", "arthur", "guy"
-    )
-    return when {
-        femaleMarkers.any { it in normalized } -> "F"
-        maleMarkers.any { it in normalized } -> "M"
-        else -> ""
-    }
-}
-
 private fun voiceLanguageLabel(localeTag: String): String {
     if (localeTag.isBlank()) return "Default language"
     val locale = Locale.forLanguageTag(localeTag)
     val display = locale.getDisplayName(Locale.getDefault())
     return display.ifBlank { localeTag }
-}
-
-private fun buildVoiceLabel(name: String, localeTag: String, requiresNetwork: Boolean): String {
-    val networkLabel = if (requiresNetwork) "N" else "L"
-    val genderLabel = inferVoiceGender(name)
-    val baseLabel = listOf(voiceLanguageLabel(localeTag), networkLabel, genderLabel, name)
-        .filter { it.isNotBlank() }
-        .joinToString(" • ")
-    return if (requiresNetwork) "[HQ] $baseLabel" else baseLabel
 }
 
 object VoiceNamingRegistry {
@@ -420,13 +393,17 @@ object VoiceManager {
                 val synthesized = previewSynthesisMutex.withLock {
                     kotlinx.coroutines.currentCoroutineContext().ensureActive()
                     val ttsEngine = previewEngineFor(context.applicationContext, voiceName, shaping)
-                    if (!ttsEngine.isReady()) null else ttsEngine.synthesize(text, resolvedRate, resolvedPitch)?.let { it to ttsEngine.sampleRate }
+                    if (!ttsEngine.awaitReady()) null else ttsEngine.synthesize(text, resolvedRate, resolvedPitch)?.let { it to ttsEngine.sampleRate }
                 }
                 if (synthesized == null) {
+                    // "Not downloaded" only when it is not; a downloaded voice that could not start says so (16 December
+                    // 2026: downloaded voices were reported as missing, usually when the phone was short of memory).
+                    val installed = com.veritas.reader.tts.VoiceModelManager.isVoiceInstalled(context.applicationContext, voiceName)
                     kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Main) {
                         android.widget.Toast.makeText(
                             context.applicationContext,
-                            "Voice model not downloaded yet. Please download in Settings.",
+                            com.veritas.reader.AppText.get(context.applicationContext,
+                                if (installed) com.veritas.reader.R.string.toast_voice_start_failed else com.veritas.reader.R.string.toast_voice_not_downloaded),
                             android.widget.Toast.LENGTH_LONG
                         ).show()
                     }
@@ -477,14 +454,22 @@ object VoiceManager {
                     kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Main) {
                         android.widget.Toast.makeText(
                             context.applicationContext,
-                            "Voice synthesis failed. Ensure model files are downloaded.",
+                            com.veritas.reader.AppText.get(context.applicationContext, com.veritas.reader.R.string.toast_voice_preview_failed),
                             android.widget.Toast.LENGTH_LONG
                         ).show()
                     }
                 }
                 } catch (cancelled: kotlinx.coroutines.CancellationException) { throw cancelled }
                 catch (busy: com.veritas.reader.tts.SpeechModelBusyException) { finish(busy.message) }
-                catch (failure: Exception) { finish("Could not play this voice. Check the voice model and try again.") }
+                catch (failure: Exception) {
+                    android.util.Log.w("VoiceManager", "Voice preview failed for $voiceName", failure)
+                    finish("Could not play this voice. Check the voice model and try again.")
+                    kotlinx.coroutines.withContext(kotlinx.coroutines.NonCancellable + kotlinx.coroutines.Dispatchers.Main) {
+                        android.widget.Toast.makeText(context.applicationContext,
+                            com.veritas.reader.AppText.get(context.applicationContext, com.veritas.reader.R.string.toast_voice_start_failed),
+                            android.widget.Toast.LENGTH_LONG).show()
+                    }
+                }
             }
             return
         }

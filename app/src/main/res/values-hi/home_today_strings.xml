@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="home_today_minutes_of_goal">आज %2$s में से %1$s मिनट</string>
+    <string name="home_today_minutes">आज %1$s मिनट</string>
+    <string name="home_day_streak">%1$s दिनों की स्ट्रीक</string>
+</resources>

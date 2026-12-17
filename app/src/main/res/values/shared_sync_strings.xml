@@ -1,11 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="shared_sync_title">Shared folder</string>
-    <string name="shared_sync_description">Share library text, progress, notes, and study data using a folder you can open on both devices. Use a full backup for original files and attachment media.</string>
-    <string name="shared_sync_send">Save backup</string>
-    <string name="shared_sync_review">Review backup</string>
     <string name="shared_sync_picker_unavailable">Android couldn’t open the folder picker.</string>
-    <string name="shared_sync_choose_snapshot">Choose a backup to review</string>
     <string name="shared_sync_loading">Looking for backups…</string>
     <string name="shared_sync_folder_unavailable">This folder couldn’t be read. Check your connection, or choose a smaller folder.</string>
     <string name="shared_sync_empty">No Vern backups are available here yet. Refresh once your storage provider has finished syncing.</string>

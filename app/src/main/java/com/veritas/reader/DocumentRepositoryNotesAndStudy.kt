@@ -81,10 +81,6 @@ fun DocumentRepository.loadAnnotations(documentId: String): List<ReaderAnnotatio
 
 fun DocumentRepository.loadAnnotationCount(): Int = loadAllAnnotations().size + loadDocumentNotes().size
 
-fun DocumentRepository.loadAnnotationsForChunk(documentId: String, chunkIndex: Int): List<ReaderAnnotation> {
-    return loadAnnotations(documentId).filter { it.chunkIndex == chunkIndex }
-}
-
 fun DocumentRepository.upsertAnnotation(
     documentId: String,
     chunkIndex: Int,
@@ -140,11 +136,6 @@ fun DocumentRepository.removeAnnotations(stableKeys: Set<String>): List<ReaderAn
     if (stableKeys.isEmpty()) return@synchronized loadAllAnnotations()
     saveAllAnnotations(loadAllAnnotations().filterNot { it.stableKey in stableKeys })
     return@synchronized loadAllAnnotations()
-}
-
-fun DocumentRepository.toggleAnnotation(documentId: String, chunkIndex: Int, type: AnnotationType): List<ReaderAnnotation> = synchronized(DocumentRepository.LIBRARY_WRITE_LOCK) {
-    val exists = loadAllAnnotations().any { it.documentId == documentId && it.chunkIndex == chunkIndex && it.type == type }
-    return@synchronized if (exists) removeAnnotation(documentId, chunkIndex, type) else upsertAnnotation(documentId, chunkIndex, type)
 }
 
 fun DocumentRepository.deleteAnnotationsForDocument(documentId: String): Unit = synchronized(DocumentRepository.LIBRARY_WRITE_LOCK) {
@@ -230,7 +221,8 @@ fun DocumentRepository.addPronunciationRule(find: String, replaceWith: String,
     val existing = if (ruleId != null) current.firstOrNull { it.id == ruleId }
         .also { require(it != null) { "This rule was removed. Create a new rule instead." } }
         else current.firstOrNull { SpeechPatternRules.identity(it) == SpeechPatternRules.identity(draft) }
-    val rule = draft.copy(id = existing?.id ?: UUID.randomUUID().toString(), enabled = existing?.enabled ?: true)
+    val rule = draft.copy(id = existing?.id ?: UUID.randomUUID().toString(), 
+        enabled = ruleId == null || existing?.enabled ?: true)
     savePronunciationRules(listOf(rule) + current.filterNot {
         it.id == rule.id || SpeechPatternRules.identity(it) == SpeechPatternRules.identity(rule)
     })
@@ -571,11 +563,8 @@ internal fun DocumentRepository.loadAllAnnotationsFromPrefsRaw(): List<ReaderAnn
 
 fun DocumentRepository.saveAllAnnotations(annotations: List<ReaderAnnotation>): Unit = synchronized(DocumentRepository.LIBRARY_WRITE_LOCK) {
     val owned = annotations.map { it.withManagedAudio(appContext) }
+    // The database holds the annotations; the copy once kept in the settings file is retired.
     dbHelper.replaceAllAnnotations(owned)
-    val array = JSONArray()
-    owned.sortedWith(compareBy<ReaderAnnotation> { it.documentId }.thenBy { it.chunkIndex }.thenBy { it.type.name })
-        .forEach { array.put(it.toJson()) }
-    prefs.edit { putString(DocumentRepository.KEY_ANNOTATIONS, array.toString()) }
 }
 
 fun DocumentRepository.loadAllFlashcards(): List<FlashcardProgress> = synchronized(DocumentRepository.LIBRARY_WRITE_LOCK) {

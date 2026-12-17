@@ -23,6 +23,8 @@ internal class BackupRestoreInspection(
     val allowSettings: Boolean,
     val readings: List<BackupReadingReview>
 ) {
+    /** False leaves this phone's voice, look and reading settings alone. */
+    @Volatile var applySettings = true
     val byteCount = snapshot.length()
     val newReadings = readings.count { it.action == BackupReadingAction.ADD }
     val matchingReadings = readings.count { it.action == BackupReadingAction.MATCH }
@@ -84,7 +86,7 @@ internal fun DocumentRepository.inspectBackup(
 internal fun containsBackupDeviceSettings(root: JSONObject): Boolean =
     deviceSettingsSections.any(root::has)
 
-private val deviceSettingsSections = listOf(
+internal val deviceSettingsSections = listOf(
     "readerSettings", "voiceSettings", "narrationSettings", "notesSettings", "askAiSettings", "readingTrackingSettings"
 )
 

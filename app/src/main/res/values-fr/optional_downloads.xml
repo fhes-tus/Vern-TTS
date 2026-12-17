@@ -13,7 +13,5 @@
     <string name="voice_delete_failed">"Impossible de supprimer la voix. Mettez la lecture en pause, attendez la fin des aperçus ou exports audio et annulez son téléchargement avant de réessayer."</string>
     <string name="voice_cancel_download">"Annuler le téléchargement"</string>
     <string name="voice_shared_package_size">"%1$s Mo au total · comprend les %2$d voix"</string>
-    <string name="voice_download_package">"Télécharger le pack"</string>
-    <string name="voice_individual_downloads">"Chaque voix se télécharge séparément"</string>
     <string name="voice_choose_individual">"Choisir une voix"</string>
 </resources>

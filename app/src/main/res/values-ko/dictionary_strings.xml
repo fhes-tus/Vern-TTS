@@ -1,6 +1,5 @@
 <resources>
     <string name="dict_title">사전</string>
-    <string name="dict_subtitle">정의, 예문 및 선택형 오프라인 영어 사전 팩</string>
     <string name="dict_remove_title">오프라인 사전을 삭제하시겠습니까?</string>
     <string name="dict_remove_message">저장된 단어와 예문은 유지됩니다. 언제든지 사전을 다시 다운로드할 수 있습니다.</string>
     <string name="dict_remove_action">삭제</string>
@@ -47,7 +46,7 @@
     <string name="dict_page">%1$d페이지</string>
     <string name="quote_sentence_label">문장 %1$d</string>
     <string name="quote_text_subtraction">인용문 텍스트 (축약 전용)</string>
-    <string name="quote_subtraction_hint">텍스트를 삭제하여 인용문을 축약하세요 • 말줄임표(...)가 자동으로 추가됩니다</string>
+    <string name="quote_subtraction_hint">텍스트를 삭제하여 인용문을 축약하세요 • 말줄임표(…)가 자동으로 추가됩니다</string>
     <string name="dict_save_vocabs">단어장에 저장</string>
     <string name="dict_saved_vocabs">단어장에 저장됨</string>
     <string name="dict_saving_vocabs">저장 중…</string>

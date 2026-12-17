@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="l10n_widget_0" formatted="false">"Jeux de fiches"</string>
-    <string name="l10n_widget_1" formatted="false">"Aucune fiche pour l’instant 📚"</string>
+    <string name="l10n_widget_1" formatted="false">"Aucune fiche pour l’instant"</string>
     <string name="l10n_widget_2" formatted="false">"Créez ou importez des fiches dans Étude"</string>
     <string name="l10n_widget_3" formatted="false">"Choisir un jeu de fiches 📚"</string>
     <string name="l10n_widget_4" formatted="false">"Réviser ›"</string>

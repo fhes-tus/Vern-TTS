@@ -5,92 +5,90 @@ import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
-import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.background
-import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
-import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
-import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.ui.focus.FocusRequester
-import androidx.compose.ui.focus.focusRequester
-import com.veritas.reader.ui.screens.RichTextVisualTransformation
-import com.veritas.reader.ui.screens.VeritasNoteEditing
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.automirrored.filled.FormatIndentIncrease
-import androidx.compose.material.icons.automirrored.filled.FormatListBulleted
 import androidx.compose.material.icons.automirrored.filled.NavigateBefore
 import androidx.compose.material.icons.automirrored.filled.NavigateNext
 import androidx.compose.material.icons.automirrored.filled.Redo
 import androidx.compose.material.icons.automirrored.filled.Undo
-import androidx.compose.material.icons.filled.Check
-import androidx.compose.material.icons.filled.CleaningServices
-import androidx.compose.material.icons.filled.FindReplace
-import androidx.compose.material.icons.filled.FormatListNumbered
+import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.FormatBold
+import androidx.compose.material.icons.filled.FormatItalic
 import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material.icons.filled.KeyboardArrowUp
+import androidx.compose.material.icons.filled.MoreVert
+import androidx.compose.material.icons.filled.Title
 import androidx.compose.material.icons.outlined.FileDownload
 import androidx.compose.material.icons.outlined.Search
-import androidx.compose.material3.Button
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
+import com.veritas.reader.ui.kit.DropdownMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshots.SnapshotStateMap
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.LiveRegionMode
-import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.TextLayoutResult
-import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.compose.ui.platform.LocalDensity
-import com.veritas.reader.VernDialog as Dialog
 import androidx.compose.ui.window.DialogProperties
+import com.veritas.reader.VernDialog as Dialog
 import com.veritas.reader.ui.VeritasMotion
+import com.veritas.reader.ui.kit.Button
+import com.veritas.reader.ui.kit.DropdownMenu
+import com.veritas.reader.ui.kit.FilledTonalButton
+import com.veritas.reader.ui.kit.OutlinedTextField
+import com.veritas.reader.ui.kit.Surface
+import com.veritas.reader.ui.kit.TextButton
+import com.veritas.reader.ui.kit.VernMaterial
+import com.veritas.reader.ui.kit.dangerTextColors
+import com.veritas.reader.ui.screens.RichTextVisualTransformation
+import com.veritas.reader.ui.screens.VeritasNoteEditing
+import com.veritas.reader.ui.screens.localizedUiValue
+import com.veritas.reader.ui.screens.menuString
 
 internal fun textEditorDownloadName(
     document: ReaderDocument,
     target: VeritasTextEditTarget
 ): String {
     val scope = when (target) {
-        is VeritasTextEditTarget.Part -> target.label
+        is VeritasTextEditTarget.Page -> target.label
         is VeritasTextEditTarget.SentenceRange -> target.label
     }
     val safeTitle = document.title
@@ -118,648 +116,272 @@ private fun findSearchMatches(source: String, needle: String): List<Int> = build
     }
 }
 
+private val editorPagesSaver = androidx.compose.runtime.saveable.Saver<SnapshotStateMap<Int, String>, ArrayList<Any>>(
+    save = { pages -> ArrayList(pages.flatMap { listOf(it.key, it.value) }) },
+    restore = { saved -> mutableStateMapOf<Int, String>().apply { saved.chunked(2).forEach { put(it[0] as Int, it[1] as String) } } }
+)
+
+/**
+ * Edits the text Vern took out of the file, one page at a time. Pages you change are kept while you
+ * move about and are saved together. [target] is a page when opened from the tools, or a few
+ * sentences when opened from a selection.
+ */
 @Composable
 internal fun TextEditorDialog(
     document: ReaderDocument,
-    currentIndex: Int,
     text: String,
     target: VeritasTextEditTarget,
     isSaving: Boolean,
     saveError: String?,
     onTextChange: (String) -> Unit,
-    onSave: (partIndex: Int, text: String) -> Unit,
+    onSave: (pages: Map<Int, String>, text: String) -> Unit,
     onDownloadToPhone: () -> Unit,
     onDismiss: () -> Unit
 ) {
     val model = remember(document.id, document.rawText) {
         ReaderTextModelCache.get(document.id, document.rawText, document.pageCount)
     }
-    val parts = remember(model) { model.parts }
-    val totalPages = remember(parts) { parts.size.coerceAtLeast(1) }
-
-    val initialPartIndex = remember(target, currentIndex, parts) {
-        when (target) {
-            is VeritasTextEditTarget.Part -> target.partIndex.coerceIn(0, totalPages - 1)
-            is VeritasTextEditTarget.SentenceRange -> {
-                val p = model.partForSentence(target.startSentenceIndex)
-                p?.index?.coerceIn(0, totalPages - 1) ?: 0
-            }
-        }
+    val wholePages = target is VeritasTextEditTarget.Page
+    val sentencesByPage = remember(model) { model.sentences.groupBy { it.pageNumber } }
+    val pages = remember(sentencesByPage, target) { if (wholePages) sentencesByPage.keys.sorted() else listOf(0) }
+    fun original(page: Int): String = when (target) {
+        is VeritasTextEditTarget.Page -> ReaderTextIndex.editorText(sentencesByPage[page].orEmpty())
+        is VeritasTextEditTarget.SentenceRange -> ReaderTextIndex.editorText(
+            model.sentences.subList(target.startSentenceIndex, target.endSentenceIndexExclusive))
     }
 
-    var currentPartIndex by rememberSaveable(initialPartIndex) { mutableIntStateOf(initialPartIndex) }
-    val originalText = remember(model, target) {
-        when (target) {
-            is VeritasTextEditTarget.Part -> parts.getOrNull(initialPartIndex)?.text.orEmpty()
-            is VeritasTextEditTarget.SentenceRange -> document.chunks
-                .subList(target.startSentenceIndex, target.endSentenceIndexExclusive).joinToString("\n\n")
-        }
-    }
-    val editorFocus = remember { FocusRequester() }
-    val underlineLabel = com.veritas.reader.ui.screens.menuString(R.string.l10n_underline)
-    var showSearch by remember { mutableStateOf(false) }
-    var showReplace by remember { mutableStateOf(false) }
-    var searchQuery by remember { mutableStateOf("") }
-    var replaceQuery by remember { mutableStateOf("") }
-
-    var editorValue by rememberSaveable(currentPartIndex, stateSaver = TextFieldValue.Saver) {
-        val initialText = if (currentPartIndex == initialPartIndex) {
-            text
-        } else {
-            parts.getOrNull(currentPartIndex)?.text.orEmpty()
-        }
-        mutableStateOf(
-            TextFieldValue(
-                text = initialText,
-                selection = TextRange(initialText.length)
-            )
-        )
-    }
-
-    val canClearSelection = when (target) {
-        is VeritasTextEditTarget.Part -> parts.getOrNull(currentPartIndex)?.let {
-            it.sentenceStartIndex > 0 || it.sentenceEndIndexExclusive < model.sentences.size
-        } == true
-        is VeritasTextEditTarget.SentenceRange -> target.startSentenceIndex > 0 || target.endSentenceIndexExclusive < model.sentences.size
-    }
-    val originalPart = if (currentPartIndex == initialPartIndex) originalText else parts.getOrNull(currentPartIndex)?.text.orEmpty()
-    var pendingPart by remember { mutableStateOf<Int?>(null) }
+    var page by rememberSaveable { mutableIntStateOf((target as? VeritasTextEditTarget.Page)?.pageNumber ?: 0) }
+    val edits = rememberSaveable(saver = editorPagesSaver) { mutableStateMapOf() }
+    val originalText = remember(page, model, target) { original(page) }
+    var value by remember(page) { mutableStateOf(TextFieldValue(edits[page] ?: originalText)) }
+    var undo by remember(page) { mutableStateOf<List<TextFieldValue>>(emptyList()) }
+    var redo by remember(page) { mutableStateOf<List<TextFieldValue>>(emptyList()) }
+    var typing by remember(page) { mutableStateOf(false) }
+    var note by remember(page) { mutableStateOf<Int?>(null) }
     var confirmClose by remember { mutableStateOf(false) }
-    fun selectPart(index: Int) {
-        currentPartIndex = index
-        onTextChange(if (index == initialPartIndex) originalText else parts.getOrNull(index)?.text.orEmpty())
-    }
-    fun closeEditor() {
-        if (isSaving) return
-        if (editorValue.text != originalPart) confirmClose = true else onDismiss()
-    }
-    pendingPart?.let { index ->
-        EditorDiscardDialog(onDiscard = { pendingPart = null; selectPart(index) }, onKeep = { pendingPart = null })
-    }
-    if (confirmClose) EditorDiscardDialog(onDiscard = onDismiss, onKeep = { confirmClose = false })
+    val focus = remember { FocusRequester() }
 
-    var undoStack by remember(currentPartIndex) { mutableStateOf<List<TextFieldValue>>(emptyList()) }
-    var redoStack by remember(currentPartIndex) { mutableStateOf<List<TextFieldValue>>(emptyList()) }
-
-    fun commitValue(next: TextFieldValue) {
-        if (isSaving) return
-        if (next.text == editorValue.text) {
-            editorValue = next
-            return
-        }
-        undoStack = (undoStack + editorValue).takeLast(80)
-        redoStack = emptyList()
-        editorValue = next
+    LaunchedEffect(page) { if (text != value.text) onTextChange(value.text) }
+    fun show(next: TextFieldValue) {
+        value = next
+        if (next.text == originalText) edits.remove(page) else edits[page] = next.text
         onTextChange(next.text)
     }
-
-    fun transformSelection(transform: (String) -> String) {
-        val value = editorValue
-        val start = value.selection.min.coerceIn(0, value.text.length)
-        val end = value.selection.max.coerceIn(0, value.text.length)
-        if (start == end) return
-        val selected = value.text.substring(start, end)
-        val transformed = transform(selected)
-        val nextText = value.text.replaceRange(start, end, transformed)
-        commitValue(TextFieldValue(nextText, selection = TextRange(start, start + transformed.length)))
+    /** A run of typed letters is undone a word at a time; anything else is its own step. */
+    fun commit(next: TextFieldValue) {
+        if (isSaving) return
+        if (next.text == value.text) { if (next.selection != value.selection) typing = false; value = next; return }
+        val typed = next.text.length - value.text.length == 1 && next.selection.collapsed &&
+            next.text.getOrNull(next.selection.start - 1)?.isLetterOrDigit() == true
+        if (!(typed && typing)) undo = (undo + value).takeLast(100)
+        typing = typed
+        redo = emptyList()
+        note = null
+        show(next)
     }
-
-    fun format(action: (TextFieldValue) -> TextFieldValue) {
-        commitValue(action(editorValue))
-        editorFocus.requestFocus()
+    fun step(back: Boolean) {
+        val next = (if (back) undo else redo).lastOrNull() ?: return
+        if (back) { undo = undo.dropLast(1); redo = (redo + value).takeLast(100) }
+        else { redo = redo.dropLast(1); undo = (undo + value).takeLast(100) }
+        typing = false
+        show(next)
     }
-
-    fun cleanAndNormalizeText() {
-        val clean = editorValue.text
-            .replace(Regex("(\\w+)-\\n(\\w+)"), "$1$2")
-            .replace(Regex("[ \\t]+"), " ")
-            .replace(Regex("\\n{3,}"), "\n\n")
-            .trim()
-        commitValue(TextFieldValue(clean, selection = TextRange(clean.length)))
+    fun format(action: (TextFieldValue) -> TextFieldValue) { commit(action(value)); focus.requestFocus() }
+    fun recase(transform: (String) -> String) {
+        val start = value.selection.min; val end = value.selection.max
+        if (start == end) { note = R.string.editor_select_first; return }
+        val changed = transform(value.text.substring(start, end))
+        commit(TextFieldValue(value.text.replaceRange(start, end, changed), TextRange(start, start + changed.length)))
     }
-
-    val needle = searchQuery.trim()
-    val matches = remember(editorValue.text, needle) { findSearchMatches(editorValue.text, needle) }
-    var activeMatch by remember(currentPartIndex, editorValue.text, needle) { mutableStateOf<Int?>(null) }
-    var revealValue by remember(currentPartIndex) { mutableStateOf<TextFieldValue?>(null) }
-
-    fun revealSelection(value: TextFieldValue) {
-        editorFocus.requestFocus()
-        editorValue = value
-        revealValue = value
+    fun fixLines() {
+        val clean = ExtractedTextCleanup.clean(value.text)
+        if (clean == value.text) note = R.string.editor_nothing_to_fix
+        else commit(TextFieldValue(clean, TextRange(value.selection.start.coerceAtMost(clean.length))))
     }
+    fun close() { if (!isSaving) { if (edits.isNotEmpty()) confirmClose = true else onDismiss() } }
+    if (confirmClose) VernAlertDialog(
+        onDismissRequest = { confirmClose = false },
+        title = { Text(menuString(R.string.editor_discard_changes)) },
+        confirmButton = { TextButton(onClick = onDismiss, colors = dangerTextColors()) { Text(menuString(R.string.ui_discard)) } },
+        dismissButton = { TextButton(onClick = { confirmClose = false }) { Text(menuString(R.string.ui_keep_editing)) } }
+    )
 
-    fun navigateSearch(previous: Boolean) {
+    // ---- Find and replace ----
+    var finding by rememberSaveable { mutableStateOf(false) }
+    var query by rememberSaveable { mutableStateOf("") }
+    var replacement by rememberSaveable { mutableStateOf("") }
+    val matches = remember(value.text, query) { findSearchMatches(value.text, query) }
+    var match by remember(page, query) { mutableIntStateOf(-1) }
+    var reveal by remember(page) { mutableStateOf<TextFieldValue?>(null) }
+    fun goTo(index: Int) {
         if (matches.isEmpty()) return
-        val current = activeMatch
-        val index = when {
-            current == null -> if (previous) matches.lastIndex else 0
-            previous -> if (current == 0) matches.lastIndex else current - 1
-            current == matches.lastIndex -> 0
-            else -> current + 1
-        }
-        val start = matches[index]
-        activeMatch = index
-        revealSelection(editorValue.copy(selection = TextRange(start, start + needle.length), composition = null))
+        match = (index + matches.size) % matches.size
+        value = value.copy(selection = TextRange(matches[match], matches[match] + query.length), composition = null)
+        reveal = value
+    }
+    fun replaceOne() {
+        if (matches.isEmpty()) return
+        val at = matches.getOrNull(match)?.takeIf { value.selection.min == it } ?: matches.firstOrNull { it >= value.selection.min } ?: matches.first()
+        commit(TextFieldValue(value.text.replaceRange(at, at + query.length, replacement), TextRange(at + replacement.length)))
+        match = -1
+        val next = findSearchMatches(value.text, query).firstOrNull { it >= at + replacement.length }
+        if (next != null) value = value.copy(selection = TextRange(next, next + query.length))
+        reveal = value
     }
 
-    fun replaceCurrentMatch() {
-        val value = editorValue
-        val selection = value.selection
-        val start = activeMatch?.let(matches::get) ?: if (selection.length == needle.length && selection.min in matches) {
-            selection.min
-        } else {
-            matches.firstOrNull { it >= selection.max } ?: matches.firstOrNull()
-        } ?: return
-        val nextText = value.text.replaceRange(start, start + needle.length, replaceQuery)
-        activeMatch = null
-        commitValue(TextFieldValue(nextText, selection = TextRange(start + replaceQuery.length)))
-        revealSelection(editorValue)
+    val canSave = edits.isNotEmpty() && when (target) {
+        is VeritasTextEditTarget.Page -> edits.values.any { it.isNotBlank() } || edits.size < pages.size
+        is VeritasTextEditTarget.SentenceRange -> value.text.isNotBlank() || target.startSentenceIndex > 0 || target.endSentenceIndexExclusive < model.sentences.size
     }
 
-    fun replaceAllMatches() {
-        val nextText = editorValue.text.replace(needle, replaceQuery, ignoreCase = true)
-        commitValue(TextFieldValue(nextText, selection = TextRange(nextText.length)))
-    }
-
-    val wordCount = remember(editorValue.text) {
-        editorValue.text.trim().split(Regex("\\s+")).count { it.isNotBlank() }
-    }
-    val charCount = editorValue.text.length
-
-    Dialog(
-        onDismissRequest = ::closeEditor,
-        properties = DialogProperties(
-            usePlatformDefaultWidth = false,
-            decorFitsSystemWindows = false
-        )
-    ) {
-        Surface(
-            modifier = Modifier.fillMaxSize(),
-            color = MaterialTheme.colorScheme.background
-        ) {
-            Column(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .statusBarsPadding()
-                    .navigationBarsPadding()
-                    .imePadding()
-            ) {
-                // Top App Bar
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 6.dp, vertical = 6.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(4.dp)
-                ) {
-                    IconButton(onClick = ::closeEditor, modifier = Modifier.size(40.dp)) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.ui_back))
+    Dialog(onDismissRequest = ::close, properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
+        Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
+            Column(Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding().imePadding()) {
+                Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+                    IconButton(onClick = ::close) { Icon(Icons.Filled.Close, menuString(R.string.ui_close)) }
+                    Column(Modifier.weight(1f).padding(horizontal = 4.dp)) {
+                        Text(menuString(R.string.editor_title), style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        Text(document.title, maxLines = 1, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
-                    Column(
-                        modifier = Modifier
-                            .weight(1f)
-                            .padding(horizontal = 4.dp)
-                    ) {
-                        Text(
-                            com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.ui_edit_extracted_text),
-                            style = MaterialTheme.typography.titleMedium,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
-                        )
-                        Text(
-                            document.title,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
+                    IconButton(onClick = { finding = !finding }) {
+                        Icon(Icons.Outlined.Search, menuString(R.string.ui_find_replace),
+                            tint = if (finding) VernMaterial.ink() else MaterialTheme.colorScheme.onSurface)
                     }
-
-                    IconButton(
-                        onClick = { showSearch = !showSearch; if (showSearch) showReplace = false },
-                        modifier = Modifier.size(38.dp)
-                    ) {
-                        Icon(
-                            Icons.Outlined.Search,
-                            contentDescription = com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.ui_search),
-                            tint = if (showSearch) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
-                            modifier = Modifier.size(20.dp)
-                        )
+                    IconButton(onClick = onDownloadToPhone, enabled = !isSaving && value.text.isNotBlank()) {
+                        Icon(Icons.Outlined.FileDownload, menuString(R.string.ui_export_text))
                     }
-                    IconButton(
-                        onClick = { showReplace = !showReplace; if (showReplace) showSearch = false },
-                        modifier = Modifier.size(38.dp)
-                    ) {
-                        Icon(
-                            Icons.Filled.FindReplace,
-                            contentDescription = com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.ui_find_replace),
-                            tint = if (showReplace) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
-                            modifier = Modifier.size(20.dp)
-                        )
-                    }
-                    IconButton(
-                        onClick = onDownloadToPhone,
-                        enabled = !isSaving && editorValue.text.isNotBlank(),
-                        modifier = Modifier.size(38.dp)
-                    ) {
-                        Icon(Icons.Outlined.FileDownload, contentDescription = com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.ui_export_text), modifier = Modifier.size(20.dp))
-                    }
-                    Button(
-                        onClick = {
-                            val currentText = editorValue.text
-                            onTextChange(currentText)
-                            onSave(currentPartIndex, currentText)
-                        },
-                        enabled = !isSaving && editorValue.text != originalPart && (editorValue.text.isNotBlank() || canClearSelection),
-                        shape = RoundedCornerShape(50),
-                        contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp)
-                    ) {
-                        if (isSaving) {
-                            CircularProgressIndicator(modifier = Modifier.size(16.dp), strokeWidth = 2.dp)
-                        } else {
-                            Icon(Icons.Filled.Check, contentDescription = null, modifier = Modifier.size(16.dp))
-                        }
-                        Spacer(modifier = Modifier.width(4.dp))
-                        Text(com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.ui_save), style = MaterialTheme.typography.labelMedium)
+                    Button(onClick = { onSave(edits.toMap(), value.text) }, enabled = !isSaving && canSave,
+                        contentPadding = PaddingValues(horizontal = 18.dp), modifier = Modifier.padding(start = 4.dp).testTag("editor-save")) {
+                        if (isSaving) CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp)
+                        else Text(menuString(R.string.ui_save))
                     }
                 }
 
-                saveError?.let { message ->
-                    Text(message, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall,
-                        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp)
-                            .semantics { liveRegion = LiveRegionMode.Polite })
-                }
-
-                // Browse sections only when the editor was opened for a section.
-                if (target is VeritasTextEditTarget.Part) Card(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 12.dp, vertical = 4.dp),
-                    shape = RoundedCornerShape(12.dp),
-                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
-                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f))
-                ) {
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(horizontal = 8.dp, vertical = 4.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.SpaceBetween
-                    ) {
-                        IconButton(
-                            onClick = {
-                                if (currentPartIndex > 0) {
-                                    if (editorValue.text == originalPart) selectPart(currentPartIndex - 1)
-                                    else pendingPart = currentPartIndex - 1
-                                }
-                            },
-                            enabled = !isSaving && currentPartIndex > 0
-                        ) {
-                            Icon(Icons.AutoMirrored.Filled.NavigateBefore, contentDescription = com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.ui_previous_page))
-                        }
-
-                        Surface(
-                            shape = RoundedCornerShape(50),
-                            color = MaterialTheme.colorScheme.primaryContainer
-                        ) {
-                            Text(
-                                com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.l10n_dynamic_057, com.veritas.reader.ui.screens.localizedUiValue(currentPartIndex + 1), com.veritas.reader.ui.screens.localizedUiValue(totalPages)),
-                                style = MaterialTheme.typography.labelMedium,
-                                color = MaterialTheme.colorScheme.onPrimaryContainer,
-                                modifier = Modifier.padding(horizontal = 14.dp, vertical = 6.dp)
-                            )
-                        }
-
-                        IconButton(
-                            onClick = {
-                                if (currentPartIndex < totalPages - 1) {
-                                    if (editorValue.text == originalPart) selectPart(currentPartIndex + 1)
-                                    else pendingPart = currentPartIndex + 1
-                                }
-                            },
-                            enabled = !isSaving && currentPartIndex < totalPages - 1
-                        ) {
-                            Icon(Icons.AutoMirrored.Filled.NavigateNext, contentDescription = com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.ui_next_page))
-                        }
-                    }
-                }
-
-                // Search Panel
-                AnimatedVisibility(
-                    visible = showSearch,
+                AnimatedVisibility(finding,
                     enter = fadeIn(VeritasMotion.effectsFast()) + expandVertically(VeritasMotion.spatialFast(), expandFrom = Alignment.Top),
-                    exit = fadeOut(VeritasMotion.effectsFast()) + shrinkVertically(VeritasMotion.spatialFast(), shrinkTowards = Alignment.Top)
-                ) {
-                    Card(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(horizontal = 12.dp, vertical = 4.dp),
-                        shape = RoundedCornerShape(12.dp),
-                        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHigh)
-                    ) {
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(8.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(8.dp)
-                        ) {
-                            OutlinedTextField(
-                                value = searchQuery,
-                                enabled = showSearch,
-                                onValueChange = { searchQuery = it.take(120) },
-                                modifier = Modifier.weight(1f),
-                                singleLine = true,
-                                label = { Text(com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.ui_find_in_page)) },
-                                shape = RoundedCornerShape(8.dp)
-                            )
-                            Surface(shape = RoundedCornerShape(6.dp), color = MaterialTheme.colorScheme.primaryContainer) {
-                                Text(
-                                    com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.l10n_dynamic_058, com.veritas.reader.ui.screens.localizedUiValue(matches.size)),
-                                    style = MaterialTheme.typography.labelSmall,
-                                    modifier = Modifier.padding(horizontal = 6.dp, vertical = 4.dp)
-                                )
+                    exit = fadeOut(VeritasMotion.effectsFast()) + shrinkVertically(VeritasMotion.spatialFast(), shrinkTowards = Alignment.Top)) {
+                    Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            OutlinedTextField(query, { query = it.take(120) }, Modifier.weight(1f).testTag("editor-find"), singleLine = true,
+                                placeholder = { Text(menuString(R.string.ui_find)) },
+                                suffix = if (query.isEmpty()) null else ({
+                                    Text(localizedUiValue(if (matches.isEmpty()) 0 else (match + 1).coerceAtLeast(1)) + "/" + localizedUiValue(matches.size),
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                }))
+                            IconButton(onClick = { goTo(if (match < 0) matches.lastIndex else match - 1) }, enabled = matches.isNotEmpty()) {
+                                Icon(Icons.Filled.KeyboardArrowUp, menuString(R.string.ui_previous_match))
                             }
-                            IconButton(onClick = { navigateSearch(previous = true) },
-                                enabled = showSearch && !isSaving && matches.isNotEmpty()) {
-                                Icon(Icons.Filled.KeyboardArrowUp, contentDescription = com.veritas.reader.ui.screens.menuString(R.string.ui_previous_match))
+                            IconButton(onClick = { goTo(match + 1) }, enabled = matches.isNotEmpty()) {
+                                Icon(Icons.Filled.KeyboardArrowDown, menuString(R.string.ui_next_match))
                             }
-                            IconButton(onClick = { navigateSearch(previous = false) },
-                                enabled = showSearch && !isSaving && matches.isNotEmpty()) {
-                                Icon(Icons.Filled.KeyboardArrowDown, contentDescription = com.veritas.reader.ui.screens.menuString(R.string.ui_next_match))
-                            }
+                        }
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            OutlinedTextField(replacement, { replacement = it.take(120) }, Modifier.weight(1f), singleLine = true,
+                                placeholder = { Text(menuString(R.string.ui_replace_with)) })
+                            TextButton(onClick = ::replaceOne, enabled = !isSaving && matches.isNotEmpty()) { Text(menuString(R.string.editor_replace)) }
+                            TextButton(onClick = {
+                                val all = value.text.replace(query, replacement, ignoreCase = true)
+                                commit(TextFieldValue(all, TextRange(value.selection.start.coerceAtMost(all.length))))
+                            }, enabled = !isSaving && matches.isNotEmpty()) { Text(menuString(R.string.editor_replace_all)) }
                         }
                     }
                 }
 
-                // Replace Panel
-                AnimatedVisibility(
-                    visible = showReplace,
-                    enter = fadeIn(VeritasMotion.effectsFast()) + expandVertically(VeritasMotion.spatialFast(), expandFrom = Alignment.Top),
-                    exit = fadeOut(VeritasMotion.effectsFast()) + shrinkVertically(VeritasMotion.spatialFast(), shrinkTowards = Alignment.Top)
-                ) {
-                    Card(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(horizontal = 12.dp, vertical = 4.dp),
-                        shape = RoundedCornerShape(12.dp),
-                        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHigh)
-                    ) {
-                        Column(modifier = Modifier.padding(8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                            Row(
-                                modifier = Modifier.fillMaxWidth(),
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(8.dp)
-                            ) {
-                                OutlinedTextField(
-                                    value = searchQuery,
-                                    enabled = showReplace,
-                                    onValueChange = { searchQuery = it.take(120) },
-                                    modifier = Modifier.weight(1f),
-                                    singleLine = true,
-                                    label = { Text(com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.ui_find)) },
-                                    shape = RoundedCornerShape(8.dp)
-                                )
-                                OutlinedTextField(
-                                    value = replaceQuery,
-                                    enabled = showReplace,
-                                    onValueChange = { replaceQuery = it.take(120) },
-                                    modifier = Modifier.weight(1f),
-                                    singleLine = true,
-                                    label = { Text(com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.ui_replace_with)) },
-                                    shape = RoundedCornerShape(8.dp)
-                                )
-                            }
-                            Row(
-                                modifier = Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.End,
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
-                                TextButton(onClick = ::replaceCurrentMatch, enabled = showReplace && !isSaving && matches.isNotEmpty()) {
-                                    Text(com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.ui_replace_next))
-                                }
-                                Button(onClick = ::replaceAllMatches, enabled = showReplace && !isSaving && matches.isNotEmpty(), shape = RoundedCornerShape(50)) {
-                                    Text(com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.ui_replace_all))
-                                }
-                            }
+                if (wholePages && pages.size > 1) {
+                    val at = pages.indexOf(page)
+                    Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                        IconButton(onClick = { page = pages[at - 1] }, enabled = !isSaving && at > 0) {
+                            Icon(Icons.AutoMirrored.Filled.NavigateBefore, menuString(R.string.ui_previous_page))
+                        }
+                        Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
+                            Text(menuString(R.string.l10n_dynamic_057, localizedUiValue(page), localizedUiValue(pages.last())), style = MaterialTheme.typography.titleSmall)
+                            if (edits.isNotEmpty()) Text(menuString(R.string.editor_pages_changed, localizedUiValue(edits.size)),
+                                style = MaterialTheme.typography.labelMedium, color = VernMaterial.ink())
+                        }
+                        IconButton(onClick = { page = pages[at + 1] }, enabled = !isSaving && at < pages.lastIndex) {
+                            Icon(Icons.AutoMirrored.Filled.NavigateNext, menuString(R.string.ui_next_page))
                         }
                     }
                 }
+                (saveError ?: note?.let { menuString(it) })?.let { message ->
+                    Text(message, color = if (saveError != null) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant,
+                        style = MaterialTheme.typography.bodyMedium,
+                        modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 6.dp).semantics { liveRegion = LiveRegionMode.Polite })
+                }
 
-                // Word count banner
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 16.dp, vertical = 2.dp),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Text(
-                        com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.l10n_dynamic_059, com.veritas.reader.ui.screens.localizedUiValue(wordCount), com.veritas.reader.ui.screens.localizedUiValue(charCount)),
-                        style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                val scroll = remember(page) { ScrollState(0) }
+                val ink = MaterialTheme.colorScheme.onBackground
+                val transformation = remember(ink) { RichTextVisualTransformation(ink) }
+                var layout by remember(page) { mutableStateOf<TextLayoutResult?>(null) }
+                val inset = with(LocalDensity.current) { 8.dp.roundToPx() }
+                LaunchedEffect(reveal, layout, scroll.viewportSize) {
+                    val wanted = reveal ?: return@LaunchedEffect
+                    val shown = layout ?: return@LaunchedEffect
+                    if (wanted.text != value.text || scroll.viewportSize <= 0) return@LaunchedEffect
+                    val display = transformation.filter(androidx.compose.ui.text.AnnotatedString(wanted.text))
+                    if (shown.layoutInput.text.length != display.text.length) return@LaunchedEffect
+                    val offset = display.offsetMapping.originalToTransformed(wanted.selection.min).coerceIn(0, shown.layoutInput.text.length)
+                    val line = shown.getLineForOffset(offset)
+                    // Keep the match away from the edges, so a line of context shows on each side.
+                    val top = shown.getLineTop(line).toInt() - inset * 6
+                    val bottom = shown.getLineBottom(line).toInt() + inset * 6
+                    if (top < scroll.value) scroll.animateScrollTo(top.coerceAtLeast(0))
+                    else if (bottom > scroll.value + scroll.viewportSize) scroll.animateScrollTo(bottom - scroll.viewportSize)
+                    reveal = null
+                }
+                key(page) {
+                    BasicTextField(
+                        value = value, onValueChange = ::commit, readOnly = isSaving, visualTransformation = transformation,
+                        onTextLayout = { layout = it },
+                        textStyle = MaterialTheme.typography.bodyLarge.copy(color = ink, lineHeight = (MaterialTheme.typography.bodyLarge.fontSize.value + 10).sp),
+                        cursorBrush = SolidColor(VernMaterial.ink()),
+                        modifier = Modifier.fillMaxWidth().weight(1f).focusRequester(focus).verticalScroll(scroll)
+                            .padding(horizontal = 20.dp, vertical = 8.dp).testTag("editor-text")
                     )
                 }
-
-                // Rich Text Editor Area
-                val editorScrollState = rememberScrollState()
-                val editorColor = MaterialTheme.colorScheme.onBackground
-                val editorTransformation = remember(editorColor) { RichTextVisualTransformation(editorColor) }
-                var editorLayout by remember { mutableStateOf<TextLayoutResult?>(null) }
-                val editorPadding = with(LocalDensity.current) { 8.dp.roundToPx() }
-                LaunchedEffect(revealValue, editorLayout, editorScrollState.viewportSize) {
-                    val value = revealValue ?: return@LaunchedEffect
-                    val layout = editorLayout ?: return@LaunchedEffect
-                    if (value.text != editorValue.text || editorScrollState.viewportSize <= 0) return@LaunchedEffect
-                    val display = editorTransformation.filter(androidx.compose.ui.text.AnnotatedString(value.text))
-                    if (layout.layoutInput.text != display.text) return@LaunchedEffect
-                    val cursor = layout.getCursorRect(display.offsetMapping.originalToTransformed(value.selection.min))
-                    val top = cursor.top.toInt()
-                    val bottom = cursor.bottom.toInt() + editorPadding * 2
-                    val current = editorScrollState.value
-                    val viewport = editorScrollState.viewportSize
-                    when {
-                        top < current -> editorScrollState.scrollTo(top.coerceAtLeast(0))
-                        bottom > current + viewport -> editorScrollState.scrollTo((bottom - viewport).coerceAtLeast(0))
-                    }
-                    revealValue = null
-                }
-                BasicTextField(
-                    value = editorValue,
-                    visualTransformation = editorTransformation,
-                    readOnly = isSaving,
-                    onValueChange = { next -> commitValue(next) },
-                    onTextLayout = { editorLayout = it },
-                    textStyle = MaterialTheme.typography.bodyLarge.copy(
-                        color = MaterialTheme.colorScheme.onBackground,
-                        lineHeight = (MaterialTheme.typography.bodyLarge.fontSize.value + 8).sp
-                    ),
-                    cursorBrush = SolidColor(MaterialTheme.colorScheme.primary),
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .weight(1f)
-                        .background(MaterialTheme.colorScheme.background)
-                        .focusRequester(editorFocus)
-                        .verticalScroll(editorScrollState)
-                        .padding(horizontal = 16.dp, vertical = 8.dp)
-                )
-
-                // Material 3 Rich Editing Toolbar
-                Surface(
-                    modifier = Modifier.fillMaxWidth(),
-                    color = MaterialTheme.colorScheme.surfaceContainerHighest,
-                    tonalElevation = 6.dp
-                ) {
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .horizontalScroll(rememberScrollState())
-                            .padding(horizontal = 6.dp, vertical = 4.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(4.dp)
-                    ) {
-                        IconButton(
-                            onClick = {
-                                val previous = undoStack.lastOrNull() ?: return@IconButton
-                                undoStack = undoStack.dropLast(1)
-                                redoStack = (redoStack + editorValue).takeLast(80)
-                                editorValue = previous
-                                onTextChange(previous.text)
-                            },
-                            enabled = !isSaving && undoStack.isNotEmpty()
-                        ) {
-                            Icon(Icons.AutoMirrored.Filled.Undo, contentDescription = com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.ui_undo))
-                        }
-
-                        IconButton(
-                            onClick = {
-                                val next = redoStack.lastOrNull() ?: return@IconButton
-                                redoStack = redoStack.dropLast(1)
-                                undoStack = (undoStack + editorValue).takeLast(80)
-                                editorValue = next
-                                onTextChange(next.text)
-                            },
-                            enabled = !isSaving && redoStack.isNotEmpty()
-                        ) {
-                            Icon(Icons.AutoMirrored.Filled.Redo, contentDescription = com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.ui_redo))
-                        }
-
-                        Box(
-                            modifier = Modifier
-                                .width(1.dp)
-                                .height(24.dp)
-                                .background(MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
-                        )
-
-                        // Bold
-                        IconButton(onClick = { format { VeritasNoteEditing.toggleInlineMarker(it, "**") } }) {
-                            Text("B", style = MaterialTheme.typography.titleMedium)
-                        }
-
-                        // Italic
-                        IconButton(onClick = { format { VeritasNoteEditing.toggleInlineMarker(it, "*") } }) {
-                            Text("I", style = MaterialTheme.typography.titleMedium, fontStyle = androidx.compose.ui.text.font.FontStyle.Italic)
-                        }
-
-                        IconButton(onClick = { format { VeritasNoteEditing.toggleInlineMarker(it, "__") } }) {
-                            Text("U", modifier = Modifier.semantics {
-                                contentDescription = underlineLabel
-                            }, textDecoration = androidx.compose.ui.text.style.TextDecoration.Underline)
-                        }
-
-                        // Strikethrough
-                        IconButton(onClick = { format { VeritasNoteEditing.toggleInlineMarker(it, "~~") } }) {
-                            Text("S", style = MaterialTheme.typography.titleMedium, textDecoration = androidx.compose.ui.text.style.TextDecoration.LineThrough)
-                        }
-
-                        // Inline code
-                        IconButton(onClick = { format { VeritasNoteEditing.toggleInlineMarker(it, "`") } }) {
-                            Text("<>", style = MaterialTheme.typography.labelMedium)
-                        }
-
-                        Box(
-                            modifier = Modifier
-                                .width(1.dp)
-                                .height(24.dp)
-                                .background(MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
-                        )
-
-                        // Headings
-                        IconButton(onClick = { format { VeritasNoteEditing.toggleLinePrefix(it, "# ") } }) {
-                            Text(com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.ui_h1), style = MaterialTheme.typography.labelMedium)
-                        }
-
-                        IconButton(onClick = { format { VeritasNoteEditing.toggleLinePrefix(it, "## ") } }) {
-                            Text(com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.ui_h2), style = MaterialTheme.typography.labelMedium)
-                        }
-
-                        // Quote
-                        IconButton(onClick = { format { VeritasNoteEditing.toggleLinePrefix(it, "> ") } }) {
-                            Text("❝", style = MaterialTheme.typography.titleMedium)
-                        }
-
-                        Box(
-                            modifier = Modifier
-                                .width(1.dp)
-                                .height(24.dp)
-                                .background(MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
-                        )
-
-                        // Lists & Indent
-                        IconButton(onClick = { format { VeritasNoteEditing.toggleLinePrefix(it, "- ") } }) {
-                            Icon(Icons.AutoMirrored.Filled.FormatListBulleted, contentDescription = com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.ui_bulleted_list))
-                        }
-
-                        IconButton(onClick = { format { VeritasNoteEditing.toggleLinePrefix(it, "1. ") } }) {
-                            Icon(Icons.Filled.FormatListNumbered, contentDescription = com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.ui_numbered_list))
-                        }
-
-                        IconButton(onClick = { format(VeritasNoteEditing::applyIndent) }) {
-                            Icon(Icons.AutoMirrored.Filled.FormatIndentIncrease, contentDescription = com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.ui_indent))
-                        }
-
-                        Box(
-                            modifier = Modifier
-                                .width(1.dp)
-                                .height(24.dp)
-                                .background(MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
-                        )
-
-                        // Case toggles
-                        IconButton(onClick = {
-                            transformSelection { it.uppercase() }
-                        }) {
-                            Text(com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.ui_aa), style = MaterialTheme.typography.labelMedium)
-                        }
-
-                        IconButton(onClick = {
-                            transformSelection {
-                                it.split(Regex("(?<=\\s)|(?=\\s)")).joinToString("") { word ->
-                                    word.replaceFirstChar { c -> if (c.isLowerCase()) c.titlecase() else c.toString() }
-                                }
-                            }
-                        }) {
-                            Text(com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.ui_aa_2c419ec), style = MaterialTheme.typography.labelMedium)
-                        }
-
-                        // Clean whitespace & formatting
-                        IconButton(onClick = ::cleanAndNormalizeText) {
-                            Icon(Icons.Filled.CleaningServices, contentDescription = com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.ui_clean_whitespace_formatting))
-                        }
-                    }
-                }
+                EditorToolbar(isSaving, undo.isNotEmpty(), redo.isNotEmpty(), ::step, ::fixLines, ::format, ::recase)
             }
         }
     }
 }
 
+/** The repairs people open this screen for come first; everything rarer is under More. */
 @Composable
-private fun EditorDiscardDialog(onDiscard: () -> Unit, onKeep: () -> Unit) {
-    VernAlertDialog(
-        onDismissRequest = onKeep,
-        title = { Text(com.veritas.reader.ui.screens.menuString(R.string.editor_discard_changes)) },
-        confirmButton = { TextButton(onClick = onDiscard) { Text(com.veritas.reader.ui.screens.menuString(R.string.ui_discard)) } },
-        dismissButton = { TextButton(onClick = onKeep) { Text(com.veritas.reader.ui.screens.menuString(R.string.ui_keep_editing)) } }
-    )
+private fun EditorToolbar(
+    saving: Boolean, canUndo: Boolean, canRedo: Boolean, onStep: (back: Boolean) -> Unit, onFixLines: () -> Unit,
+    format: ((TextFieldValue) -> TextFieldValue) -> Unit, recase: ((String) -> String) -> Unit
+) {
+    var more by remember { mutableStateOf(false) }
+    Row(
+        Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically
+    ) {
+        IconButton(onClick = { onStep(true) }, enabled = !saving && canUndo) { Icon(Icons.AutoMirrored.Filled.Undo, menuString(R.string.ui_undo)) }
+        IconButton(onClick = { onStep(false) }, enabled = !saving && canRedo) { Icon(Icons.AutoMirrored.Filled.Redo, menuString(R.string.ui_redo)) }
+        FilledTonalButton(onClick = onFixLines, enabled = !saving, contentPadding = PaddingValues(horizontal = 8.dp, vertical = 2.dp),
+            modifier = Modifier.weight(1f).padding(horizontal = 4.dp).testTag("editor-fix-lines")) {
+            // Six icons share this line, so the words need two lines on a narrow phone.
+            Text(menuString(R.string.editor_fix_lines), maxLines = 2, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.labelMedium,
+                textAlign = androidx.compose.ui.text.style.TextAlign.Center)
+        }
+        IconButton(onClick = { format { VeritasNoteEditing.toggleInlineMarker(it, "**") } }, enabled = !saving) { Icon(Icons.Filled.FormatBold, menuString(R.string.l10n_bold)) }
+        IconButton(onClick = { format { VeritasNoteEditing.toggleInlineMarker(it, "*") } }, enabled = !saving) { Icon(Icons.Filled.FormatItalic, menuString(R.string.l10n_italic)) }
+        IconButton(onClick = { format { VeritasNoteEditing.toggleLinePrefix(it, "## ") } }, enabled = !saving) { Icon(Icons.Filled.Title, menuString(R.string.editor_heading)) }
+        Box {
+            IconButton(onClick = { more = true }, enabled = !saving) { Icon(Icons.Filled.MoreVert, menuString(R.string.ui_more)) }
+            DropdownMenu(more, { more = false }) {
+                @Composable
+                fun choice(label: Int, action: () -> Unit) = DropdownMenuItem(text = { Text(menuString(label)) }, onClick = { more = false; action() })
+                choice(R.string.l10n_underline) { format { VeritasNoteEditing.toggleInlineMarker(it, "__") } }
+                choice(R.string.editor_strike) { format { VeritasNoteEditing.toggleInlineMarker(it, "~~") } }
+                choice(R.string.editor_quote) { format { VeritasNoteEditing.toggleLinePrefix(it, "> ") } }
+                choice(R.string.ui_bulleted_list) { format { VeritasNoteEditing.toggleLinePrefix(it, "- ") } }
+                choice(R.string.ui_numbered_list) { format { VeritasNoteEditing.toggleLinePrefix(it, "1. ") } }
+                choice(R.string.editor_capitals) { recase { it.uppercase() } }
+                choice(R.string.editor_title_case) {
+                    recase { text -> Regex("\\p{L}[\\p{L}\\p{M}’']*").replace(text.lowercase()) { word -> word.value.replaceFirstChar(Char::titlecase) } }
+                }
+            }
+        }
+    }
 }

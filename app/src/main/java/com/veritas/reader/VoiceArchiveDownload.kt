@@ -14,7 +14,7 @@ internal class VoiceDownloadException(val messageId: Int, val status: Int = 0) :
 
 /** Public model GETs only. A validator binds every resumed byte to the original representation. */
 internal class VoiceArchiveDownload(
-    private val open: (URL) -> HttpURLConnection = { it.openConnection() as HttpURLConnection },
+    private val open: (URL) -> HttpURLConnection = { VernHttp.open(it) },
     private val waitBeforeRetry: suspend (Long) -> Unit = { delay(it) }
 ) {
     @Volatile private var cancelled = false
@@ -123,10 +123,9 @@ internal class VoiceArchiveDownload(
                         }
                     } else { offset = 0; total = connection.contentLengthLong }
                     if(total > limit || total == 0L) throw VoiceDownloadException(R.string.voice_download_integrity)
-                    val free = file.parentFile?.usableSpace ?: 0L
                     // Leave room for extraction as well as the remaining compressed download.
                     val needed = if(total > 0) (total-offset).coerceAtLeast(0)+total*2+16L*1024*1024 else 32L*1024*1024
-                    if(free < needed) throw VoiceDownloadException(R.string.voice_download_storage)
+                    if(file.parentFile?.let { FreeSpace.reserve(it, needed) } != true) throw VoiceDownloadException(R.string.voice_download_storage)
                     val nextValidator = connection.getHeaderField("ETag")?.takeIf { it.startsWith('"') && it.endsWith('"') }
                         ?: connection.getHeaderField("Last-Modified")
                     if(offset > 0 && nextValidator != null && nextValidator != validator) {

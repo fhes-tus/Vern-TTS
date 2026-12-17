@@ -48,6 +48,9 @@ import androidx.compose.ui.window.DialogWindowProvider
 import com.veritas.reader.VeritasThemeState
 import kotlin.math.hypot
 import kotlin.math.max
+import com.veritas.reader.ui.kit.OutlinedTextField
+import com.veritas.reader.ui.kit.Surface
+import com.veritas.reader.ui.kit.TextButton
 
 private fun View.windowToScreen(): Offset {
     val screen = IntArray(2)
@@ -205,7 +208,7 @@ internal fun ReaderOutlineScreen(
                     }
                 }
                 }
-                HorizontalDivider()
+                Spacer(Modifier.height(8.dp))
                 if (loading) {
                     Box(Modifier.fillMaxWidth().weight(1f), contentAlignment = Alignment.Center) { Text(com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.ui_building_outline)) }
                 } else if (linkTab) {

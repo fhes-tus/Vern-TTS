@@ -77,9 +77,6 @@
     <string name="voice_kitten_help" formatted="false">"Kitten Nano 0.8 includes eight English voices in one shared download. This offline model differs from Kitten’s cloud voices; speed and clarity depend on your phone and the text."</string>
     <string name="voice_list_expanded" formatted="false">"Expanded"</string>
     <string name="voice_list_collapsed" formatted="false">"Collapsed"</string>
-    <string name="voice_list_count">"%1$d voices · tap to show or hide"</string>
-    <string name="voice_hide_downloads" formatted="false">"Hide downloadable voices"</string>
-    <string name="voice_show_downloads" formatted="false">"Explore downloadable voices"</string>
     <string name="voice_use_phone" formatted="false">"Use phone voice"</string>
     <string name="voice_explore" formatted="false">"Explore voices"</string>
     <string name="voice_connection_help_button" formatted="false">"Connection help"</string>

@@ -1,0 +1,69 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="narration_title" formatted="false">내레이션</string>
+    <string name="narration_switch_detail" formatted="false">내레이터와 책 속 인물에게 각자의 목소리를 정해 주세요.</string>
+    <string name="narration_voices" formatted="false">목소리</string>
+    <string name="narration_status_narrator" formatted="false">내레이터</string>
+    <string name="narration_status_dialogue" formatted="false">대화</string>
+    <string name="narration_dialogue" formatted="false">그 밖의 대화</string>
+    <string name="narration_reading_voice" formatted="false">읽기 목소리</string>
+    <string name="narration_in_book" formatted="false">이 책에서 말하는 사람</string>
+    <string name="narration_lines">대사 수: %1$s</string>
+    <string name="narration_give_voice" formatted="false">목소리 정하기</string>
+    <string name="narration_finding" formatted="false">이 책에서 누가 말하는지 찾는 중…</string>
+    <string name="narration_none" formatted="false">이름이 있는 화자를 찾지 못했습니다. 대화는 여전히 별도의 목소리로 읽습니다.</string>
+    <string name="narration_cast_all" formatted="false">모두에게 목소리 정하기</string>
+    <string name="narration_show_all">%1$s명 모두 보기</string>
+    <string name="narration_add" formatted="false">인물 추가</string>
+    <string name="narration_open_book" formatted="false">책을 열면 누가 말하는지 볼 수 있습니다.</string>
+    <string name="narration_cloud" formatted="false">클라우드 목소리가 모두를 읽어 인물이 같은 소리로 들립니다. 구분하려면 휴대전화나 Vern 목소리를 선택하세요.</string>
+    <string name="narration_passage" formatted="false">현재 페이지에서</string>
+    <string name="narration_example" formatted="false">예시</string>
+    <string name="narration_sample" formatted="false">지수가 문을 열었다. “시작할 준비 됐어?” 지수가 물었다. “거의.” 민호가 대답했다.</string>
+    <string name="narration_listen" formatted="false">이 페이지 듣기</string>
+    <string name="narration_voice" formatted="false">목소리</string>
+    <string name="narration_voice_for">%1$s의 목소리</string>
+    <string name="narration_more_voices" formatted="false">목소리 더 받기</string>
+    <string name="narration_female" formatted="false">여성</string>
+    <string name="narration_male" formatted="false">남성</string>
+    <string name="narration_higher" formatted="false">더 높게</string>
+    <string name="narration_lower" formatted="false">더 낮게</string>
+    <string name="narration_reset" formatted="false">속도와 음높이 초기화</string>
+    <string name="narration_strength" formatted="false">강도</string>
+    <string name="narration_expression_detail" formatted="false">질문과 감탄에서 속도와 음높이가 조금 달라집니다.</string>
+    <string name="pron_title" formatted="false">발음</string>
+    <string name="pron_add" formatted="false">단어 추가</string>
+    <string name="pron_edit" formatted="false">이 단어 변경</string>
+    <string name="pron_empty" formatted="false">Vern이 이름이나 단어를 잘못 읽으면 올바른 소리와 함께 여기에 추가하세요.</string>
+    <string name="pron_common" formatted="false">자주 쓰는 수정</string>
+    <string name="pron_common_detail" formatted="false">약어, 참조 번호, 기호</string>
+    <string name="pron_book_says" formatted="false">책에 있는 말</string>
+    <string name="pron_vern_says" formatted="false">Vern이 읽는 말</string>
+    <string name="pron_hint" formatted="false">들리는 대로 쓰세요. 예: SQL은 “시퀄”.</string>
+    <string name="pron_skip" formatted="false">소리 내어 읽지 않기</string>
+    <string name="pron_will_say" formatted="false">Vern이 이렇게 읽습니다</string>
+    <string name="pron_not_read" formatted="false">읽지 않음</string>
+    <string name="pron_says">“%1$s”(으)로 읽음</string>
+    <string name="pron_more" formatted="false">옵션 더 보기</string>
+    <string name="pron_more_detail" formatted="false">대소문자, 패턴, 테스트</string>
+    <string name="pron_try" formatted="false">직접 쓴 글로 시험하기</string>
+    <string name="pron_delete" formatted="false">이 단어 삭제</string>
+    <string name="editor_title" formatted="false">텍스트 편집</string>
+    <string name="editor_fix_lines" formatted="false">끊어진 줄 고치기</string>
+    <string name="editor_nothing_to_fix" formatted="false">이 페이지에는 고칠 것이 없습니다.</string>
+    <string name="editor_select_first" formatted="false">먼저 텍스트를 선택하세요.</string>
+    <string name="editor_pages_changed">변경한 페이지: %1$s</string>
+    <string name="editor_replace" formatted="false">바꾸기</string>
+    <string name="editor_replace_all" formatted="false">모두</string>
+    <string name="editor_heading" formatted="false">제목</string>
+    <string name="editor_strike" formatted="false">취소선</string>
+    <string name="editor_quote" formatted="false">인용</string>
+    <string name="editor_capitals" formatted="false">모두 대문자</string>
+    <string name="editor_title_case" formatted="false">단어 첫 글자 대문자</string>
+    <string name="editor_wait_for_import" formatted="false">가져오기가 끝난 뒤에 이 책의 변경 내용을 저장하세요.</string>
+    <string name="editor_book_changed" formatted="false">편집하는 동안 책이 변경되었습니다. 다시 열기 전에 텍스트를 복사하거나 내보내세요.</string>
+    <string name="editor_not_saved" formatted="false">변경 내용이 저장되지 않았습니다. 내용은 남아 있으니 다시 저장해 보세요.</string>
+    <string name="editor_saved" formatted="false">텍스트를 저장했습니다.</string>
+    <string name="shelf_not_started" formatted="false">시작 전</string>
+    <string name="library_my_books" formatted="false">내 책</string>
+</resources>

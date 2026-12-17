@@ -13,6 +13,8 @@ if (keystorePropertiesFile.exists()) {
     keystoreProperties.load(FileInputStream(keystorePropertiesFile))
 }
 
+val abiSplit = providers.gradleProperty("vern.abiSplit").map { it.toBoolean() }.getOrElse(false)
+
 android {
     signingConfigs {
         create("release") {
@@ -56,11 +58,24 @@ android {
         minSdk = 28
         targetSdk = 36
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
-        versionCode = 55
-        versionName = "3.0.1"
+        versionCode = 56
+        versionName = "3.1.0"
 
-        ndk {
+        // With -Pvern.abiSplit=true the APK build makes one file per phone type instead (see splits).
+        if (!abiSplit) ndk {
             abiFilters.addAll(setOf("armeabi-v7a", "arm64-v8a"))
+        }
+    }
+
+    // One APK per phone type for copies shared outside Play (Telegram, GitHub): the voice engine's native
+    // libraries are about 23 MB per type, so each file is about 19 MB smaller than one holding both.
+    // Play builds the same split from the App Bundle by itself. Usage: assembleRelease -Pvern.abiSplit=true
+    splits {
+        abi {
+            isEnable = abiSplit
+            reset()
+            include("arm64-v8a", "armeabi-v7a")
+            isUniversalApk = false
         }
     }
 
@@ -106,6 +121,10 @@ kotlin {
     }
 }
 
+composeCompiler {
+    stabilityConfigurationFiles.add(layout.projectDirectory.file("compose-stability.conf"))
+}
+
 dependencies {
     implementation("io.github.kyant0:backdrop-android:2.0.1") {
         exclude(group = "org.jetbrains.compose.ui")
@@ -119,6 +138,10 @@ dependencies {
     implementation(platform("androidx.compose:compose-bom:2026.05.00"))
     implementation("androidx.activity:activity-compose:1.13.0")
     implementation("androidx.window:window:1.5.0")
+    // One shared network client for every request Vern makes, with IPv4-first lookups, a secure-DNS
+    // fallback and connection racing for mobile networks whose IPv6 fails (16 December 2026).
+    implementation("com.squareup.okhttp3:okhttp:5.1.0")
+    implementation("com.squareup.okhttp3:okhttp-dnsoverhttps:5.1.0")
     implementation("androidx.lifecycle:lifecycle-runtime-compose:2.10.0")
     implementation("androidx.lifecycle:lifecycle-viewmodel-compose:2.10.0")
     implementation("androidx.compose.ui:ui")

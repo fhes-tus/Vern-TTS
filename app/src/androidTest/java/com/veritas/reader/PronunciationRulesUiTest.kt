@@ -14,7 +14,7 @@ import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.compose.ui.window.DialogWindowProvider
 import androidx.test.platform.app.InstrumentationRegistry
-import com.veritas.reader.ui.screens.PronunciationRulesDialog
+import com.veritas.reader.ui.screens.PronunciationSheet
 import org.junit.Assert.*
 import org.junit.Rule
 import org.junit.Test
@@ -39,7 +39,7 @@ class PronunciationRulesUiTest {
                     AndroidView(factory = { configuredContext -> ComposeView(configuredContext).apply { setContent {
                         CompositionLocalProvider(LocalVeritasPackId provides settings.themePackId) {
                             MaterialTheme(colorScheme = veritasReaderColorScheme(settings, context), shapes = veritasPackShapes(settings.themePackId)) {
-                                PronunciationRulesDialog(rules, VoiceSettings(), draft, null, { draft = it }, {
+                                PronunciationSheet(rules, VoiceSettings(), draft, null, { draft = it }, {
                                     val candidate = draft.rule()
                                     rules = rules.filterNot { it.id == draft.id } + candidate
                                     draft = SpeechRuleDraft()
@@ -61,14 +61,13 @@ class PronunciationRulesUiTest {
             }
             ui.onNodeWithText("Change what Vern says without changing the book.").performScrollTo()
             capture("$name-top")
-            ui.onNodeWithTag("speech-rule-more-examples").performScrollTo().performClick()
-            ui.onNodeWithText("w/o → without").performScrollTo().performClick()
-            ui.onNodeWithTag("speech-rule-more-examples").performScrollTo().performClick()
-            ui.onNodeWithTag("speech-rule-test-input").performScrollTo().performTextReplacement("Read w/o changes.")
+            ui.onNodeWithTag("speech-rule-new").performClick()
+            ui.onNodeWithTag("speech-rule-find").performTextReplacement("w/o")
+            ui.onNodeWithTag("speech-rule-replacement").performTextReplacement("without")
             androidx.test.espresso.Espresso.closeSoftKeyboard()
             ui.waitUntil(10000) {
                 runCatching { ui.onNodeWithTag("speech-rule-preview").fetchSemanticsNode().config[SemanticsProperties.Text]
-                    .joinToString("") { it.text } == "Read without changes." }.getOrDefault(false)
+                    .joinToString("") { it.text } == "without" }.getOrDefault(false)
             }
             ui.onNodeWithTag("speech-rule-preview-panel").performScrollTo()
             ui.onNodeWithTag("speech-rule-audition").assertIsEnabled()

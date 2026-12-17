@@ -1,11 +1,11 @@
 package com.veritas.reader
 
+import androidx.compose.foundation.layout.Spacer
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.horizontalScroll
@@ -35,21 +35,15 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.NavigateBefore
 import androidx.compose.material.icons.automirrored.filled.NavigateNext
-import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ColorScheme
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -62,7 +56,11 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
+import com.veritas.reader.ui.kit.Button
+import com.veritas.reader.ui.kit.Card
+import com.veritas.reader.ui.kit.Surface
+import com.veritas.reader.ui.kit.TextButton
+import com.veritas.reader.ui.kit.VernMaterial
 
 @OptIn(ExperimentalFoundationApi::class)
 
@@ -73,9 +71,11 @@ internal fun getCanvasColors(paperToneMode: PaperToneMode): Pair<androidx.compos
 internal fun readerPaperColors(scheme: ColorScheme, paperToneMode: PaperToneMode): Pair<androidx.compose.ui.graphics.Color, androidx.compose.ui.graphics.Color> {
     return when (paperToneMode) {
         PaperToneMode.ACTIVE_THEME -> scheme.surface to scheme.onSurface
-        PaperToneMode.DARK -> androidx.compose.ui.graphics.Color(0xFF141414) to androidx.compose.ui.graphics.Color(0xFFE8E8E8)
-        PaperToneMode.NATURAL_WHITE -> androidx.compose.ui.graphics.Color(0xFFFFFFFF) to androidx.compose.ui.graphics.Color(0xFF1C1B1F)
-        PaperToneMode.WARM_SEPIA -> androidx.compose.ui.graphics.Color(0xFFFBF0D9) to androidx.compose.ui.graphics.Color(0xFF3C2F2F)
+        // Book-reader palettes: never pure white on black or black on white; warm inks.
+        PaperToneMode.DARK -> androidx.compose.ui.graphics.Color(0xFF161513) to androidx.compose.ui.graphics.Color(0xFFD9D4CA)
+        PaperToneMode.NATURAL_WHITE -> androidx.compose.ui.graphics.Color(0xFFFAF8F3) to androidx.compose.ui.graphics.Color(0xFF1E1C19)
+        PaperToneMode.WARM_SEPIA -> androidx.compose.ui.graphics.Color(0xFFF5ECD7) to androidx.compose.ui.graphics.Color(0xFF4B3A28)
+        PaperToneMode.AGED_PAPER -> androidx.compose.ui.graphics.Color(0xFFE9DAB8) to androidx.compose.ui.graphics.Color(0xFF34261A)
     }
 }
 
@@ -111,78 +111,25 @@ internal fun PresentationSlideCanvas(
         shape = if (isLandscape) RectangleShape else RoundedCornerShape(20.dp),
         colors = CardDefaults.cardColors(
             containerColor = cardBg
-        ),
-        border = if (isLandscape) null else BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.35f)),
-        elevation = CardDefaults.cardElevation(defaultElevation = if (isLandscape) 0.dp else 8.dp)
-    ) {
+        )) {
         Column(
             modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 6.dp),
             verticalArrangement = Arrangement.spacedBy(if (isLandscape) 6.dp else 14.dp)
         ) {
-            // Slide Top Bar (Badge + Notes Pill + Prev/Next Buttons)
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+            // The slide number and the turning buttons live in the viewer's bars (16 December 2026); the card keeps
+            // only what is its own: the speaker-notes pill.
+            if (slide.notesLines.isNotEmpty()) {
+                Surface(
+                    modifier = Modifier.clickable { onToggleNotes() },
+                    shape = RoundedCornerShape(8.dp),
+                    color = if (showNotes) MaterialTheme.colorScheme.secondaryContainer else MaterialTheme.colorScheme.surfaceContainerHigh
                 ) {
-                    Surface(
-                        shape = RoundedCornerShape(8.dp),
-                        color = MaterialTheme.colorScheme.primaryContainer
-                    ) {
-                        Text(
-                            text = com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.l10n_dynamic_011, com.veritas.reader.ui.screens.localizedUiValue(slide.number), com.veritas.reader.ui.screens.localizedUiValue(slideCount)),
-                            style = MaterialTheme.typography.labelSmall,
-                            color = MaterialTheme.colorScheme.onPrimaryContainer,
-                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
-                        )
-                    }
-
-                    if (slide.notesLines.isNotEmpty()) {
-                        Surface(
-                            modifier = Modifier.clickable { onToggleNotes() },
-                            shape = RoundedCornerShape(8.dp),
-                            color = if (showNotes) MaterialTheme.colorScheme.secondaryContainer else MaterialTheme.colorScheme.surfaceContainerHigh
-                        ) {
-                            Text(
-                                text = com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.l10n_dynamic_012, com.veritas.reader.ui.screens.localizedUiValue(slide.notesLines.size)),
-                                style = MaterialTheme.typography.labelSmall,
-                                color = if (showNotes) MaterialTheme.colorScheme.onSecondaryContainer else MaterialTheme.colorScheme.onSurfaceVariant,
-                                modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
-                            )
-                        }
-                    }
-                }
-
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(4.dp)
-                ) {
-                    IconButton(
-                        onClick = onPrevSlide,
-                        enabled = slide.number > 1,
-                        modifier = Modifier.size(48.dp)
-                    ) {
-                        Icon(
-                            imageVector = Icons.AutoMirrored.Filled.NavigateBefore,
-                            contentDescription = com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.ui_previous_slide),
-                            modifier = Modifier.size(20.dp)
-                        )
-                    }
-                    IconButton(
-                        onClick = onNextSlide,
-                        enabled = slide.number < slideCount,
-                        modifier = Modifier.size(48.dp)
-                    ) {
-                        Icon(
-                            imageVector = Icons.AutoMirrored.Filled.NavigateNext,
-                            contentDescription = com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.ui_next_slide),
-                            modifier = Modifier.size(20.dp)
-                        )
-                    }
+                    Text(
+                        text = com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.l10n_dynamic_012, com.veritas.reader.ui.screens.localizedUiValue(slide.notesLines.size)),
+                        style = MaterialTheme.typography.labelSmall,
+                        color = if (showNotes) MaterialTheme.colorScheme.onSecondaryContainer else MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
+                    )
                 }
             }
 
@@ -301,14 +248,12 @@ internal fun PresentationSlideCanvas(
                                 .fillMaxWidth()
                                 .padding(top = 10.dp),
                             shape = RoundedCornerShape(12.dp),
-                            color = MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.8f),
-                            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.3f))
-                        ) {
+                            color = MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.8f)) {
                             Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                                 Text(
                                     text = com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.ui_speaker_notes),
                                     style = MaterialTheme.typography.labelSmall,
-                                    color = MaterialTheme.colorScheme.secondary
+                                    color = VernMaterial.ink(MaterialTheme.colorScheme.secondary)
                                 )
                                 slide.notesLines.forEach { note ->
                                     Text(
@@ -352,60 +297,12 @@ internal fun EpubBookCanvas(
         shape = if (isLandscape) RectangleShape else RoundedCornerShape(18.dp),
         colors = CardDefaults.cardColors(
             containerColor = cardBg
-        ),
-        border = if (isLandscape) null else BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.35f)),
-        elevation = CardDefaults.cardElevation(defaultElevation = if (isLandscape) 0.dp else 6.dp)
-    ) {
+        )) {
         Column(
             modifier = Modifier.fillMaxSize().padding(horizontal = if (isLandscape) 14.dp else 22.dp, vertical = 12.dp),
             verticalArrangement = Arrangement.spacedBy(if (isLandscape) 6.dp else 14.dp)
         ) {
-            // Book Header (Badge + Prev/Next buttons)
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Surface(
-                    shape = RoundedCornerShape(8.dp),
-                    color = MaterialTheme.colorScheme.primaryContainer
-                ) {
-                    Text(
-                        text = com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.l10n_dynamic_013, com.veritas.reader.ui.screens.localizedUiValue(chapter.number), com.veritas.reader.ui.screens.localizedUiValue(chapterCount)),
-                        style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.onPrimaryContainer,
-                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
-                    )
-                }
-
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(4.dp)
-                ) {
-                    IconButton(
-                        onClick = onPrevChapter,
-                        enabled = chapter.number > 1,
-                        modifier = Modifier.size(32.dp)
-                    ) {
-                        Icon(
-                            imageVector = Icons.AutoMirrored.Filled.NavigateBefore,
-                            contentDescription = com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.ui_previous_chapter),
-                            modifier = Modifier.size(20.dp)
-                        )
-                    }
-                    IconButton(
-                        onClick = onNextChapter,
-                        enabled = chapter.number < chapterCount,
-                        modifier = Modifier.size(32.dp)
-                    ) {
-                        Icon(
-                            imageVector = Icons.AutoMirrored.Filled.NavigateNext,
-                            contentDescription = com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.ui_next_chapter),
-                            modifier = Modifier.size(20.dp)
-                        )
-                    }
-                }
-            }
+            // The chapter number and turning buttons live in the viewer's bars (16 December 2026).
 
             // Chapter Title & Classic Book Ornament
             Column(
@@ -428,14 +325,19 @@ internal fun EpubBookCanvas(
             }
 
             // Chapter Paragraphs (Scrollable with Selectable text & Speech highlighting)
+            // The page follows the voice: the paragraph being read is scrolled into view (15 December 2026).
+            val epubList = androidx.compose.runtime.key(bookTitle, chapter.number) { rememberLazyListState() }
+            val spokenParagraph = if (!isPlaying || chapter.number != activeSentencePage) -1
+                else chapter.paragraphs.indexOfFirst { ActiveSentenceMatcher.matches(it, activeSentenceText) }
+            androidx.compose.runtime.LaunchedEffect(spokenParagraph) { if (spokenParagraph >= 0) followSpoken(epubList, spokenParagraph) }
             androidx.compose.foundation.text.selection.SelectionContainer(modifier = Modifier.weight(1f)) {
                 LazyColumn(
                     modifier = Modifier.fillMaxSize(),
-                    state = androidx.compose.runtime.key(bookTitle,chapter.number) { rememberLazyListState() },
+                    state = epubList,
                     verticalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
                     itemsIndexed(chapter.paragraphs, key = { index, _ -> "${chapter.number}:$index" }) { paraIdx, para ->
-                        val imageIndex = Regex("""^\[\[VERITAS_IMAGE:(\d+)]]$""").matchEntire(para.trim())?.groupValues?.get(1)?.toIntOrNull()
+                        val imageIndex = ImageMarker.matchEntire(para.trim())?.groupValues?.get(1)?.toIntOrNull()
                         if (imageIndex != null) {
                             if (imageIndex < chapter.images.size) OriginalDocumentImage(chapter, imageIndex, com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.l10n_chapter_illustration)) { chapter.images[imageIndex] }
                             return@itemsIndexed
@@ -465,8 +367,9 @@ internal fun EpubBookCanvas(
                                 }
                                 Text(
                                     text = para,
-                                    style = MaterialTheme.typography.bodyMedium.copy( fontFamily = androidx.compose.ui.text.font.FontFamily.Serif
-                                    ),
+                                    // The reader's own book face, as in the reader, instead of a fixed serif.
+                                    style = MaterialTheme.typography.bodyLarge.copy(fontFamily = com.veritas.reader.ui.screens.LocalVernBookFace.current
+                                        ?: androidx.compose.ui.text.font.FontFamily.Serif),
                                     color = contentColor,
                                     modifier = Modifier.weight(1f)
                                 )
@@ -506,66 +409,22 @@ internal fun DocxDocumentCanvas(
         shape = if (isLandscape) RectangleShape else RoundedCornerShape(16.dp),
         colors = CardDefaults.cardColors(
             containerColor = cardBg
-        ),
-        border = if (isLandscape) null else BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.35f)),
-        elevation = CardDefaults.cardElevation(defaultElevation = if (isLandscape) 0.dp else 6.dp)
-    ) {
+        )) {
         Column(
             modifier = Modifier.fillMaxSize().padding(horizontal = if (isLandscape) 14.dp else 20.dp, vertical = 12.dp),
             verticalArrangement = Arrangement.spacedBy(if (isLandscape) 6.dp else 12.dp)
         ) {
-            // Header
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Surface(
-                    shape = RoundedCornerShape(8.dp),
-                    color = MaterialTheme.colorScheme.primaryContainer
-                ) {
-                    Text(
-                        text = com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.l10n_dynamic_014, com.veritas.reader.ui.screens.localizedUiValue(page.pageNumber), com.veritas.reader.ui.screens.localizedUiValue(pageCount)),
-                        style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.onPrimaryContainer,
-                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
-                    )
-                }
-
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(4.dp)
-                ) {
-                    IconButton(
-                        onClick = onPrevPage,
-                        enabled = page.pageNumber > 1,
-                        modifier = Modifier.size(32.dp)
-                    ) {
-                        Icon(
-                            imageVector = Icons.AutoMirrored.Filled.NavigateBefore,
-                            contentDescription = com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.ui_previous_page),
-                            modifier = Modifier.size(20.dp)
-                        )
-                    }
-                    IconButton(
-                        onClick = onNextPage,
-                        enabled = page.pageNumber < pageCount,
-                        modifier = Modifier.size(32.dp)
-                    ) {
-                        Icon(
-                            imageVector = Icons.AutoMirrored.Filled.NavigateNext,
-                            contentDescription = com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.ui_next_page),
-                            modifier = Modifier.size(20.dp)
-                        )
-                    }
-                }
-            }
+            // The page number and turning buttons live in the viewer's bars (16 December 2026).
 
             // Blocks (Scrollable with Selectable text & Speech highlighting)
+            val docxList = androidx.compose.runtime.key(docTitle, page.pageNumber) { rememberLazyListState() }
+            val spokenBlock = if (!isPlaying || page.pageNumber != activeSentencePage) -1
+                else page.blocks.indexOfFirst { ActiveSentenceMatcher.matches(docxBlockPlainText(it), activeSentenceText) }
+            androidx.compose.runtime.LaunchedEffect(spokenBlock) { if (spokenBlock >= 0) followSpoken(docxList, spokenBlock) }
             androidx.compose.foundation.text.selection.SelectionContainer(modifier = Modifier.weight(1f)) {
                 LazyColumn(
                     modifier = Modifier.fillMaxSize(),
-                    state = androidx.compose.runtime.key(docTitle,page.pageNumber) { rememberLazyListState() },
+                    state = docxList,
                     verticalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
                     itemsIndexed(page.blocks, key = { index, _ -> "${page.pageNumber}:$index" }) { blockIdx, block ->
@@ -656,9 +515,7 @@ internal fun DocxDocumentCanvas(
                                         .padding(vertical = 4.dp)
                                         .clickable { onSelectText?.invoke(block.rows.joinToString("\n") { it.joinToString(" | ") }) },
                                     shape = RoundedCornerShape(10.dp),
-                                    color = blendColors(cardBg, contentColor, .06f),
-                                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.3f))
-                                ) {
+                                    color = blendColors(cardBg, contentColor, .06f)) {
                                     Column(modifier = Modifier.horizontalScroll(rememberScrollState()).padding(8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                                         block.rows.forEachIndexed { rowIndex, row ->
                                             Row(
@@ -676,7 +533,7 @@ internal fun DocxDocumentCanvas(
                                                 }
                                             }
                                             if (rowIndex < block.rows.size - 1) {
-                                                HorizontalDivider(modifier = Modifier.padding(vertical = 2.dp), color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.2f))
+                                                Spacer(Modifier.height(6.dp))
                                             }
                                         }
                                     }
@@ -687,43 +544,6 @@ internal fun DocxDocumentCanvas(
                     }
                 }
             }
-        }
-    }
-}
-
-@Composable
-private fun CanvasControlButton(
-    text: String,
-    enabled: Boolean = true,
-    prominent: Boolean = false,
-    onClick: () -> Unit
-) {
-    val interactionSource = remember { MutableInteractionSource() }
-    val pressed by interactionSource.collectIsPressedAsState()
-    val scale by animateFloatAsState(
-        targetValue = if (pressed) 0.90f else 1f,
-        animationSpec = spring(dampingRatio = Spring.DampingRatioMediumBouncy, stiffness = Spring.StiffnessMediumLow),
-        label = "canvasControlBounce"
-    )
-    if (prominent) {
-        Button(
-            onClick = onClick,
-            enabled = enabled,
-            interactionSource = interactionSource,
-            shape = CircleShape,
-            contentPadding = ButtonDefaults.ContentPadding,
-            modifier = Modifier.graphicsLayer(scaleX = scale, scaleY = scale)
-        ) {
-            Text(text)
-        }
-    } else {
-        TextButton(
-            onClick = onClick,
-            enabled = enabled,
-            interactionSource = interactionSource,
-            modifier = Modifier.graphicsLayer(scaleX = scale, scaleY = scale)
-        ) {
-            Text(text)
         }
     }
 }
@@ -783,4 +603,67 @@ internal fun docxBlockPlainText(block: DocxBlock): String = when (block) {
     is DocxBlock.Bullet -> block.text
     is DocxBlock.Table -> block.rows.joinToString(" ") { row -> row.joinToString(" ") }
     is DocxBlock.Image -> ""
+}
+
+/** An image placed in a chapter's text. Compiled once rather than for every paragraph drawn. */
+private val ImageMarker = Regex("""^\[\[VERITAS_IMAGE:(\d+)]]$""")
+
+/** Brings the item being read into view, unless it is already fully on screen. */
+private suspend fun followSpoken(list: androidx.compose.foundation.lazy.LazyListState, index: Int) {
+    val visible = list.layoutInfo.visibleItemsInfo
+    val item = visible.firstOrNull { it.index == index }
+    val end = list.layoutInfo.viewportEndOffset
+    if (item != null && item.offset >= 0 && item.offset + item.size <= end) return
+    list.animateScrollToItem(index, scrollOffset = -48)
+}
+
+/**
+ * A text original (.txt, .md, .html, subtitles and the like) as it was imported, in the reader's book face and the
+ * chosen paper (15 December 2026). Until then these files showed "cannot render it in-app yet".
+ */
+@androidx.compose.runtime.Composable
+internal fun TextOriginalCanvas(
+    paragraphs: List<String>,
+    onToggleBars: () -> Unit,
+    onSelectText: ((String) -> Unit)? = null,
+    isPlaying: Boolean = false,
+    activeSentenceText: String = "",
+    paperToneMode: PaperToneMode = PaperToneMode.ACTIVE_THEME,
+    modifier: Modifier = Modifier
+) {
+    val (paper, ink) = getCanvasColors(paperToneMode)
+    val list = androidx.compose.foundation.lazy.rememberLazyListState()
+    val spoken = if (!isPlaying || activeSentenceText.isBlank()) -1 else paragraphs.indexOfFirst { ActiveSentenceMatcher.matches(it, activeSentenceText) }
+    androidx.compose.runtime.LaunchedEffect(spoken) { if (spoken >= 0) followSpoken(list, spoken) }
+    val face = com.veritas.reader.ui.screens.LocalVernBookFace.current ?: androidx.compose.ui.text.font.FontFamily.Serif
+    androidx.compose.foundation.text.selection.SelectionContainer(modifier.background(paper)) {
+        LazyColumn(Modifier.fillMaxSize(), state = list, contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 22.dp, vertical = 12.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            itemsIndexed(paragraphs, key = { index, _ -> index }) { index, para ->
+                val heading = para.startsWith("#")
+                Text(
+                    text = if (heading) para.trimStart('#').trim() else para,
+                    style = (if (heading) MaterialTheme.typography.titleLarge else MaterialTheme.typography.bodyLarge).copy(fontFamily = face),
+                    fontWeight = if (heading) FontWeight.SemiBold else null,
+                    color = ink,
+                    modifier = Modifier.fillMaxWidth()
+                        .background(if (index == spoken) MaterialTheme.colorScheme.primaryContainer.copy(alpha = .38f) else androidx.compose.ui.graphics.Color.Transparent,
+                            RoundedCornerShape(8.dp))
+                        .clickable { onSelectText?.invoke(para) }
+                        .padding(horizontal = 6.dp, vertical = 4.dp)
+                )
+            }
+        }
+    }
+}
+
+/** Reads a text original as it was imported, decoded the same way, into paragraphs; call it off the main thread. */
+internal fun loadTextOriginal(context: android.content.Context, original: android.net.Uri, fileName: String): List<String> {
+    val bytes = context.contentResolver.openInputStream(original)?.use { ResourceLimits.read(it, ImportFilePolicy.byteLimit(ImportFormat.TEXT)) }
+        ?: error("Could not read the original document.")
+    val html = ImportFilePolicy.detect(fileName, "") == ImportFormat.HTML
+    val decoded = TextImportDecoder.decode(bytes, TextImportOptions(), isHtml = html).text
+    val text = if (html) android.text.Html.fromHtml(ImportTextCleanup.htmlBeforeTags(decoded), android.text.Html.FROM_HTML_MODE_COMPACT).toString()
+        else ImportTextCleanup.forFile(fileName, decoded)
+    return text.replace("\r\n", "\n").split(Regex("\n\\s*\n")).map { it.trim() }.filter { it.isNotEmpty() }
 }

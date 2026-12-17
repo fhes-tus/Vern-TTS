@@ -51,11 +51,9 @@ class VeritasPdfViewerActivity : AppCompatActivity() {
     internal var pdfChromeSettings by androidx.compose.runtime.mutableStateOf(ReaderSettings())
     internal var viewerFragment: PdfViewerFragment? = null
     internal var pdfView: PdfView? = null
-    internal var playPauseControl: TextView? = null
-    internal var rotateControl: TextView? = null
     internal var isSyncEnabled = true
-    internal var syncPill: LinearLayout? = null
-    internal var syncLabel: TextView? = null
+    /** What the Compose bars show (PdfViewerChrome.kt). */
+    internal val pdfChrome = PdfChromeState()
     internal var highlightJob: Job? = null
     internal var extractedChunks: List<String> = emptyList()
     internal var readerTextModel: ReaderTextModel? = null
@@ -63,7 +61,6 @@ class VeritasPdfViewerActivity : AppCompatActivity() {
     internal var lastHighlightPage: Int? = null
     internal var pendingManualPageSync = false
     internal var lastSyncedTargetPage: Int? = null
-    internal var outlineButton: View? = null
     internal var outlineHost: androidx.compose.ui.platform.ComposeView? = null
     internal var toolbarChrome: View? = null
     internal var bottomChrome: View? = null
@@ -97,16 +94,7 @@ class VeritasPdfViewerActivity : AppCompatActivity() {
     internal var pdfVerticalSwipeBlocked = false
     // Expandable bottom panel state
     internal var panelExpanded = false
-    internal var panelControlsHeader: VernPdfControlsHeader? = null
-    internal var panelAccentStrip: View? = null
     internal var panelExpansionAnimator: android.animation.ValueAnimator? = null
-    internal var expandedPanelContent: LinearLayout? = null
-    internal var panelExpandArrow: TextView? = null
-    internal var panelStatusLabel: TextView? = null
-    internal var panelSpeedLabel: TextView? = null
-    internal var panelPitchLabel: TextView? = null
-    internal var panelSpeedSlider: VeritasSleekSliderView? = null
-    internal var panelPitchSlider: VeritasSleekSliderView? = null
     internal var keepAwakeTimerJob: Job? = null
     internal var pdfTocItems: List<PdfTocItem> = emptyList()
     internal var pdfLinksByPage: Map<Int, List<PdfLinkItem>> = emptyMap()
@@ -130,6 +118,7 @@ class VeritasPdfViewerActivity : AppCompatActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         WindowCompat.enableEdgeToEdge(window)
+        preferFastestRefreshRate()
         repository = DocumentRepository(applicationContext)
 
         val settings = repository.loadReaderSettings()
@@ -154,21 +143,18 @@ class VeritasPdfViewerActivity : AppCompatActivity() {
         colorAccentButton = scheme.primary.toArgb()
 
         val documentId = intent.getStringExtra(EXTRA_DOCUMENT_ID).orEmpty()
-        val metadata = repository.findDocument(documentId)
-        val uri = metadata?.let { repository.originalUri(it) }
-        if (metadata == null || uri == null) {
-            showFallback("The original PDF is no longer available.")
-            return
+        // Finding the book can rebuild its sentence index, so it happens off the main thread (15 December 2026).
+        lifecycleScope.launch {
+            val found = withContext(Dispatchers.IO) {
+                repository.findDocument(documentId)?.let { book -> repository.originalUri(book)?.let { book to it } }
+            }
+            if (found == null) showFallback(getString(R.string.ov_pdf_missing)) else openViewer(found.first, found.second)
         }
+    }
+
+    private fun openViewer(metadata: SavedDocument, uri: android.net.Uri) {
         document = metadata
         buildLayout(metadata.title.ifBlank { getString(R.string.app_name) })
-        lifecycleScope.launch {
-            lifecycle.repeatOnLifecycle(androidx.lifecycle.Lifecycle.State.RESUMED) {
-                androidx.compose.runtime.snapshotFlow {
-                    PlaybackStateStore.isPlaying to PlaybackStateStore.isPreparingFor(document?.id)
-                }.collect { updatePlaybackControls() }
-            }
-        }
         applyPaperToneMode()
         loadHighlightTextAsync(metadata)
         loadPdfMetadataAndLinks(uri)
@@ -187,7 +173,7 @@ class VeritasPdfViewerActivity : AppCompatActivity() {
             schedulePdfViewLookup(fragment)
             showPdfGesturesPopupIfNeeded()
         }.onFailure { error ->
-            showFallback("Vern could not open this PDF viewer: ${error.message ?: "unknown error"}")
+            showFallback(getString(R.string.ov_pdf_failed))
         }
     }
 
@@ -287,16 +273,14 @@ class VeritasPdfViewerActivity : AppCompatActivity() {
         val newTone = PaperToneMode.fromString(settings.paperToneMode)
         if (newTone != paperToneMode) {
             paperToneMode = newTone
+            pdfChrome.tone.value = newTone
             applyPaperToneMode()
         }
-        updateRotateIcon()
-        updatePlaybackControls()
         if (chromeVisible) scheduleChromeAutoHide()
         resetInactivityTimer()
     }
 
     override fun onPause() {
-        (playPauseControl?.foreground as? PlaybackLoadingDrawable)?.stop()
         super.onPause()
         if (!intent.hasExtra(EXTRA_READER_INDEX)) saveCurrentProgress()
         recordViewerReadingSession()
@@ -410,7 +394,7 @@ class VeritasPdfViewerActivity : AppCompatActivity() {
         runCatching {
             fragment.isTextSearchActive = !fragment.isTextSearchActive
         }.onFailure {
-            Toast.makeText(this, "Search is not available for this PDF.", Toast.LENGTH_SHORT).show()
+            Toast.makeText(this, com.veritas.reader.AppText.get(this, com.veritas.reader.R.string.toast_pdf_search_unavailable), Toast.LENGTH_SHORT).show()
         }
     }
 
@@ -420,18 +404,18 @@ class VeritasPdfViewerActivity : AppCompatActivity() {
         } else {
             ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE
         }
-        updateRotateIcon()
     }
 
     override fun onConfigurationChanged(newConfig: android.content.res.Configuration) {
         super.onConfigurationChanged(newConfig)
-        updateRotateIcon()
+        pdfChrome.landscape.value = newConfig.orientation == android.content.res.Configuration.ORIENTATION_LANDSCAPE
+        placePdfDock()
     }
 
     internal fun openOriginal() {
         val metadata = document ?: return
         val uri = repository.originalUri(metadata) ?: run {
-            Toast.makeText(this, "Could not prepare the file for opening.", Toast.LENGTH_SHORT).show()
+            Toast.makeText(this, com.veritas.reader.AppText.get(this, com.veritas.reader.R.string.toast_file_prepare_failed), Toast.LENGTH_SHORT).show()
             return
         }
         val intent = Intent(Intent.ACTION_VIEW).apply {
@@ -444,14 +428,6 @@ class VeritasPdfViewerActivity : AppCompatActivity() {
 
 
     internal var paperToneMode = PaperToneMode.ACTIVE_THEME
-
-    internal fun toggleFullScreen() {
-        if (chromeVisible) {
-            hideChrome()
-        } else {
-            showChrome(keepVisible = true)
-        }
-    }
 
     private fun setPdfPaperLayer(paint: android.graphics.Paint?) {
         pdfPaperLayerPaint = paint
@@ -527,37 +503,44 @@ class VeritasPdfViewerActivity : AppCompatActivity() {
             PaperToneMode.NATURAL_WHITE -> {
                 setPdfPaperLayer(null)
             }
+            PaperToneMode.AGED_PAPER -> {
+                // Multiplicative tint to aged stock #E9DAB8; photos keep their colours.
+                val paint = android.graphics.Paint().apply {
+                    colorFilter = android.graphics.ColorMatrixColorFilter(floatArrayOf(
+                        233f / 255f, 0f, 0f, 0f, 0f,
+                        0f, 218f / 255f, 0f, 0f, 0f,
+                        0f, 0f, 184f / 255f, 0f, 0f,
+                        0f, 0f, 0f, 1f, 0f
+                    ))
+                }
+                setPdfPaperLayer(paint)
+            }
         }
     }
 
     internal fun cyclePaperToneMode() {
-        paperToneMode = when (paperToneMode) {
-            PaperToneMode.ACTIVE_THEME -> PaperToneMode.DARK
-            PaperToneMode.DARK -> PaperToneMode.NATURAL_WHITE
-            PaperToneMode.NATURAL_WHITE -> PaperToneMode.WARM_SEPIA
-            PaperToneMode.WARM_SEPIA -> PaperToneMode.ACTIVE_THEME
-        }
+        paperToneMode = paperToneMode.next()
         val currentSettings = repository.loadReaderSettings()
         repository.saveReaderSettings(currentSettings.copy(paperToneMode = paperToneMode.name.lowercase()))
         applyPaperToneMode()
-        val toneLabel = getString(when (paperToneMode) {
-            PaperToneMode.ACTIVE_THEME -> R.string.ui_default
-            PaperToneMode.DARK -> R.string.ui_dark_slate
-            PaperToneMode.NATURAL_WHITE -> R.string.ui_bone
-            PaperToneMode.WARM_SEPIA -> R.string.ui_sepia
-        })
+        val toneLabel = getString(paperToneMode.labelRes())
         Toast.makeText(this, getString(R.string.reader_paper_tone_selected, toneLabel), Toast.LENGTH_SHORT).show()
     }
 
 
 
+    /**
+     * Follows the voice: the highlight moves when the spoken sentence or the playing state changes. Before
+     * 15 December 2026 this checked every 0.9 s, playing or not.
+     */
     private fun startHighlightUpdates() {
         if (highlightJob?.isActive == true) return
         highlightJob = lifecycleScope.launch {
-            while (true) {
+            androidx.compose.runtime.snapshotFlow {
+                listOf(PlaybackStateStore.isPlaying, PlaybackStateStore.activeDocumentId, PlaybackStateStore.currentIndex,
+                    PlaybackStateStore.currentSentenceStart, PlaybackStateStore.currentSentenceEnd)
+            }.collect {
                 updateSentenceHighlight()
-                updatePlaybackControls()
-                delay(900)
             }
         }
     }
@@ -583,8 +566,8 @@ class VeritasPdfViewerActivity : AppCompatActivity() {
                     pdfDefaultMinZoom = found.minZoom
                     updatePdfSwipeViewport()
                     listOfNotNull(toolbarChrome, bottomChrome).forEach { chrome ->
-                        chrome.addOnLayoutChangeListener { _, _, top, _, bottom, _, oldTop, _, oldBottom ->
-                            if (bottom - top != oldBottom - oldTop) updatePdfSwipeViewport()
+                        chrome.addOnLayoutChangeListener { _, left, top, right, bottom, oldLeft, oldTop, oldRight, oldBottom ->
+                            if (bottom - top != oldBottom - oldTop || right - left != oldRight - oldLeft) updatePdfSwipeViewport()
                         }
                     }
                     found.addOnLayoutChangeListener { _, left, top, right, bottom, oldLeft, oldTop, oldRight, oldBottom ->
@@ -600,6 +583,8 @@ class VeritasPdfViewerActivity : AppCompatActivity() {
                     found.addOnViewportChangedListener(object : PdfView.OnViewportChangedListener {
                         override fun onViewportChanged(firstVisiblePage: Int, visiblePagesCount: Int,
                             pageLocations: android.util.SparseArray<android.graphics.RectF>, zoomLevel: Float) {
+                            pdfChrome.page.intValue = firstVisiblePage
+                            runCatching { found.pdfDocument?.pageCount }.getOrNull()?.let { pdfChrome.pageCount.intValue = it }
                             val pageWidth = pageLocations[firstVisiblePage]?.width() ?: return
                             pdfVisiblePagesCount = visiblePagesCount
                             if (zoomLevel > 0f) for (index in 0 until pageLocations.size()) {
@@ -732,8 +717,7 @@ class VeritasPdfViewerActivity : AppCompatActivity() {
     internal fun showChrome(keepVisible: Boolean = false) {
         chromeVisible = true
         toolbarChrome?.let { animateChrome(it, offscreenY = -it.height.toFloat()) }
-        bottomChrome?.let { animateChrome(it, offscreenY = it.height.toFloat()) }
-        syncPlaybackLoadingMotion()
+        bottomChrome?.let { animateDock(it) }
         chromeHideJob?.cancel()
         if (!keepVisible) scheduleChromeAutoHide()
     }
@@ -745,33 +729,39 @@ class VeritasPdfViewerActivity : AppCompatActivity() {
         if (chromeMenuOpen || panelExpanded || !chromeVisible) return
         chromeVisible = false
         toolbarChrome?.let { animateChrome(it, offscreenY = -it.height.toFloat()) }
-        bottomChrome?.let { animateChrome(it, offscreenY = it.height.toFloat()) }
-        syncPlaybackLoadingMotion()
+        bottomChrome?.let { animateDock(it) }
     }
 
-    private fun animateChrome(bar: View, offscreenY: Float) {
+    /** The dock leaves downwards, or to the right while it stands upright in landscape. */
+    private fun animateDock(dock: View) =
+        if (pdfChrome.landscape.value) animateChrome(dock, offscreenY = dock.width.toFloat(), alongX = true)
+        else animateChrome(dock, offscreenY = dock.height.toFloat())
+
+    private fun animateChrome(bar: View, offscreenY: Float, alongX: Boolean = false) {
         val showing = chromeVisible
         val reduced = pdfChromeSettings.reduceMotion
         val offset = if (reduced) 0f else offscreenY
         bar.animate().cancel()
         bar.importantForAccessibility = if (showing) View.IMPORTANT_FOR_ACCESSIBILITY_AUTO
             else View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS
+        fun place(value: Float) { if (alongX) bar.translationX = value else bar.translationY = value }
+        val current = if (alongX) bar.translationX else bar.translationY
         if (showing && bar.visibility != View.VISIBLE) {
-            bar.translationY = offset
+            place(offset)
             bar.alpha = 0f
             bar.visibility = View.VISIBLE
         }
-        if (reduced) bar.translationY = 0f
+        if (reduced) place(0f)
         val targetAlpha = if (showing) 1f else 0f
         val targetOffset = if (showing) 0f else offset
-        if (!ValueAnimator.areAnimatorsEnabled() || (bar.alpha == targetAlpha && bar.translationY == targetOffset)) {
+        if (!ValueAnimator.areAnimatorsEnabled() || (bar.alpha == targetAlpha && current == targetOffset)) {
             bar.alpha = targetAlpha
-            bar.translationY = targetOffset
+            place(targetOffset)
             bar.visibility = if (showing) View.VISIBLE else View.INVISIBLE
             return
         }
         bar.animate()
-            .translationY(targetOffset)
+            .apply { if (alongX) translationX(targetOffset).translationY(0f) else translationY(targetOffset).translationX(0f) }
             .alpha(targetAlpha)
             .setDuration(if (reduced) 120L else if (showing) 220L else 155L)
             .setInterpolator(DecelerateInterpolator())
@@ -779,12 +769,6 @@ class VeritasPdfViewerActivity : AppCompatActivity() {
                 if (!showing && !chromeVisible) bar.visibility = View.INVISIBLE
             }
             .start()
-    }
-
-    internal fun syncPlaybackLoadingMotion(loading: PlaybackLoadingDrawable? = playPauseControl?.foreground as? PlaybackLoadingDrawable) {
-        if (!pdfChromeSettings.reduceMotion && chromeVisible && playPauseControl?.isShown == true &&
-            lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)) loading?.start()
-        else loading?.stop()
     }
 
     internal fun scheduleChromeAutoHide() {
@@ -834,7 +818,7 @@ class VeritasPdfViewerActivity : AppCompatActivity() {
         val syncEnabled = isSyncEnabled
         val visiblePage = runCatching { view.firstVisiblePage }.getOrDefault(targetPage).coerceIn(0, pageCount - 1)
         if (syncEnabled && !manualSync && lastSyncedTargetPage == targetPage && abs(visiblePage - targetPage) >= 1) {
-            syncPill?.post {
+            window.decorView.post {
                 isSyncEnabled = false
                 updateSyncPillUi()
             }

@@ -25,6 +25,7 @@ data class ReadingSession(
 ) {
     val measuredMillis: Long get() = spans.sumOf { it.durationMillis }
     val activeMillis: Long get() = if (excluded) 0 else correctedMillis ?: measuredMillis
+    internal val dayTotals: Map<String, Long> by lazy { splitByDate() }
     fun toJson() = JSONObject().put("version", 1).put("id", id).put("documentId", documentId)
         .put("title", title).put("revision", revision).put("mode", mode.name).put("startedAt", startedAt)
         .put("checkpointAt", checkpointAt).put("startLocation", startLocation).put("endLocation", endLocation)
@@ -132,7 +133,9 @@ internal class ReadingSessionClock(private val newId: () -> String = { UUID.rand
 }
 
 /** Date-only entries belong to the chosen day. Timed spans split at their recorded local midnight. */
-internal fun ReadingSession.millisByDate(): Map<String, Long> {
+internal fun ReadingSession.millisByDate(): Map<String, Long> = dayTotals
+
+private fun ReadingSession.splitByDate(): Map<String, Long> {
     if (excluded) return emptyMap()
     manualDate?.let { return mapOf(it.toString() to activeMillis) }
     val totals = linkedMapOf<String, Long>()

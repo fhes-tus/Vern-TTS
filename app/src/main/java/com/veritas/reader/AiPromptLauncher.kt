@@ -29,7 +29,54 @@ enum class AiPromptType(val label: String) {
     CUSTOM("Custom prompt")
 }
 
+/** First line of every prompt Vern writes; also how a pasted prompt is told from a reply. */
+internal const val AI_PROMPT_OPENING = "You are an expert study and learning companion for Vern."
+
+/** The book's own file (PDF, EPUB, DOCX...), ready to attach. */
+internal class BookAttachment(val uri: android.net.Uri, val mimeType: String)
+
+internal fun bookAttachment(context: Context, documentId: String?): BookAttachment? = runCatching {
+    val repository = DocumentRepository(context.applicationContext)
+    val saved = documentId?.let(repository::findDocument) ?: return null
+    val file = repository.originalFile(saved)
+    val uri = if (file != null) {
+        val name = saved.title.replace(Regex("[\\\\/:*?\"<>|]"), "_").take(80).ifBlank { "Book" }
+        SafeFileSharing.uri(context, "${context.packageName}.fileprovider", file, "$name.${file.extension}")
+    } else repository.originalUri(saved) ?: return null
+    val mimeType = saved.originalMimeType.ifBlank {
+        file?.extension?.lowercase()?.let(android.webkit.MimeTypeMap.getSingleton()::getMimeTypeFromExtension)
+            ?: context.contentResolver.getType(uri) ?: "application/octet-stream"
+    }
+    BookAttachment(uri, mimeType)
+}.getOrNull()
+
 object AiPromptLauncher {
+    /** Longer prompts go out as a file: the clipboard and intents cannot carry them. */
+    internal const val PROMPT_TEXT_LIMIT = 60_000
+
+    private val assistantSites = mapOf(
+        "gemini" to "https://gemini.google.com/",
+        "chatgpt" to "https://chatgpt.com/",
+        "claude" to "https://claude.ai/",
+        "grok" to "https://grok.com/",
+        "perplexity" to "https://www.perplexity.ai/",
+        "copilot" to "https://copilot.microsoft.com/"
+    )
+
+    /** Copies the prompt and opens the assistant's site; very long prompts are shared as a file. */
+    internal fun openOnWeb(context: Context, assistant: AiAssistantOption, prompt: String): Boolean {
+        if (prompt.length > PROMPT_TEXT_LIMIT) {
+            sharePreparedStudyPrompt(context, prompt, assistant)
+            return true
+        }
+        copyPromptToClipboard(context, prompt)
+        Toast.makeText(context, R.string.study_handoff_prompt_copied, Toast.LENGTH_LONG).show()
+        assistantSites[assistant.id]?.let { site ->
+            runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, android.net.Uri.parse(site))) }
+        }
+        return true
+    }
+
     internal fun customPromptBody(instructions: String, passage: String = ""): String =
         instructions.trim() + passage.trim().takeIf { it.isNotEmpty() }?.let { "\n\nPassage:\n$it" }.orEmpty()
 
@@ -48,7 +95,7 @@ object AiPromptLauncher {
             true
         } catch (_: Exception) {
             try { context.startActivity(Intent.createChooser(share.setPackage(null), "Send prompt to assistant")); true }
-            catch (_: Exception) { Toast.makeText(context, "Prompt copied. Open your assistant and paste it.", Toast.LENGTH_LONG).show(); false }
+            catch (_: Exception) { Toast.makeText(context, com.veritas.reader.AppText.get(context, com.veritas.reader.R.string.toast_prompt_copied_paste), Toast.LENGTH_LONG).show(); false }
         }
     }
 
@@ -91,7 +138,7 @@ object AiPromptLauncher {
         return buildMarkdownForSentences(sentences)
     }
 
-    fun launch(
+    internal fun launch(
         context: Context,
         document: ReaderDocument,
         currentIndex: Int,
@@ -100,12 +147,13 @@ object AiPromptLauncher {
         scope: AiPromptScope = AiPromptScope.WHOLE_DOCUMENT,
         customPageRange: IntRange? = null,
         settings: AskAiSettings? = null,
-        noPrompt: Boolean = false
+        noPrompt: Boolean = false,
+        wholeBook: BookAttachment? = null
     ): Boolean {
         val selectedSentences = getSelectedSentences(document, currentIndex, scope, customPageRange)
 
         if (selectedSentences.isEmpty()) {
-            Toast.makeText(context, "No content to share", Toast.LENGTH_SHORT).show()
+            Toast.makeText(context, com.veritas.reader.AppText.get(context, com.veritas.reader.R.string.toast_nothing_to_share), Toast.LENGTH_SHORT).show()
             return false
         }
 
@@ -140,6 +188,12 @@ object AiPromptLauncher {
             customInstruction = customInstruction,
             scope = scope
         )
+
+        // The whole book goes out as its own file. If nothing accepts that type, share the text below.
+        if (wholeBook != null && shareBookFile(context, wholeBook, prompt, selectedPackage)) {
+            runCatching { copyPromptToClipboard(context, prompt) }
+            return true
+        }
 
         val textBody = if (noPrompt) markdownText else "$prompt\n\n$markdownText"
 
@@ -191,10 +245,21 @@ object AiPromptLauncher {
             return true
         } catch (e: Exception) {
             android.util.Log.e("AiPromptLauncher", "Error sharing markdown to AI: ${e.message}", e)
-            Toast.makeText(context, "Error sharing file: ${e.message}", Toast.LENGTH_SHORT).show()
+            Toast.makeText(context, com.veritas.reader.AppText.get(context, com.veritas.reader.R.string.toast_share_failed), Toast.LENGTH_SHORT).show()
             return false
         }
     }
+
+    internal fun shareBookFile(context: Context, book: BookAttachment, prompt: String, packageName: String): Boolean = runCatching {
+        val share = Intent(Intent.ACTION_SEND).apply {
+            type = book.mimeType
+            putExtra(Intent.EXTRA_STREAM, book.uri)
+            putExtra(Intent.EXTRA_TEXT, prompt)
+            clipData = ClipData.newRawUri("Vern book", book.uri)
+            addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+        }
+        context.startActivity(if (packageName.isBlank()) Intent.createChooser(share, null) else share.setPackage(packageName))
+    }.isSuccess
 
     internal fun sharePreparedStudyPrompt(context: Context, prompt: String, provider: AiAssistantOption) {
         val result = runCatching {
@@ -310,11 +375,16 @@ object AiPromptLauncher {
         }
 
         val builder = StringBuilder()
-        builder.appendLine("You are an expert study and learning companion for Vern.")
+        builder.appendLine(AI_PROMPT_OPENING)
         builder.appendLine("Analyze the attached text from '${title.ifBlank { "the document" }}' and execute the following task:")
         builder.appendLine()
         builder.appendLine("Task Instructions:")
         builder.appendLine(instruction)
+        builder.appendLine()
+        builder.appendLine(
+            if (type == AiPromptType.CUSTOM) "Answer in the language of the request above."
+            else "Write in the same language as the text."
+        )
 
         return builder.toString().trim()
     }
@@ -352,6 +422,6 @@ object AiPromptLauncher {
     fun copyTextToClipboard(context: Context, label: String, text: String) {
         val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
         clipboard.setPrimaryClip(ClipData.newPlainText(label, text))
-        Toast.makeText(context, "Copied to clipboard.", Toast.LENGTH_SHORT).show()
+        Toast.makeText(context, com.veritas.reader.AppText.get(context, com.veritas.reader.R.string.toast_copied), Toast.LENGTH_SHORT).show()
     }
 }

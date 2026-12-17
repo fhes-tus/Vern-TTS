@@ -8,13 +8,24 @@ import java.util.Calendar
 import java.util.Date
 import java.util.Locale
 
-fun DocumentRepository.recordAppOpen(nowMillis: Long = System.currentTimeMillis()): ReaderTrackerSnapshot = synchronized(DocumentRepository.LIBRARY_WRITE_LOCK) {
-    val key = trackerDateKey(nowMillis)
-    val updated = loadTrackerDays().toMutableMap()
-    val current = updated[key] ?: ReaderTrackerDay(dateKey = key)
-    updated[key] = current.copy(appOpenCount = maxOf(current.appOpenCount, 1))
-    saveTrackerDays(updated.values)
-    return@synchronized loadReaderTrackerSnapshot(nowMillis)
+fun DocumentRepository.recordAppOpen(nowMillis: Long = System.currentTimeMillis()): ReaderTrackerSnapshot {
+    synchronized(DocumentRepository.LIBRARY_WRITE_LOCK) {
+        val key = trackerDateKey(nowMillis)
+        val updated = loadTrackerDays().toMutableMap()
+        val current = updated[key] ?: ReaderTrackerDay(dateKey = key)
+        updated[key] = current.copy(appOpenCount = maxOf(current.appOpenCount, 1))
+        saveTrackerDays(updated.values)
+        // Books already read to the end before reading counted as finishing them.
+        val stored = loadTrackerCompletions()
+        val documents = loadDocumentsForTracker()
+        // Once only, so a real finish can never be mistaken for a guessed one later.
+        val fixDates = !prefs.getBoolean("finish_dates_fixed_v1", false)
+        val known = if (fixDates) ReaderTrackerMath.undateGuessedFinishes(stored, documents) else stored
+        val missing = ReaderTrackerMath.missingCompletions(documents, known)
+        if (missing.isNotEmpty() || known != stored) saveTrackerCompletions(known + missing)
+        if (fixDates) prefs.edit { putBoolean("finish_dates_fixed_v1", true) }
+    }
+    return loadReaderTrackerSnapshot(nowMillis) // Only reads, and takes long with years of sessions.
 }
 
 fun DocumentRepository.recordUsageDuration(durationMillis: Long, endMillis: Long = System.currentTimeMillis()): ReaderTrackerSnapshot = synchronized(DocumentRepository.LIBRARY_WRITE_LOCK) {
@@ -34,19 +45,6 @@ fun DocumentRepository.recordUsageDuration(durationMillis: Long, endMillis: Long
     return@synchronized loadReaderTrackerSnapshot(endMillis)
 }
 
-fun DocumentRepository.recordDocumentRead(documentId: String, title: String, nowMillis: Long = System.currentTimeMillis()): ReaderTrackerSnapshot = synchronized(DocumentRepository.LIBRARY_WRITE_LOCK) {
-    if (documentId.isBlank()) return@synchronized loadReaderTrackerSnapshot(nowMillis)
-    val key = trackerDateKey(nowMillis)
-    val updated = loadTrackerDays().toMutableMap()
-    val current = updated[key] ?: ReaderTrackerDay(dateKey = key, appOpenCount = 1)
-    updated[key] = current.copy(
-        appOpenCount = maxOf(current.appOpenCount, 1),
-        readDocumentIds = current.readDocumentIds + documentId
-    )
-    saveTrackerDays(updated.values)
-    return@synchronized loadReaderTrackerSnapshot(nowMillis)
-}
-
 fun DocumentRepository.recordDocumentProgress(document: SavedDocument, nowMillis: Long = System.currentTimeMillis()): ReaderTrackerSnapshot {
     // Progress/seek alone does not prove reading or completion. Completion is explicit or actual playback end.
     return loadReaderTrackerSnapshot(nowMillis)
@@ -56,9 +54,10 @@ fun DocumentRepository.loadReaderTrackerSnapshot(nowMillis: Long = System.curren
     val days = loadTrackerDays().values.sortedBy { it.dateKey }
     val todayKey = trackerDateKey(nowMillis)
     val sessions = loadReadingSessions()
+    val datesOf = sessions.associate { it.id to it.millisByDate() } // Time zone work for every span; do it once.
     fun totals(mode: ReadingSessionMode): Map<String, Long> {
         val totals = mutableMapOf<String, Long>()
-        sessions.filter { it.mode == mode }.forEach { session -> session.millisByDate().forEach { (day, millis) ->
+        sessions.filter { it.mode == mode }.forEach { session -> datesOf.getValue(session.id).forEach { (day, millis) ->
             totals[day] = (totals[day] ?: 0) + millis
         } }
         return totals
@@ -76,7 +75,12 @@ fun DocumentRepository.loadReaderTrackerSnapshot(nowMillis: Long = System.curren
         .filter { it.appOpenCount > 0 || it.usageMillis > 0L }
         .map { it.dateKey }
         .toSet()
+    val restored = loadRestoredStreakDays()
+    val streakDays = readingDateKeys + restored
     val weekKeys = trackerWeekKeys(nowMillis)
+    val lastWeekKeys = trackerWeekKeys(nowMillis - 7L * 86_400_000L)
+    val documentsById = loadDocumentsForTracker().associateBy { it.id }
+    val pace = ReadingPace.measure(sessions, documentsById).also { ReadingPace.wordsPerMinute = it }
     val (weeklyUsage, weeklyAverage) = ReaderTrackerMath.weeklyUsage(days, weekKeys)
     val daysByKey = days.associateBy { it.dateKey }
     val weeklyUsageByDay = weekKeys.map { key -> daysByKey[key]?.usageMillis ?: 0L }
@@ -94,7 +98,12 @@ fun DocumentRepository.loadReaderTrackerSnapshot(nowMillis: Long = System.curren
         }
         WeekBars(label = label, values = values, totalMillis = values.sum(), isCurrentWeek = offset == 0)
     }
-    val readThisWeek = (sessions.filter { it.millisByDate().any { (date, duration) -> date in weekKeys && duration > 0 } }
+    val readingWeeks = weeklyHistory.mapIndexed { index, week ->
+        val weekTime = Calendar.getInstance().apply { timeInMillis = nowMillis; add(Calendar.WEEK_OF_YEAR, -(weeksToShow - 1 - index)) }.timeInMillis
+        val values = ReaderTrackerMath.dayTotals(trackerWeekKeys(weekTime), combined, emptyMap())
+        week.copy(values = values, totalMillis = values.sum())
+    }
+    val readThisWeek = (sessions.filter { datesOf.getValue(it.id).any { (date, duration) -> date in weekKeys && duration > 0 } }
         .map { it.documentId } + weekKeys.flatMap { key -> daysByKey[key]?.readDocumentIds.orEmpty() }).toSet().size
     val completions = loadTrackerCompletions()
     val completedThisMonth = ReaderTrackerMath.monthCompletionCount(
@@ -103,8 +112,8 @@ fun DocumentRepository.loadReaderTrackerSnapshot(nowMillis: Long = System.curren
         dateKeyFor = ::trackerDateKey
     )
     return ReaderTrackerSnapshot(
-        currentStreak = ReaderTrackerMath.currentStreak(readingDateKeys, todayKey),
-        longestStreak = ReaderTrackerMath.longestStreak(readingDateKeys),
+        currentStreak = ReaderTrackerMath.currentStreak(streakDays, todayKey),
+        longestStreak = ReaderTrackerMath.longestStreak(streakDays),
         weeklyUsageMillis = weeklyUsage,
         weeklyAverageMillis = weeklyAverage,
         documentsReadThisWeek = readThisWeek,
@@ -120,14 +129,69 @@ fun DocumentRepository.loadReaderTrackerSnapshot(nowMillis: Long = System.curren
         measuredReadingMillisByDate = reading,
         listeningMillisByDate = listening,
         legacyReadingMillisByDate = legacy,
-        completionDates = completions.associate { it.documentId to it.completedAt }
+        // The latest finish of each book.
+        completionDates = completions.sortedBy { it.completedAt }.associate { it.documentId to it.completedAt },
+        readingWeeks = readingWeeks,
+        restoredDateKeys = restored,
+        restoreGap = ReaderTrackerMath.restorableGap(streakDays, todayKey),
+        restoresLeftThisMonth = streakRestoresLeft(nowMillis),
+        readingWordsPerMinute = pace,
+        peakHour = peakReadingHour(sessions, nowMillis - 30L * 86_400_000L),
+        lastWeekReadingMillis = lastWeekKeys.sumOf { combined[it] ?: 0 },
+        daysReadThisWeek = weekKeys.count { it in readingDateKeys },
+        goal = loadReadingGoal()?.let { ReadingGoals.progress(it, completions, combined, java.time.LocalDate.parse(todayKey)) }
     )
+}
+
+private const val STREAK_RESTORED_DAYS = "streak_restored_days"
+private const val STREAK_RESTORES = "streak_restores"
+private const val READING_GOAL = "reading_goal"
+internal const val STREAK_RESTORES_PER_MONTH = 2
+
+internal fun DocumentRepository.loadRestoredStreakDays(): Set<String> = prefs.getStringSet(STREAK_RESTORED_DAYS, emptySet()).orEmpty()
+
+/** How many restores are left in the calendar month of [nowMillis] (the owner allows two). */
+internal fun DocumentRepository.streakRestoresLeft(nowMillis: Long): Int {
+    val month = trackerDateKey(nowMillis).take(7)
+    val used = prefs.getStringSet(STREAK_RESTORES, emptySet()).orEmpty().count { it.startsWith(month) }
+    return (STREAK_RESTORES_PER_MONTH - used).coerceAtLeast(0)
+}
+
+/** Fills the missed days that broke the streak, if one of this month's restores is left. Returns whether it did. */
+fun DocumentRepository.restoreStreak(nowMillis: Long = System.currentTimeMillis()): Boolean = synchronized(DocumentRepository.LIBRARY_WRITE_LOCK) {
+    val snapshot = loadReaderTrackerSnapshot(nowMillis)
+    if (!snapshot.canRestoreStreak) return@synchronized false
+    val uses = prefs.getStringSet(STREAK_RESTORES, emptySet()).orEmpty()
+    prefs.edit()
+        .putStringSet(STREAK_RESTORED_DAYS, loadRestoredStreakDays() + snapshot.restoreGap)
+        .putStringSet(STREAK_RESTORES, uses + "${trackerDateKey(nowMillis)}#${nowMillis}")
+        .commit()
+        .also { if (it) updateVeritasWidgets(appContext) }
+}
+
+fun DocumentRepository.loadReadingGoal(): ReadingGoal? = prefs.getString(READING_GOAL, null)?.let { stored ->
+    val (kind, target) = stored.split(':').takeIf { it.size == 2 } ?: return null
+    val goalKind = runCatching { ReadingGoalKind.valueOf(kind) }.getOrNull() ?: return null
+    target.toIntOrNull()?.takeIf { it > 0 }?.let { ReadingGoal(goalKind, it) }
+}
+
+fun DocumentRepository.saveReadingGoal(goal: ReadingGoal?) {
+    prefs.edit().apply { if (goal == null) remove(READING_GOAL) else putString(READING_GOAL, "${goal.kind.name}:${goal.target}") }.commit()
+}
+
+/** A month ("2026-12") or a year ("2026") of reading for the review card. */
+fun DocumentRepository.readingReview(period: String): ReadingReview {
+    val snapshot = loadReaderTrackerSnapshot()
+    return ReadingReviews.build(period, snapshot.sessions, snapshot.activeDateKeys, loadTrackerCompletions(),
+        legacyMillisByDate = snapshot.legacyReadingMillisByDate)
 }
 
 internal fun DocumentRepository.recordDocumentCompletion(documentId: String, title: String, nowMillis: Long) {
     if (documentId.isBlank()) return
     val completions = loadTrackerCompletions().toMutableList()
-    if (completions.none { it.documentId == documentId }) {
+    // A book read again later counts again (it counted once, ever): a new finish more than 30 days after the last.
+    val last = completions.filter { it.documentId == documentId }.maxOfOrNull { it.completedAt }
+    if (last == null || nowMillis - last > 30L * 86_400_000L) {
         completions.add(ReaderTrackerCompletion(documentId = documentId, title = title, completedAt = nowMillis))
         saveTrackerCompletions(completions)
     }
@@ -161,7 +225,7 @@ internal fun DocumentRepository.loadTrackerCompletions(): List<ReaderTrackerComp
     val seen = mutableSetOf<String>()
     for (i in 0 until array.length()) {
         val completion = array.optJSONObject(i)?.let(ReaderTrackerCompletion::fromJson) ?: continue
-        if (completion.documentId.isNotBlank() && seen.add(completion.documentId)) completions.add(completion)
+        if (completion.documentId.isNotBlank() && seen.add(completion.documentId + "@" + trackerDateKey(completion.completedAt))) completions.add(completion)
     }
     return completions
 }
@@ -169,7 +233,7 @@ internal fun DocumentRepository.loadTrackerCompletions(): List<ReaderTrackerComp
 internal fun DocumentRepository.saveTrackerCompletions(completions: List<ReaderTrackerCompletion>) {
     val array = JSONArray()
     completions.sortedByDescending { it.completedAt }
-        .distinctBy { it.documentId }
+        .distinctBy { it.documentId + "@" + trackerDateKey(it.completedAt) }
         .take(DocumentRepository.MAX_TRACKER_COMPLETIONS)
         .forEach { array.put(it.toJson()) }
     prefs.edit { putString(DocumentRepository.KEY_TRACKER_COMPLETIONS, array.toString()) }

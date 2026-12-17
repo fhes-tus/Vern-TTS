@@ -6,15 +6,6 @@ import org.junit.Test
 
 class AiStudyServiceLogicTest {
     @org.junit.Test
-    fun explicitEmptyScopeCannotFallbackToTheBook() {
-        org.junit.Assert.assertThrows(IllegalArgumentException::class.java) {
-            studyRequestText("   ") { error("Explicit scope must not read the book") }
-        }
-        assertEquals("selected", studyRequestText("selected") { error("Explicit scope has its own text") })
-        assertEquals("whole book", studyRequestText(null) { "whole book" })
-    }
-
-    @org.junit.Test
     fun malformedPageRangeRemainsUnselected() {
         org.junit.Assert.assertNull(explicitStudyPageRange("", "3", 10))
         org.junit.Assert.assertNull(explicitStudyPageRange("5", "3", 10))
@@ -37,12 +28,6 @@ class AiStudyServiceLogicTest {
         org.junit.Assert.assertThrows(IllegalArgumentException::class.java) {
             AiStudyProfile.create(AiProvider.CUSTOM, "local-model", "https://user@other.example/completions", "second-key")
         }
-    }
-
-    @org.junit.Test
-    fun boundedExcerptRequiresTextAndPreservesCompleteCodePoints() {
-        assertEquals("abc", boundedStudySource("abc😀def", 4))
-        org.junit.Assert.assertThrows(IllegalArgumentException::class.java) { boundedStudySource("    text", 2) }
     }
 
     @Test

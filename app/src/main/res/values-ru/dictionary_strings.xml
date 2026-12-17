@@ -1,6 +1,5 @@
 <resources>
     <string name="dict_title">Словарь</string>
-    <string name="dict_subtitle">Определения, примеры и офлайн-пакет английского языка</string>
     <string name="dict_remove_title">Удалить офлайн-словарь?</string>
     <string name="dict_remove_message">Сохранённые слова и примеры останутся. Вы сможете загрузить словарь снова.</string>
     <string name="dict_remove_action">Удалить</string>
@@ -47,7 +46,7 @@
     <string name="dict_page">Страница %1$d</string>
     <string name="quote_sentence_label">Предложение %1$d</string>
     <string name="quote_text_subtraction">Текст цитаты (только сокращение)</string>
-    <string name="quote_subtraction_hint">Удаляйте текст для сокращения цитаты • Многоточия (...) добавляются автоматически</string>
+    <string name="quote_subtraction_hint">Удаляйте текст для сокращения цитаты • Многоточия (…) добавляются автоматически</string>
     <string name="dict_save_vocabs">Сохранить в словарь</string>
     <string name="dict_saved_vocabs">Сохранено в словарь</string>
     <string name="dict_saving_vocabs">Сохранение…</string>

@@ -6,9 +6,7 @@
     <string name="tour_name_input_body">대시보드와 메시지를 맞춤 설정할 이름을 입력하세요.</string>
     <string name="tour_fab_spotlight_title">미션 1 — 문서 추가</string>
     <string name="tour_fab_spotlight_body">추가 버튼을 눌러 PDF, EPUB, Word 파일, 텍스트, 이미지 또는 웹 링크를 가져오세요.</string>
-    <string name="tour_checklist_spotlight_title">미션 목록</string>
-    <string name="tour_checklist_spotlight_body">이 목록에는 진행 중인 미션이 표시됩니다. 모두 완료하여 앱 기능을 익혀 보세요.</string>
-    <string name="tour_classics_spotlight_title">고전 도서 목록</string>
+    <string name="tour_classics_spotlight_title">둘러보기</string>
     <string name="tour_classics_spotlight_body">장르별로 둘러보고 책장을 밀어 원하는 책을 내 서재에 추가하세요.</string>
     <string name="tour_insights_spotlight_title">읽기 통계</string>
     <string name="tour_insights_spotlight_body">이 메뉴 버튼은 대시보드를 엽니다. 다음을 눌러 읽기 통계를 확인하세요.</string>

@@ -136,7 +136,7 @@ class DeviceImportFlowTest {
 
     @Test fun textAndOriginalFollowTheSamePageAcrossAQuickSwitch() {
         val previousSettings = repository.loadReaderSettings()
-        val originalTab = compose.onNodeWithTag("reader-mode-ORIGINAL")
+        val originalTab = compose.onNodeWithTag("reader-dock-original") // moved from the top bar to the dock, 15 December 2026
         fun openPdfAt(page: Int): VeritasPdfViewerActivity {
             originalTab.performClick()
             var original: VeritasPdfViewerActivity? = null

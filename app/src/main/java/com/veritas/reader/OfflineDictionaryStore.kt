@@ -131,7 +131,7 @@ internal object OfflineDictionaryStore {
             while (true) { checkActive(); val count = input.read(buffer); if (count < 0) break; digest.update(buffer, 0, count) }
         }
         require(digest.digest().joinToString("") { "%02x".format(it) } == EnglishDictionaryPack.SHA256) { "Dictionary download could not be verified." }
-        require(root(context).usableSpace >= 160L * 1024 * 1024) { "Free some storage before installing the dictionary." }
+        require(FreeSpace.reserve(root(context), 160L * 1024 * 1024, context)) { "Free some storage before installing the dictionary." }
         // A killed process cannot run finally; remove only this installer's own old stages.
         root(context).listFiles().orEmpty().filter { it.isDirectory && it.name.matches(Regex("staging-[0-9a-f-]{36}")) }
             .forEach { it.deleteRecursively() }

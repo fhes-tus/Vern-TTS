@@ -19,7 +19,6 @@ import com.veritas.reader.SavedDocument
 import com.veritas.reader.SharedBackupFolder
 import com.veritas.reader.SharedBackupFolderEntry
 import com.veritas.reader.StudyGuidePdfExporter
-import com.veritas.reader.applyPronunciationRules
 import com.veritas.reader.buildBackupJson
 import com.veritas.reader.buildSharedSyncJson
 import com.veritas.reader.buildDocumentNotesExport
@@ -77,6 +76,7 @@ fun ReaderViewModel.exportActiveDocumentToAudio(format: AudioExportFormat = Audi
                 documentId = doc.id.orEmpty(),
                 pageNumbers = if (doc.sourceLabel.uppercase().contains("PPT")) com.veritas.reader.ReaderTextModelCache.get(doc.id, doc.rawText, doc.pageCount).sentences.map { it.pageNumber }.toIntArray() else null,
                 curatedLabels = doc.id?.let { repository.findDocument(it)?.catalogId?.substringBefore(':') in listOf("classic_pilgrims_progress") } == true,
+                sentences = com.veritas.reader.ReaderTextModelCache.get(doc.id, doc.rawText, doc.pageCount).sentences,
                 format = format
             )
         }
@@ -144,7 +144,8 @@ fun ReaderViewModel.startRecordSoundFile() {
                 pitch = PlaybackStateStore.pitch,
                 documentId = doc.id.orEmpty(),
                 pageNumbers = if (doc.sourceLabel.uppercase().contains("PPT")) com.veritas.reader.ReaderTextModelCache.get(doc.id, doc.rawText, doc.pageCount).sentences.map { it.pageNumber }.toIntArray() else null,
-                curatedLabels = doc.id?.let { repository.findDocument(it)?.catalogId?.substringBefore(':') in listOf("classic_pilgrims_progress") } == true
+                curatedLabels = doc.id?.let { repository.findDocument(it)?.catalogId?.substringBefore(':') in listOf("classic_pilgrims_progress") } == true,
+                sentences = com.veritas.reader.ReaderTextModelCache.get(doc.id, doc.rawText, doc.pageCount).sentences
             )
         }
         val elapsedSeconds = ((System.currentTimeMillis() - startedAt) / 1000L).coerceAtLeast(0L)
@@ -506,9 +507,10 @@ internal fun ReaderViewModel.dismissBackupReview() {
     viewModelScope.launch(Dispatchers.IO) { review.snapshot.delete() }
 }
 
-internal fun ReaderViewModel.confirmBackupReview() {
+internal fun ReaderViewModel.confirmBackupReview(applySettings: Boolean) {
     val review = pendingBackupReview.value ?: return
     if (uiState.value.backupInProgress) return
+    review.applySettings = applySettings
     pendingBackupReview.value = null
     mergeLibraryBackup(review)
 }

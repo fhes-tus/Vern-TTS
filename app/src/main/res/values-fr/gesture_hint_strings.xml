@@ -1,9 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="hint_tips_and_gestures">Conseils et gestes</string>
-    <string name="hint_notes_create">Touchez + pour créer une note</string>
-    <string name="hint_notes_filter">Touchez les étiquettes pour filtrer vos notes</string>
-    <string name="hint_notes_open">Touchez une note pour la modifier ou la partager</string>
     <string name="hint_document_gestures">Gestes dans le document</string>
     <string name="hint_pdf_gestures">Gestes dans les PDF</string>
     <string name="hint_single_tap">Appui simple</string>

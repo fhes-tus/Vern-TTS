@@ -1,0 +1,69 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="narration_title" formatted="false">旁白</string>
+    <string name="narration_switch_detail" formatted="false">让旁白和书中人物各有自己的声音。</string>
+    <string name="narration_voices" formatted="false">声音</string>
+    <string name="narration_status_narrator" formatted="false">旁白</string>
+    <string name="narration_status_dialogue" formatted="false">对话</string>
+    <string name="narration_dialogue" formatted="false">其他对话</string>
+    <string name="narration_reading_voice" formatted="false">朗读声音</string>
+    <string name="narration_in_book" formatted="false">本书中说话的人</string>
+    <string name="narration_lines">台词数：%1$s</string>
+    <string name="narration_give_voice" formatted="false">分配声音</string>
+    <string name="narration_finding" formatted="false">正在查找书中说话的人…</string>
+    <string name="narration_none" formatted="false">没有找到具名的说话人。对话仍会使用自己的声音。</string>
+    <string name="narration_cast_all" formatted="false">为所有人选择声音</string>
+    <string name="narration_show_all">显示全部 %1$s 位</string>
+    <string name="narration_add" formatted="false">添加人物</string>
+    <string name="narration_open_book" formatted="false">打开一本书，查看书中有谁说话。</string>
+    <string name="narration_cloud" formatted="false">云端声音会朗读所有人，因此人物听起来一样。请选择手机声音或 Vern 声音来区分他们。</string>
+    <string name="narration_passage" formatted="false">来自当前页</string>
+    <string name="narration_example" formatted="false">示例</string>
+    <string name="narration_sample" formatted="false">小雨打开门。“你准备好开始了吗？”她问。“差不多了。”小林回答。</string>
+    <string name="narration_listen" formatted="false">试听本页</string>
+    <string name="narration_voice" formatted="false">声音</string>
+    <string name="narration_voice_for">%1$s的声音</string>
+    <string name="narration_more_voices" formatted="false">获取更多声音</string>
+    <string name="narration_female" formatted="false">女声</string>
+    <string name="narration_male" formatted="false">男声</string>
+    <string name="narration_higher" formatted="false">音调更高</string>
+    <string name="narration_lower" formatted="false">音调更低</string>
+    <string name="narration_reset" formatted="false">重置速度和音调</string>
+    <string name="narration_strength" formatted="false">强度</string>
+    <string name="narration_expression_detail" formatted="false">问句和感叹句会略微改变语速和音调。</string>
+    <string name="pron_title" formatted="false">发音</string>
+    <string name="pron_add" formatted="false">添加词语</string>
+    <string name="pron_edit" formatted="false">修改此词语</string>
+    <string name="pron_empty" formatted="false">当 Vern 读错名字或词语时，在这里添加并写出正确读法。</string>
+    <string name="pron_common" formatted="false">常用修正</string>
+    <string name="pron_common_detail" formatted="false">缩写、引文编号和符号</string>
+    <string name="pron_book_says" formatted="false">书中写的是</string>
+    <string name="pron_vern_says" formatted="false">Vern 读作</string>
+    <string name="pron_hint" formatted="false">按读音书写，例如把 SQL 写成“sequel”。</string>
+    <string name="pron_skip" formatted="false">不朗读</string>
+    <string name="pron_will_say" formatted="false">Vern 将读作</string>
+    <string name="pron_not_read" formatted="false">不朗读</string>
+    <string name="pron_says">读作“%1$s”</string>
+    <string name="pron_more" formatted="false">更多选项</string>
+    <string name="pron_more_detail" formatted="false">大小写、模式和测试</string>
+    <string name="pron_try" formatted="false">用你自己的文本试试</string>
+    <string name="pron_delete" formatted="false">删除此词语</string>
+    <string name="editor_title" formatted="false">编辑文本</string>
+    <string name="editor_fix_lines" formatted="false">修复断行</string>
+    <string name="editor_nothing_to_fix" formatted="false">本页没有需要修复的内容。</string>
+    <string name="editor_select_first" formatted="false">请先选择文本。</string>
+    <string name="editor_pages_changed">已修改页数：%1$s</string>
+    <string name="editor_replace" formatted="false">替换</string>
+    <string name="editor_replace_all" formatted="false">全部</string>
+    <string name="editor_heading" formatted="false">标题</string>
+    <string name="editor_strike" formatted="false">删除线</string>
+    <string name="editor_quote" formatted="false">引用</string>
+    <string name="editor_capitals" formatted="false">全部大写</string>
+    <string name="editor_title_case" formatted="false">每个单词首字母大写</string>
+    <string name="editor_wait_for_import" formatted="false">请等导入完成后再保存对本书的修改。</string>
+    <string name="editor_book_changed" formatted="false">编辑期间本书发生了变化。重新打开前请复制或导出你的文本。</string>
+    <string name="editor_not_saved" formatted="false">更改未保存，但仍保留在这里，请再试一次。</string>
+    <string name="editor_saved" formatted="false">文本已保存。</string>
+    <string name="shelf_not_started" formatted="false">未开始</string>
+    <string name="library_my_books" formatted="false">我的书</string>
+</resources>

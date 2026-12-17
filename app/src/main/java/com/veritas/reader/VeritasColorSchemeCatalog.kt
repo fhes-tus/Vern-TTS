@@ -18,44 +18,50 @@ internal fun veritasColorScheme(themeId: String, context: Context): ColorScheme 
     val concreteId = VeritasThemeCatalog.resolveConcreteThemeId(themeId, isSystemDark)
 
     return when (concreteId) {
+        // Paper: white pages, green-black ink and the green of a cloth binding. Covers bring the rest of
+        // the colour, so the app itself spends its one accent only on actions, progress and the current choice.
         "light" -> lightColorScheme(
-            primary = Color(0xFFC07318),          // Rich Darker Amber Gold
-            onPrimary = Color.White,
-            primaryContainer = Color(0xFFFDE8CC),
-            onPrimaryContainer = Color(0xFF3B1E00),
-            secondary = Color(0xFF8C5E3C),        // Warm Terracotta
-            secondaryContainer = Color(0xFFF5ECE4),
-            onSecondaryContainer = Color(0xFF321A0C),
-            tertiary = Color(0xFF52695C),         // Soft Sage
-            tertiaryContainer = Color(0xFFDCEDE4),
-            onTertiaryContainer = Color(0xFF102117),
-            background = Color(0xFFFAF7F2),       // Warm Cream Paper
-            surface = Color(0xFFFFFFFF),          // Crisp White Card
-            surfaceVariant = Color(0xFFF0EAE1),   // Warm Linen Container / Chip
+            primary = Color(0xFF1F5C47),          // Binding green
+            onPrimary = Color(0xFFFFFFFF),
+            primaryContainer = Color(0xFFDCEAE3),
+            onPrimaryContainer = Color(0xFF0B2E22),
+            secondary = Color(0xFF4D5B55),        // Pencil grey
+            onSecondary = Color(0xFFFFFFFF),
+            secondaryContainer = Color(0xFFE6EBE8),
+            onSecondaryContainer = Color(0xFF18211D),
+            tertiary = Color(0xFF9C3F57),         // Ribbon: bookmarks, streaks
+            onTertiary = Color(0xFFFFFFFF),
+            tertiaryContainer = Color(0xFFF5E1E6),
+            onTertiaryContainer = Color(0xFF42101F),
+            background = Color(0xFFF8F9F8),
+            onBackground = Color(0xFF17201C),
+            surface = Color(0xFFFFFFFF),
+            onSurface = Color(0xFF17201C),
+            surfaceVariant = Color(0xFFECEFED),
+            onSurfaceVariant = Color(0xFF59635E),
             surfaceContainerLowest = Color(0xFFFFFFFF),
-            surfaceContainerLow = Color(0xFFF7F3EC),
-            surfaceContainer = Color(0xFFF2ECE3),
-            surfaceContainerHigh = Color(0xFFEBE4D9),
-            surfaceContainerHighest = Color(0xFFE3DCCE),
-            onSurface = Color(0xFF1E1B18),        // Warm Espresso Charcoal Text
-            onSurfaceVariant = Color(0xFF6E675E), // Warm Neutral Muted Gray
-            outline = Color(0xFFD6CEC4),
-            outlineVariant = Color(0xFFE8E1D7),
-            error = Color(0xFFBA1A1A),
-            errorContainer = Color(0xFFFFDAD6),
-            onErrorContainer = Color(0xFF93000A)
+            surfaceContainerLow = Color(0xFFF4F6F5),
+            surfaceContainer = Color(0xFFEFF2F0),
+            surfaceContainerHigh = Color(0xFFE9EDEA),
+            surfaceContainerHighest = Color(0xFFE2E7E4),
+            outline = Color(0xFFB4BDB8),
+            outlineVariant = Color(0xFFDFE4E1),
+            error = Color(0xFFB3261E),
+            onError = Color(0xFFFFFFFF),
+            errorContainer = Color(0xFFF9DEDC),
+            onErrorContainer = Color(0xFF410E0B)
         )
 
         "neon" -> darkColorScheme(
-            primary = Color(0xFF00E5FF),          // Vibrant Luminous Electric Cyan
+            primary = Color(0xFF6FD3E3),          // Soft cyan
             onPrimary = Color(0xFF001B20),
             primaryContainer = Color(0xFF003844),
             onPrimaryContainer = Color(0xFFB8F5FF),
-            secondary = Color(0xFF00E676),        // Cyber Emerald Mint
+            secondary = Color(0xFF7FD6A4),        // Mint
             onSecondary = Color(0xFF00220E),
             secondaryContainer = Color(0xFF003D1A),
             onSecondaryContainer = Color(0xFF82FFBC),
-            tertiary = Color(0xFFFF2A85),         // Cyber Neon Coral / Pink
+            tertiary = Color(0xFFF08DB0),         // Pink
             onTertiary = Color(0xFF3B0018),
             tertiaryContainer = Color(0xFF5C0028),
             onTertiaryContainer = Color(0xFFFFB2D1),
@@ -382,32 +388,37 @@ internal fun veritasColorScheme(themeId: String, context: Context): ColorScheme 
             outlineVariant = Color(0xFF1E293B)
         )
 
+        // Lamplight: the same binding and ribbon, lightened until they read on #151515.
         else -> darkColorScheme(
-            primary = Color(0xFFE5A93C),          // Luminous Amber Gold (Dark counterpart of #C07318)
-            onPrimary = Color(0xFF2C1E00),
-            primaryContainer = Color(0xFF3D2A10),
-            onPrimaryContainer = Color(0xFFFDE8CC),
-            secondary = Color(0xFFD4A373),        // Warm Terracotta Sand (Dark counterpart of #8C5E3C)
-            onSecondary = Color(0xFF3C2000),
-            secondaryContainer = Color(0xFF3B2A1E),
-            onSecondaryContainer = Color(0xFFF5ECE4),
-            tertiary = Color(0xFF81B29A),         // Soft Sage (Dark counterpart of #52695C)
-            onTertiary = Color(0xFF003828),
-            tertiaryContainer = Color(0xFF1B2B24),
-            onTertiaryContainer = Color(0xFFDCEDE4),
-            background = Color(0xFF151515),       // User Requested #151515 Dark Mode Background
-            onBackground = Color(0xFFF5F2EB),
-            surface = Color(0xFF1E1E1E),          // Elevated Warm Dark Card matching #151515
-            onSurface = Color(0xFFF5F2EB),        // Warm Cream Off-White
-            surfaceVariant = Color(0xFF282828),   // Dark Chip container
+            primary = Color(0xFF93CDB4),
+            onPrimary = Color(0xFF0A2319),
+            primaryContainer = Color(0xFF21382F),
+            onPrimaryContainer = Color(0xFFD6EDE2),
+            secondary = Color(0xFFB9C4BE),
+            onSecondary = Color(0xFF1C2420),
+            secondaryContainer = Color(0xFF2A312D),
+            onSecondaryContainer = Color(0xFFE3E9E5),
+            tertiary = Color(0xFFE5A0B1),
+            onTertiary = Color(0xFF3B0F1C),
+            tertiaryContainer = Color(0xFF42262E),
+            onTertiaryContainer = Color(0xFFF8DDE4),
+            background = Color(0xFF151515),
+            onBackground = Color(0xFFEFF2F0),
+            surface = Color(0xFF1E1F1E),
+            onSurface = Color(0xFFEFF2F0),
+            surfaceVariant = Color(0xFF282A29),
+            onSurfaceVariant = Color(0xFFAEB7B2),
             surfaceContainerLowest = Color(0xFF111111),
-            surfaceContainerLow = Color(0xFF181818),
-            surfaceContainer = Color(0xFF1E1E1E),
-            surfaceContainerHigh = Color(0xFF242424),
-            surfaceContainerHighest = Color(0xFF2C2C2C),
-            onSurfaceVariant = Color(0xFFA8A29E), // Muted Neutral
-            outline = Color(0xFF424242),
-            outlineVariant = Color(0xFF2C2C2C)
+            surfaceContainerLow = Color(0xFF191A19),
+            surfaceContainer = Color(0xFF1E1F1E),
+            surfaceContainerHigh = Color(0xFF242625),
+            surfaceContainerHighest = Color(0xFF2C2E2D),
+            outline = Color(0xFF454A47),
+            outlineVariant = Color(0xFF2C2E2D),
+            error = Color(0xFFF2B8B5),
+            onError = Color(0xFF601410),
+            errorContainer = Color(0xFF5C1D18),
+            onErrorContainer = Color(0xFFF9DEDC)
         )
     }
 }

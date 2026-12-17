@@ -14,6 +14,7 @@ import androidx.compose.material.icons.outlined.ContentCopy
 import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material.icons.outlined.MoreVert
 import androidx.compose.material3.*
+import com.veritas.reader.ui.kit.DropdownMenuItem
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Modifier
@@ -25,19 +26,24 @@ import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontStyle
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
 import androidx.work.WorkInfo
 import androidx.work.WorkManager
 import com.veritas.reader.R
 import com.veritas.reader.*
-import com.veritas.reader.ui.VeritasUiFont
-import com.veritas.reader.ui.fontFamily
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.util.UUID
+import com.veritas.reader.ui.kit.DropdownMenu
+import com.veritas.reader.ui.kit.ModalBottomSheet
+import com.veritas.reader.ui.kit.OutlinedTextField
+import com.veritas.reader.ui.kit.SuggestionChip
+import com.veritas.reader.ui.kit.TextButton
+import com.veritas.reader.ui.kit.VernSegments
+import com.veritas.reader.ui.kit.VernMaterial
+import com.veritas.reader.ui.kit.FilledTonalButton
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -180,19 +186,15 @@ internal fun OfflineDictionaryPanel(initialQuery: String = "", anchor: Dictionar
             return@Column
         }
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            SingleChoiceSegmentedButtonRow(Modifier.weight(1f)) {
-                listOf(DictionaryLookupSource.OFFLINE, DictionaryLookupSource.ONLINE).forEachIndexed { index, source ->
-                    SegmentedButton(selected = lookupSource == source, onClick = { selectSource(source) },
-                        shape = SegmentedButtonDefaults.itemShape(index, 2), modifier = Modifier.testTag("dictionary-source-${source.name.lowercase()}")) {
-                        Text(if (source == DictionaryLookupSource.OFFLINE) menuString(R.string.dict_offline) else menuString(R.string.dict_online))
-                    }
-                }
+            VernSegments(listOf<DictionaryLookupSource?>(DictionaryLookupSource.OFFLINE, DictionaryLookupSource.ONLINE), lookupSource, { it?.let(::selectSource) },
+                Modifier.weight(1f), itemModifier = { Modifier.testTag("dictionary-source-${it?.name?.lowercase()}") }) { source ->
+                Text(if (source == DictionaryLookupSource.OFFLINE) menuString(R.string.dict_offline) else menuString(R.string.dict_online))
             }
             Box {
                 IconButton(onClick = { showOptions = true }) { Icon(Icons.Outlined.MoreVert, menuString(R.string.dict_options)) }
                 DropdownMenu(expanded = showOptions, onDismissRequest = { showOptions = false }) {
                     DropdownMenuItem(
-                        text = { Text(menuString(R.string.definition_google_translate)) },
+                        text = { Text(menuString(R.string.translate_title)) },
                         leadingIcon = { Icon(Icons.Outlined.Translate, null) },
                         enabled = result != null || query.isNotBlank(),
                         onClick = {
@@ -218,7 +220,6 @@ internal fun OfflineDictionaryPanel(initialQuery: String = "", anchor: Dictionar
             if (onClose == null && lookupSource == DictionaryLookupSource.OFFLINE) { browsing = true; browsePrefix = query; browsePages = emptyList() }
         }, singleLine = true,
             label = { Text(if (browsing && pack != null) menuString(R.string.dict_filter_word_list) else menuString(R.string.dict_word_or_phrase)) }, modifier = Modifier.fillMaxWidth().testTag("dictionary-query"),
-            shape = VeritasPackStyle.compactShape(),
             keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search), keyboardActions = KeyboardActions(onSearch = { search() }),
             trailingIcon = { IconButton(onClick = { search() }, enabled = query.isNotBlank() && !loading && (lookupSource == DictionaryLookupSource.ONLINE || pack != null),
                 modifier = Modifier.testTag("dictionary-search")) { Icon(Icons.Outlined.Search, menuString(R.string.dict_search_definitions)) } })
@@ -249,12 +250,12 @@ internal fun OfflineDictionaryPanel(initialQuery: String = "", anchor: Dictionar
                 else listOf(DictionarySense("", found.meaning.definition, found.meaning.examples, emptyList()))
             }
             Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                Text(found.displayedWord, style = MaterialTheme.typography.headlineLarge.copy(fontFamily = VeritasUiFont.GAZETTE.fontFamily()), fontWeight = FontWeight.Normal)
+                Text(found.displayedWord, style = MaterialTheme.typography.headlineLarge)
                 found.meaning.pronunciation?.let { Text(it, color = colors.onSurfaceVariant, fontStyle = FontStyle.Italic) }
-                if (entry != null && found.displayedWord != found.word) Text("${found.word} → ${found.displayedWord}", style = MaterialTheme.typography.bodySmall, color = colors.primary)
-                if (found.saved) Text(if (senses.isNotEmpty()) menuString(R.string.dict_saved_to_vocab) else menuString(R.string.dict_saved_to_vocab_no_meaning), style = MaterialTheme.typography.bodySmall, color = colors.primary)
+                if (entry != null && found.displayedWord != found.word) Text("${found.word} → ${found.displayedWord}", style = MaterialTheme.typography.bodySmall, color = VernMaterial.ink())
+                if (found.saved) Text(if (senses.isNotEmpty()) menuString(R.string.dict_saved_to_vocab) else menuString(R.string.dict_saved_to_vocab_no_meaning), style = MaterialTheme.typography.bodySmall, color = VernMaterial.ink())
             }
-            if (!saveLookupsAutomatically && senses.isNotEmpty()) TextButton(
+            if (!saveLookupsAutomatically && senses.isNotEmpty()) FilledTonalButton(
                 enabled = !found.saved && !saving,
                 modifier = Modifier.testTag("dictionary-save-vocabulary"),
                 onClick = {
@@ -275,15 +276,15 @@ internal fun OfflineDictionaryPanel(initialQuery: String = "", anchor: Dictionar
                 else menuString(R.string.dict_not_found_online), color = colors.onSurfaceVariant)
             senses.forEachIndexed { index, sense ->
                 Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    HorizontalDivider(color = colors.outlineVariant.copy(alpha = .45f))
+                    Spacer(Modifier.height(8.dp))
                     Row(verticalAlignment = Alignment.Top, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                        Text("${index + 1}.", style = MaterialTheme.typography.titleMedium, color = colors.onSurfaceVariant)
+                        Text("${localizedUiValue(index + 1)}.", style = MaterialTheme.typography.bodyLarge, color = colors.onSurfaceVariant)
                         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                            if (sense.partOfSpeech.isNotBlank()) Text(sense.partOfSpeech, style = MaterialTheme.typography.labelMedium, color = colors.primary)
+                            if (sense.partOfSpeech.isNotBlank()) Text(sense.partOfSpeech, style = MaterialTheme.typography.bodySmall, fontStyle = FontStyle.Italic, color = colors.onSurfaceVariant)
                             Text(sense.definition, style = MaterialTheme.typography.bodyLarge)
                             sense.examples.forEach { Text("“$it”", style = MaterialTheme.typography.bodyMedium, fontStyle = FontStyle.Italic, color = colors.onSurfaceVariant) }
                             if (sense.synonyms.isNotEmpty()) {
-                                Text(menuString(R.string.dict_synonyms), style = MaterialTheme.typography.labelSmall, color = colors.onSurfaceVariant)
+                                Text(menuString(R.string.dict_synonyms), style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
                                 FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                                     sense.synonyms.forEach { synonym -> SuggestionChip(onClick = { search(synonym) }, label = { Text(synonym) }) }
                                 }
@@ -292,14 +293,14 @@ internal fun OfflineDictionaryPanel(initialQuery: String = "", anchor: Dictionar
                     }
                 }
             }
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+            FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                 if (senses.isNotEmpty()) TextButton(onClick = { copyTextToClipboard(context, "Dictionary definition", "${found.displayedWord}\n${found.meaning.definition}\n${found.meaning.examples.joinToString("\n")}") }) {
                     Icon(Icons.Outlined.ContentCopy, null, Modifier.size(16.dp)); Spacer(Modifier.width(6.dp)); Text(menuString(R.string.dict_copy_definition))
                 }
                 TextButton(onClick = { translationText = found.translationContent() }) {
                     Icon(Icons.Outlined.Translate, null, Modifier.size(18.dp))
                     Spacer(Modifier.width(6.dp))
-                    Text(menuString(R.string.definition_google_translate))
+                    Text(menuString(R.string.translate_title))
                 }
             }
         }
@@ -310,16 +311,20 @@ internal fun OfflineDictionaryPanel(initialQuery: String = "", anchor: Dictionar
     }
 }
 
+/** The whole entry for translation: every meaning with its examples and synonyms, so a learner reads all of it in their language. */
 private fun SavedDictionaryLookup.translationContent(): String = buildString {
     append(displayedWord)
     val definitions = entry?.senses ?: meaning.senses
     if (definitions.isEmpty()) {
         if (meaning.definition != VocabularyLookup.UNAVAILABLE) append("\n\n").append(meaning.definition)
+        meaning.examples.forEach { append("\n“").append(it).append("”") }
     } else {
-        definitions.forEach { sense ->
-            append("\n\n")
+        definitions.forEachIndexed { index, sense ->
+            append("\n\n").append(index + 1).append(". ")
             if (sense.partOfSpeech.isNotBlank()) append(sense.partOfSpeech).append(": ")
             append(sense.definition)
+            sense.examples.forEach { append("\n“").append(it).append("”") }
+            if (sense.synonyms.isNotEmpty()) append("\n").append(sense.synonyms.joinToString(", "))
         }
     }
 }

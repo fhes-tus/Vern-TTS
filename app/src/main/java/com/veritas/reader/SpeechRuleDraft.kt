@@ -28,7 +28,8 @@ internal object SpeechRulePreview {
         val candidate = draft.rule()
         val identity = SpeechPatternRules.identity(candidate)
         val existing = saved.firstOrNull { if (draft.id != null) it.id == draft.id else SpeechPatternRules.identity(it) == identity }
-        val includes = valid && existing?.enabled != false
+        // Editing keeps a rule's switch as it was; adding the same word again turns it back on.
+        val includes = valid && (draft.id == null || existing?.enabled != false)
         val rules = if (valid) listOf(candidate.copy(enabled = includes)) +
             saved.filterNot { it.id == draft.id || SpeechPatternRules.identity(it) == identity } else saved
         val compiled = PronunciationRulesEngine.compile(rules)
@@ -36,4 +37,12 @@ internal object SpeechRulePreview {
             voice.preferredRate, voice.preferredPitch, compiled)
         return Result(segment.spoken.text, PronunciationRulesEngine.edits(source, compiled).size, includes)
     }
+}
+
+private const val SELECTION_EDGES = "“”„\"‘’'«»‹›,;:!?…"
+
+/** The word to look for, from a reader selection that may include the punctuation around it. */
+internal fun pronunciationFindText(selection: String): String {
+    val text = selection.replace(Regex("\\s+"), " ").trim()
+    return text.trim { it.isWhitespace() || it in SELECTION_EDGES }.ifEmpty { text }.take(120)
 }

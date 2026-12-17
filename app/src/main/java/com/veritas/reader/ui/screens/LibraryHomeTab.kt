@@ -1,5 +1,6 @@
 package com.veritas.reader.ui.screens
 
+import com.veritas.reader.ui.animateVeritasItem
 import androidx.compose.foundation.gestures.detectVerticalDragGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -23,13 +24,11 @@ import androidx.compose.material.icons.automirrored.filled.LibraryBooks
 import androidx.compose.material.icons.automirrored.filled.List
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.GridView
-import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -37,6 +36,9 @@ import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.layout.layout
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.layout.width
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.pointer.pointerInput
@@ -50,9 +52,11 @@ import com.veritas.reader.VeritasPackStyle
 import com.veritas.reader.trackerDateKey
 import com.veritas.reader.ui.OnboardingController
 import com.veritas.reader.ui.OnboardingStep
-import com.veritas.reader.ui.ReaderUiState
+import com.veritas.reader.ui.ReaderUi
 import java.util.Calendar
 import kotlinx.coroutines.delay
+import com.veritas.reader.ui.kit.Card
+import com.veritas.reader.ui.kit.TextButton
 
 /**
  * Responsive Home layout thresholds derived from minimum comfortable card widths:
@@ -76,11 +80,9 @@ private val HOME_SINGLE_COLUMN_LANDSCAPE_MAX_WIDTH = 640.dp
 @Composable
 internal fun LibraryHomeTab(
     documents: List<SavedDocument>,
-    uiState: ReaderUiState,
+    uiState: ReaderUi,
     continueDocument: SavedDocument?,
     homeListState: LazyListState,
-    isHomeGridView: Boolean,
-    onToggleHomeGridView: () -> Unit,
     onRefreshMainPage: () -> Unit,
     onOpenDocument: (SavedDocument) -> Unit,
     onClearContinueDocument: (SavedDocument) -> Unit,
@@ -107,7 +109,7 @@ internal fun LibraryHomeTab(
 ) {
     val floatingBottomPadding = LocalHomeBottomPadding.current
     val recentBooks = remember(documents, continueDocument?.id) {
-        documents.filterNot { it.id == continueDocument?.id }.sortedByDescending { it.updatedAt }.take(2)
+        documents.filterNot { it.id == continueDocument?.id }.sortedByDescending { it.updatedAt }.take(8)
     }
     val tracker = uiState.readerTrackerSnapshot
     var now by remember { mutableLongStateOf(System.currentTimeMillis()) }
@@ -186,10 +188,10 @@ internal fun LibraryHomeTab(
             useTwoColumnFeatured -> HOME_WIDE_MIN_GUTTER
             usableWidth > HOME_PORTRAIT_PHONE_THRESHOLD ->
                 ((usableWidth - targetContentMaxWidth) / 2f).coerceAtLeast(20.dp)
-            else -> 18.dp
+            else -> PageMargin
         }
 
-        val classicsIndex = (if (useTwoColumnFeatured) 2 else 3) +
+        val classicsIndex = (if (useTwoColumnFeatured) 1 else 2) +
             (if (recentBooks.isNotEmpty()) 1 else 0) + (if (firstChapter != null) 1 else 0)
         val reduceMotion = com.veritas.reader.ui.VeritasMotion.scheme.reduceMotion
         LaunchedEffect(OnboardingController.activeStep, classicsIndex, firstChapter != null, homeVisible, uiState.showFirstChapterPrompt) {
@@ -199,7 +201,7 @@ internal fun LibraryHomeTab(
                 return@LaunchedEffect
             }
             when (OnboardingController.activeStep) {
-                OnboardingStep.CHECKLIST_SPOTLIGHT -> if (firstChapter != null) homeListState.scrollToItem(1)
+                OnboardingStep.CHECKLIST_SPOTLIGHT -> if (firstChapter != null) homeListState.scrollToItem(0)
                 OnboardingStep.CLASSICS_SPOTLIGHT -> {
                     if (reduceMotion) homeListState.scrollToItem(classicsIndex)
                     else homeListState.animateScrollToItem(classicsIndex)
@@ -233,29 +235,11 @@ internal fun LibraryHomeTab(
                 }
                 .padding(horizontal = baseGutter),
             state = homeListState,
-            contentPadding = PaddingValues(top = 12.dp, bottom = floatingBottomPadding + 24.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
+            // Room above the first card for its relief, which the list would otherwise cut off.
+            contentPadding = PaddingValues(top = 16.dp, bottom = floatingBottomPadding + 24.dp),
+            verticalArrangement = Arrangement.spacedBy(16.dp),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
-            item(key = "greeting") {
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .widthIn(max = targetContentMaxWidth)
-                ) {
-                    Text(
-                        localizedHomeGreeting(
-                            uiState.userName,
-                            Calendar.getInstance().apply { timeInMillis = now }.get(Calendar.HOUR_OF_DAY),
-                            welcomeBack
-                        ),
-                        style = MaterialTheme.typography.titleMedium,
-                        color = scheme.onSurface,
-                        modifier = Modifier.padding(top = 2.dp, bottom = 2.dp)
-                    )
-                }
-            }
-
             if (firstChapter != null) {
                 item(key = "first-chapter") {
                     Box(Modifier.widthIn(max = targetContentMaxWidth)) { firstChapter() }
@@ -286,7 +270,8 @@ internal fun LibraryHomeTab(
                                 onOpenDocument,
                                 onClearContinueDocument,
                                 onShowImportSheet,
-                                onPreviewClassic = { previewClassicBook = it }
+                                onPreviewClassic = { previewClassicBook = it },
+                                onShowDetails = onShowDetails
                             )
                         }
                         Column(
@@ -295,14 +280,12 @@ internal fun LibraryHomeTab(
                                 .staggeredEntrance(2)
                         ) {
                             if (showTodayCard) {
-                                HomeTodayReadingCard(
+                                HomeTodayLine(
                                     todayMillis = todayMillis,
                                     goalMinutes = goalMinutes,
-                                    readingDaysThisWeek = readingDaysThisWeek,
-                                    onOpenInsights = onShowReadingStatsHome,
-                                    onGoalMinutesChange = onGoalMinutesChange,
-                                    weeklyMillis = weeklyMillis,
-                                    weekReadingMillis = weekReadingMillis
+                                    currentStreak = tracker.currentStreak,
+                                    onEditGoal = { showGoalPicker = true },
+                                    onOpenInsights = onShowReadingStatsHome
                                 )
                             } else {
                                 TextButton(
@@ -331,7 +314,8 @@ internal fun LibraryHomeTab(
                             onOpenDocument,
                             onClearContinueDocument,
                             onShowImportSheet,
-                            onPreviewClassic = { previewClassicBook = it }
+                            onPreviewClassic = { previewClassicBook = it },
+                            onShowDetails = onShowDetails
                         )
                     }
                 }
@@ -342,15 +326,13 @@ internal fun LibraryHomeTab(
                                 .fillMaxWidth()
                                 .widthIn(max = targetContentMaxWidth)
                         ) {
-                            HomeTodayReadingCard(
-                                todayMillis,
-                                goalMinutes,
-                                readingDaysThisWeek,
-                                onShowReadingStatsHome,
-                                onGoalMinutesChange,
-                                Modifier.staggeredEntrance(2),
-                                weeklyMillis,
-                                weekReadingMillis
+                            HomeTodayLine(
+                                todayMillis = todayMillis,
+                                goalMinutes = goalMinutes,
+                                currentStreak = tracker.currentStreak,
+                                onEditGoal = { showGoalPicker = true },
+                                onOpenInsights = onShowReadingStatsHome,
+                                modifier = Modifier.staggeredEntrance(2)
                             )
                         }
                     }
@@ -374,117 +356,35 @@ internal fun LibraryHomeTab(
 
             if (recentBooks.isNotEmpty()) {
                 item(key = "recent-books") {
-                    Column(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .widthIn(max = targetContentMaxWidth),
-                        verticalArrangement = Arrangement.spacedBy(4.dp)
-                    ) {
-                        Row(
-                            Modifier.fillMaxWidth(),
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Text(
-                                com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.ui_recent_books),
-                                Modifier.weight(1f),
-                                style = MaterialTheme.typography.titleMedium,
-                                color = scheme.onSurface
-                            )
-                            IconButton(onClick = onToggleHomeGridView) {
-                                Icon(
-                                    if (isHomeGridView) Icons.AutoMirrored.Filled.List else Icons.Filled.GridView,
-                                    if (isHomeGridView) com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.ui_switch_to_list_view)
-                                    else com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.ui_switch_to_grid_view),
-                                    tint = scheme.onSurfaceVariant,
-                                    modifier = Modifier.size(18.dp)
-                                )
-                            }
-                            TextButton(onClick = { onNavigateToTab(VeritasHomeTab.LIBRARY) }) {
-                                Text(com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.ui_see_all))
-                            }
+                    Column(Modifier.fillMaxWidth().widthIn(max = targetContentMaxWidth)) {
+                        SectionHeader(menuString(com.veritas.reader.R.string.ui_recent_books), action = menuString(com.veritas.reader.R.string.ui_see_all_2941c5c)) {
+                            onNavigateToTab(VeritasHomeTab.LIBRARY)
                         }
-                        if (isHomeGridView) {
-                            Row(
-                                Modifier
-                                    .staggeredEntrance(3)
-                                    .fillMaxWidth(),
-                                horizontalArrangement = Arrangement.spacedBy(12.dp)
-                            ) {
-                                recentBooks.forEach { doc ->
-                                    HomeRecentBookGridItem(doc, { onOpenDocument(doc) }, Modifier.weight(1f))
-                                }
-                                if (recentBooks.size == 1) Spacer(Modifier.weight(1f))
-                            }
-                        } else {
-                            Column(
-                                Modifier
-                                    .staggeredEntrance(3)
-                                    .fillMaxWidth(),
-                                verticalArrangement = Arrangement.spacedBy(8.dp)
-                            ) {
-                                recentBooks.forEach { doc ->
-                                    RecentImportItem(
-                                        document = doc,
-                                        isQueued = isQueued(doc),
-                                        onOpen = { onOpenDocument(doc) },
-                                        onToggleFavorite = { onToggleFavorite(doc) },
-                                        onToggleQueue = { onToggleQueue(doc) },
-                                        onMoveQueueUp = { onMoveQueueUp(doc) },
-                                        onMoveQueueDown = { onMoveQueueDown(doc) },
-                                        onSetCollection = { onSetCollection(doc) },
-                                        onManageLists = { onManageLists(doc) },
-                                        onRename = { onRenameDocument(doc) },
-                                        onShowDetails = { onShowDetails(doc) },
-                                        onDelete = { onDeleteDocument(doc) }
-                                    )
-                                }
-                            }
+                        // The shelf runs off the edge of the page, which shows there is more of it.
+                        androidx.compose.foundation.lazy.LazyRow(
+                            Modifier.staggeredEntrance(3).fillMaxWidth().layout { measurable, constraints ->
+                                val bleed = baseGutter.roundToPx()
+                                val placeable = measurable.measure(constraints.copy(maxWidth = constraints.maxWidth + bleed * 2, minWidth = constraints.maxWidth + bleed * 2))
+                                layout(constraints.maxWidth, placeable.height) { placeable.place(-bleed, 0) }
+                            },
+                            state = com.veritas.reader.ui.rememberNewestFirstState(recentBooks.first().id),
+                            contentPadding = PaddingValues(horizontal = baseGutter, vertical = 8.dp),
+                            horizontalArrangement = Arrangement.spacedBy(18.dp)
+                        ) {
+                            items(recentBooks, key = { it.id }, contentType = { "recent-book" }) { doc -> HomeRecentBookGridItem(doc, { onOpenDocument(doc) }, animateVeritasItem().width(112.dp)) { onShowDetails(doc) } }
                         }
                     }
                 }
             }
 
             item(key = "classics") {
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .widthIn(max = targetContentMaxWidth)
-                ) {
-                    Card(
-                        Modifier
-                            .staggeredEntrance(4)
-                            .fillMaxWidth()
-                            .onGloballyPositioned { OnboardingController.updateBounds("classics_catalog_card", it) },
-                        shape = VeritasPackStyle.cardShape(),
-                        colors = CardDefaults.cardColors(containerColor = VeritasPackStyle.panelColor(scheme)),
-                        border = VeritasPackStyle.cardBorder(scheme)
-                    ) {
-                        HomeActionRow(
-                            Icons.AutoMirrored.Filled.LibraryBooks,
-                            com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.l10n_explore_the_classics),
-                            com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.l10n_find_your_next_read),
-                            scheme.tertiaryContainer,
-                            scheme.onTertiaryContainer,
-                            onOpenClassicsCatalog
-                        )
-                    }
-                }
-            }
-
-            if (documents.isNotEmpty() || showWeeklyPick) {
-                item(key = "add") {
-                    Box(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .widthIn(max = targetContentMaxWidth)
-                    ) {
-                        TextButton(onClick = onShowImportSheet, modifier = Modifier.fillMaxWidth()) {
-                            Icon(Icons.Filled.Add, null, Modifier.size(20.dp))
-                            Text(
-                                com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.ui_add_a_book_or_document),
-                                Modifier.padding(start = 8.dp)
-                            )
-                        }
+                Box(Modifier.fillMaxWidth().widthIn(max = targetContentMaxWidth).staggeredEntrance(4)) {
+                    SheetGroup {
+                        SheetItem(menuString(com.veritas.reader.R.string.l10n_explore_the_classics), menuString(com.veritas.reader.R.string.l10n_find_your_next_read),
+                            Modifier.onGloballyPositioned { OnboardingController.updateBounds("classics_catalog_card", it) },
+                            leading = { ColourfulIcon(Icons.AutoMirrored.Filled.LibraryBooks, 0) }, onClick = onOpenClassicsCatalog)
+                        if (documents.isNotEmpty() || showWeeklyPick) SheetItem(menuString(com.veritas.reader.R.string.ui_add_a_book_or_document),
+                            leading = { ColourfulIcon(Icons.Filled.Add, 2) }, onClick = onShowImportSheet)
                     }
                 }
             }
@@ -499,6 +399,7 @@ internal fun LibraryHomeTab(
             editionDownloadStates = uiState.classicDownloads,
             downloadState = uiState.classicDownloads[book.id] ?: com.veritas.reader.ClassicDownloadState(),
             onDismiss = { previewClassicBook = null },
+            onToggleFavorite = onToggleFavorite,
             onDownloadBook = { selected ->
                 if (selected.useBookExplorer) {
                     previewClassicBook = null

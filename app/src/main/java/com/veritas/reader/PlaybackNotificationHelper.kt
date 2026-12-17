@@ -77,12 +77,20 @@ internal fun PlaybackService.indexForEstimatedPosition(positionMs: Long): Int {
 internal fun PlaybackService.seekToEstimatedPosition(positionMs: Long) {
     if (chunks.isEmpty()) {
         val documentId = PlaybackStateStore.activeDocumentId ?: return
-        if (!loadDocument(documentId, PlaybackStateStore.currentIndex)) return
+        whenDocumentReady(documentId) {
+            if (loadDocument(documentId, PlaybackStateStore.currentIndex)) seekLoadedTo(positionMs)
+        }
+        return
     }
+    seekLoadedTo(positionMs)
+}
+
+@OptIn(UnstableApi::class)
+private fun PlaybackService.seekLoadedTo(positionMs: Long) {
     val targetIndex = indexForEstimatedPosition(positionMs).coerceIn(0, chunks.lastIndex)
     clearResumePoint()
     PlaybackStateStore.currentIndex = targetIndex
-    activeDocument?.let { repository.saveProgress(it.id, targetIndex) }
+    persistProgress(targetIndex)
     if (PlaybackStateStore.isPlaying) {
         speakCurrent()
     } else {
@@ -128,18 +136,18 @@ internal fun PlaybackService.buildNotification(): Notification {
     )
 
     val playPauseAction = if (PlaybackStateStore.isPlaying) {
-        NotificationCompat.Action(android.R.drawable.ic_media_pause, "Pause", servicePendingIntent(PlaybackActions.ACTION_PAUSE, 101))
+        NotificationCompat.Action(android.R.drawable.ic_media_pause, pbText(R.string.ui_pause), servicePendingIntent(PlaybackActions.ACTION_PAUSE, 101))
     } else {
-        NotificationCompat.Action(android.R.drawable.ic_media_play, "Play", servicePendingIntent(PlaybackActions.ACTION_PLAY, 102))
+        NotificationCompat.Action(android.R.drawable.ic_media_play, pbText(R.string.ui_play), servicePendingIntent(PlaybackActions.ACTION_PLAY, 102))
     }
 
     val nowMillis = System.currentTimeMillis()
     val progressText = if (PlaybackStateStore.chunkCount > 0) {
-        val queueText = if (PlaybackStateStore.queueCount > 0) " • ${PlaybackStateStore.queueCount} queued" else ""
+        val queueText = if (PlaybackStateStore.queueCount > 0) " • " + pbText(R.string.pb_queued_count, localNumber(PlaybackStateStore.queueCount)) else ""
         val timerText = PlaybackStateStore.activeSleepTimerSnapshot(nowMillis)
-            ?.let { " • ${it.menuLabel(nowMillis)}" }
+            ?.let { " • ${it.menuLabel(this, nowMillis)}" }
             .orEmpty()
-        "Sentence ${PlaybackStateStore.currentIndex + 1} of ${PlaybackStateStore.chunkCount}$queueText$timerText"
+        sentenceLabel() + queueText + timerText
     } else {
         PlaybackStateStore.statusMessage
     }
@@ -168,10 +176,10 @@ internal fun PlaybackService.buildNotification(): Notification {
         .setCategory(NotificationCompat.CATEGORY_TRANSPORT)
         .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
         .setProgress(progressMax, progressValue, durationMs <= 0L)
-        .addAction(NotificationCompat.Action(android.R.drawable.ic_media_previous, "Previous", servicePendingIntent(PlaybackActions.ACTION_PREVIOUS, 103)))
+        .addAction(NotificationCompat.Action(android.R.drawable.ic_media_previous, pbText(R.string.ui_previous), servicePendingIntent(PlaybackActions.ACTION_PREVIOUS, 103)))
         .addAction(playPauseAction)
-        .addAction(NotificationCompat.Action(android.R.drawable.ic_media_next, "Next", servicePendingIntent(PlaybackActions.ACTION_NEXT, 104)))
-        .addAction(NotificationCompat.Action(android.R.drawable.ic_menu_close_clear_cancel, "Stop", servicePendingIntent(PlaybackActions.ACTION_STOP, 105)))
+        .addAction(NotificationCompat.Action(android.R.drawable.ic_media_next, pbText(R.string.ui_next), servicePendingIntent(PlaybackActions.ACTION_NEXT, 104)))
+        .addAction(NotificationCompat.Action(android.R.drawable.ic_menu_close_clear_cancel, pbText(R.string.ui_stop), servicePendingIntent(PlaybackActions.ACTION_STOP, 105)))
     val session = mediaSession
     if (session != null) {
         builder.setStyle(
@@ -241,7 +249,7 @@ internal fun PlaybackService.updateMediaSessionState() {
 
 internal fun PlaybackService.mediaSessionSnapshot(): VeritasMediaSessionPlayer.PlaybackSnapshot {
     val sectionLabel = if (PlaybackStateStore.chunkCount > 0) {
-        "Sentence ${PlaybackStateStore.currentIndex + 1} of ${PlaybackStateStore.chunkCount}"
+        sentenceLabel()
     } else {
         PlaybackStateStore.statusMessage
     }
@@ -381,12 +389,19 @@ internal fun PlaybackService.squareFitBitmap(source: Bitmap, targetSize: Int = 5
 internal fun PlaybackService.createNotificationChannel() {
     val channel = NotificationChannel(
         CHANNEL_ID,
-        "Reader playback",
+        pbText(R.string.notif_channel_playback),
         NotificationManager.IMPORTANCE_LOW
     ).apply {
-        description = "Background text-to-speech playback controls"
+        description = pbText(R.string.notif_channel_playback_desc)
         setShowBadge(false)
     }
     val manager = getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
     manager.createNotificationChannel(channel)
 }
+
+/** "Sentence 4 of 120" in the reader's language and digits. */
+internal fun PlaybackService.sentenceLabel(): String =
+    pbText(R.string.pb_sentence_of, localNumber(PlaybackStateStore.currentIndex + 1), localNumber(PlaybackStateStore.chunkCount))
+
+internal fun android.content.Context.localNumber(value: Int): String =
+    java.text.NumberFormat.getIntegerInstance(AppText.context(this).resources.configuration.locales[0]).apply { isGroupingUsed = false }.format(value)

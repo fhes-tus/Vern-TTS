@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="notes_empty_title">अभी कोई नोट नहीं</string>
+    <string name="notes_empty_detail">आपके नोट, चेकलिस्ट और वॉइस मेमो यहाँ रखे जाएँगे।</string>
+    <string name="notes_highlights_empty_title">अभी कोई हाइलाइट नहीं</string>
+    <string name="notes_highlights_empty_detail">पढ़ते समय कोई अंश हाइलाइट करें, वह यहाँ अपनी किताब के नीचे रहेगा।</string>
+    <string name="notes_menu_hint">नोट को पिन करने, रंग देने या शेयर करने के लिए उसे दबाकर रखें।</string>
+    <string name="notes_voice_memo_number">वॉइस मेमो %1$s</string>
+</resources>

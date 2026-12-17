@@ -9,9 +9,11 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.createComposeRule
+import com.veritas.reader.ui.ReaderUi
 import com.veritas.reader.ui.ReaderUiState
 import com.veritas.reader.ui.screens.StudyBookPickerDialog
 import com.veritas.reader.ui.screens.StudyHubOverview
+import com.veritas.reader.ui.screens.StudyBook
 import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
@@ -26,7 +28,7 @@ class StudyHubOverviewUiTest {
             MaterialTheme {
                 Column(Modifier.verticalScroll(rememberScrollState())) {
                     StudyHubOverview(
-                        state = ReaderUiState(flashcards = cards), sets = emptyList(), vocabularyCount = 5,
+                        state = ReaderUi(ReaderUiState(flashcards = cards)), sets = emptyList(), vocabularyCount = 5,
                         review = StudyReviewSummary.from(cards, 100), onSelectSection = { selected = it },
                         onStartReview = {}, onOpenDeck = {}, onImportFlashcards = {}, onImportQuiz = {},
                         onCreateWithAi = {}, onSetupAi = {}
@@ -42,6 +44,21 @@ class StudyHubOverviewUiTest {
             assertEquals(section, selected)
         }
         rule.onNodeWithText("Your decks").assertDoesNotExist()
+    }
+
+    @Test fun studyABookOpensThatBooksPage() {
+        val book = SavedDocument("shelf", "Shelf book", "shelf.txt", "TXT", 1, 1, 0, 1, 10, "")
+        var opened: SavedDocument? = null
+        rule.setContent { MaterialTheme {
+            Column(Modifier.verticalScroll(rememberScrollState())) {
+                StudyHubOverview(ReaderUi(ReaderUiState(documents = listOf(book))), emptyList(), 0, StudyReviewSummary.from(emptyList(), 100),
+                    {}, {}, {}, {}, {}, {}, {}, books = listOf(StudyBook(book, 3)), onOpenBook = { opened = it })
+            }
+        } }
+        rule.onNodeWithText("Study a book").assertExists()
+        rule.onNodeWithText("3 saved").assertExists()
+        rule.onNodeWithTag("study-book-shelf").performScrollTo().performClick()
+        assertEquals(book, opened)
     }
 
     @Test fun aiBookPickerUsesTheExplicitlySelectedBook() {
@@ -62,7 +79,7 @@ class StudyHubOverviewUiTest {
         var selected: SavedDocument? = null
         rule.setContent { MaterialTheme {
             Column(Modifier.verticalScroll(rememberScrollState())) {
-                StudyHubOverview(ReaderUiState(), emptyList(), 0, StudyReviewSummary.from(emptyList(), 100),
+                StudyHubOverview(ReaderUi(ReaderUiState()), emptyList(), 0, StudyReviewSummary.from(emptyList(), 100),
                     {}, {}, {}, {}, {}, {}, {}, onExportStudyGuide = { showPicker = true })
             }
             if (showPicker) StudyBookPickerDialog(listOf(book), { selected = it; showPicker = false }, {}, { showPicker = false },

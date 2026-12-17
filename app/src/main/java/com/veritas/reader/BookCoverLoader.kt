@@ -12,6 +12,25 @@ object BookCoverLoader {
         override fun sizeOf(key: String, value: Bitmap) = value.allocationByteCount
     }
 
+    /** Phones with little memory keep half as many covers. */
+    fun fitToDevice(lowRam: Boolean) { if (lowRam) cache.resize(4 * 1024 * 1024) }
+
+    /** Drops every cover from memory; they are decoded again when shown. */
+    fun clearMemory() = cache.evictAll()
+
+    /**
+     * A cover for large display (the reader's first page, the expanded cover): decoded at no more
+     * than [maxSide] pixels, not cached. Call off the main thread.
+     */
+    fun decodeLarge(maxSide: Int = 1600, open: () -> java.io.InputStream): Bitmap? = runCatching {
+        val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+        open().use { BitmapFactory.decodeStream(it, null, bounds) }
+        if (bounds.outWidth <= 0 || bounds.outHeight <= 0) return@runCatching null
+        var sample = 1
+        while (bounds.outWidth / (sample * 2) >= maxSide || bounds.outHeight / (sample * 2) >= maxSide) sample *= 2
+        open().use { BitmapFactory.decodeStream(it, null, BitmapFactory.Options().apply { inSampleSize = sample }) }
+    }.getOrNull()
+
     private fun decode(open: () -> java.io.InputStream): Bitmap? {
         val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
         open().use { BitmapFactory.decodeStream(it, null, bounds) }

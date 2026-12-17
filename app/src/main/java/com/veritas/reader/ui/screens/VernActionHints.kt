@@ -7,7 +7,6 @@ import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -21,14 +20,11 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.outlined.Lightbulb
-import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -44,6 +40,11 @@ import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
+import com.veritas.reader.ui.kit.Card
+import com.veritas.reader.ui.kit.Surface
+import com.veritas.reader.ui.kit.TextButton
+import com.veritas.reader.ui.kit.VernMaterial
+import com.veritas.reader.VeritasPackStyle
 
 internal object VernActionHintManager {
     private const val PREFS_NAME = "vern_action_page_hints"
@@ -89,15 +90,12 @@ internal fun VernGesturePopupCard(
     Card(
         modifier = modifier
             .fillMaxWidth()
-            .padding(horizontal = 16.dp, vertical = 6.dp),
-        shape = RoundedCornerShape(18.dp),
+            .padding(vertical = 6.dp),
+        shape = VeritasPackStyle.cardShape(),
         colors = CardDefaults.cardColors(
             containerColor = scheme.surfaceVariant.copy(alpha = 0.96f),
             contentColor = scheme.onSurfaceVariant
-        ),
-        border = BorderStroke(1.dp, scheme.outlineVariant.copy(alpha = 0.40f)),
-        elevation = CardDefaults.cardElevation(defaultElevation = 6.dp)
-    ) {
+        )) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
@@ -193,7 +191,7 @@ internal fun VernGesturePopupCard(
                     Text(
                         text = menuString(R.string.ui_don_t_show_again),
                         style = MaterialTheme.typography.labelMedium,
-                        color = scheme.primary
+                        color = VernMaterial.ink()
                     )
                 }
                 Spacer(modifier = Modifier.width(4.dp))
@@ -204,144 +202,8 @@ internal fun VernGesturePopupCard(
                         text = menuString(R.string.ui_got_it),
                         style = MaterialTheme.typography.labelMedium,
                         fontWeight = FontWeight.Bold,
-                        color = scheme.primary
+                        color = VernMaterial.ink()
                     )
-                }
-            }
-        }
-    }
-}
-
-/**
- * Discovery banner for key app screens (Books, Notes) using the visually appealing Image 1 card styling.
- */
-@Composable
-internal fun VernActionHintBanner(
-    hintKey: String,
-    message: String,
-    title: String = menuString(R.string.hint_tips_and_gestures),
-    modifier: Modifier = Modifier
-) {
-    val context = LocalContext.current
-    var visible by remember(hintKey) { mutableStateOf(!VernActionHintManager.isDismissed(context, hintKey)) }
-
-    AnimatedVisibility(
-        visible = visible,
-        enter = fadeIn() + expandVertically(),
-        exit = fadeOut() + shrinkVertically(),
-        modifier = modifier
-    ) {
-        val scheme = MaterialTheme.colorScheme
-        Card(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 16.dp, vertical = 6.dp)
-                .testTag("action-hint-$hintKey"),
-            shape = RoundedCornerShape(18.dp),
-            colors = CardDefaults.cardColors(
-                containerColor = scheme.surfaceVariant.copy(alpha = 0.96f),
-                contentColor = scheme.onSurfaceVariant
-            ),
-            border = BorderStroke(1.dp, scheme.outlineVariant.copy(alpha = 0.40f)),
-            elevation = CardDefaults.cardElevation(defaultElevation = 4.dp)
-        ) {
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(14.dp)
-            ) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.SpaceBetween
-                ) {
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(8.dp)
-                    ) {
-                        Surface(
-                            shape = RoundedCornerShape(8.dp),
-                            color = scheme.primaryContainer,
-                            modifier = Modifier.size(28.dp)
-                        ) {
-                            Icon(
-                                imageVector = Icons.Outlined.Lightbulb,
-                                contentDescription = null,
-                                tint = scheme.onPrimaryContainer,
-                                modifier = Modifier
-                                    .padding(5.dp)
-                                    .size(18.dp)
-                            )
-                        }
-                        Text(
-                            text = title,
-                            style = MaterialTheme.typography.titleSmall,
-                            fontWeight = FontWeight.SemiBold,
-                            color = scheme.onSurface
-                        )
-                    }
-
-                    IconButton(
-                        onClick = {
-                            VernActionHintManager.dismissForSession(hintKey)
-                            visible = false
-                        },
-                        modifier = Modifier.size(24.dp)
-                    ) {
-                        Icon(
-                            imageVector = Icons.Filled.Close,
-                            contentDescription = menuString(R.string.ui_dismiss),
-                            tint = scheme.onSurfaceVariant.copy(alpha = 0.70f),
-                            modifier = Modifier.size(18.dp)
-                        )
-                    }
-                }
-
-                Spacer(modifier = Modifier.height(8.dp))
-
-                val lines = message.split("\n").filter { it.isNotBlank() }
-                lines.forEachIndexed { idx, line ->
-                    if (idx > 0) Spacer(modifier = Modifier.height(4.dp))
-                    Text(
-                        text = line,
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = scheme.onSurfaceVariant
-                    )
-                }
-
-                Spacer(modifier = Modifier.height(8.dp))
-
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.End,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    TextButton(
-                        onClick = {
-                            VernActionHintManager.dismissPermanently(context, hintKey)
-                            visible = false
-                        }
-                    ) {
-                        Text(
-                            text = menuString(R.string.ui_don_t_show_again),
-                            style = MaterialTheme.typography.labelMedium,
-                            color = scheme.primary
-                        )
-                    }
-                    Spacer(modifier = Modifier.width(4.dp))
-                    TextButton(
-                        onClick = {
-                            VernActionHintManager.dismissForSession(hintKey)
-                            visible = false
-                        }
-                    ) {
-                        Text(
-                            text = menuString(R.string.ui_got_it),
-                            style = MaterialTheme.typography.labelMedium,
-                            fontWeight = FontWeight.Bold,
-                            color = scheme.primary
-                        )
-                    }
                 }
             }
         }

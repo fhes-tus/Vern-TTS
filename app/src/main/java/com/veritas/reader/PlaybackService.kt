@@ -16,7 +16,10 @@ import androidx.media3.session.MediaSession
 import androidx.media3.session.MediaSessionService
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import java.util.UUID
 
 @OptIn(UnstableApi::class)
@@ -59,9 +62,101 @@ class PlaybackService : MediaSessionService() {
     internal var speechContentRevision = ""
     private var narrationCues: List<NarrationCue> = emptyList()
     private var curatedSpeakerLabels = false
+    /** The sentence model of [activeDocument], so section ends are found without reading the book again. */
+    private var activeReadingModel: ReaderTextModel? = null
+
+    /** A book read and split off the main thread, waiting for [loadDocument] to take it. */
+    private class PreparedText(val id: String, val fileName: String, val charCount: Int, val text: String)
+    @Volatile private var preparedText: PreparedText? = null
+    private var documentLoadJob: Job? = null
+
+    /**
+     * Runs [then] once [documentId] can be loaded without touching the disk on the main thread.
+     * A book that is already loaded continues at once; any other is read and split on a
+     * background thread first. A newer request, pause or stop drops the waiting one.
+     */
+    internal fun whenDocumentReady(documentId: String, then: () -> Unit) {
+        documentLoadJob?.cancel()
+        documentLoadJob = null
+        if (activeDocument?.id == documentId && chunks.isNotEmpty()) { then(); return }
+        documentLoadJob = serviceScope.launch {
+            // A failure here only means loadDocument reads the book itself and reports what went wrong.
+            withContext(Dispatchers.IO) {
+                runCatchingCancellable {
+                    val doc = repository.findDocument(documentId) ?: return@runCatchingCancellable
+                    val text = repository.readText(doc)
+                    ReaderTextModelCache.get(doc.id, text, doc.pageCount)
+                    preparedText = PreparedText(doc.id, doc.fileName, doc.charCount, text)
+                }.onFailure { Log.w(TAG_TTS, "Could not prepare the book off the main thread", it) }
+            }
+            documentLoadJob = null
+            then()
+        }
+    }
+
+    /** True when a book was still being read for a play request; that request is dropped. */
+    private fun cancelPendingDocumentLoad(): Boolean {
+        val pending = documentLoadJob?.isActive == true
+        documentLoadJob?.cancel()
+        documentLoadJob = null
+        if (pending) PlaybackStateStore.finishPreparing()
+        return pending
+    }
+
+    /**
+     * Keeps the processor awake while Vern reads (16 December 2026). Between two sentences a neural voice is still
+     * making the next one while nothing plays; with the screen off Android could put the processor to sleep there,
+     * and the reader heard long pauses. Renewed at every sentence with a time limit, released on pause and stop.
+     */
+    private val playbackWakeLock by lazy {
+        (getSystemService(POWER_SERVICE) as android.os.PowerManager)
+            .newWakeLock(android.os.PowerManager.PARTIAL_WAKE_LOCK, "Vern:reading-aloud").apply { setReferenceCounted(false) }
+    }
+
+    internal fun holdPlaybackWakeLock() = runCatching { playbackWakeLock.acquire(15 * 60_000L) }
+
+    internal fun releasePlaybackWakeLock() = runCatching { if (playbackWakeLock.isHeld) playbackWakeLock.release() }
+
+    /** Saves the place off the main thread, in order, and outliving the service if it stops. */
+    internal fun persistProgress(index: Int) {
+        val doc = activeDocument ?: return
+        PlaybackProgressWriter.save(repository, doc, index)
+    }
+
+    /** Cast voices that failed to load for this book. Their characters fall back to the reading voice. */
+    private val unavailableCastVoices = mutableSetOf<String>()
+    private var castSettingsSeen = 0
+    private var partSourceStart = 0
+    internal var partVoice: VoiceSettings? = null
+
+    /** The cast of the book being read. Choosing new voices gives every voice another chance. */
+    internal fun narrationSettings(): NarrationSettings {
+        val settings = repository.loadNarrationSettings().forBook(activeDocument?.id)
+        val revision = settings.hashCode()
+        if (revision != castSettingsSeen) { castSettingsSeen = revision; unavailableCastVoices.clear() }
+        return settings.withoutVoices(unavailableCastVoices)
+    }
+
+    /** True when [settings] is a character's voice: playback carries on in the reading voice instead of stopping. */
+    internal fun replaceMissingCastVoice(settings: VoiceSettings): Boolean {
+        if (speechParts?.selection == true || settings.voiceName.isBlank() ||
+            settings.voiceName == playbackVoiceSettings().voiceName || !unavailableCastVoices.add(settings.voiceName)) return false
+        Log.w(TAG, "Cast voice ${settings.voiceName} is unavailable; using the reading voice")
+        pendingSpeak = false
+        pendingPartStart = null
+        val index = PlaybackStateStore.currentIndex
+        val offset = partSourceStart
+        mainHandler.post {
+            if (PlaybackStateStore.isPlaying && PlaybackStateStore.currentIndex == index) {
+                pendingJumpCharOffset = offset
+                speakCurrent()
+            }
+        }
+        return true
+    }
 
     internal fun literaryTurnPauseMs(index: Int): Long {
-        val settings = repository.loadNarrationSettings()
+        val settings = narrationSettings()
         val detect = settings.enabled && settings.dialogueDetection
         return LiteraryDialogue.transitionPause(narrationCues.getOrNull(index - 1), narrationCues.getOrNull(index),
             detectDialogue = detect, stripLabels = curatedSpeakerLabels || detect)
@@ -131,6 +226,8 @@ class PlaybackService : MediaSessionService() {
         clearQueuedChunk()
     }
     internal var spokenCharOffset = 0
+    /** True when [spokenCharOffset] is estimated from audio length (neural voices), not reported word by word. */
+    internal var spokenOffsetEstimated = false
     internal var spokenWordCount = 0
     internal var resumeDocumentId: String? = null
     internal var resumeChunkIndex = -1
@@ -209,7 +306,9 @@ class PlaybackService : MediaSessionService() {
             PlaybackActions.ACTION_PLAY -> handlePlay(intent.extras)
             PlaybackActions.ACTION_PAUSE -> {
                 val target = intent.getStringExtra(PlaybackActions.EXTRA_DOCUMENT_ID)
-                if (target == null || activeDocument?.id == target) {
+                // A book still being read for Play has not become activeDocument yet.
+                if (target == null || activeDocument?.id == target ||
+                    (documentLoadJob?.isActive == true && PlaybackStateStore.isPreparingFor(target))) {
                     pauseSpeech()
                     if (intent.getBooleanExtra(PlaybackActions.EXTRA_END_TRANSIENT_SETTINGS, false)) {
                         transientPlaybackSettings = false
@@ -226,7 +325,7 @@ class PlaybackService : MediaSessionService() {
             PlaybackActions.ACTION_SPEAK_SELECTION -> handleSpeakSelection(intent.extras)
             PlaybackActions.ACTION_UPDATE_PLAYBACK_SETTINGS -> handlePlaybackSettingsUpdate(intent.extras)
             PlaybackActions.ACTION_SET_SLEEP_TIMER -> handleSetSleepTimer(intent.extras)
-            PlaybackActions.ACTION_CANCEL_SLEEP_TIMER -> cancelSleepTimer("Sleep timer cancelled.")
+            PlaybackActions.ACTION_CANCEL_SLEEP_TIMER -> cancelSleepTimer(pbText(R.string.pb_sleep_cancelled))
             // ACTION_MEDIA_BUTTON is intentionally NOT handled here. MediaSessionService's
             // super.onStartCommand() already routes hardware/Bluetooth media keys through the
             // MediaSession to this service's Player (VeritasMediaSessionPlayer), which maps
@@ -256,6 +355,12 @@ class PlaybackService : MediaSessionService() {
         cancelSpeechParts()
         tts?.stop()
         veritasAudioBuffer?.flush()
+        // From the notification, a widget or headphones the book may not be open yet:
+        // reading and splitting it here on the main thread could freeze the phone.
+        whenDocumentReady(documentId) { continuePlay(extras, documentId, startIndex, charOffset) }
+    }
+
+    private fun continuePlay(extras: Bundle?, documentId: String, startIndex: Int, charOffset: Int?) {
         if (!loadDocument(documentId, startIndex)) {
             PlaybackStateStore.finishPreparing()
             updateMediaSessionState()
@@ -271,14 +376,14 @@ class PlaybackService : MediaSessionService() {
         pendingJumpCharOffset = charOffset
         PlaybackStateStore.isPlaying = true
         PlaybackStateStore.isForegroundActive = true
-        PlaybackStateStore.statusMessage = "Preparing playback…"
+        PlaybackStateStore.showStatus(pbText(R.string.pb_preparing), PlaybackStatusKind.PREPARING)
         if (!requestAudioFocus()) {
-            pauseSpeech("Playback is waiting for audio focus. Tap Play to retry.")
+            pauseSpeech(pbText(R.string.pb_waiting_focus))
             return
         }
         startForegroundNow()
         runCatching { ensureTtsReadyAndSpeak() }.onFailure {
-            handleTtsFailure("Could not start the voice. Try again or choose another voice.")
+            handleTtsFailure(pbText(R.string.pb_voice_start_failed))
         }
     }
 
@@ -292,8 +397,12 @@ class PlaybackService : MediaSessionService() {
         val charOffset = extras?.getInt(PlaybackActions.EXTRA_CHAR_OFFSET, -1).takeIf { it != null && it >= 0 }
 
         val wasPlaying = PlaybackStateStore.isPlaying
+        whenDocumentReady(documentId) { continueJump(extras, documentId, index, charOffset, wasPlaying) }
+    }
+
+    private fun continueJump(extras: Bundle?, documentId: String, index: Int, charOffset: Int?, wasPlaying: Boolean) {
         if (!loadDocument(documentId, index)) return
-        repository.saveProgress(documentId, PlaybackStateStore.currentIndex)
+        persistProgress(PlaybackStateStore.currentIndex)
 
         pendingJumpCharOffset = charOffset
         if (wasPlaying || charOffset != null) {
@@ -318,6 +427,10 @@ class PlaybackService : MediaSessionService() {
         // leaves the previous reading audible beneath the selection preview.
         veritasAudioBuffer?.flush()
         PlaybackStateStore.isPlaying = false
+        if (!requestAudioFocus()) {
+            finishSelection(pbText(R.string.pb_sound_busy))
+            return
+        }
         ensureTtsReadyAndSpeakSelection(selection)
     }
 
@@ -332,7 +445,8 @@ class PlaybackService : MediaSessionService() {
         if (speechParts?.selection == true) {
             cancelSpeechParts()
             tts?.stop()
-            PlaybackStateStore.statusMessage = "Playback settings updated."
+            abandonAudioFocus()
+            PlaybackStateStore.statusMessage = pbText(R.string.pb_settings_updated)
         }
         applyRequestedDelivery(extras)
         if (!transientPlaybackSettings) activeDocument?.let { repository.saveDocVoiceMemory(it.id, PlaybackStateStore.rate, PlaybackStateStore.pitch) }
@@ -356,7 +470,7 @@ class PlaybackService : MediaSessionService() {
         }.getOrNull()
 
         if (request == null) {
-            cancelSleepTimer("Sleep timer could not be started.")
+            cancelSleepTimer(pbText(R.string.pb_sleep_failed))
             return
         }
 
@@ -369,9 +483,9 @@ class PlaybackService : MediaSessionService() {
         )
         scheduleSleepTimerFromStore()
         PlaybackStateStore.statusMessage = if (stopAtEndOfSection) {
-            "Sleep timer set to stop at end of section."
+            pbText(R.string.pb_sleep_end_of_section)
         } else {
-            "Sleep timer set for ${VeritasSleepTimerFormatter.formatDuration(request.durationMillis)}."
+            pbText(R.string.pb_sleep_set_for, VeritasSleepTimerFormatter.formatDuration(this, request.durationMillis))
         }
         updateMediaSessionState()
         refreshForegroundNotification()
@@ -385,7 +499,7 @@ class PlaybackService : MediaSessionService() {
                 loaded.chunkCount == doc.chunkCount && loaded.partial == doc.partial
         } == true
         if (doc == null) {
-            PlaybackStateStore.statusMessage = "Could not find this saved reading."
+            PlaybackStateStore.showStatus(pbText(R.string.pb_reading_missing), PlaybackStatusKind.PROBLEM)
             return false
         }
 
@@ -393,8 +507,13 @@ class PlaybackService : MediaSessionService() {
             // PCM cache keys are sentence indexes, not document IDs. Do not allow a cached
             // sentence from a previous reading to be reused after switching documents.
             veritasAudioBuffer?.flush()
-            val rawText = repository.readText(doc)
-            val readingModel = ReaderTextIndex.build(rawText)
+            val rawText = preparedText?.takeIf { it.id == doc.id && it.fileName == doc.fileName && it.charCount == doc.charCount }
+                ?.text ?: repository.readText(doc)
+            preparedText = null
+            // The reader's own model: without the page count, a scan or an edited book is split at
+            // different places and the voice runs ahead of, or behind, the highlighted sentence.
+            val readingModel = ReaderTextModelCache.get(doc.id, rawText, doc.pageCount)
+            activeReadingModel = readingModel
             chunks = readingModel.sentences.map { it.text }
             speechContentRevision = SpeechPlan.revision(chunks)
             narrationCues = LiteraryDialogue.cues(readingModel.sentences)
@@ -406,13 +525,13 @@ class PlaybackService : MediaSessionService() {
                 PlaybackStateStore.pitch = pitch
             }
             chunkPageNumbers = if (doc.sourceLabel == "PPTX") {
-                val model = ReaderTextModelCache.get(doc.id, rawText, doc.pageCount)
-                if (model.sentences.size == chunks.size) {
-                    IntArray(model.sentences.size) { model.sentences[it].pageNumber }
-                } else null
+                IntArray(readingModel.sentences.size) { readingModel.sentences[it].pageNumber }
             } else null
             activeDocument = doc
+            // After a restart the place inside a sentence exists only on disk, so loading its book must not erase it.
+            val savedPlace = repository.loadPersistedResumePoint()?.takeIf { it.documentId == doc.id }
             clearResumePoint()
+            savedPlace?.let { repository.savePersistedResumePoint(it.documentId, it.chunkIndex, it.charOffset, it.wordCount) }
             if (artworkDocumentId != doc.id) {
                 artworkDocumentId = null
                 notificationArtwork = null
@@ -422,7 +541,7 @@ class PlaybackService : MediaSessionService() {
         }
 
         if (chunks.isEmpty()) {
-            PlaybackStateStore.statusMessage = "No readable sentences were found."
+            PlaybackStateStore.showStatus(pbText(R.string.pb_no_sentences), PlaybackStatusKind.PROBLEM)
             return false
         }
 
@@ -451,22 +570,21 @@ class PlaybackService : MediaSessionService() {
 
         val rawNextText = chunks.getOrNull(nextIndex).orEmpty()
         if (rawNextText.isBlank()) return
-        val nextText = repository.applyPronunciationRules(rawNextText)
         if (narrationCues.getOrNull(nextIndex)?.runs?.isNotEmpty() == true &&
-            repository.loadNarrationSettings().let { it.enabled && it.dialogueDetection }) return
-        val nextLabelEnd = narrationCues.getOrNull(nextIndex)?.labelEnd?.takeIf { repository.loadNarrationSettings().let { curatedSpeakerLabels || (it.enabled && it.dialogueDetection) } } ?: 0
+            narrationSettings().let { it.enabled && it.dialogueDetection }) return
+        val nextLabelEnd = narrationCues.getOrNull(nextIndex)?.labelEnd?.takeIf { narrationSettings().let { curatedSpeakerLabels || (it.enabled && it.dialogueDetection) } } ?: 0
         if (nextLabelEnd > 0) return // labelled turns use the normal source-mapped path
         val mappedNext = repository.prepareSpokenText(rawNextText, usesEnglishSymbolReadings())
         val speakNextText = mappedNext.text
         if (speakNextText.isBlank()) return
         if (speakNextText.length > TextToSpeech.getMaxSpeechInputLength()) return
 
-        val narrationSettings = repository.loadNarrationSettings()
+        val narrationSettings = narrationSettings()
         val nextRate = NarrationAnalyzer.effectiveRate(PlaybackStateStore.rate, narrationSettings, rawNextText, cue = narrationCues.getOrNull(nextIndex))
         val nextPitch = NarrationAnalyzer.effectivePitch(PlaybackStateStore.pitch, narrationSettings, rawNextText, cue = narrationCues.getOrNull(nextIndex))
 
         val nextVoice = SpeechPlan.voiceFor(rawNextText, playbackVoiceSettings(), narrationSettings, narrationCues.getOrNull(nextIndex))
-        if (nextVoice.enginePackage.ifBlank { null } != activeEnginePackage) return
+        if (!sameSpeechEngine(nextVoice.enginePackage.ifBlank { null }, activeEnginePackage)) return
         val nextCharacter = NarrationAnalyzer.getActiveCharacter(rawNextText, narrationSettings, narrationCues.getOrNull(nextIndex))
         val requestedVoice = if (narrationSettings.enabled && narrationSettings.fullCastEnabled) nextCharacter.voiceName else null
         val baseSettings = playbackVoiceSettings()
@@ -558,7 +676,7 @@ class PlaybackService : MediaSessionService() {
                             updateCurrentSentenceBounds(promotedBaseOffset)
 
                             PlaybackStateStore.currentIndex = promotedIndex
-                            activeDocument?.let { repository.saveProgress(it.id, promotedIndex) }
+                            persistProgress(promotedIndex)
                             updateMediaSessionMetadata()
                             updateMediaSessionState()
                             refreshForegroundNotification()
@@ -598,7 +716,7 @@ class PlaybackService : MediaSessionService() {
 
                         PlaybackStateStore.currentIndex = promotedIndex
                         PlaybackStateStore.activeTableColumnIndex = if (SpeechSanitizer.isTableRow(promotedSpeechText)) 0 else -1
-                        activeDocument?.let { repository.saveProgress(it.id, promotedIndex) }
+                        persistProgress(promotedIndex)
                         updateMediaSessionMetadata()
                         updateMediaSessionState()
                         refreshForegroundNotification()
@@ -615,6 +733,7 @@ class PlaybackService : MediaSessionService() {
                                 absoluteEnd, SpeechPositionTiming.WORD_RANGE, utteranceId.orEmpty())
                         }
                         spokenCharOffset = absoluteStart
+                        spokenOffsetEstimated = false
                         spokenWordCount = wordCountBefore(activeChunkSpeechText, absoluteStart)
                         updateCurrentSentenceBounds(absoluteStart)
                         if (SpeechSanitizer.isTableRow(activeChunkSpeechText)) {
@@ -632,7 +751,7 @@ class PlaybackService : MediaSessionService() {
                         return@post
                     }
                     clearQueuedChunk()
-                    handleTtsFailure("Voice engine failed. Try another sentence.", utteranceId)
+                    handleTtsFailure(pbText(R.string.pb_engine_failed_sentence), utteranceId)
                 }
             }
 
@@ -648,10 +767,10 @@ class PlaybackService : MediaSessionService() {
                         return@post
                     }
                     val errorMsg = when (errorCode) {
-                        TextToSpeech.ERROR_NETWORK -> "Network error. Check internet connection."
-                        TextToSpeech.ERROR_NETWORK_TIMEOUT -> "Network timeout. Try a local voice."
-                        TextToSpeech.ERROR_OUTPUT -> "Audio output error. Check device volume."
-                        else -> "Voice engine error (code $errorCode). Try another voice."
+                        TextToSpeech.ERROR_NETWORK -> pbText(R.string.pb_network_error)
+                        TextToSpeech.ERROR_NETWORK_TIMEOUT -> pbText(R.string.pb_network_timeout)
+                        TextToSpeech.ERROR_OUTPUT -> pbText(R.string.pb_output_error)
+                        else -> pbText(R.string.pb_engine_error_code, errorCode)
                     }
                     handleTtsFailure(errorMsg, utteranceId)
                 }
@@ -670,7 +789,9 @@ class PlaybackService : MediaSessionService() {
     }
 
     internal fun handleTtsFailure(message: String, utteranceId: String? = null) {
+        releasePlaybackWakeLock()
         Log.w(TAG, "$message utterance=$utteranceId")
+        pausedDueToTransientFocusLoss = false
         ReadingSessionTracker.get(applicationContext).playbackRequested(false)
         PlaybackStateStore.finishPreparing()
         veritasAudioBuffer?.flush()
@@ -678,12 +799,13 @@ class PlaybackService : MediaSessionService() {
         pendingSpeak = false
         pendingSelectionText = null
         PlaybackStateStore.isPlaying = false
-        activeDocument?.let { repository.saveProgress(it.id, PlaybackStateStore.currentIndex) }
+        persistProgress(PlaybackStateStore.currentIndex)
         clearResumePoint()
         runCatching { tts?.stop() }
-        PlaybackStateStore.statusMessage = message
+        PlaybackStateStore.showStatus(message, PlaybackStatusKind.PROBLEM)
         updateMediaSessionState()
-        refreshForegroundNotification()
+        leaveForeground()
+        abandonAudioFocus()
     }
 
     private fun playbackAudioStarted() {
@@ -694,11 +816,14 @@ class PlaybackService : MediaSessionService() {
     }
 
     internal fun speakCurrent() {
+        holdPlaybackWakeLock()
         ReadingSessionTracker.get(applicationContext).audioEnded()
         cancelSpeechParts()
         // Progressive imports may have published more pages since the previous
         // sentence. Recheck content metadata before using the cached chunk list.
-        activeDocument?.let { if (!loadDocument(it.id, PlaybackStateStore.currentIndex)) return }
+        activeDocument?.let {
+            if (!loadDocument(it.id, PlaybackStateStore.currentIndex)) { finishPlayback(PlaybackStateStore.statusMessage); return }
+        }
         if (chunks.isEmpty()) {
             PlaybackStateStore.finishPreparing()
             updateMediaSessionState()
@@ -712,7 +837,7 @@ class PlaybackService : MediaSessionService() {
         pendingJumpCharOffset = null
 
         val requestedResumeOffset = jumpOffset ?: resumeOffsetForCurrentChunk(rawChunkText, index)
-        val narration = repository.loadNarrationSettings()
+        val narration = narrationSettings()
         val resumeOffset = maxOf(requestedResumeOffset, narrationCues.getOrNull(index)?.labelEnd?.takeIf { curatedSpeakerLabels || (narration.enabled && narration.dialogueDetection) } ?: 0)
         val text = repository.applyPronunciationRules(rawChunkText.substring(resumeOffset).trimStart())
         if (text.isBlank()) {
@@ -726,7 +851,7 @@ class PlaybackService : MediaSessionService() {
             lastSavedRate = PlaybackStateStore.rate
             lastSavedPitch = PlaybackStateStore.pitch
         }
-        val narrationSettings = repository.loadNarrationSettings()
+        val narrationSettings = narration
         val segments = SpeechPlan.segments(activeDocument?.id.orEmpty(), speechContentRevision,
             index, rawChunkText, playbackVoiceSettings(), narrationSettings,
             PlaybackStateStore.rate, PlaybackStateStore.pitch, repository.compiledPronunciationRules(),
@@ -736,21 +861,20 @@ class PlaybackService : MediaSessionService() {
             for (segment in segments) addAll(boundedSpeechParts(segment) ?: return)
         }
         if (parts.isEmpty()) { skipSpeechSection(index); return }
-        val activeChar = parts.first().role
         PlaybackStateStore.currentIndex = index
         PlaybackStateStore.isPlaying = true
         PlaybackStateStore.activeTableColumnIndex = if (SpeechSanitizer.isTableRow(text)) 0 else -1
         PlaybackStateStore.statusMessage = if (cloudFallbackForSession) {
             getString(R.string.cloud_fallback_active)
         } else if (narrationSettings.enabled) {
-            "Reading ${activeChar.name.lowercase()} sentence."
+            readingAs(parts.first().role)
         } else {
-            "Reading in background."
+            pbText(R.string.pb_reading)
         }
         speechParts = if (parts.size > 1) SpeechPartSequence(parts, false, CHUNK_UTTERANCE_PREFIX) else null
         val utteranceId = speechParts?.utteranceId ?: "$CHUNK_UTTERANCE_PREFIX${UUID.randomUUID()}"
         PlaybackStateStore.queueCount = repository.loadQueueDocuments().size
-        activeDocument?.let { repository.saveProgress(it.id, index) }
+        persistProgress(index)
         updateMediaSessionMetadata()
         updateMediaSessionState()
         refreshForegroundNotification()
@@ -760,7 +884,7 @@ class PlaybackService : MediaSessionService() {
     private fun boundedSpeechParts(segment: SpeechSegment): List<SpeechSegment>? = try {
         SpeechPlan.split(segment, if (usesCloudVoice()) 800 else SpeechInputBudget.limit(segment.family, TextToSpeech.getMaxSpeechInputLength()))
     } catch (_: IllegalArgumentException) {
-        handleTtsFailure("This voice cannot read an unusually long combined character in the text.")
+        handleTtsFailure(pbText(R.string.pb_long_character))
         null
     }
 
@@ -783,10 +907,7 @@ class PlaybackService : MediaSessionService() {
                 speechParts = null
                 if (sequence.selection) {
                     veritasAudioBuffer?.releaseModelPin()
-                    PlaybackStateStore.voiceAmplitude = 0f
-                    PlaybackStateStore.statusMessage = "Selected text finished."
-                    updateMediaSessionState()
-                    refreshForegroundNotification()
+                    finishSelection()
                     return true
                 }
                 return false // Existing sentence/queue advancement runs exactly once, after the final part.
@@ -794,7 +915,15 @@ class PlaybackService : MediaSessionService() {
         }
     }
 
+    private fun readingAs(role: BookCharacter): String = when (role.id) {
+        "narrator" -> getString(R.string.narration_status_narrator)
+        "dialogue" -> getString(R.string.narration_status_dialogue)
+        else -> role.name
+    }
+
     private fun startNarrationPart(segment: SpeechSegment, utterance: String, continuation: Boolean = false) {
+        partSourceStart = segment.sourceStart + segment.spoken.sourceOffset(0)
+        partVoice = segment.voice
         fun startWhenReady() {
             if (!PlaybackStateStore.isPlaying) {
                 pendingPartStart = null
@@ -802,8 +931,8 @@ class PlaybackService : MediaSessionService() {
             }
             if (!prepareSpeechEngine(segment.voice)) return
             pendingPartStart = null
-            if (continuation && repository.loadNarrationSettings().enabled && !cloudFallbackForSession) {
-                PlaybackStateStore.statusMessage = "Reading ${segment.role.name.lowercase()} sentence."
+            if (continuation && narrationSettings().enabled && !cloudFallbackForSession) {
+                PlaybackStateStore.statusMessage = readingAs(segment.role)
             }
             playResolvedSpeechPart(segment, utterance, selection = false, continuation = continuation)
         }
@@ -822,7 +951,7 @@ class PlaybackService : MediaSessionService() {
         if (!usesCloudVoice() && segment.family == SpeechEngineFamily.ANDROID &&
             (effectiveRate != activeTtsRate || effectivePitch != activeTtsPitch)) {
             if (tts?.let { VoiceConfigurator.applyDelivery(it, effectiveRate, effectivePitch) } != true) {
-                handleTtsFailure("The speech engine could not apply the selected speed or pitch.", utterance)
+                handleTtsFailure(pbText(R.string.pb_speed_pitch_failed), utterance)
                 return
             }
             activeTtsRate = effectiveRate
@@ -842,6 +971,7 @@ class PlaybackService : MediaSessionService() {
             activeChunkBaseOffset = resumeOffset
             activeSpokenText = mappedSpeech
             spokenCharOffset = (resumeOffset + mappedSpeech.sourceOffset(0)).coerceIn(0, rawChunkText.length)
+            spokenOffsetEstimated = false
             spokenWordCount = wordCountBefore(rawChunkText, spokenCharOffset)
             updateCurrentSentenceBounds(spokenCharOffset)
         }
@@ -894,17 +1024,23 @@ class PlaybackService : MediaSessionService() {
         }
         if (segment.family != SpeechEngineFamily.ANDROID) {
             val veritasBuffer = veritasBufferFor(segment.voice)
-            // A cast sentence can change model or delivery; never reuse ahead audio
-            // synthesized with another role's voice or pace.
-            val aheadSettings = repository.loadNarrationSettings()
-            val ahead = if (!selection && speechParts == null && !aheadSettings.enabled) {
+            // Prepare the next sentences too, but only those this voice will read at this pace: a cast
+            // sentence can change model or delivery, and must never reuse another role's audio.
+            val ahead = if (!selection && speechParts == null) {
+                val aheadSettings = narrationSettings()
                 val sourceChunks = chunks
+                val sourceCues = narrationCues
                 val rules = repository.compiledPronunciationRules()
-                val voice = segment.voice.copy(localeTag = segment.voice.localeTag.ifBlank { tts?.voice?.locale?.toLanguageTag() ?: AppLanguages.systemSpeechLocale().toLanguageTag() })
+                val base = playbackVoiceSettings()
+                val baseRate = PlaybackStateStore.rate
+                val basePitch = PlaybackStateStore.pitch
+                val stripLabels = curatedSpeakerLabels || (aheadSettings.enabled && aheadSettings.dialogueDetection)
                 com.veritas.reader.tts.VeritasAudioBuffer.LookAhead(sourceChunks.size, 4) { chunkIndex ->
-                    SpeechPlan.segment(segment.documentId, segment.contentRevision, chunkIndex, sourceChunks[chunkIndex],
-                        voice, aheadSettings, effectiveRate, effectivePitch, rules).spoken.text
-                        .takeIf { it.length <= SpeechInputBudget.OFFLINE_TEXT }.orEmpty()
+                    SpeechPlan.segments(segment.documentId, segment.contentRevision, chunkIndex, sourceChunks[chunkIndex],
+                        base, aheadSettings, baseRate, basePitch, rules, sourceCues.getOrNull(chunkIndex), stripSpeakerLabel = stripLabels)
+                        .singleOrNull()?.takeIf { it.voice.voiceName == segment.voice.voiceName &&
+                            it.voice.enginePackage == segment.voice.enginePackage && it.rate == effectiveRate && it.pitch == effectivePitch }
+                        ?.spoken?.text?.takeIf { it.length <= SpeechInputBudget.OFFLINE_TEXT }.orEmpty()
                 }
             } else null
             if (ahead == null) veritasBuffer.clearLookAhead()
@@ -925,6 +1061,7 @@ class PlaybackService : MediaSessionService() {
                         PlaybackStateStore.speechPosition = SpeechPosition(documentId, index, start, end,
                             SpeechPositionTiming.ESTIMATED_PCM, utterance)
                         spokenCharOffset = start
+                        spokenOffsetEstimated = true
                         spokenWordCount = wordCountBefore(rawChunkText, start)
                     }
                 }
@@ -939,7 +1076,7 @@ class PlaybackService : MediaSessionService() {
                     clearResumePoint()
                     advanceAfterSection()
                 } else {
-                    handleTtsFailure("Voice playback failed. Try again or select another voice in Voice Studio.", utterance)
+                    handleTtsFailure(pbText(R.string.pb_voice_failed), utterance)
                 }
             }
             return
@@ -955,7 +1092,7 @@ class PlaybackService : MediaSessionService() {
         val result = tts?.speak(speakText, queueMode, ttsParams(utterance), utterance)
             ?: TextToSpeech.ERROR
         if (result == TextToSpeech.ERROR) {
-            handleTtsFailure("The voice engine rejected this passage.", utterance)
+            handleTtsFailure(pbText(R.string.pb_passage_rejected), utterance)
         } else if (!selection && silenceMs == 0L) {
             maybePrequeueNext(index)
         }
@@ -963,28 +1100,30 @@ class PlaybackService : MediaSessionService() {
 
     internal fun speakSelectionText(rawText: String) {
         cancelSpeechParts()
-        val narrationSettings = repository.loadNarrationSettings()
+        val narrationSettings = narrationSettings()
         val segment = SpeechPlan.segment(activeDocument?.id.orEmpty(), SpeechPlan.revision(listOf(rawText)),
             -1, rawText, playbackVoiceSettings(), narrationSettings, PlaybackStateStore.rate,
             PlaybackStateStore.pitch, repository.compiledPronunciationRules())
         if (!prepareSpeechEngine(segment.voice, rawText)) return
         val speakText = segment.spoken.text
-        if (speakText.isBlank()) {
-            PlaybackStateStore.finishPreparing()
-            PlaybackStateStore.voiceAmplitude = 0f
-            PlaybackStateStore.statusMessage = "Selected text finished."
-            updateMediaSessionState()
-            refreshForegroundNotification()
-            return
-        }
+        if (speakText.isBlank()) { finishSelection(); return }
         val parts = boundedSpeechParts(segment) ?: return
-        if (parts.isEmpty()) return
-        PlaybackStateStore.statusMessage = "Reading selected text."
+        if (parts.isEmpty()) { finishSelection(); return }
+        PlaybackStateStore.statusMessage = pbText(R.string.pb_reading_selection)
         updateMediaSessionState()
         refreshForegroundNotification()
         val sequence = SpeechPartSequence(parts, true, SELECTION_UTTERANCE_PREFIX)
         speechParts = sequence
         playResolvedSpeechPart(parts.first(), requireNotNull(sequence.utteranceId), selection = true)
+    }
+
+    private fun finishSelection(message: String = pbText(R.string.pb_selection_finished)) {
+        PlaybackStateStore.finishPreparing()
+        PlaybackStateStore.voiceAmplitude = 0f
+        PlaybackStateStore.statusMessage = message
+        updateMediaSessionState()
+        leaveForeground()
+        abandonAudioFocus()
     }
 
     private fun skipSpeechSection(index: Int) {
@@ -1005,7 +1144,9 @@ class PlaybackService : MediaSessionService() {
     }
 
     private fun advanceAfterSection() {
-        activeDocument?.let { if (!loadDocument(it.id, PlaybackStateStore.currentIndex)) return }
+        activeDocument?.let {
+            if (!loadDocument(it.id, PlaybackStateStore.currentIndex)) { finishPlayback(PlaybackStateStore.statusMessage); return }
+        }
         if (!PlaybackStateStore.isPlaying || chunks.isEmpty()) return
 
         // Fallback check: Did the sleep timer expire during deep sleep?
@@ -1028,8 +1169,8 @@ class PlaybackService : MediaSessionService() {
         if (timer != null && timer.stopAtEndOfSection) {
             val doc = activeDocument
             if (doc != null) {
-                val rawText = repository.readText(doc)
-                val readerModel = ReaderTextModelCache.get(doc.id, rawText, doc.pageCount)
+                val readerModel = activeReadingModel
+                    ?: ReaderTextModelCache.get(doc.id, repository.readText(doc), doc.pageCount)
                 val currentPart = readerModel.partForSentence(current)
                 if (currentPart != null && current == currentPart.sentenceEndIndexExclusive - 1) {
                     fireSleepTimer()
@@ -1040,16 +1181,16 @@ class PlaybackService : MediaSessionService() {
 
         if (current < chunks.lastIndex) {
             PlaybackStateStore.currentIndex = current + 1
-            activeDocument?.let { repository.saveProgress(it.id, PlaybackStateStore.currentIndex) }
+            persistProgress(PlaybackStateStore.currentIndex)
             speakCurrent()
         } else {
             val completedId = activeDocument?.id
             activeDocument?.let { repository.recordDocumentCompletion(it.id, it.title, System.currentTimeMillis()) }
-            activeDocument?.let { repository.saveProgress(it.id, current) }
+            persistProgress(current)
             if (PlaybackStateStore.autoPlayQueue) {
                 playNextQueuedOrFinish(completedId, completedCurrent = true)
             } else {
-                finishPlayback("Finished reading.")
+                finishPlayback(pbText(R.string.pb_finished))
             }
         }
     }
@@ -1059,41 +1200,58 @@ class PlaybackService : MediaSessionService() {
         PlaybackStateStore.queueCount = repository.loadQueueDocuments().size
         if (next == null) {
             if (!completedCurrent) pauseSpeech()
-            finishPlayback(if (completedCurrent) "Finished reading. Queue is empty." else "Queue is empty.")
+            finishPlayback(pbText(if (completedCurrent) R.string.pb_finished_queue_empty else R.string.pb_queue_empty))
             return
         }
 
         val startIndex = next.currentIndex.coerceAtLeast(0)
+        whenDocumentReady(next.id) { continueWithQueued(next, startIndex, completedCurrent) }
+    }
+
+    private fun continueWithQueued(next: SavedDocument, startIndex: Int, completedCurrent: Boolean) {
         if (!loadDocument(next.id, startIndex)) {
             if (!completedCurrent) pauseSpeech()
-            finishPlayback("Could not open the next queued item.")
+            finishPlayback(pbText(R.string.pb_next_queued_failed))
             return
         }
 
         PlaybackStateStore.isPlaying = true
-        PlaybackStateStore.statusMessage = "Auto-playing next in queue."
+        PlaybackStateStore.statusMessage = pbText(R.string.pb_next_queued)
         startForegroundNow()
         ensureTtsReadyAndSpeak()
     }
 
     private fun finishPlayback(message: String) {
+        releasePlaybackWakeLock()
+        // Other apps stay quiet for as long as this is held: give it back before anything says playback has ended.
+        abandonAudioFocus()
         PlaybackStateStore.isPlaying = false
-        if (PlaybackStateStore.isForegroundActive) {
-            PlaybackStateStore.isForegroundActive = false
-            stopForeground(STOP_FOREGROUND_DETACH)
-        }
         PlaybackStateStore.statusMessage = message
         updateMediaSessionState()
-        refreshForegroundNotification()
+        leaveForeground()
+    }
+
+    /** Keeps the notification, showing Play: before Android 13 its buttons are drawn from the notification itself. */
+    private fun leaveForeground() {
+        if (!PlaybackStateStore.isForegroundActive) return
+        startForegroundNow()
+        PlaybackStateStore.isForegroundActive = false
+        stopForeground(STOP_FOREGROUND_DETACH)
     }
 
     private fun moveBy(delta: Int) {
         ReadingSessionTracker.get(applicationContext).seek()
         if (chunks.isEmpty()) {
             val documentId = PlaybackStateStore.activeDocumentId ?: return
-            if (!loadDocument(documentId, PlaybackStateStore.currentIndex)) return
+            whenDocumentReady(documentId) {
+                if (loadDocument(documentId, PlaybackStateStore.currentIndex)) moveLoadedBy(delta)
+            }
+            return
         }
+        moveLoadedBy(delta)
+    }
 
+    private fun moveLoadedBy(delta: Int) {
         if (delta > 0 && PlaybackStateStore.currentIndex >= chunks.lastIndex && PlaybackStateStore.autoPlayQueue) {
             playNextQueuedOrFinish(activeDocument?.id, completedCurrent = false)
             return
@@ -1102,7 +1260,7 @@ class PlaybackService : MediaSessionService() {
         val newIndex = (PlaybackStateStore.currentIndex + delta).coerceIn(0, chunks.lastIndex)
         clearResumePoint()
         PlaybackStateStore.currentIndex = newIndex
-        activeDocument?.let { repository.saveProgress(it.id, newIndex) }
+        persistProgress(newIndex)
         if (PlaybackStateStore.isPlaying) {
             speakCurrent()
         } else {
@@ -1110,7 +1268,9 @@ class PlaybackService : MediaSessionService() {
         }
     }
 
-    internal fun pauseSpeech(message: String = "Paused.") {
+    internal fun pauseSpeech(message: String = pbText(R.string.pb_paused)) {
+        releasePlaybackWakeLock()
+        cancelPendingDocumentLoad()
         pendingSpeak = false
         pendingSelectionText = null
         pausedDueToTransientFocusLoss = false
@@ -1119,18 +1279,15 @@ class PlaybackService : MediaSessionService() {
         tts?.stop()
         veritasAudioBuffer?.flush()
         PlaybackStateStore.isPlaying = false
-        if (PlaybackStateStore.isForegroundActive) {
-            PlaybackStateStore.isForegroundActive = false
-            stopForeground(STOP_FOREGROUND_DETACH)
-        }
         PlaybackStateStore.statusMessage = message
-        activeDocument?.let { repository.saveProgress(it.id, PlaybackStateStore.currentIndex) }
+        persistProgress(PlaybackStateStore.currentIndex)
         updateMediaSessionState()
-        refreshForegroundNotification()
+        leaveForeground()
         abandonAudioFocus()
     }
 
     internal fun pauseSpeechTransiently(message: String) {
+        releasePlaybackWakeLock()
         pendingSpeak = false
         pendingSelectionText = null
         rememberPausePoint()
@@ -1142,23 +1299,25 @@ class PlaybackService : MediaSessionService() {
         // so that when audio focus returns (AUDIOFOCUS_GAIN), resuming playback does not trigger
         // ForegroundServiceStartNotAllowedException on Android 12+/14+.
         PlaybackStateStore.statusMessage = message
-        activeDocument?.let { repository.saveProgress(it.id, PlaybackStateStore.currentIndex) }
+        persistProgress(PlaybackStateStore.currentIndex)
         updateMediaSessionState()
         refreshForegroundNotification()
         // Do NOT call abandonAudioFocus() here
     }
 
-    internal fun stopSpeechAndService(message: String = "Stopped.") {
+    internal fun stopSpeechAndService(message: String = pbText(R.string.pb_stopped)) {
+        releasePlaybackWakeLock()
+        cancelPendingDocumentLoad()
         pausedDueToTransientFocusLoss = false
         pendingSpeak = false
         pendingSelectionText = null
-        cancelSleepTimerCallback()
-        PlaybackStateStore.clearSleepTimer()
-        repository.clearSleepTimerState()
         clearResumePoint()
         tts?.stop()
         veritasAudioBuffer?.flush()
-        activeDocument?.let { repository.saveProgress(it.id, PlaybackStateStore.currentIndex) }
+        cancelSleepTimerCallback() // Restores the volume, so only once the voice is silent.
+        PlaybackStateStore.clearSleepTimer()
+        repository.clearSleepTimerState()
+        persistProgress(PlaybackStateStore.currentIndex)
         PlaybackStateStore.isPlaying = false
         PlaybackStateStore.isForegroundActive = false
         PlaybackStateStore.statusMessage = message
@@ -1169,6 +1328,7 @@ class PlaybackService : MediaSessionService() {
     }
 
     override fun onDestroy() {
+        releasePlaybackWakeLock()
         speechMeter.clear()
         ReadingSessionTracker.get(applicationContext).playbackRequested(false)
         PlaybackStateStore.finishPreparing()
@@ -1177,11 +1337,11 @@ class PlaybackService : MediaSessionService() {
         pendingSpeak = false
         pendingSelectionText = null
         cancelSpeechParts()
-        cancelSleepTimerCallback()
         tts?.stop()
         tts?.shutdown()
         releaseVoiceShaping()
         releaseLocalSpeech()
+        cancelSleepTimerCallback()
         tts = null
         ttsReady = false
         mediaSession?.release()

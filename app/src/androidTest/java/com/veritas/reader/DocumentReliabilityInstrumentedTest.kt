@@ -238,8 +238,9 @@ class DocumentReliabilityInstrumentedTest {
         val saved = repository.saveEditedDocumentText(doc.id, original, edited)!!
         assertNotEquals(doc.fileName, saved.fileName)
         assertEquals(edited, repository.readText(doc))
-        val fallback = JSONArray(repository.prefs.getString("${DocumentRepository.KEY_DOCUMENTS}__bak", "[]"))
-        assertEquals(saved.fileName, fallback.getJSONObject(0).getString("fileName"))
+        // The database alone names the body; the settings-file copy was retired on 16 December 2026.
+        assertEquals(saved.fileName, repository.findDocument(doc.id)!!.fileName)
+        assertNull(repository.prefs.getString("${DocumentRepository.KEY_DOCUMENTS}__bak", null))
         assertEquals(2, repository.loadAnnotations(doc.id).single().chunkIndex)
         assertEquals("Keep this note", repository.loadAnnotations(doc.id).single().note)
         assertNull(repository.saveEditedDocumentText(doc.id, original, "Stale draft."))
@@ -262,7 +263,8 @@ class DocumentReliabilityInstrumentedTest {
         assertEquals(listOf(doc.fileName), repository.docsDir.listFiles().orEmpty().map { it.name })
     }
 
-    @Test fun explicitEditorSaveRetainsOldBodyWhenCompatibilityCommitFails() {
+    /** Since 16 December 2026 the database alone names a book's body: no settings-file copy has to succeed first. */
+    @Test fun explicitEditorSaveDependsOnlyOnTheDatabase() {
         val original = "Previous reading."
         val doc = repository.createDocument("Reading", original, "TXT")
         repository.saveDocuments(listOf(doc))
@@ -271,10 +273,8 @@ class DocumentReliabilityInstrumentedTest {
         val saved = repository.saveEditedDocumentText(doc.id, original, "Edited reading.")!!
         assertEquals(saved, repository.findDocument(doc.id))
         assertEquals("Edited reading.", repository.readText(saved))
-        assertEquals(original, repository.readText(doc))
-        val fallback = JSONArray(repository.prefs.getString(DocumentRepository.KEY_DOCUMENTS, "[]"))
-        assertEquals(doc.fileName, fallback.getJSONObject(0).getString("fileName"))
-        assertEquals(setOf(doc.fileName, saved.fileName), repository.docsDir.listFiles().orEmpty().map { it.name }.toSet())
+        assertNull(repository.prefs.getString(DocumentRepository.KEY_DOCUMENTS, null))
+        assertEquals(setOf(saved.fileName), repository.docsDir.listFiles().orEmpty().map { it.name }.toSet())
     }
 
     @Test fun failedNoteCommitRestoresPreviousLiveValuesBeforeRetry() {

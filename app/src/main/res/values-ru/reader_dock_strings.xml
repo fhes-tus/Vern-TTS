@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="reader_dock_tools">Инструменты чтения и прослушивания</string>
+    <string name="reader_dock_text_smaller">Мельче</string>
+    <string name="reader_dock_text_larger">Крупнее</string>
+    <string name="reader_dock_book_notes">Заметки к книге</string>
+    <string name="reader_dock_page_effects">Эффекты страниц</string>
+    <string name="reader_dock_scrolling">Прокрутка</string>
+    <string name="reader_dock_voice_list">Список голосов</string>
+    <string name="reader_dock_advanced_voice_settings">Расширенные настройки голоса</string>
+    <string name="reader_dock_preview_voice">Прослушать образец голоса</string>
+    <string name="reader_dock_no_voices">Для этого языка пока нет голосов.</string>
+    <string name="reader_fonts_download">Скачать</string>
+    <string name="reader_fonts_delete">Удалить</string>
+    <string name="reader_fonts_add">Добавить шрифты</string>
+    <string name="reader_fonts_search">Поиск шрифтов</string>
+    <string name="reader_fonts_source">Из Google Fonts на GitHub</string>
+    <string name="reader_fonts_offline">Не удаётся подключиться к GitHub. Проверьте соединение и повторите попытку.</string>
+    <string name="reader_fonts_retry">Повторить</string>
+    <string name="reader_fonts_download_failed">Не удалось скачать этот шрифт.</string>
+    <string name="reader_dock_page">Страница %1$s из %2$s</string>
+    <string name="reader_dock_timer_left">Осталось %1$s</string>
+    <string name="reader_dock_timer_end_of_section">До конца раздела</string>
+    <string name="reader_dock_system_voice">Системный голос</string>
+    <string name="reader_paper_aged">Старая бумага</string>
+</resources>

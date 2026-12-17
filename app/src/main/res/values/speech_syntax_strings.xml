@@ -1,6 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="speech_syntax_example_result">"Example input → spoken result"</string>
     <string name="speech_syntax_digits">"Matches one or more digits."</string>
     <string name="speech_syntax_word">"Matches one word."</string>
     <string name="speech_syntax_text">"Matches text on one line."</string>

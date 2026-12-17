@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Translate sheet. -->
+    <string name="translate_title">Traduire</string>
+    <string name="translate_to">Traduire en</string>
+    <string name="translate_from">Depuis</string>
+    <string name="translate_detecting">Vérification…</string>
+    <string name="translate_choose">Choisir</string>
+    <string name="translate_using">Avec</string>
+    <string name="translate_phone">Sur ce téléphone</string>
+    <string name="translate_phone_hint">Gratuit. Fonctionne hors ligne après un téléchargement</string>
+    <string name="translate_vern_hint">Utilise votre clé d’IA. Souvent plus naturel</string>
+    <string name="translate_selection">Sélection</string>
+    <string name="translate_sentence">Phrase</string>
+    <string name="translate_whole_book">Les livres entiers sont traduits dans une autre application.</string>
+    <string name="translate_google_too_long">Google Traduction accepte 5 000 caractères au maximum. Choisissez une partie plus courte.</string>
+    <string name="translate_same_language">Ce texte est déjà en %1$s. Choisissez une autre langue.</string>
+    <string name="translate_not_on_phone">Ce téléphone ne peut pas traduire depuis cette langue (%1$s). Choisissez un autre traducteur.</string>
+    <string name="translate_search">Rechercher une langue</string>
+    <string name="translate_download_needed">La traduction sur ce téléphone demande un téléchargement unique d’environ 30 Mo par langue. Votre texte reste sur le téléphone. Google ML Kit recueille des données d’utilisation et de performance.</string>
+    <string name="translate_preparing">Téléchargement des langues…</string>
+    <string name="translate_working">Traduction…</string>
+    <string name="translate_show_original">Afficher l’original</string>
+    <string name="translate_rest">Traduire la suite</string>
+    <string name="translate_no_voice">Votre téléphone n’a pas de voix pour cette langue (%1$s). Ajoutez-en une dans les réglages de synthèse vocale d’Android.</string>
+    <string name="translate_needs_play">La traduction sur ce téléphone nécessite Vern depuis Google Play. Choisissez un autre traducteur.</string>
+    <string name="translate_download_failed">Le téléchargement de la langue n’a pas abouti. Vérifiez votre connexion, puis réessayez.</string>
+    <string name="translate_phone_failed">Ce téléphone n’a pas pu traduire le texte. Réessayez ou choisissez un autre traducteur.</string>
+    <string name="translate_send">Choisir une application</string>
+    <string name="translate_paste">Coller la traduction ici</string>
+    <string name="translate_paste_empty">Copiez d’abord la traduction dans l’autre application, puis collez-la ici.</string>
+    <string name="translate_note_title">Traduction : %1$s</string>
+</resources>

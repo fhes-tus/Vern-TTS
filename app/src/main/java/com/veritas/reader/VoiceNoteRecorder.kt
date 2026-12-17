@@ -198,21 +198,6 @@ object VoiceNoteRecorder {
         }
     }
 
-    fun seekToMs(positionMs: Int) {
-        try {
-            val player = mediaPlayer ?: return
-            val duration = player.duration
-            if (duration > 0) {
-                val clamped = positionMs.coerceIn(0, duration)
-                player.seekTo(clamped)
-                _playbackProgress.value = (clamped.toFloat() / duration.toFloat()).coerceIn(0f, 1f)
-                _playbackPositionMs.value = clamped
-            }
-        } catch (e: Exception) {
-            Log.e(TAG, "Error seeking audio note to ms", e)
-        }
-    }
-
     fun stopPlayback() {
         if (_recordingState.value == VoiceRecordingState.PLAYING) {
             stopAll()
@@ -251,13 +236,4 @@ object VoiceNoteRecorder {
         _recordingState.value = VoiceRecordingState.IDLE
     }
 
-    fun deleteAudioFile(path: String) {
-        if (_activeAudioPath.value == path) {
-            stopAll()
-        }
-        runCatching {
-            val file = File(path)
-            if (file.exists()) file.delete()
-        }
-    }
 }

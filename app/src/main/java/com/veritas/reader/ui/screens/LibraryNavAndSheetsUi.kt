@@ -1,11 +1,10 @@
 package com.veritas.reader.ui.screens
 
 
+import androidx.compose.material.icons.filled.Headphones
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.LinearOutSlowInEasing
 import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -28,10 +27,8 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.automirrored.filled.LibraryBooks
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.ContentPaste
 import androidx.compose.material.icons.filled.Description
@@ -39,18 +36,11 @@ import androidx.compose.material.icons.filled.EditNote
 import androidx.compose.material.icons.filled.FolderOpen
 import androidx.compose.material.icons.filled.Language
 import androidx.compose.material.icons.filled.PhotoCamera
-import androidx.compose.material3.Button
-import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -84,169 +74,13 @@ import com.veritas.reader.progressPercent
 import com.veritas.reader.ui.VeritasMotion
 import com.veritas.reader.ui.pressScale
 import kotlinx.coroutines.delay
-
-
-@Composable
-fun QueueSection(
-    queuedDocuments: List<SavedDocument>,
-    onPlayQueue: () -> Unit,
-    onOpenDocument: (SavedDocument) -> Unit,
-    onMoveUp: (SavedDocument) -> Unit,
-    onMoveDown: (SavedDocument) -> Unit,
-    onRemove: (SavedDocument) -> Unit,
-    onClearQueue: () -> Unit
-) {
-    Card(
-        shape = MaterialTheme.shapes.large,
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant)
-    ) {
-        Column(modifier = Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Column(modifier = Modifier.weight(1f)) {
-                    Text(com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.ui_queue), style = MaterialTheme.typography.titleMedium)
-                    Text(
-                        if (queuedDocuments.isEmpty()) com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.ui_build_a_playlist_from_your_library) else com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.l10n_dynamic_211, com.veritas.reader.ui.screens.localizedUiValue(queuedDocuments.size)),
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                }
-                OutlinedButton(onClick = onClearQueue, enabled = queuedDocuments.isNotEmpty()) { Text(com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.ui_clear)) }
-                Spacer(modifier = Modifier.width(8.dp))
-                Button(onClick = onPlayQueue, enabled = queuedDocuments.isNotEmpty()) { Text(com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.ui_play)) }
-            }
-
-            if (queuedDocuments.isEmpty()) {
-                Card(
-                    shape = MaterialTheme.shapes.medium,
-                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
-                ) {
-                    Text(
-                        com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.ui_use_queue_on_any_document_card_to_add_it_here_queue_order_control),
-                        modifier = Modifier.padding(14.dp),
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                }
-            } else {
-                queuedDocuments.forEachIndexed { index, document ->
-                    QueueItemRow(
-                        position = index + 1,
-                        document = document,
-                        canMoveUp = index > 0,
-                        canMoveDown = index < queuedDocuments.lastIndex,
-                        onOpen = { onOpenDocument(document) },
-                        onMoveUp = { onMoveUp(document) },
-                        onMoveDown = { onMoveDown(document) },
-                        onRemove = { onRemove(document) }
-                    )
-                }
-            }
-        }
-    }
-}
-
-@Composable
-fun QueueItemRow(
-    position: Int,
-    document: SavedDocument,
-    canMoveUp: Boolean,
-    canMoveDown: Boolean,
-    onOpen: () -> Unit,
-    onMoveUp: () -> Unit,
-    onMoveDown: () -> Unit,
-    onRemove: () -> Unit
-) {
-    val progress = progressFraction(document)
-    Card(
-        modifier = Modifier.fillMaxWidth(),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-        shape = MaterialTheme.shapes.medium
-    ) {
-        Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Box(
-                    modifier = Modifier
-                        .size(34.dp)
-                        .background(MaterialTheme.colorScheme.primaryContainer, MaterialTheme.shapes.small),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Text("$position", style = MaterialTheme.typography.titleSmall)
-                }
-                Spacer(modifier = Modifier.width(12.dp))
-                Column(modifier = Modifier.weight(1f).clickable { onOpen() }) {
-                    Text(document.title, maxLines = 1, overflow = TextOverflow.Ellipsis, fontWeight = FontWeight.SemiBold)
-                    Text(com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.l10n_dynamic_109, com.veritas.reader.ui.screens.localizedUiValue(document.sourceLabel), com.veritas.reader.ui.screens.localizedUiValue(progressPercent(document)), com.veritas.reader.ui.screens.localizedUiValue(document.currentIndex + 1), com.veritas.reader.ui.screens.localizedUiValue(document.chunkCount.coerceAtLeast(1))), color = MaterialTheme.colorScheme.onSurfaceVariant)
-                }
-                SourceBadge(document.sourceLabel)
-            }
-            LinearProgressIndicator(progress = { progress }, modifier = Modifier.fillMaxWidth())
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                OutlinedButton(onClick = onMoveUp, enabled = canMoveUp) { Text(com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.ui_up)) }
-                OutlinedButton(onClick = onMoveDown, enabled = canMoveDown) { Text(com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.ui_down)) }
-                TextButton(onClick = onRemove) { Text(com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.ui_remove)) }
-            }
-        }
-    }
-}
-
-
-
-@Composable
-internal fun EmbeddedOnboardingBlock(
-    onOpenFileBrowser: () -> Unit,
-    onPasteText: () -> Unit
-) {
-    Card(
-        modifier = Modifier.fillMaxWidth(),
-        shape = MaterialTheme.shapes.large,
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant)
-    ) {
-        Column(
-            modifier = Modifier.padding(24.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp),
-            horizontalAlignment = Alignment.CenterHorizontally
-        ) {
-            Box(
-                modifier = Modifier
-                    .size(80.dp)
-                    .background(MaterialTheme.colorScheme.primaryContainer, MaterialTheme.shapes.medium),
-                contentAlignment = Alignment.Center
-            ) {
-                Text("🎧", fontSize = 40.sp)
-            }
-            Text(
-                com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.ui_listen_to_anything_eyes_free),
-                style = MaterialTheme.typography.titleLarge,
-                textAlign = TextAlign.Center,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
-            Text(
-                com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.ui_import_pdfs_epubs_documents_or_paste_web_articles_to_get_started),
-                style = MaterialTheme.typography.bodyMedium,
-                textAlign = TextAlign.Center,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
-            Spacer(modifier = Modifier.height(8.dp))
-            Row(
-                horizontalArrangement = Arrangement.spacedBy(12.dp),
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                Button(
-                    onClick = onOpenFileBrowser,
-                    modifier = Modifier.weight(1f),
-                    shape = MaterialTheme.shapes.medium
-                ) {
-                    Text(com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.ui_browse_files))
-                }
-                FilledTonalButton(
-                    onClick = onPasteText,
-                    modifier = Modifier.weight(1f),
-                    shape = MaterialTheme.shapes.medium
-                ) {
-                    Text(com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.ui_paste_text))
-                }
-            }
-        }
-    }
-}
+import com.veritas.reader.ui.kit.Button
+import com.veritas.reader.ui.kit.Card
+import com.veritas.reader.ui.kit.FilledTonalButton
+import com.veritas.reader.ui.kit.LinearProgressIndicator
+import com.veritas.reader.ui.kit.OutlinedButton
+import com.veritas.reader.ui.kit.OutlinedTextField
+import com.veritas.reader.ui.kit.TextButton
 
 
 // One-time staggered entrance for top-level home cards: fade in + slide up ~16dp
@@ -280,6 +114,7 @@ internal fun RowScope.BottomNavItem(
     label: String,
     showLabel: Boolean = true,
     showSelectionPill: Boolean = true,
+    selectedColor: Color = MaterialTheme.colorScheme.primary,
     modifier: Modifier = Modifier
 ) {
     val scheme = MaterialTheme.colorScheme
@@ -288,7 +123,7 @@ internal fun RowScope.BottomNavItem(
 
     val contentColor by animateColorAsState(
         targetValue = if (selected) {
-            scheme.primary
+            selectedColor
         } else {
             if (glassLabels) scheme.onSurfaceVariant else scheme.onSurfaceVariant.copy(alpha = 0.72f)
         },
@@ -307,7 +142,7 @@ internal fun RowScope.BottomNavItem(
     val pillProgress by animateFloatAsState(
         targetValue = if (selected) 1f else 0f,
         animationSpec = if (reduceMotion) androidx.compose.animation.core.snap()
-            else androidx.compose.animation.core.spring(dampingRatio = .72f, stiffness = 500f),
+            else com.veritas.reader.ui.VeritasMotion.spatialFast(), // tens of times a day: no overshoot
         label = "navPill"
     )
     val activePillColor = if (glassLabels) {
@@ -435,36 +270,28 @@ internal fun ImportSheetMenu(
                     Icon(Icons.Filled.Close, com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.ui_close))
                 }
             }
-            androidx.compose.foundation.layout.FlowRow(
-                Modifier.fillMaxWidth().weight(1f, fill = false)
-                    .verticalScroll(rememberScrollState()).testTag("add-options-$columns"),
-                horizontalArrangement = Arrangement.spacedBy(12.dp),
-                verticalArrangement = Arrangement.spacedBy(8.dp), maxItemsInEachRow = columns
-            ) {
-                ImportSheetOptionCard(Icons.Filled.FolderOpen,
-                    com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.ui_file_browser),
-                    com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.l10n_browse_and_batch_import_local_files),
-                    { onSelectOption(ImportOption.BROWSE) }, Modifier.width(tileWidth), enabled = enabled, compact = compact)
-                ImportSheetOptionCard(Icons.Filled.ContentPaste,
-                    com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.ui_paste_text_e6f8612),
-                    com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.l10n_copy_and_paste_any_content),
-                    { onSelectOption(ImportOption.PASTE) }, Modifier.width(tileWidth), enabled = enabled, compact = compact)
-                ImportSheetOptionCard(Icons.Filled.Language,
-                    com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.l10n_from_web),
-                    com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.l10n_paste_a_link_to_an_article),
-                    { onSelectOption(ImportOption.WEB) }, Modifier.width(tileWidth), enabled = enabled, compact = compact)
-                ImportSheetOptionCard(Icons.Filled.PhotoCamera,
-                    com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.ui_scan_ocr),
-                    com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.l10n_capture_or_choose_a_photo_to_extract_text),
-                    { onSelectOption(ImportOption.SCAN) }, Modifier.width(tileWidth), enabled = enabled, compact = compact)
-                ImportSheetOptionCard(Icons.Filled.Description,
-                    com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.l10n_browse_phone_folders),
-                    com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.l10n_open_system_file_chooser),
-                    { onSelectOption(ImportOption.FILE) }, Modifier.width(tileWidth), enabled = enabled, compact = compact)
-                ImportSheetOptionCard(Icons.Filled.EditNote,
-                    com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.ui_write_note_96dcbf1),
-                    com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.l10n_create_a_freeform_reading_note),
-                    { onSelectOption(ImportOption.WRITE_NOTE) }, Modifier.width(tileWidth), enabled = enabled, compact = compact)
+            val options = listOf(
+                Triple(Icons.Filled.FolderOpen, com.veritas.reader.R.string.ui_file_browser to com.veritas.reader.R.string.l10n_browse_and_batch_import_local_files, ImportOption.BROWSE),
+                Triple(Icons.Filled.Description, com.veritas.reader.R.string.l10n_browse_phone_folders to com.veritas.reader.R.string.l10n_open_system_file_chooser, ImportOption.FILE),
+                Triple(Icons.Filled.Language, com.veritas.reader.R.string.l10n_from_web to com.veritas.reader.R.string.l10n_paste_a_link_to_an_article, ImportOption.WEB),
+                Triple(Icons.Filled.ContentPaste, com.veritas.reader.R.string.ui_paste_text_e6f8612 to com.veritas.reader.R.string.l10n_copy_and_paste_any_content, ImportOption.PASTE),
+                Triple(Icons.Filled.PhotoCamera, com.veritas.reader.R.string.ui_scan_ocr to com.veritas.reader.R.string.l10n_capture_or_choose_a_photo_to_extract_text, ImportOption.SCAN),
+                Triple(Icons.Filled.EditNote, com.veritas.reader.R.string.ui_write_note_96dcbf1 to com.veritas.reader.R.string.l10n_create_a_freeform_reading_note, ImportOption.WRITE_NOTE)
+            )
+            val list = Modifier.fillMaxWidth().weight(1f, fill = false).verticalScroll(rememberScrollState()).testTag("add-options-$columns")
+            if (columns == 1) Column(list) {
+                SheetGroup {
+                    options.forEach { (icon, text, option) ->
+                        SheetItem(menuString(text.first), menuString(text.second), enabled = enabled,
+                            leading = { Icon(icon, null, tint = inkOnCard(MaterialTheme.colorScheme.primary)) }, onClick = { onSelectOption(option) })
+                    }
+                }
+            } else androidx.compose.foundation.layout.FlowRow(list, horizontalArrangement = Arrangement.spacedBy(12.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp), maxItemsInEachRow = columns) {
+                options.forEach { (icon, text, option) ->
+                    ImportSheetOptionCard(icon, menuString(text.first), menuString(text.second), { onSelectOption(option) },
+                        Modifier.width(tileWidth), enabled = enabled, compact = compact)
+                }
             }
         }
     }

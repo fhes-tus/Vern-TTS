@@ -1,6 +1,5 @@
 <resources>
     <string name="dict_title">Dictionnaire</string>
-    <string name="dict_subtitle">Définitions, exemples et pack anglais hors ligne facultatif</string>
     <string name="dict_remove_title">Supprimer le dictionnaire hors ligne ?</string>
     <string name="dict_remove_message">Le vocabulaire et les exemples enregistrés seront conservés. Vous pouvez le télécharger à nouveau.</string>
     <string name="dict_remove_action">Supprimer</string>
@@ -47,7 +46,7 @@
     <string name="dict_page">Page %1$d</string>
     <string name="quote_sentence_label">Phrase %1$d</string>
     <string name="quote_text_subtraction">Texte de la citation (raccourcissement)</string>
-    <string name="quote_subtraction_hint">Supprimez du texte pour condenser la citation • Les points de suspension (...) s\'ajoutent automatiquement</string>
+    <string name="quote_subtraction_hint">Supprimez du texte pour condenser la citation • Les points de suspension (…) s\'ajoutent automatiquement</string>
     <string name="dict_save_vocabs">Enregistrer dans le vocabulaire</string>
     <string name="dict_saved_vocabs">Enregistré dans le vocabulaire</string>
     <string name="dict_saving_vocabs">Enregistrement…</string>

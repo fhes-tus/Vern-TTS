@@ -12,15 +12,17 @@ import androidx.compose.material.icons.filled.*
 import androidx.compose.material.icons.automirrored.filled.Sort
 import androidx.compose.material.icons.automirrored.filled.List
 import androidx.compose.material3.*
+import com.veritas.reader.ui.kit.DropdownMenuItem
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.listSaver
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.veritas.reader.LibraryViewMode
 import com.veritas.reader.ui.NotesSettings
+import com.veritas.reader.ui.kit.DropdownMenu
+import com.veritas.reader.ui.kit.TextButton
 
 internal val LocalHomeBottomPadding = compositionLocalOf { 0.dp }
 
@@ -54,7 +56,7 @@ internal fun LibraryHeaderActions(
             LibraryViewMode.entries.forEach { mode ->
                 DropdownMenuItem({ Text(com.veritas.reader.ui.screens.localizedCatalogLabel(mode.label)) }, { onViewMode(mode); viewMenu = false })
             }
-            HorizontalDivider()
+            Spacer(Modifier.height(8.dp))
             DropdownMenuItem({ Text(com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.ui_collections)) }, { viewMenu = false; onReadingLists() })
             DropdownMenuItem({ Text(com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.ui_reading_history)) }, { viewMenu = false; onReadingHistory() })
         }
@@ -107,7 +109,7 @@ internal fun NotesHeaderActions(
                     leadingIcon = { Icon(Icons.AutoMirrored.Outlined.MenuBook, null) }
                 )
             }
-            HorizontalDivider()
+            Spacer(Modifier.height(8.dp))
             if (!showTrash) DropdownMenuItem({ Text(com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.ui_sort_notes)) }, { menu = false; sortPicker = true }, leadingIcon = { Icon(Icons.AutoMirrored.Filled.Sort, null) })
             DropdownMenuItem({ Text(com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.ui_notes_settings)) }, { menu = false; onSettings() }, leadingIcon = { Icon(Icons.Default.Settings, null) })
             DropdownMenuItem({ Text(com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.ui_app_settings)) }, { menu = false; onAppSettings() }, leadingIcon = { Icon(Icons.Default.Settings, null) })

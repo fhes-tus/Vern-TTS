@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Translate sheet. -->
+    <string name="translate_title">ترجمة</string>
+    <string name="translate_to">الترجمة إلى</string>
+    <string name="translate_from">من</string>
+    <string name="translate_detecting">جارٍ التحقق…</string>
+    <string name="translate_choose">اختر</string>
+    <string name="translate_using">باستخدام</string>
+    <string name="translate_phone">على هذا الهاتف</string>
+    <string name="translate_phone_hint">مجاني. يعمل دون اتصال بعد تنزيل واحد</string>
+    <string name="translate_vern_hint">يستخدم مفتاحك. غالبًا ما يكون أكثر سلاسة</string>
+    <string name="translate_selection">التحديد</string>
+    <string name="translate_sentence">الجملة</string>
+    <string name="translate_whole_book">تُترجم الكتب الكاملة في تطبيق آخر.</string>
+    <string name="translate_google_too_long">يقبل Google Translate حتى 5,000 حرف. اختر جزءًا أصغر.</string>
+    <string name="translate_same_language">هذا النص بالفعل باللغة %1$s. اختر لغة أخرى.</string>
+    <string name="translate_not_on_phone">لا يمكن لهذا الهاتف الترجمة من %1$s. اختر خيارًا آخر للترجمة.</string>
+    <string name="translate_search">ابحث عن لغة</string>
+    <string name="translate_download_needed">تتطلب الترجمة على هذا الهاتف تنزيلًا واحدًا بحجم 30 ميغابايت تقريبًا لكل لغة. يبقى نصك على الهاتف. تجمع Google ML Kit مقاييس الاستخدام والأداء.</string>
+    <string name="translate_preparing">جارٍ تنزيل اللغات…</string>
+    <string name="translate_working">جارٍ الترجمة…</string>
+    <string name="translate_show_original">إظهار النص الأصلي</string>
+    <string name="translate_rest">ترجمة الباقي</string>
+    <string name="translate_no_voice">لا يوجد صوت للغة %1$s على هاتفك. أضف صوتًا من إعدادات تحويل النص إلى كلام في Android.</string>
+    <string name="translate_needs_play">تتطلب الترجمة على هذا الهاتف نسخة Vern من Google Play. اختر خيارًا آخر للترجمة.</string>
+    <string name="translate_download_failed">لم يكتمل تنزيل اللغة. تحقق من الاتصال وحاول مجددًا.</string>
+    <string name="translate_phone_failed">تعذر على الهاتف ترجمة النص. حاول مجددًا أو اختر خيارًا آخر للترجمة.</string>
+    <string name="translate_send">اختر تطبيقًا</string>
+    <string name="translate_paste">ألصق الترجمة هنا</string>
+    <string name="translate_paste_empty">انسخ الترجمة من التطبيق الآخر أولًا ثم ألصقها هنا.</string>
+    <string name="translate_note_title">ترجمة: %1$s</string>
+</resources>

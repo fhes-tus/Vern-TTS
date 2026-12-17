@@ -89,7 +89,7 @@ class HomeNavigationInstrumentedTest {
                 org.junit.Assert.assertEquals("Swiping must retain the page viewport", viewportHeight,
                     compose.onNodeWithTag("home_pager").fetchSemanticsNode().boundsInRoot.height, 1f)
                 if (index == 0) awaitLibrarySection("Added")
-                if (index == 1) awaitLibrarySection("Classics")
+                if (index == 1) awaitLibrarySection("Discover")
             }
             compose.onAllNodes(isDialog()).assertCountEquals(0)
             compose.waitUntil(20_000) {
@@ -123,7 +123,7 @@ class HomeNavigationInstrumentedTest {
                 moveTo(androidx.compose.ui.geometry.Offset(left + 10, centerY), delayMillis = 250)
                 up()
             }
-            awaitLibrarySection("Classics")
+            awaitLibrarySection("Discover")
         }
     }
 

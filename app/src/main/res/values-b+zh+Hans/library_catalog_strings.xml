@@ -14,10 +14,4 @@
     <string name="library_read_estimate_minutes">约 %1$d 分钟</string>
     <string name="library_read_estimate_hours">约 %1$d 小时</string>
     <string name="library_read_estimate_hours_minutes">约 %1$d 小时 %2$d 分钟</string>
-    <plurals name="library_page_count">
-        <item quantity="other">%1$d 页</item>
-    </plurals>
-    <plurals name="library_sentence_count">
-        <item quantity="other">%1$d 句</item>
-    </plurals>
 </resources>

@@ -23,7 +23,8 @@ class StudyHubPersistenceInstrumentedTest {
     @Test fun malformedFallbackCardDoesNotHideValidCards() {
         val repository = DocumentRepository(context)
         val original = repository.loadAllFlashcards()
-        val prefs = context.getSharedPreferences("veritas_reader_library", Context.MODE_PRIVATE)
+        // The repository's own settings: since 16 December 2026 the study cards live in its database store.
+        val prefs = repository.prefs
         try {
             repository.saveAllFlashcards(emptyList())
             prefs.edit().putString("study_flashcards", """[

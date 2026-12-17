@@ -6,9 +6,7 @@
     <string name="tour_name_input_body">输入您的姓名，以便个性化仪表盘和消息。</string>
     <string name="tour_fab_spotlight_title">任务 1 — 添加文档</string>
     <string name="tour_fab_spotlight_body">点击添加按钮，导入 PDF、EPUB、Word 文档、文本、图片或网页链接。</string>
-    <string name="tour_checklist_spotlight_title">任务清单</string>
-    <string name="tour_checklist_spotlight_body">浮动清单会显示当前任务。完成任务即可了解各项功能。</string>
-    <string name="tour_classics_spotlight_title">经典书目</string>
+    <string name="tour_classics_spotlight_title">发现</string>
     <string name="tour_classics_spotlight_body">按类型浏览，滑动书架，将喜欢的书添加到我的书库。</string>
     <string name="tour_insights_spotlight_title">阅读统计</string>
     <string name="tour_insights_spotlight_body">此菜单按钮可打开仪表盘。点击下一步查看阅读统计。</string>

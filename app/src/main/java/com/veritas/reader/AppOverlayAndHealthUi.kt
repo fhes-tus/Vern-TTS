@@ -5,38 +5,29 @@ import android.content.Intent
 import android.os.Build
 import android.provider.Settings
 import android.widget.Toast
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
-import androidx.compose.foundation.layout.FlowRow
-import androidx.compose.foundation.layout.absoluteOffset
-import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.safeDrawing
-import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.absoluteOffset
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import com.veritas.reader.VernAlertDialog as AlertDialog
-import androidx.compose.material3.Button
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -46,22 +37,24 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.LayoutDirection
-import kotlin.math.roundToInt
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import androidx.core.content.FileProvider
 import androidx.core.net.toUri
+import com.veritas.reader.VernAlertDialog as AlertDialog
+import com.veritas.reader.ui.kit.Surface
+import com.veritas.reader.ui.kit.TextButton
+import com.veritas.reader.ui.kit.dangerTextColors
+import com.veritas.reader.ui.screens.localizedUiValue
+import com.veritas.reader.ui.screens.menuString
+import kotlin.math.roundToInt
 
 data class VoicePreset(
     val name: String,
@@ -88,7 +81,7 @@ internal fun openOriginalDocument(
     if (original == null) {
         Toast.makeText(
             context,
-            "No stored original is available for this reading.",
+            com.veritas.reader.AppText.get(context, com.veritas.reader.R.string.toast_no_original),
             Toast.LENGTH_SHORT
         ).show()
         return
@@ -97,7 +90,7 @@ internal fun openOriginalDocument(
         com.veritas.reader.SafeFileSharing.uri(context, "${context.packageName}.fileprovider", original)
     }.getOrNull()
     if (uri == null) {
-        Toast.makeText(context, "Could not prepare the original file.", Toast.LENGTH_SHORT).show()
+        Toast.makeText(context, com.veritas.reader.AppText.get(context, com.veritas.reader.R.string.toast_original_prepare_failed), Toast.LENGTH_SHORT).show()
         return
     }
     val intent = Intent(Intent.ACTION_VIEW).apply {
@@ -107,7 +100,7 @@ internal fun openOriginalDocument(
     runCatching {
         context.startActivity(Intent.createChooser(intent, "Open original document"))
     }.onFailure {
-        Toast.makeText(context, "No app can open this original document.", Toast.LENGTH_SHORT)
+        Toast.makeText(context, com.veritas.reader.AppText.get(context, com.veritas.reader.R.string.toast_no_app_for_original), Toast.LENGTH_SHORT)
             .show()
     }
 }
@@ -116,7 +109,7 @@ internal fun openAllFilesAccessSettings(context: Context) {
     if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R) {
         Toast.makeText(
             context,
-            "All Files access is already available on this Android version.",
+            com.veritas.reader.AppText.get(context, com.veritas.reader.R.string.toast_all_files_already),
             Toast.LENGTH_SHORT
         ).show()
         return
@@ -133,7 +126,7 @@ internal fun openAllFilesAccessSettings(context: Context) {
             .onFailure {
                 Toast.makeText(
                     context,
-                    "Could not open All Files access settings.",
+                    com.veritas.reader.AppText.get(context, com.veritas.reader.R.string.toast_all_files_settings_failed),
                     Toast.LENGTH_LONG
                 ).show()
             }
@@ -185,7 +178,6 @@ internal fun FloatingRecordOverlay(
                 },
             shape = if (awaitingDecision) MaterialTheme.shapes.large else MaterialTheme.shapes.medium,
             color = MaterialTheme.colorScheme.surface,
-            tonalElevation = 8.dp,
             shadowElevation = 8.dp
         ) {
             if (awaitingDecision) {
@@ -195,14 +187,14 @@ internal fun FloatingRecordOverlay(
                 ) {
                     RecordPillDot(inProgress = inProgress)
                     if (fileReady) {
-                        TextButton(onClick = onSave, enabled = !inProgress) { Text(com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.ui_save)) }
-                        TextButton(onClick = onDiscard, enabled = !inProgress) { Text(com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.ui_discard)) }
+                        TextButton(onClick = onSave, enabled = !inProgress) { Text(menuString(R.string.ui_save)) }
+                        TextButton(onClick = onDiscard, enabled = !inProgress, colors = dangerTextColors()) { Text(menuString(R.string.ui_discard)) }
                     } else {
                         Text(
-                            if (inProgress) com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.ui_finishing) else com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.ui_no_audio_yet),
+                            if (inProgress) menuString(R.string.ui_finishing) else menuString(R.string.ui_no_audio_yet),
                             style = MaterialTheme.typography.bodySmall
                         )
-                        TextButton(onClick = onDiscard) { Text(com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.ui_discard)) }
+                        TextButton(onClick = onDiscard, colors = dangerTextColors()) { Text(menuString(R.string.ui_discard)) }
                     }
                 }
             } else {
@@ -237,7 +229,7 @@ internal fun RecordPillDot(
         modifier = modifier
             .size(28.dp)
             .background(
-                if (inProgress) Color(0xFFE53935) else MaterialTheme.colorScheme.primary,
+                if (inProgress) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary,
                 CircleShape
             ),
         contentAlignment = Alignment.Center
@@ -246,12 +238,12 @@ internal fun RecordPillDot(
             Box(
                 modifier = Modifier
                     .size(9.dp)
-                    .background(Color.White, CircleShape)
+                    .background(MaterialTheme.colorScheme.onError, CircleShape)
             )
         } else {
             Text(
                 "✓",
-                color = Color.White,
+                color = MaterialTheme.colorScheme.onPrimary,
                 style = MaterialTheme.typography.labelSmall
             )
         }
@@ -273,81 +265,28 @@ internal fun AppHealthDialog(
     themeName: String,
     onDismiss: () -> Unit
 ) {
+    val context = LocalContext.current
+    val appVersion = remember(context) {
+        runCatching { context.packageManager.getPackageInfo(context.packageName, 0).versionName }.getOrNull() ?: "2.0.0"
+    }
     AlertDialog(
         onDismissRequest = onDismiss,
-        confirmButton = { Button(onClick = onDismiss, shape = RoundedCornerShape(50)) { Text(com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.ui_close)) } },
-        title = { Text(com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.ui_app_health)) },
+        confirmButton = { TextButton(onClick = onDismiss) { Text(menuString(R.string.ui_close)) } },
+        title = { Text(menuString(R.string.ui_app_health)) },
         text = {
-            Column(
-                modifier = Modifier
-                    .height(560.dp)
-                    .verticalScroll(rememberScrollState()),
-                verticalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                Card(
-                    modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(16.dp),
-                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
-                    border = BorderStroke(
-                        width = 1.dp,
-                        color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f)
-                    )
-                ) {
-                    Column(
-                        modifier = Modifier.padding(16.dp),
-                        verticalArrangement = Arrangement.spacedBy(6.dp)
-                    ) {
-                        Text(
-                            com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.ui_vern),
-                            style = MaterialTheme.typography.titleMedium)
-                        val context = LocalContext.current
-                        val appVersion = remember(context) {
-                            runCatching {
-                                context.packageManager.getPackageInfo(context.packageName, 0).versionName
-                            }.getOrNull() ?: "2.0.0"
-                        }
-                        Text(
-                            com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.l10n_dynamic_004, com.veritas.reader.ui.screens.localizedUiValue(appVersion)),
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                        Text(
-                            com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.l10n_dynamic_193, com.veritas.reader.ui.screens.localizedUiValue(documentCount), com.veritas.reader.ui.screens.localizedUiValue(queueCount)),
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                        Text(
-                            com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.l10n_dynamic_005, com.veritas.reader.ui.screens.localizedUiValue(themePackName), com.veritas.reader.ui.screens.localizedUiValue(themeName)),
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                    }
+            Column(Modifier.heightIn(max = 560.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(20.dp)) {
+                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Text(menuString(R.string.l10n_dynamic_004, localizedUiValue(appVersion)))
+                    Text(menuString(R.string.l10n_dynamic_193, localizedUiValue(documentCount), localizedUiValue(queueCount)))
+                    Text(menuString(R.string.l10n_dynamic_005, localizedUiValue(themePackName), localizedUiValue(themeName)))
                 }
-
                 ReadinessBlock(
-                    title = com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.l10n_permissions_review),
+                    title = menuString(R.string.l10n_permissions_review),
                     items = listOf(
                         "Notifications are only used for media playback controls.",
                         "Foreground service is used for reading aloud while the app is outside the screen.",
-                        "Document access uses Android file pickers and shared files; no broad storage permission is required.",
-                        "Internet is not required for core reading. AI handoff uses installed apps through Android sharing."
-                    )
-                )
-
-                ReadinessBlock(
-                    title = com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.l10n_before_sharing_an_apk),
-                    items = listOf(
-                        "Run the final QA checklist on a physical phone.",
-                        "Test import, playback, background controls, OCR, export, sync pack merge, notes export, and AI handoff.",
-                        "Make a backup copy of this project folder once it passes.",
-                        "Use a debug APK for private testing only. Use a signed release APK/AAB for wider distribution."
-                    )
-                )
-
-                ReadinessBlock(
-                    title = com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.l10n_current_limits),
-                    items = listOf(
-                        "Google Drive login is planned for a later OAuth pass.",
-                        "Long scanned PDFs and WAV exports may be slow on low-memory phones.",
-                        "Canvas/source view requires newly imported originals to be preserved.",
-                        "AI features depend on installed AI apps or the small offline helper."
+                        "Books open through Android's file picker. All files access is optional and only used by the file browser.",
+                        "Reading works offline. Internet is used for catalogs, downloads, updates and any AI or cloud voice you set up."
                     )
                 )
             }
@@ -357,27 +296,8 @@ internal fun AppHealthDialog(
 
 @Composable
 internal fun ReadinessBlock(title: String, items: List<String>) {
-    Card(
-        modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(12.dp),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-        border = BorderStroke(
-            width = 1.dp,
-            color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f)
-        )
-    ) {
-        Column(
-            modifier = Modifier.padding(14.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp)
-        ) {
-            Text(title, style = MaterialTheme.typography.titleSmall)
-            items.forEach { item ->
-                Text(
-                    "• $item",
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    style = MaterialTheme.typography.bodyMedium
-                )
-            }
-        }
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Text(title, style = MaterialTheme.typography.titleMedium)
+        items.forEach { Text("• $it", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant) }
     }
 }

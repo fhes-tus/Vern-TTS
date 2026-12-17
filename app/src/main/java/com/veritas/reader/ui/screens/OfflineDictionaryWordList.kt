@@ -25,6 +25,8 @@ import com.veritas.reader.ui.fontFamily
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
+import com.veritas.reader.ui.kit.FilterChip
+import com.veritas.reader.ui.kit.TextButton
 
 @Composable
 internal fun OfflineDictionaryWordList(prefix: String, after: String?, pageNumber: Int,
@@ -82,7 +84,7 @@ internal fun OfflineDictionaryWordList(prefix: String, after: String?, pageNumbe
                                 fontFamily = VeritasUiFont.GAZETTE.fontFamily()))
                             Icon(Icons.AutoMirrored.Outlined.ArrowForward, null, Modifier.size(18.dp), tint = colors.onSurfaceVariant)
                         }
-                        HorizontalDivider(color = colors.outlineVariant.copy(alpha = .4f))
+                        Spacer(Modifier.height(8.dp))
                     }
                 }
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {

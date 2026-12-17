@@ -4,10 +4,10 @@ package com.veritas.reader.ui.screens
 internal val LocalLibraryPageVisible = androidx.compose.runtime.compositionLocalOf { true }
 
 enum class LibrarySection(val label: String) {
-    MY_LIBRARY("Added"), CLASSICS("Classics");
+    MY_LIBRARY("Added"), CLASSICS("Discover");
 
     val labelResource: Int get() = when (this) {
-        MY_LIBRARY -> com.veritas.reader.R.string.ui_added
+        MY_LIBRARY -> com.veritas.reader.R.string.library_my_books
         CLASSICS -> com.veritas.reader.R.string.ui_classics
     }
 }

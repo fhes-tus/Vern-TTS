@@ -21,20 +21,6 @@ data class ReaderTextSelection(
         get() = (sentenceIndexes.lastOrNull() ?: firstSentenceIndex) + 1
 }
 
-internal fun Menu.addReaderSelectionFeature(
-    itemId: Int,
-    order: Int,
-    title: String,
-    feature: ResolvedVeritasFeature,
-    showAsAction: Int? = null
-) {
-    val item = add(0, itemId, order, title)
-    item.isEnabled = feature.enabled
-    if (showAsAction != null) {
-        item.setShowAsAction(showAsAction)
-    }
-}
-
 internal const val READER_SELECTION_READ_FROM_HERE = 6101
 internal const val READER_SELECTION_NOTE = 6103
 internal const val READER_SELECTION_BOOKMARK = 6104

@@ -1,5 +1,8 @@
 package com.veritas.reader.ui.screens
 
+import com.veritas.reader.readerTextFontId
+import com.veritas.reader.isWarmPaper
+
 import android.annotation.SuppressLint
 import android.graphics.Paint
 import android.view.GestureDetector
@@ -44,13 +47,11 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Bookmark
 import androidx.compose.material.icons.filled.Close
-import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -67,6 +68,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.graphicsLayer
@@ -102,10 +104,11 @@ import com.veritas.reader.ReaderSettings
 import com.veritas.reader.ReaderTextModel
 import com.veritas.reader.getCanvasColors
 import com.veritas.reader.ui.OnboardingController
-import com.veritas.reader.ui.VeritasUiFont
-import com.veritas.reader.ui.asTypeface
 import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
+import com.veritas.reader.ui.kit.Card
+import com.veritas.reader.ui.kit.Surface
+import com.veritas.reader.ui.kit.VernMaterial
 
 @SuppressLint("WrongConstant")
 private fun TextView.useNaturalWordSpacing() {
@@ -242,8 +245,11 @@ internal fun ReaderPageItemView(
         val activeSentenceColor = sentenceBackground.toArgb()
         val highlightColor = highlightBackground.toArgb()
         val feedbackColor = feedbackBackground.toArgb()
-        val searchMatchColor = Color(0xFFFFFD54F).copy(alpha = 0.65f).toArgb()
-        val activeSearchMatchColor = Color(0xFFFFFB300).toArgb()
+        // Search matches stay amber, as readers expect, but follow the paper: solid on light paper, see-through on
+        // dark paper so its light text stays readable (they were fixed yellows on every paper).
+        val darkPaper = canvasBg.luminance() < .4f
+        val searchMatchColor = (if (darkPaper) Color(0xFFFFC107).copy(alpha = .30f) else Color(0xFFFFD54F).copy(alpha = .65f)).toArgb()
+        val activeSearchMatchColor = (if (darkPaper) Color(0xFFFFB300).copy(alpha = .55f) else Color(0xFFFFB300)).toArgb()
 
         val bookmarkedSentenceIndexes = remember(annotations) {
             annotations
@@ -315,11 +321,13 @@ internal fun ReaderPageItemView(
                 shape = RectangleShape,
                 color = canvasBg,
                 border = null,
-                tonalElevation = 0.dp,
                 shadowElevation = 0.dp
             ) {
                 BoxWithConstraints(
-                    modifier = Modifier.then(if (continuous) Modifier.fillMaxWidth() else Modifier.fillMaxSize()),
+                    modifier = Modifier
+                        .then(if (continuous) Modifier.fillMaxWidth() else Modifier.fillMaxSize())
+                        // Continuous scroll has no page edges, so only the grain repeats there.
+                        .paperTexture(paperTone, pageEdges = !continuous),
                     contentAlignment = Alignment.TopCenter
                 ) {
                     // Modest responsive inner horizontal gutters (~20.dp on phones, respecting horizontal cutouts).
@@ -392,19 +400,11 @@ internal fun ReaderPageItemView(
                                     ),
                                     style = MaterialTheme.typography.labelSmall,
                                     fontWeight = FontWeight.SemiBold,
-                                    color = if (paperTone == PaperToneMode.WARM_SEPIA) Color(0xFF6D4C41) else paperAccent
-                                )
+                                    color = VernMaterial.ink(if (paperTone.isWarmPaper) Color(0xFF6D4C41) else paperAccent))
                             }
                         }
 
-                        HorizontalDivider(
-                            modifier = Modifier.padding(vertical = 6.dp),
-                            color = if (paperTone == PaperToneMode.WARM_SEPIA) {
-                                Color(0xFF8D6E63).copy(alpha = 0.2f)
-                            } else {
-                                MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.15f)
-                            }
-                        )
+                        Spacer(Modifier.height(12.dp))
 
                         // Scrollable content on page
                         val pageScrollState = rememberScrollState()
@@ -449,29 +449,22 @@ internal fun ReaderPageItemView(
                             }
                             if (pageNumber == 1) {
                                 val coverFile = remember(document.id) { CoverExtractor.coverFile(context, document.id.orEmpty()) }
-                                val coverBitmap = remember(coverFile, document.id, document.title) {
-                                    coverFile?.takeIf { it.exists() }?.let { file ->
-                                        runCatching { android.graphics.BitmapFactory.decodeFile(file.absolutePath) }.getOrNull()
+                                // Read and decoded off the main thread, at display size, not full size while drawing.
+                                val coverBitmap = androidx.compose.runtime.produceState<android.graphics.Bitmap?>(null, coverFile, document.id, document.title) {
+                                    value = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { coverFile?.takeIf { it.exists() }?.let { file ->
+                                        com.veritas.reader.BookCoverLoader.decodeLarge { file.inputStream() }
                                     } ?: run {
                                         val classic = CURATED_CLASSICS.firstOrNull { c ->
                                             document.title.contains(c.title, ignoreCase = true) ||
                                                 (document.id?.contains(c.id, ignoreCase = true) == true)
                                         }
                                         if (classic != null) {
-                                            runCatching {
-                                                context.assets.open("covers/${classic.id}.jpg").use { stream ->
-                                                    android.graphics.BitmapFactory.decodeStream(stream)
-                                                }
-                                            }.getOrNull()
+                                            com.veritas.reader.BookCoverLoader.decodeLarge { context.assets.open("covers/${classic.id}.jpg") }
                                         } else if (document.title.contains("Who Moved My Cheese", ignoreCase = true)) {
-                                            runCatching {
-                                                context.assets.open("covers/who_moved_my_cheese.jpg").use { stream ->
-                                                    android.graphics.BitmapFactory.decodeStream(stream)
-                                                }
-                                            }.getOrNull()
+                                            com.veritas.reader.BookCoverLoader.decodeLarge { context.assets.open("covers/who_moved_my_cheese.jpg") }
                                         } else null
-                                    }
-                                }
+                                    } }
+                                }.value
                                 if (coverBitmap != null) {
                                     var coverExpanded by remember { mutableStateOf(false) }
                                     if (coverExpanded) {
@@ -501,10 +494,9 @@ internal fun ReaderPageItemView(
                                 }
                             }
 
-                            val currentFontId = readerSettings.uiFontId
-                            val uiFont = remember(currentFontId) { VeritasUiFont.fromId(currentFontId) }
-                            val boldTypeface = remember(uiFont, context) {
-                                uiFont.asTypeface(context, weight = 700, isBold = true)
+                            val currentFontId = readerSettings.readerTextFontId()
+                            val boldTypeface = remember(currentFontId, context) {
+                                com.veritas.reader.readerTextTypeface(context, currentFontId, weight = 700, isBold = true)
                             }
 
                             val isCurrentOnThisPage = currentIndex in part.sentenceStartIndex until part.sentenceEndIndexExclusive
@@ -755,6 +747,7 @@ internal fun ReaderImageViewerDialog(
         onDismissRequest = onDismiss,
         properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)
     ) {
+        VernDialogBars(Color.Black)
         Box(
             modifier = Modifier
                 .fillMaxSize()
@@ -1095,20 +1088,21 @@ internal fun ReaderComposeTableCard(
     val isWide = maxCols >= 3 || table.rows.any { row -> row.any { it.length > 25 } }
     var isCardView by rememberSaveable(table.segmentIndex) { mutableStateOf(false) }
     val cardBg = when (paperTone) {
-        PaperToneMode.WARM_SEPIA -> Color(0xFFF3ECE0)
+        PaperToneMode.WARM_SEPIA -> Color(0xFFEFE4CC)
+        PaperToneMode.AGED_PAPER -> Color(0xFFE0CEA6)
         PaperToneMode.DARK -> Color(0xFF22252A)
         PaperToneMode.NATURAL_WHITE -> Color(0xFFF8F9FA)
         else -> MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.45f)
     }
     val borderColor = when (paperTone) {
-        PaperToneMode.WARM_SEPIA -> Color(0xFF8D6E63).copy(alpha = 0.25f)
+        PaperToneMode.WARM_SEPIA, PaperToneMode.AGED_PAPER -> Color(0xFF8D6E63).copy(alpha = 0.25f)
         PaperToneMode.DARK -> Color(0xFF44474E).copy(alpha = 0.35f)
         PaperToneMode.NATURAL_WHITE -> Color(0xFFE2E4E8)
         else -> MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.25f)
     }
     val headerBg = when (paperTone) {
         PaperToneMode.NATURAL_WHITE -> MaterialTheme.colorScheme.primary.copy(alpha = 0.08f)
-        PaperToneMode.WARM_SEPIA -> Color(0xFF8D6E63).copy(alpha = 0.12f)
+        PaperToneMode.WARM_SEPIA, PaperToneMode.AGED_PAPER -> Color(0xFF8D6E63).copy(alpha = 0.12f)
         else -> MaterialTheme.colorScheme.primary.copy(alpha = 0.08f)
     }
     val rowTextColor = when (paperTone) {
@@ -1120,10 +1114,7 @@ internal fun ReaderComposeTableCard(
     Surface(
         modifier = modifier.padding(vertical = 6.dp),
         shape = RoundedCornerShape(12.dp),
-        color = cardBg,
-        border = androidx.compose.foundation.BorderStroke(1.dp, borderColor),
-        tonalElevation = 1.dp
-    ) {
+        color = cardBg) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
@@ -1153,9 +1144,7 @@ internal fun ReaderComposeTableCard(
                     // View mode toggle pill: Grid / Cards
                     Surface(
                         shape = RoundedCornerShape(12.dp),
-                        color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f),
-                        border = androidx.compose.foundation.BorderStroke(0.5.dp, borderColor)
-                    ) {
+                        color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f)) {
                         Row(
                             modifier = Modifier.padding(2.dp),
                             verticalAlignment = Alignment.CenterVertically
@@ -1516,6 +1505,21 @@ private fun ReaderProseBlock(
                     )
                     holder.detector = detector
                     tag = holder
+                    // TalkBack cannot tap through the touch listener below; its "activate" shows or hides the bars,
+                    // as a tap does (16 December 2026). Touch is unchanged.
+                    accessibilityDelegate = object : android.view.View.AccessibilityDelegate() {
+                        override fun onInitializeAccessibilityNodeInfo(host: android.view.View, info: android.view.accessibility.AccessibilityNodeInfo) {
+                            super.onInitializeAccessibilityNodeInfo(host, info)
+                            if (holder.isCollapsible) info.addAction(android.view.accessibility.AccessibilityNodeInfo.AccessibilityAction.ACTION_CLICK)
+                        }
+                        override fun performAccessibilityAction(host: android.view.View, action: Int, args: android.os.Bundle?): Boolean {
+                            if (action == android.view.accessibility.AccessibilityNodeInfo.ACTION_CLICK && holder.isCollapsible) {
+                                holder.onToggleBars()
+                                return true
+                            }
+                            return super.performAccessibilityAction(host, action, args)
+                        }
+                    }
 
                     setOnTouchListener { v, event ->
                         when (event.actionMasked) {
@@ -1593,16 +1597,16 @@ private fun ReaderProseBlock(
                     holder.fontSizeSp = readerSettings.fontSizeSp
                     textView.textSize = readerSettings.fontSizeSp.toFloat()
                 }
-                val currentFontId = readerSettings.uiFontId
+                val currentFontId = readerSettings.readerTextFontId()
                 val targetWeight = if (paperTone == PaperToneMode.DARK) 400 else 450
                 if (holder.uiFontId != currentFontId || holder.targetWeight != targetWeight) {
                     holder.uiFontId = currentFontId
                     holder.targetWeight = targetWeight
-                    val uiFont = VeritasUiFont.fromId(currentFontId)
-                    textView.typeface = uiFont.asTypeface(context, weight = targetWeight)
+                    textView.typeface = com.veritas.reader.readerTextTypeface(context, currentFontId, weight = targetWeight)
                 }
                 val extraSpacingPx = 0f
-                val lineMult = 1.0f + ((readerSettings.sectionSpacingDp - 6).coerceAtLeast(0) * (0.6f / 18f))
+                // Book leading: 1.30 at the tightest step up to 1.65; the default (10) gives ~1.38.
+                val lineMult = 1.30f + ((readerSettings.sectionSpacingDp - 6).coerceAtLeast(0) * (0.35f / 18f))
                 if (holder.lineMultiplier != lineMult || holder.extraSpacingPx != extraSpacingPx) {
                     holder.lineMultiplier = lineMult
                     holder.extraSpacingPx = extraSpacingPx

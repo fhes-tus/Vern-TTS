@@ -4,6 +4,7 @@ import androidx.activity.ComponentActivity
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import com.veritas.reader.ui.ReaderUi
 import com.veritas.reader.ui.ReaderUiState
 import com.veritas.reader.ui.screens.LibraryScreen
 import org.junit.Rule
@@ -16,7 +17,7 @@ class LibraryBackHierarchyUiTest {
         rule.setContent {
             MaterialTheme {
                 LibraryScreen(
-                    uiState = ReaderUiState(), onDraftTextChange = {}, onCreateFromDraft = {},
+                    uiState = ReaderUi(ReaderUiState()), onDraftTextChange = {}, onCreateFromDraft = {},
                     onImportWebArticle = {}, onImportFile = {}, onImportImage = {}, onAdvancedPdfImport = {}, onOpenFileBrowser = {},
                     onBrowseClassicArchive = { _, _, _ -> },
                     onOpenReadingLists = {}, onOpenReadingHistory = {}, onOpenDocument = {}, onOpenDocumentAt = { _, _ -> },

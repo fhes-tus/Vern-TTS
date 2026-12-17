@@ -54,7 +54,7 @@ internal suspend fun downloadClassicText(
 }
 
 internal suspend fun fetchClassicText(source: ClassicTextSource, progress: suspend (Int) -> Unit = {}): String {
-    val connection = SecureDownloads.httpsUrl(source.url).openConnection() as HttpURLConnection
+    val connection = VernHttp.open(SecureDownloads.httpsUrl(source.url))
     connection.connectTimeout = 15_000
     connection.readTimeout = 15_000
     try {

@@ -31,7 +31,7 @@ class DarkReaderColorsUiTest {
     @get:Rule val rule = createComposeRule()
 
     @Test fun hamburgerUsesThePagePlaneAcrossPacksAndDarkModes() {
-        var pack by mutableStateOf("veritas_media")
+        var pack by mutableStateOf("neumorphic")
         var amoled by mutableStateOf(false)
         var expected = Color.Unspecified
         rule.setContent {
@@ -101,7 +101,7 @@ class DarkReaderColorsUiTest {
             val scheme = veritasReaderColorScheme(settings, LocalContext.current)
             SideEffect { expectedPaper = readerPaperColors(scheme, tone).first }
             MaterialTheme(colorScheme = scheme) {
-                CompositionLocalProvider(LocalVeritasPackId provides "veritas_media", LocalVeritasMotion provides VeritasMotionScheme(true)) {
+                CompositionLocalProvider(LocalVeritasPackId provides "neumorphic", LocalVeritasMotion provides VeritasMotionScheme(true)) {
                     val state = ReaderScreenState(document, 0, false, false, 1f, 1f, "", 0, false, emptyList(), 0,
                         settings, VoiceSettings(), NarrationSettings(), AskAiSettings(), "", emptyList(), 0, emptyList(), false,
                         0L, 0L, VeritasSleepTimerAction.PAUSE, 0, 0, emptyList(), ReaderMode.TEXT)

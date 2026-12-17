@@ -24,6 +24,9 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import com.veritas.reader.ui.kit.Surface
+import com.veritas.reader.ui.kit.TextButton
+import com.veritas.reader.ui.kit.VernMaterial
 
 @Composable
 internal fun PositionedPresentationCanvas(
@@ -38,16 +41,13 @@ internal fun PositionedPresentationCanvas(
     val notesHeight = if (showNotes && slide.notesLines.isNotEmpty()) minOf(180.dp, maxHeight / 3) else 0.dp
     val slideWidth = minOf((maxWidth - 12.dp).coerceAtLeast(1.dp),
         (maxHeight - headerHeight - notesHeight - 24.dp).coerceAtLeast(48.dp) * layout.aspectRatio)
-    Surface(modifier = Modifier.width(maxOf(slideWidth + 12.dp, minOf(maxWidth, 300.dp))).testTag("positioned_slide_card"), shape = VeritasPackStyle.cardShape(), tonalElevation = 2.dp) {
+    Surface(modifier = Modifier.width(maxOf(slideWidth + 12.dp, minOf(maxWidth, 300.dp))).testTag("positioned_slide_card"), shape = VeritasPackStyle.cardShape()) {
         Column(modifier = Modifier.heightIn(max = maxHeight).verticalScroll(rememberScrollState()).padding(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp), horizontalAlignment = Alignment.CenterHorizontally) {
             Row(modifier = Modifier.fillMaxWidth().onSizeChanged { headerHeight = with(density) { it.height.toDp() } }, verticalAlignment = Alignment.CenterVertically) {
-                Column(modifier = Modifier.weight(1f)) {
-                    Text(com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.l10n_dynamic_044, com.veritas.reader.ui.screens.localizedUiValue(slide.number), com.veritas.reader.ui.screens.localizedUiValue(count)), style = MaterialTheme.typography.labelLarge)
-                    Text(com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.ui_source_layout), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                }
+                // The slide number and turning buttons live in the viewer's bars (16 December 2026).
+                Text(com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.ui_source_layout), Modifier.weight(1f),
+                    style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 if (slide.notesLines.isNotEmpty()) TextButton(onClick = onToggleNotes) { Text(if (showNotes) com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.ui_hide_notes) else com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.ui_notes)) }
-                IconButton(enabled = slide.number > 1, onClick = onPrevious) { Icon(Icons.AutoMirrored.Filled.NavigateBefore, com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.ui_previous_slide_8e53512)) }
-                IconButton(enabled = slide.number < count, onClick = onNext) { Icon(Icons.AutoMirrored.Filled.NavigateNext, com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.ui_next_slide_a4cf971)) }
             }
             BoxWithConstraints(modifier = Modifier.width(slideWidth).height(slideWidth / layout.aspectRatio), contentAlignment = Alignment.Center) {
                 val width = maxWidth
@@ -94,7 +94,7 @@ internal fun PositionedPresentationCanvas(
                 }
             }
             if (showNotes && slide.notesLines.isNotEmpty()) Column(modifier = Modifier.fillMaxWidth().heightIn(max = notesHeight).verticalScroll(rememberScrollState())) {
-                Text(com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.ui_speaker_notes_3d6e76c), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
+                Text(com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.ui_speaker_notes_3d6e76c), style = MaterialTheme.typography.labelLarge, color = VernMaterial.ink())
                 Text(slide.notesLines.joinToString("\n\n"), style = MaterialTheme.typography.bodyMedium)
             }
         }

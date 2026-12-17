@@ -13,7 +13,5 @@
     <string name="voice_delete_failed">"आवाज़ नहीं मिटाई जा सकी। पढ़ना रोकें, आवाज़ का पूर्वावलोकन या निर्यात पूरा होने दें और दोबारा कोशिश करने से पहले इसका डाउनलोड रद्द करें।"</string>
     <string name="voice_cancel_download">"डाउनलोड रद्द करें"</string>
     <string name="voice_shared_package_size">"कुल %1$s MB · सभी %2$d आवाज़ें शामिल हैं"</string>
-    <string name="voice_download_package">"पैकेज डाउनलोड करें"</string>
-    <string name="voice_individual_downloads">"हर आवाज़ अलग से डाउनलोड होती है"</string>
     <string name="voice_choose_individual">"आवाज़ चुनें"</string>
 </resources>

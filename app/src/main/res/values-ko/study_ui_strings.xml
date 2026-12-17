@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="study_ui_due">복습할 카드 %1$s장</string>
+    <string name="study_ui_no_quizzes">아직 퀴즈가 없습니다</string>
+    <string name="study_ui_no_quizzes_detail">내 책으로 퀴즈를 만들거나 AI 앱의 퀴즈를 붙여넣으세요.</string>
+    <string name="study_ui_no_words_detail">읽으면서 찾아본 단어가 뜻과 함께 여기에 보관됩니다.</string>
+    <string name="study_ui_no_history">아직 읽기 기록이 없습니다</string>
+    <string name="study_ui_no_history_detail">열어 본 책이 최근 순으로 여기에 표시됩니다.</string>
+    <string name="study_ui_removed_book">더 이상 서재에 없음</string>
+    <string name="study_ui_remove_from_history">기록에서 제거</string>
+    <string name="study_ui_level_perfect">모든 답이 맞았습니다.</string>
+    <string name="study_ui_level_passing">대부분의 답이 맞았습니다.</string>
+    <string name="study_ui_level_review">다시 복습하면 좋습니다.</string>
+    <string name="study_ui_level_unplayed">아직 풀지 않았습니다.</string>
+    <string name="study_hub_study_a_book">책으로 공부하기</string>
+    <string name="study_hub_make">새로 만들기</string>
+    <string name="study_hub_by_book">책별</string>
+    <string name="study_hub_a_to_z">가–하</string>
+    <string name="study_hub_saved_count">%1$s개 저장됨</string>
+</resources>

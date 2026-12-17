@@ -64,6 +64,7 @@ desktop.ini
 releases/
 apks/
 output_apks/
+output_desktop/
 tmp/
 /ChatGPT Image*.png
 *.tar.bz2
@@ -85,3 +86,6 @@ __pycache__/
 /release/backup*/
 /release/original-backup*/
 
+
+# Personal UI inspiration (third-party images)
+/design-refs/

@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="kit_field_error">Dieses Feld prüfen</string>
+    <string name="kit_exit_message">Deine Leseposition ist gespeichert.</string>
+    <string name="kit_exit_stay">Bleiben</string>
+</resources>

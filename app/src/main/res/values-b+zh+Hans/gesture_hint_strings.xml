@@ -1,9 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="hint_tips_and_gestures">提示与手势</string>
-    <string name="hint_notes_create">点击 + 创建新笔记</string>
-    <string name="hint_notes_filter">点击标签筛选笔记</string>
-    <string name="hint_notes_open">点击任意笔记进行编辑或分享</string>
     <string name="hint_document_gestures">文档手势</string>
     <string name="hint_pdf_gestures">PDF 手势</string>
     <string name="hint_single_tap">单击</string>

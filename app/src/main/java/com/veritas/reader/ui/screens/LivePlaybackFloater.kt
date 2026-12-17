@@ -13,6 +13,14 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.filled.ChevronLeft
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.positionInWindow
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.StrokeCap
@@ -20,8 +28,6 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Pause
-import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.SkipNext
 import androidx.compose.material.icons.filled.SkipPrevious
 import androidx.compose.ui.platform.LocalContext
@@ -32,10 +38,12 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.veritas.reader.*
+import com.veritas.reader.ui.kit.FilledIconButton
+import com.veritas.reader.ui.kit.LinearProgressIndicator
+import com.veritas.reader.ui.kit.VernBar
 
 @Composable
 internal fun LivePlaybackFloater(document: SavedDocument, onOpen: () -> Unit, onPlayPause: () -> Unit,
@@ -45,7 +53,8 @@ internal fun LivePlaybackFloater(document: SavedDocument, onOpen: () -> Unit, on
     val count = PlaybackStateStore.chunkCount
     val index = PlaybackStateStore.currentIndex.coerceIn(0, (count - 1).coerceAtLeast(0))
     val status = PlaybackStateStore.statusMessage
-    val needsStatus = listOf("Preparing", "Could not", "No readable", "Error", "Failed", "Loading").any { status.startsWith(it, ignoreCase = true) }
+    // Decided by the kind of status, not its words, which are in the reader's language.
+    val needsStatus = status.isNotBlank() && PlaybackStateStore.statusKind != PlaybackStatusKind.INFO
     val progress = expansion.coerceIn(0f, 1f)
     val packShape = VeritasPackStyle.cardShape()
     val playerHeight = VeritasPackStyle.libraryPlayerHeight
@@ -64,15 +73,9 @@ internal fun LivePlaybackFloater(document: SavedDocument, onOpen: () -> Unit, on
     val start = if (compactDock) regularStart * progress else regularStart
     val corner = (collapsedSize.value / 2f + (packCorner.coerceAtMost(collapsedSize.value / 2f) - collapsedSize.value / 2f) * progress).dp
     val playerShape = androidx.compose.foundation.shape.RoundedCornerShape(corner)
-    Surface(Modifier.offset(x = start).width(collapsedSize + (fullWidth - collapsedSize) * progress).height(surfaceHeight)
-        .veritasPlayerGlassBackdrop(playerShape, isLiquidGlass)
-        .testTag("live_playback_floater"),
-        shape = playerShape,
-        color = if (isLiquidGlass) androidx.compose.ui.graphics.Color.Transparent
-            else if (VeritasPackStyle.currentPackId() == "liquid_glass") MaterialTheme.colorScheme.surface
-            else VeritasPackStyle.playerSurfaceColor(MaterialTheme.colorScheme),
-        border = if (isLiquidGlass) null else VeritasPackStyle.cardBorder(MaterialTheme.colorScheme), tonalElevation = 0.dp,
-        shadowElevation = if (isLiquidGlass) 0.dp else VeritasPackStyle.chromeElevation(VeritasPackStyle.currentPackId())) {
+    VernBar(playerShape, isLiquidGlass, Modifier.offset(x = start).width(collapsedSize + (fullWidth - collapsedSize) * progress).height(surfaceHeight)
+        .veritasPlayerGlassBackdrop(playerShape, isLiquidGlass, outline = false)
+        .testTag("live_playback_floater")) {
         Box(Modifier.fillMaxSize().clipToBounds()) {
         if (progress > 0f) Column(Modifier.requiredWidth(fullWidth).align(Alignment.CenterStart)
             .graphicsLayer { alpha = ((progress - .25f) / .75f).coerceIn(0f, 1f) }
@@ -82,7 +85,19 @@ internal fun LivePlaybackFloater(document: SavedDocument, onOpen: () -> Unit, on
                     val chevronTint = if (VeritasPackStyle.currentPackId() == "material_you") MaterialTheme.colorScheme.tertiary else MaterialTheme.colorScheme.onSurfaceVariant
                     Icon(Icons.Default.ChevronLeft, com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.ui_collapse_player), Modifier.size(18.dp), tint = chevronTint)
                 }
-                Row(Modifier.weight(1f).testTag("floater_open_book").clickable(role = Role.Button, onClickLabel = "Open ${document.title}", onClick = onOpen)
+                // Remembers where the finger went down, so the Listen page can rise from that spot.
+                var rowInWindow by remember { mutableStateOf(androidx.compose.ui.geometry.Offset.Zero) }
+                var touch by remember { mutableStateOf<androidx.compose.ui.geometry.Offset?>(null) }
+                val view = androidx.compose.ui.platform.LocalView.current
+                Row(Modifier.weight(1f).testTag("floater_open_book")
+                    .onGloballyPositioned { rowInWindow = it.positionInWindow() }
+                    .pointerInput(Unit) { awaitEachGesture { touch = awaitFirstDown(requireUnconsumed = false).position } }
+                    .clickable(role = Role.Button, onClickLabel = "Open ${document.title}") {
+                        val point = rowInWindow + (touch ?: androidx.compose.ui.geometry.Offset.Zero)
+                        if (view.width > 0 && view.height > 0) com.veritas.reader.ui.PageOpenOrigin.fraction =
+                            androidx.compose.ui.geometry.Offset(point.x / view.width, point.y / view.height)
+                        onOpen()
+                    }
                     .padding(vertical = 4.dp),
                     verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     DocumentArtwork(document, Modifier.size(38.dp).clearAndSetSemantics {}, compact = true)
@@ -114,11 +129,9 @@ internal fun LivePlaybackFloater(document: SavedDocument, onOpen: () -> Unit, on
             if (count > 0) {
                 val isMaterialYou = VeritasPackStyle.currentPackId() == "material_you"
                 LinearProgressIndicator(
-                    progress = { (index + 1f) / count },
+                    progress = { (index + 1f) / count }, active = playing,
                     modifier = Modifier.fillMaxWidth().height(2.dp),
-                    color = if (isMaterialYou) MaterialTheme.colorScheme.tertiary else MaterialTheme.colorScheme.primary,
-                    trackColor = MaterialTheme.colorScheme.surfaceVariant
-                )
+                    color = if (isMaterialYou) MaterialTheme.colorScheme.tertiary else MaterialTheme.colorScheme.primary)
             }
         }
         if (progress < 1f) Box(Modifier.size(collapsedSize).graphicsLayer { alpha = (1f - progress * 2f).coerceIn(0f, 1f) }

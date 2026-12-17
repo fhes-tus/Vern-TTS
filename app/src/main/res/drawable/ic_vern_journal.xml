@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- A notebook for each notebook in Notes (16 December 2026): a bound journal with its spine, a label and a closing band. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp" android:height="24dp" android:viewportWidth="24" android:viewportHeight="24">
+    <!-- cover with a separate spine -->
+    <path android:fillColor="#FF000000" android:fillType="evenOdd"
+        android:pathData="M6,2.5h11.5a2,2 0,0 1,2 2v15a2,2 0,0 1,-2 2h-11.5a2,2 0,0 1,-2 -2v-15a2,2 0,0 1,2 -2zM8.5,4.5v15h9v-15zM6,4.5v15h1v-15z" />
+    <!-- label on the cover -->
+    <path android:fillColor="#FF000000" android:fillType="evenOdd"
+        android:pathData="M10.25,7h4.5a0.75,0.75 0,0 1,0.75 0.75v2.5a0.75,0.75 0,0 1,-0.75 0.75h-4.5a0.75,0.75 0,0 1,-0.75 -0.75v-2.5a0.75,0.75 0,0 1,0.75 -0.75zM11,8.5v1h3v-1z" />
+    <!-- elastic band -->
+    <path android:fillColor="#FF000000"
+        android:pathData="M15.75,2.5h1.5v19h-1.5z" />
+</vector>

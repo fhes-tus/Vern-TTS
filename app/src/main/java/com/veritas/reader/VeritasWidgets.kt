@@ -181,7 +181,7 @@ class PlayerActionCallback : ActionCallback {
         if (action != PlaybackActions.ACTION_PLAY && PlaybackStateStore.activeDocumentId != document.id &&
             !PlaybackStateStore.isPreparingFor(document.id)) return
         runCatching { sendPlaybackIntent(context, action, document.id, state.index) }
-            .onFailure { android.widget.Toast.makeText(context, "Open Vern to resume reading", android.widget.Toast.LENGTH_SHORT).show() }
+            .onFailure { android.widget.Toast.makeText(context, com.veritas.reader.AppText.get(context, com.veritas.reader.R.string.toast_open_vern_to_resume), android.widget.Toast.LENGTH_SHORT).show() }
         updateVeritasWidgets(context)
     }
 

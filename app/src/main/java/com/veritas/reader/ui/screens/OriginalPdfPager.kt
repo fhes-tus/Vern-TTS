@@ -1,12 +1,19 @@
 package com.veritas.reader.ui.screens
 
 import android.graphics.Bitmap
-import android.net.Uri
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.MutatePriority
 import androidx.compose.foundation.gestures.stopScroll
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListState
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.material3.CircularProgressIndicator
@@ -20,74 +27,89 @@ import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
-import com.veritas.reader.ReaderSettings
-import com.veritas.reader.renderPdfPage
+import com.veritas.reader.ui.VeritasMotion
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import kotlin.math.abs
 
-/** Only the visible PDF and its neighbours are composed/rendered. Zoom and pan belong to the host. */
+/**
+ * The pages of an original in the original view: PDF pages, slides, EPUB chapters and Word pages (15 December 2026;
+ * before, only PDFs had page effects and nothing could scroll). Side by side, they turn with the reader's page effect
+ * (slide, page curl, light flip or none); with [scrolling] they sit one under the other in a list. Only the visible
+ * page and its neighbours are composed. Zoom and pan belong to the host: while [zoomed], dragging pans instead.
+ *
+ * [page] draws one page; in a list it is given a modifier one screen tall, which pages that scroll inside themselves
+ * (chapters, Word pages) need.
+ */
 @Composable
-internal fun OriginalPdfPager(
-    original: Uri,
+internal fun OriginalPages(
     pageIndex: Int,
     pageCount: Int,
-    currentBitmap: Bitmap?,
-    settings: ReaderSettings,
+    pageTurnStyle: String,
+    reduceMotion: Boolean,
+    scrolling: Boolean,
     zoomed: Boolean,
-    colorFilter: ColorFilter?,
-    onPageChanged: (Int) -> Unit
+    onPageChanged: (Int) -> Unit,
+    modifier: Modifier = Modifier,
+    page: @Composable (index: Int, pageModifier: Modifier) -> Unit
 ) {
-    val context = LocalContext.current
-    val pager = rememberPagerState(initialPage = pageIndex.coerceIn(0, pageCount - 1)) { pageCount }
+    val count = pageCount.coerceAtLeast(1)
+    if (scrolling) {
+        ScrollingPages(pageIndex, count, zoomed, onPageChanged, modifier, page)
+    } else {
+        TurningPages(pageIndex, count, pageTurnStyle, reduceMotion, zoomed, onPageChanged, modifier) { index ->
+            page(index, Modifier.fillMaxSize())
+        }
+    }
+}
+
+@Composable
+private fun TurningPages(
+    pageIndex: Int,
+    count: Int,
+    pageTurnStyle: String,
+    reduceMotion: Boolean,
+    zoomed: Boolean,
+    onPageChanged: (Int) -> Unit,
+    modifier: Modifier,
+    page: @Composable (Int) -> Unit
+) {
+    val pager = rememberPagerState(initialPage = pageIndex.coerceIn(0, count - 1)) { count }
     val latestPage by rememberUpdatedState(pageIndex)
     val latestCallback by rememberUpdatedState(onPageChanged)
-    LaunchedEffect(pageIndex, pageCount) {
-        val target = pageIndex.coerceIn(0, pageCount - 1)
-        if (pager.settledPage != target) {
+    val motion = !reduceMotion && pageTurnStyle != "none"
+    val curl = motion && pageTurnStyle == "flip"
+    val turnSpec = VeritasMotion.spatial<Float>()
+    // A page chosen elsewhere (the ‹ › buttons, contents, the voice moving on) turns with the effect when it is the next
+    // or previous page; further jumps go straight there.
+    LaunchedEffect(pageIndex, count) {
+        val target = pageIndex.coerceIn(0, count - 1)
+        if (pager.settledPage != target && pager.targetPage != target) {
             if (pager.isScrollInProgress) pager.stopScroll(MutatePriority.PreventUserInput)
-            pager.scrollToPage(target)
+            if (motion && abs(target - pager.currentPage) == 1) pager.animateScrollToPage(target, animationSpec = turnSpec)
+            else pager.scrollToPage(target)
         }
     }
     LaunchedEffect(pager) {
-        snapshotFlow { pager.settledPage to pager.isScrollInProgress }.collect { (page, scrolling) ->
-            if (!scrolling && page != latestPage) latestCallback(page)
+        snapshotFlow { pager.settledPage to pager.isScrollInProgress }.collect { (settled, moving) ->
+            if (!moving && settled != latestPage) latestCallback(settled)
         }
     }
-    val motion = !settings.reduceMotion && settings.pageTurnStyle != "none"
-    val curl = motion && settings.pageTurnStyle == "flip"
-    HorizontalPager(pager, Modifier.fillMaxSize().testTag("original-pdf-pager")
+    HorizontalPager(pager, modifier.fillMaxSize()
         .let { if (curl && !zoomed) it.pageCurlDragLock() else it },
-        userScrollEnabled = !zoomed, beyondViewportPageCount = 1,
-        pageSpacing = if (settings.pageTurnStyle == "slide") 16.dp else 0.dp,
+        userScrollEnabled = !zoomed, beyondViewportPageCount = if (com.veritas.reader.AppMemory.lowRam) 0 else 1,
+        pageSpacing = if (pageTurnStyle == "slide") 16.dp else 0.dp,
         flingBehavior = if (curl) pageCurlFlingBehavior(pager)
         else androidx.compose.foundation.pager.PagerDefaults.flingBehavior(pager,
-            snapAnimationSpec = if (!motion) androidx.compose.animation.core.snap() else com.veritas.reader.ui.VeritasMotion.spatial())) { page ->
-        val rendered by produceState<Result<Bitmap>?>(null, original, page) {
-            value = withContext(Dispatchers.IO) {
-                runCatching { renderPdfPage(context, original, page).bitmap }.also {
-                    it.exceptionOrNull()?.let { error -> if (error is kotlinx.coroutines.CancellationException) throw error }
-                }
-            }
-        }
-        val image = rendered?.getOrNull() ?: currentBitmap.takeIf { page == pageIndex }
-        val pageContent: @Composable () -> Unit = {
-            Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                if (image != null) Image(image.asImageBitmap(), "Original PDF page ${page + 1} of $pageCount",
-                    Modifier.fillMaxSize(), contentScale = ContentScale.Fit, colorFilter = colorFilter)
-                else if (rendered?.isFailure == true) Text(com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.ui_could_not_render_this_page_use_page_navigation_to_try_again))
-                else CircularProgressIndicator()
-            }
-        }
+            snapAnimationSpec = if (!motion) androidx.compose.animation.core.snap() else VeritasMotion.spatial())) { index ->
         if (curl) {
-            BookPageCurl(true, pager, page, MaterialTheme.colorScheme.background, pageContent)
+            BookPageCurl(true, pager, index, MaterialTheme.colorScheme.background) { page(index) }
         } else {
             Box(Modifier.fillMaxSize().graphicsLayer {
-                if (motion && settings.pageTurnStyle == "hinge" && pager.isScrollInProgress) {
-                    val position = (pager.currentPage - page) + pager.currentPageOffsetFraction
+                if (motion && pageTurnStyle == "hinge" && pager.isScrollInProgress) {
+                    val position = (pager.currentPage - index) + pager.currentPageOffsetFraction
                     translationX = position * size.width
                     rotationY = -position.coerceIn(-1f, 1f) * 90f
                     transformOrigin = TransformOrigin(if (position > 0f) 0f else 1f, .5f)
@@ -95,8 +117,100 @@ internal fun OriginalPdfPager(
                     shadowElevation = abs(position) * 10.dp.toPx()
                 }
             }) {
-                pageContent()
+                page(index)
             }
         }
+    }
+}
+
+@Composable
+private fun ScrollingPages(
+    pageIndex: Int,
+    count: Int,
+    zoomed: Boolean,
+    onPageChanged: (Int) -> Unit,
+    modifier: Modifier,
+    page: @Composable (Int, Modifier) -> Unit
+) {
+    BoxWithConstraints(modifier.fillMaxSize()) {
+        val screen = maxHeight
+        val list = rememberLazyListState(initialFirstVisibleItemIndex = pageIndex.coerceIn(0, count - 1))
+        val latestPage by rememberUpdatedState(pageIndex)
+        val latestCallback by rememberUpdatedState(onPageChanged)
+        LaunchedEffect(pageIndex, count) {
+            val target = pageIndex.coerceIn(0, count - 1)
+            if (!list.isScrollInProgress && list.pageInView() != target) list.scrollToItem(target)
+        }
+        LaunchedEffect(list) {
+            snapshotFlow { list.pageInView() to list.isScrollInProgress }.collect { (shown, moving) ->
+                if (!moving && shown != latestPage) latestCallback(shown)
+            }
+        }
+        LazyColumn(Modifier.fillMaxSize().testTag("original-scroll-pages"), state = list, userScrollEnabled = !zoomed,
+            verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            items(count, key = { it }) { index -> page(index, Modifier.fillMaxWidth().height(screen)) }
+        }
+    }
+}
+
+/** A PDF's pages side by side, as before the other kinds joined them (kept for the device tests). */
+@Composable
+internal fun OriginalPdfPager(
+    source: com.veritas.reader.PdfPageSource,
+    pageIndex: Int,
+    pageCount: Int,
+    currentBitmap: Bitmap?,
+    settings: com.veritas.reader.ReaderSettings,
+    zoom: Float,
+    viewportWidthPx: Int,
+    colorFilter: ColorFilter?,
+    onPageChanged: (Int) -> Unit
+) = OriginalPages(pageIndex, pageCount, settings.pageTurnStyle, settings.reduceMotion, scrolling = false, zoomed = zoom > 1.05f,
+    onPageChanged = onPageChanged, modifier = Modifier.testTag("original-pdf-pager")) { page, pageModifier ->
+    OriginalPdfPage(source, page, pageCount, page == pageIndex, false, zoom, viewportWidthPx, colorFilter, pageModifier)
+}
+
+/** The page under the middle of the screen. */
+private fun LazyListState.pageInView(): Int {
+    val info = layoutInfo
+    val middle = (info.viewportStartOffset + info.viewportEndOffset) / 2
+    return info.visibleItemsInfo.firstOrNull { it.offset <= middle && it.offset + it.size > middle }?.index
+        ?: firstVisibleItemIndex
+}
+
+/** One PDF page of the original view, drawn at the width it is shown; the current page again, sharper, when zoomed. */
+@Composable
+internal fun OriginalPdfPage(
+    source: com.veritas.reader.PdfPageSource,
+    page: Int,
+    pageCount: Int,
+    isCurrent: Boolean,
+    scrolling: Boolean,
+    zoom: Float,
+    viewportWidthPx: Int,
+    colorFilter: ColorFilter?,
+    modifier: Modifier
+) {
+    val baseWidth = com.veritas.reader.PdfRenderWidth.forView(viewportWidthPx)
+    val sharpWidth = if (isCurrent) com.veritas.reader.PdfRenderWidth.forView(viewportWidthPx, zoom) else baseWidth
+    val rendered by produceState<Result<Bitmap>?>(null, source, page, baseWidth) {
+        value = withContext(Dispatchers.IO) {
+            runCatching { source.render(page, baseWidth) }.also {
+                it.exceptionOrNull()?.let { error -> if (error is kotlinx.coroutines.CancellationException) throw error }
+            }
+        }
+    }
+    val sharp by produceState<Bitmap?>(null, source, page, sharpWidth) {
+        value = if (sharpWidth == baseWidth) null else withContext(Dispatchers.IO) { runCatching { source.render(page, sharpWidth) }.getOrNull() }
+    }
+    val image = sharp ?: rendered?.getOrNull()
+    // In a list a page takes its own height, so pages follow each other without gaps.
+    val shape = if (scrolling && image != null && image.height > 0) Modifier.fillMaxWidth().aspectRatio(image.width.toFloat() / image.height)
+        else modifier
+    Box(shape, contentAlignment = Alignment.Center) {
+        if (image != null) Image(image.asImageBitmap(), "Original PDF page ${page + 1} of $pageCount",
+            Modifier.fillMaxSize(), contentScale = ContentScale.Fit, colorFilter = colorFilter)
+        else if (rendered?.isFailure == true) Text(menuString(com.veritas.reader.R.string.ui_could_not_render_this_page_use_page_navigation_to_try_again))
+        else CircularProgressIndicator()
     }
 }

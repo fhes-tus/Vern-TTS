@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The filled notebook for the chosen Notes tab (16 December 2026). -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp" android:height="24dp" android:viewportWidth="24" android:viewportHeight="24">
+    <!-- solid cover with ruled lines and ribbon cut out -->
+    <path android:fillColor="#FF000000" android:fillType="evenOdd"
+        android:pathData="M7.5,2.5h10a2.5,2.5 0,0 1,2.5 2.5v14a2.5,2.5 0,0 1,-2.5 2.5h-10a1.5,1.5 0,0 1,-1.5 -1.5v-16a1.5,1.5 0,0 1,1.5 -1.5zM10.5,9a0.75,0.75 0,0 0,0 1.5h4.25a0.75,0.75 0,0 0,0 -1.5zM10.5,12.5a0.75,0.75 0,0 0,0 1.5h4.25a0.75,0.75 0,0 0,0 -1.5zM14,2.5v6.25l1.25,-1l1.25,1v-6.25z" />
+    <!-- spiral rings -->
+    <path android:fillColor="#FF000000"
+        android:pathData="M4.75,5.75h3.5a0.75,0.75 0,0 1,0 1.5h-3.5a0.75,0.75 0,0 1,0 -1.5zM4.75,9.25h3.5a0.75,0.75 0,0 1,0 1.5h-3.5a0.75,0.75 0,0 1,0 -1.5zM4.75,12.75h3.5a0.75,0.75 0,0 1,0 1.5h-3.5a0.75,0.75 0,0 1,0 -1.5zM4.75,16.25h3.5a0.75,0.75 0,0 1,0 1.5h-3.5a0.75,0.75 0,0 1,0 -1.5z" />
+</vector>

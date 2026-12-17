@@ -34,7 +34,8 @@ object StudyGuidePdfExporter {
     ): File? {
         try {
             val pdfDocument = PdfDocument()
-            val dateFormat = SimpleDateFormat("MMM dd, yyyy • hh:mm a", Locale.getDefault())
+            val words = PdfWords(context)
+            val dateFormat = java.text.DateFormat.getDateTimeInstance(java.text.DateFormat.MEDIUM, java.text.DateFormat.SHORT, words.locale)
             val dateString = dateFormat.format(Date())
 
             val titlePaint = Paint().apply {
@@ -97,7 +98,7 @@ object StudyGuidePdfExporter {
 
             fun checkNewPage(neededHeight: Float) {
                 if (y + neededHeight > PAGE_HEIGHT - MARGIN) {
-                    val footerText = "Vern Study Guide • Page $pageNumber"
+                    val footerText = words.footer(R.string.pdf_study_guide, pageNumber)
                     canvas.drawText(footerText, MARGIN, PAGE_HEIGHT - 20f, tagPaint)
                     pdfDocument.finishPage(currentPage)
 
@@ -110,11 +111,11 @@ object StudyGuidePdfExporter {
             }
 
             // --- Header ---
-            canvas.drawText("VERN STUDY GUIDE", MARGIN, y + 10f, tagPaint)
+            canvas.drawText(words.tag(R.string.pdf_study_guide), MARGIN, y + 10f, tagPaint)
             y += 24f
             canvas.drawText(documentTitle, MARGIN, y + 10f, titlePaint)
             y += 26f
-            canvas.drawText("Generated on $dateString • ${annotations.size} Highlights & Bookmarks", MARGIN, y, subtitlePaint)
+            canvas.drawText(words.created(dateString, R.plurals.pdf_count_marks, annotations.size), MARGIN, y, subtitlePaint)
             y += 14f
             canvas.drawLine(MARGIN, y, PAGE_WIDTH - MARGIN, y, linePaint)
             y += 20f
@@ -122,7 +123,7 @@ object StudyGuidePdfExporter {
             // --- Section 1: General Booknote ---
             if (generalNote.isNotBlank()) {
                 checkNewPage(40f)
-                canvas.drawText("📝 Document Study Note", MARGIN, y, sectionPaint)
+                canvas.drawText(words.get(R.string.pdf_section_document_note), MARGIN, y, sectionPaint)
                 y += 16f
 
                 val noteLines = wrapText(generalNote, CONTENT_WIDTH - 16f, bodyPaint)
@@ -145,19 +146,19 @@ object StudyGuidePdfExporter {
             val sentenceNotes = annotations.filter { it.type == AnnotationType.NOTE }
             if (sentenceNotes.isNotEmpty()) {
                 checkNewPage(40f)
-                canvas.drawText("📌 Sentence Notes", MARGIN, y, sectionPaint)
+                canvas.drawText(words.get(R.string.pdf_section_sentence_notes), MARGIN, y, sectionPaint)
                 y += 18f
 
                 sentenceNotes.forEach { note ->
                     val sentenceText = sentences.getOrNull(note.chunkIndex)?.text?.trim().orEmpty()
                     val quoteLines = if (sentenceText.isNotBlank()) wrapText("“$sentenceText”", CONTENT_WIDTH - 20f, quotePaint) else emptyList()
                     val noteLines = if (note.note.isNotBlank()) wrapText(note.note, CONTENT_WIDTH - 20f, bodyPaint) else emptyList()
-                    val audioLabel = if (note.audioPath != null) " • 🎙️ Audio Memo (${note.audioDurationSeconds}s)" else ""
+                    val audioLabel = if (note.audioPath != null) " • " + words.get(R.string.pdf_voice_memo, words.number(note.audioDurationSeconds)) else ""
                     val totalH = (quoteLines.size * 13f) + (noteLines.size * 13f) + 26f
                     checkNewPage(totalH)
 
                     val pageNum = sentences.getOrNull(note.chunkIndex)?.pageNumber ?: 1
-                    canvas.drawText("Sentence #${note.chunkIndex + 1} • Page $pageNum$audioLabel", MARGIN + 10f, y + 10f, tagPaint)
+                    canvas.drawText(words.get(R.string.pdf_sentence_page, words.number(note.chunkIndex + 1), words.number(pageNum)) + audioLabel, MARGIN + 10f, y + 10f, tagPaint)
                     var textY = y + 24f
                     quoteLines.forEach { line ->
                         canvas.drawText(line, MARGIN + 10f, textY, quotePaint)
@@ -175,14 +176,14 @@ object StudyGuidePdfExporter {
             val highlights = annotations.filter { it.type == AnnotationType.HIGHLIGHT }
             if (highlights.isNotEmpty()) {
                 checkNewPage(40f)
-                canvas.drawText("✨ Key Highlights", MARGIN, y, sectionPaint)
+                canvas.drawText(words.get(R.string.pdf_section_highlights), MARGIN, y, sectionPaint)
                 y += 18f
 
                 highlights.forEach { hl ->
                     val sentenceText = sentences.getOrNull(hl.chunkIndex)?.text?.trim().orEmpty()
                     if (sentenceText.isNotBlank()) {
                         val quoteLines = wrapText("“$sentenceText”", CONTENT_WIDTH - 20f, quotePaint)
-                        val noteLines = if (hl.note.isNotBlank()) wrapText("Note: ${hl.note}", CONTENT_WIDTH - 20f, bodyPaint) else emptyList()
+                        val noteLines = if (hl.note.isNotBlank()) wrapText(words.get(R.string.pdf_note, hl.note), CONTENT_WIDTH - 20f, bodyPaint) else emptyList()
                         val totalH = (quoteLines.size * 13f) + (noteLines.size * 13f) + 24f
                         checkNewPage(totalH)
 
@@ -200,7 +201,7 @@ object StudyGuidePdfExporter {
                         canvas.drawRect(MARGIN, itemTop, MARGIN + 4f, itemTop + totalH - 8f, highlightBarPaint)
 
                         val pageNum = sentences.getOrNull(hl.chunkIndex)?.pageNumber ?: 1
-                        canvas.drawText("Sentence #${hl.chunkIndex + 1} • Page $pageNum", MARGIN + 12f, itemTop + 10f, tagPaint)
+                        canvas.drawText(words.get(R.string.pdf_sentence_page, words.number(hl.chunkIndex + 1), words.number(pageNum)), MARGIN + 12f, itemTop + 10f, tagPaint)
                         var textY = itemTop + 24f
                         quoteLines.forEach { line ->
                             canvas.drawText(line, MARGIN + 12f, textY, quotePaint)
@@ -219,20 +220,20 @@ object StudyGuidePdfExporter {
             val bookmarks = annotations.filter { it.type == AnnotationType.BOOKMARK }
             if (bookmarks.isNotEmpty()) {
                 checkNewPage(40f)
-                canvas.drawText("🔖 Bookmarks & Audio Memos", MARGIN, y, sectionPaint)
+                canvas.drawText(words.get(R.string.pdf_section_bookmarks), MARGIN, y, sectionPaint)
                 y += 18f
 
                 bookmarks.forEach { bm ->
                     val sentenceText = sentences.getOrNull(bm.chunkIndex)?.text?.trim().orEmpty()
                     val quoteLines = if (sentenceText.isNotBlank()) wrapText("“$sentenceText”", CONTENT_WIDTH - 20f, quotePaint) else emptyList()
-                    val noteLines = if (bm.note.isNotBlank()) wrapText("Note: ${bm.note}", CONTENT_WIDTH - 20f, bodyPaint) else emptyList()
+                    val noteLines = if (bm.note.isNotBlank()) wrapText(words.get(R.string.pdf_note, bm.note), CONTENT_WIDTH - 20f, bodyPaint) else emptyList()
                     val hasAudio = bm.audioPath != null
-                    val audioLabel = if (hasAudio) " • 🎙️ Voice Memo (${bm.audioDurationSeconds}s)" else ""
+                    val audioLabel = if (hasAudio) " • " + words.get(R.string.pdf_voice_memo, words.number(bm.audioDurationSeconds)) else ""
                     val totalH = (quoteLines.size * 13f) + (noteLines.size * 13f) + 24f
                     checkNewPage(totalH)
 
                     val pageNum = sentences.getOrNull(bm.chunkIndex)?.pageNumber ?: 1
-                    canvas.drawText("Bookmark at Sentence #${bm.chunkIndex + 1} • Page $pageNum$audioLabel", MARGIN + 12f, y + 10f, tagPaint)
+                    canvas.drawText(words.get(R.string.pdf_bookmark_sentence_page, words.number(bm.chunkIndex + 1), words.number(pageNum)) + audioLabel, MARGIN + 12f, y + 10f, tagPaint)
                     var textY = y + 24f
                     quoteLines.forEach { line ->
                         canvas.drawText(line, MARGIN + 12f, textY, quotePaint)
@@ -247,7 +248,7 @@ object StudyGuidePdfExporter {
             }
 
             // Draw final footer
-            canvas.drawText("Vern Study Guide • Page $pageNumber", MARGIN, PAGE_HEIGHT - 20f, tagPaint)
+            canvas.drawText(words.footer(R.string.pdf_study_guide, pageNumber), MARGIN, PAGE_HEIGHT - 20f, tagPaint)
             pdfDocument.finishPage(currentPage)
 
             val dir = File(context.cacheDir, "study_guides").apply { if (!exists()) mkdirs() }
@@ -273,7 +274,8 @@ object StudyGuidePdfExporter {
     ): File? {
         try {
             val pdfDocument = PdfDocument()
-            val dateFormat = SimpleDateFormat("MMM dd, yyyy • hh:mm a", Locale.getDefault())
+            val words = PdfWords(context)
+            val dateFormat = java.text.DateFormat.getDateTimeInstance(java.text.DateFormat.MEDIUM, java.text.DateFormat.SHORT, words.locale)
             val dateString = dateFormat.format(Date())
 
             val titlePaint = Paint().apply {
@@ -349,7 +351,7 @@ object StudyGuidePdfExporter {
 
             fun checkNewPage(neededHeight: Float) {
                 if (y + neededHeight > PAGE_HEIGHT - MARGIN) {
-                    val footerText = "Vern Vocabulary Guide • Page $pageNumber"
+                    val footerText = words.footer(R.string.pdf_vocabulary_guide, pageNumber)
                     canvas.drawText(footerText, MARGIN, PAGE_HEIGHT - 20f, tagPaint)
                     pdfDocument.finishPage(currentPage)
 
@@ -362,11 +364,11 @@ object StudyGuidePdfExporter {
             }
 
             // Header
-            canvas.drawText("VERN VOCABULARY GUIDE", MARGIN, y + 10f, tagPaint)
+            canvas.drawText(words.tag(R.string.pdf_vocabulary_guide), MARGIN, y + 10f, tagPaint)
             y += 24f
             canvas.drawText(documentTitle, MARGIN, y + 10f, titlePaint)
             y += 26f
-            canvas.drawText("Generated on $dateString • ${entries.size} Vocabulary Word${if (entries.size == 1) "" else "s"}", MARGIN, y, subtitlePaint)
+            canvas.drawText(words.created(dateString, R.plurals.pdf_count_words, entries.size), MARGIN, y, subtitlePaint)
             y += 14f
             canvas.drawLine(MARGIN, y, PAGE_WIDTH - MARGIN, y, linePaint)
             y += 20f
@@ -420,7 +422,7 @@ object StudyGuidePdfExporter {
                 y = curY + 12f
             }
 
-            canvas.drawText("Vern Vocabulary Guide • Page $pageNumber", MARGIN, PAGE_HEIGHT - 20f, tagPaint)
+            canvas.drawText(words.footer(R.string.pdf_vocabulary_guide, pageNumber), MARGIN, PAGE_HEIGHT - 20f, tagPaint)
             pdfDocument.finishPage(currentPage)
 
             val dir = File(context.cacheDir, "study_guides").apply { if (!exists()) mkdirs() }
@@ -446,7 +448,8 @@ object StudyGuidePdfExporter {
     ): File? {
         try {
             val pdfDocument = PdfDocument()
-            val dateFormat = SimpleDateFormat("MMM dd, yyyy • hh:mm a", Locale.getDefault())
+            val words = PdfWords(context)
+            val dateFormat = java.text.DateFormat.getDateTimeInstance(java.text.DateFormat.MEDIUM, java.text.DateFormat.SHORT, words.locale)
             val dateString = dateFormat.format(Date())
 
             val titlePaint = Paint().apply {
@@ -503,7 +506,7 @@ object StudyGuidePdfExporter {
 
             fun checkNewPage(neededHeight: Float) {
                 if (y + neededHeight > PAGE_HEIGHT - MARGIN) {
-                    val footerText = "Vern Bookmarks • Page $pageNumber"
+                    val footerText = words.footer(R.string.pdf_bookmarks, pageNumber)
                     canvas.drawText(footerText, MARGIN, PAGE_HEIGHT - 20f, tagPaint)
                     pdfDocument.finishPage(currentPage)
 
@@ -516,11 +519,11 @@ object StudyGuidePdfExporter {
             }
 
             // Header
-            canvas.drawText("VERN BOOKMARKS", MARGIN, y + 10f, tagPaint)
+            canvas.drawText(words.tag(R.string.pdf_bookmarks), MARGIN, y + 10f, tagPaint)
             y += 24f
             canvas.drawText(documentTitle, MARGIN, y + 10f, titlePaint)
             y += 26f
-            canvas.drawText("Generated on $dateString • ${bookmarks.size} Bookmark${if (bookmarks.size == 1) "" else "s"}", MARGIN, y, subtitlePaint)
+            canvas.drawText(words.created(dateString, R.plurals.pdf_count_bookmarks, bookmarks.size), MARGIN, y, subtitlePaint)
             y += 14f
             canvas.drawLine(MARGIN, y, PAGE_WIDTH - MARGIN, y, linePaint)
             y += 20f
@@ -528,8 +531,8 @@ object StudyGuidePdfExporter {
             bookmarks.sortedBy { it.chunkIndex }.forEachIndexed { index, bm ->
                 val sentenceText = sentenceTextLookup(bm.chunkIndex)?.trim().orEmpty()
                 val quoteLines = if (sentenceText.isNotBlank()) wrapText("“$sentenceText”", CONTENT_WIDTH - 24f, quotePaint) else emptyList()
-                val noteLines = if (bm.note.isNotBlank()) wrapText("Note: ${bm.note}", CONTENT_WIDTH - 24f, bodyPaint) else emptyList()
-                val audioLabel = if (bm.audioPath != null) " • 🎙️ Voice Memo (${bm.audioDurationSeconds}s)" else ""
+                val noteLines = if (bm.note.isNotBlank()) wrapText(words.get(R.string.pdf_note, bm.note), CONTENT_WIDTH - 24f, bodyPaint) else emptyList()
+                val audioLabel = if (bm.audioPath != null) " • " + words.get(R.string.pdf_voice_memo, words.number(bm.audioDurationSeconds)) else ""
 
                 val totalH = (quoteLines.size * 13f) + (noteLines.size * 13f) + 32f
                 checkNewPage(totalH)
@@ -539,7 +542,7 @@ object StudyGuidePdfExporter {
                 barPaint.color = runCatching { colorHex.toColorInt() }.getOrDefault("#6750A4".toColorInt())
                 canvas.drawRect(MARGIN, itemTop + 4f, MARGIN + 4f, itemTop + totalH - 8f, barPaint)
 
-                canvas.drawText("${index + 1}. Sentence #${bm.chunkIndex + 1}$audioLabel", MARGIN + 12f, itemTop + 12f, tagPaint)
+                canvas.drawText("${words.number(index + 1)}. " + words.get(R.string.pdf_sentence, words.number(bm.chunkIndex + 1)) + audioLabel, MARGIN + 12f, itemTop + 12f, tagPaint)
                 var textY = itemTop + 26f
                 quoteLines.forEach { line ->
                     canvas.drawText(line, MARGIN + 12f, textY, quotePaint)
@@ -555,7 +558,7 @@ object StudyGuidePdfExporter {
                 y = textY + 12f
             }
 
-            canvas.drawText("Vern Bookmarks • Page $pageNumber", MARGIN, PAGE_HEIGHT - 20f, tagPaint)
+            canvas.drawText(words.footer(R.string.pdf_bookmarks, pageNumber), MARGIN, PAGE_HEIGHT - 20f, tagPaint)
             pdfDocument.finishPage(currentPage)
 
             val dir = File(context.cacheDir, "study_guides").apply { if (!exists()) mkdirs() }
@@ -582,7 +585,8 @@ object StudyGuidePdfExporter {
     ): File? {
         try {
             val pdfDocument = PdfDocument()
-            val dateFormat = SimpleDateFormat("MMM dd, yyyy • hh:mm a", Locale.getDefault())
+            val words = PdfWords(context)
+            val dateFormat = java.text.DateFormat.getDateTimeInstance(java.text.DateFormat.MEDIUM, java.text.DateFormat.SHORT, words.locale)
             val dateString = dateFormat.format(Date())
 
             val titlePaint = Paint().apply {
@@ -641,7 +645,7 @@ object StudyGuidePdfExporter {
 
             fun checkNewPage(neededHeight: Float) {
                 if (y + neededHeight > PAGE_HEIGHT - MARGIN) {
-                    val footerText = "Vern Study Notes • Page $pageNumber"
+                    val footerText = words.footer(R.string.pdf_study_notes, pageNumber)
                     canvas.drawText(footerText, MARGIN, PAGE_HEIGHT - 20f, tagPaint)
                     pdfDocument.finishPage(currentPage)
 
@@ -654,19 +658,19 @@ object StudyGuidePdfExporter {
             }
 
             // Header
-            canvas.drawText("VERN STUDY NOTES", MARGIN, y + 10f, tagPaint)
+            canvas.drawText(words.tag(R.string.pdf_study_notes), MARGIN, y + 10f, tagPaint)
             y += 24f
             canvas.drawText(documentTitle, MARGIN, y + 10f, titlePaint)
             y += 26f
             val noteCount = notes.size + if (documentNote.isNotBlank()) 1 else 0
-            canvas.drawText("Generated on $dateString • $noteCount Note${if (noteCount == 1) "" else "s"}", MARGIN, y, subtitlePaint)
+            canvas.drawText(words.created(dateString, R.plurals.pdf_count_notes, noteCount), MARGIN, y, subtitlePaint)
             y += 14f
             canvas.drawLine(MARGIN, y, PAGE_WIDTH - MARGIN, y, linePaint)
             y += 20f
 
             if (documentNote.isNotBlank()) {
                 checkNewPage(40f)
-                canvas.drawText("📝 Document Study Note", MARGIN, y, sectionPaint)
+                canvas.drawText(words.get(R.string.pdf_section_document_note), MARGIN, y, sectionPaint)
                 y += 16f
 
                 val noteLines = wrapText(documentNote, CONTENT_WIDTH - 20f, bodyPaint)
@@ -687,20 +691,20 @@ object StudyGuidePdfExporter {
 
             if (notes.isNotEmpty()) {
                 checkNewPage(30f)
-                canvas.drawText("📌 Sentence Notes", MARGIN, y, sectionPaint)
+                canvas.drawText(words.get(R.string.pdf_section_sentence_notes), MARGIN, y, sectionPaint)
                 y += 18f
 
                 notes.sortedBy { it.chunkIndex }.forEachIndexed { index, note ->
                     val sentenceText = sentenceTextLookup(note.chunkIndex)?.trim().orEmpty()
                     val quoteLines = if (sentenceText.isNotBlank()) wrapText("“$sentenceText”", CONTENT_WIDTH - 20f, quotePaint) else emptyList()
                     val noteLines = if (note.note.isNotBlank()) wrapText(note.note, CONTENT_WIDTH - 20f, bodyPaint) else emptyList()
-                    val audioLabel = if (note.audioPath != null) " • 🎙️ Audio Memo (${note.audioDurationSeconds}s)" else ""
+                    val audioLabel = if (note.audioPath != null) " • " + words.get(R.string.pdf_voice_memo, words.number(note.audioDurationSeconds)) else ""
 
                     val totalH = (quoteLines.size * 13f) + (noteLines.size * 13f) + 28f
                     checkNewPage(totalH)
 
                     val itemTop = y
-                    canvas.drawText("${index + 1}. Sentence #${note.chunkIndex + 1}$audioLabel", MARGIN + 10f, itemTop + 10f, tagPaint)
+                    canvas.drawText("${words.number(index + 1)}. " + words.get(R.string.pdf_sentence, words.number(note.chunkIndex + 1)) + audioLabel, MARGIN + 10f, itemTop + 10f, tagPaint)
                     var textY = itemTop + 24f
                     quoteLines.forEach { line ->
                         canvas.drawText(line, MARGIN + 10f, textY, quotePaint)
@@ -716,7 +720,7 @@ object StudyGuidePdfExporter {
                 }
             }
 
-            canvas.drawText("Vern Study Notes • Page $pageNumber", MARGIN, PAGE_HEIGHT - 20f, tagPaint)
+            canvas.drawText(words.footer(R.string.pdf_study_notes, pageNumber), MARGIN, PAGE_HEIGHT - 20f, tagPaint)
             pdfDocument.finishPage(currentPage)
 
             val dir = File(context.cacheDir, "study_guides").apply { if (!exists()) mkdirs() }
@@ -744,9 +748,9 @@ object StudyGuidePdfExporter {
                 addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
                 clipData = ClipData.newRawUri(title, uri)
             }
-            context.startActivity(Intent.createChooser(shareIntent, "Share PDF"))
+            context.startActivity(Intent.createChooser(shareIntent, AppText.get(context, R.string.pdf_share_title)))
         } catch (e: Exception) {
-            Toast.makeText(context, "Failed to share PDF: ${e.message}", Toast.LENGTH_SHORT).show()
+            Toast.makeText(context, com.veritas.reader.AppText.get(context, com.veritas.reader.R.string.toast_pdf_share_failed), Toast.LENGTH_SHORT).show()
         }
     }
 
@@ -773,4 +777,17 @@ object StudyGuidePdfExporter {
         }
         return result
     }
+}
+
+/** The words of an exported PDF in the reader's language, with that language's digits and date style. */
+private class PdfWords(context: Context) {
+    private val text = AppText.context(context)
+    val locale: Locale = text.resources.configuration.locales[0]
+    private val numbers = java.text.NumberFormat.getIntegerInstance(locale).apply { isGroupingUsed = false }
+    fun number(value: Number): String = numbers.format(value)
+    fun get(id: Int, vararg args: Any): String = if (args.isEmpty()) text.getString(id) else text.getString(id, *args)
+    fun tag(id: Int): String = get(id).uppercase(locale)
+    fun footer(id: Int, page: Int): String = get(R.string.pdf_footer, get(id), number(page))
+    fun created(date: String, countId: Int, count: Int): String =
+        get(R.string.pdf_generated_on, date) + " • " + text.resources.getQuantityString(countId, count, count)
 }

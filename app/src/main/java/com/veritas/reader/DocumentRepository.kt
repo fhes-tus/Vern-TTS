@@ -12,8 +12,6 @@ import com.tom_roush.pdfbox.pdmodel.interactive.action.PDActionGoTo
 import com.tom_roush.pdfbox.pdmodel.interactive.documentnavigation.destination.PDNamedDestination
 import com.tom_roush.pdfbox.pdmodel.interactive.documentnavigation.destination.PDPageDestination
 import com.tom_roush.pdfbox.pdmodel.interactive.documentnavigation.outline.PDOutlineItem
-import com.veritas.reader.ui.screens.cleanTocTitle
-import com.veritas.reader.ui.screens.isSelfReferentialTocHeading
 import org.json.JSONArray
 import org.json.JSONObject
 import java.io.File
@@ -30,14 +28,21 @@ import kotlin.math.roundToInt
 private val NON_ALPHANUM_LOWER_REGEX = Regex("[^a-z0-9 ]")
 class DocumentRepository(context: Context, internal val dbHelper: VeritasDatabaseHelper = VeritasDatabaseHelper.getInstance(context)) {
     internal val appContext = context.applicationContext
-    internal val prefs = appContext.getSharedPreferences("veritas_reader_library", Context.MODE_PRIVATE)
+    /** The settings file, with its large lists kept in the database: see [LibraryPreferences]. */
+    internal val prefs: android.content.SharedPreferences =
+        LibraryPreferences.get(appContext.getSharedPreferences("veritas_reader_library", Context.MODE_PRIVATE), dbHelper)
     internal val docsDir: File = File(appContext.filesDir, "reader_documents").apply { mkdirs() }
     internal val originalsDir: File = File(appContext.filesDir, "original_documents").apply { mkdirs() }
 
     init {
-        synchronized(LIBRARY_WRITE_LOCK) {
-            RestoreRecoveryJournal.recover(appContext.filesDir, prefs, dbHelper.writableDatabase)
-            ApiCredentialStore.migrate(appContext)
+        FreeSpace.remember(appContext)
+        // Screens create this on the main thread, and background work can hold the lock for seconds. Wait only when
+        // there is something to repair.
+        if (RestoreRecoveryJournal.isPending(appContext.filesDir) || ApiCredentialStore.needsMigration(appContext)) {
+            synchronized(LIBRARY_WRITE_LOCK) {
+                RestoreRecoveryJournal.recover(appContext.filesDir, prefs, dbHelper.writableDatabase)
+                ApiCredentialStore.migrate(appContext)
+            }
         }
         dbHelper.ensureMigratedFromPrefs(
             context = appContext,
@@ -60,12 +65,6 @@ class DocumentRepository(context: Context, internal val dbHelper: VeritasDatabas
         val json = JSONObject(raw)
         json.put(documentId, title)
         prefs.edit().putString("document_titles", json.toString()).apply()
-    }
-
-    fun getDocumentTitle(documentId: String): String {
-        val raw = prefs.getString("document_titles", "{}") ?: "{}"
-        val json = JSONObject(raw)
-        return json.optString(documentId, "Deleted Book")
     }
 
     fun loadAllDocumentTitles(): Map<String, String> {
@@ -355,7 +354,7 @@ class DocumentRepository(context: Context, internal val dbHelper: VeritasDatabas
             if (!fileContainsNeedle(file, needle)) continue
             val text = runCatching { readText(document) }.getOrDefault("")
             if (text.isBlank() || !text.contains(needle, ignoreCase = true)) continue
-            val sentences = TextChunker.chunk(text)
+            val sentences = TextChunker.chunk(text, document.pageCount)
             var found = 0
             for ((index, sentence) in sentences.withIndex()) {
                 if (found >= maxPerDocument || hits.size >= maxTotal) break
@@ -476,7 +475,7 @@ class DocumentRepository(context: Context, internal val dbHelper: VeritasDatabas
             "Note: Original file could not be saved (${it.message}). PDF/image viewer may not be available."
         }
 
-        val chunks = TextChunker.chunk(text)
+        val chunks = TextChunker.chunk(text, pageCount)
         val now = System.currentTimeMillis()
         val doc = SavedDocument(
             id = id,
@@ -526,11 +525,11 @@ class DocumentRepository(context: Context, internal val dbHelper: VeritasDatabas
         val oldChunks = runCatching {
             File(docsDir, target.fileName).takeIf { it.exists() }
                 ?.readText(Charsets.UTF_8)
-                ?.let { TextChunker.chunk(it) }
+                ?.let { TextChunker.chunk(it, target.pageCount) }
         }.getOrNull().orEmpty()
         ReaderTextModelCache.invalidate(documentId)
         File(docsDir, target.fileName).writeText(cleanText, Charsets.UTF_8)
-        val chunks = TextChunker.chunk(cleanText)
+        val chunks = TextChunker.chunk(cleanText, target.pageCount)
         remapAnnotationsAfterEdit(documentId, oldChunks, chunks)
         val now = System.currentTimeMillis()
         val updatedTarget = target.copy(
@@ -557,14 +556,15 @@ class DocumentRepository(context: Context, internal val dbHelper: VeritasDatabas
             if (current.partial || previousText != expectedText) return@synchronized null
             if (previousText == cleanText) return@synchronized current
 
-            val chunks = TextChunker.chunk(cleanText)
+            val chunks = TextChunker.chunk(cleanText, current.pageCount)
             val annotations = loadAllAnnotations()
+            val previousChunks = TextChunker.chunk(previousText, current.pageCount)
             val updatedAnchors = remapEditedAnnotations(annotations.filter { it.documentId == documentId },
-                documentId, TextChunker.chunk(previousText), chunks)
+                documentId, previousChunks, chunks)
             val updated = current.copy(
                 fileName = "${UUID.randomUUID()}.txt",
                 updatedAt = System.currentTimeMillis(),
-                currentIndex = current.currentIndex.coerceIn(0, (chunks.size - 1).coerceAtLeast(0)),
+                currentIndex = EditedSentences(previousChunks, chunks).position(current.currentIndex),
                 chunkCount = chunks.size,
                 charCount = cleanText.length,
                 preview = previewText(cleanText),
@@ -593,31 +593,13 @@ class DocumentRepository(context: Context, internal val dbHelper: VeritasDatabas
                 runCatching { temporary.delete() }
             }
 
-            val mirrored = runCatching {
-                val previousDocuments = readResilientJsonArray(KEY_DOCUMENTS)
-                val documentJson = JSONArray(documents.map { (if (it.id == documentId) updated else it).toJson() })
-                val retainedAnnotations = annotations.filterNot { it.documentId == documentId } + updatedAnchors
-                val annotationJson = JSONArray(retainedAnnotations
-                    .sortedWith(compareBy<ReaderAnnotation> { it.documentId }.thenBy { it.chunkIndex }.thenBy { it.type.name })
-                    .map { it.toJson() })
-                val mirror = prefs.edit()
-                if (previousDocuments.length() > 0) {
-                    // A legacy fallback must also point at the retained body for this book.
-                    for (index in 0 until previousDocuments.length()) {
-                        if (previousDocuments.optJSONObject(index)?.optString("id") == documentId) {
-                            previousDocuments.put(index, updated.toJson())
-                        }
-                    }
-                    mirror.putString("${KEY_DOCUMENTS}__bak", previousDocuments.toString())
-                }
-                mirror.putString(KEY_DOCUMENTS, documentJson.toString())
-                mirror.putString(KEY_ANNOTATIONS, annotationJson.toString())
-                mirror.commit()
-            }.getOrDefault(false)
-            if (mirrored && documents.none { it.id != documentId && it.fileName == current.fileName }) {
+            // A saved place inside a sentence counts letters of the old text.
+            if (loadPersistedResumePoint()?.documentId == documentId) clearPersistedResumePoint()
+
+            // The database row now names the new body; the old one goes unless another book shares it.
+            if (documents.none { it.id != documentId && it.fileName == current.fileName }) {
                 runCatching { previous.delete() }
             }
-            if (!mirrored) Log.w(TAG, "Kept previous reading text after the compatibility preferences could not be refreshed.")
             ReaderTextModelCache.invalidate(documentId)
             outlineCache.remove(documentId)
             updateVeritasWidgets(appContext)
@@ -642,6 +624,7 @@ class DocumentRepository(context: Context, internal val dbHelper: VeritasDatabas
         newChunks: List<String>
     ): List<ReaderAnnotation> {
         if (oldChunks.isEmpty() || newChunks.isEmpty()) return annotations
+        val moved = EditedSentences(oldChunks, newChunks)
         val newIndexByText = HashMap<String, MutableList<Int>>()
         newChunks.forEachIndexed { idx, chunk ->
             newIndexByText.getOrPut(normalizeChunkForRemap(chunk)) { mutableListOf() }.add(idx)
@@ -650,12 +633,9 @@ class DocumentRepository(context: Context, internal val dbHelper: VeritasDatabas
             if (ann.documentId != documentId) return@map ann
             val oldText = oldChunks.getOrNull(ann.chunkIndex) ?: return@map ann
             val candidates = newIndexByText[normalizeChunkForRemap(oldText)]
-            val newIndex = if (candidates.isNullOrEmpty()) {
-                // Sentence no longer exists verbatim; keep the position but stay in bounds.
-                ann.chunkIndex.coerceIn(0, newChunks.lastIndex)
-            } else {
-                candidates.minByOrNull { kotlin.math.abs(it - ann.chunkIndex) } ?: ann.chunkIndex
-            }
+            // An edited sentence keeps its notes at the place it moved to; a repeated one takes the nearest copy.
+            val place = moved.position(ann.chunkIndex)
+            val newIndex = candidates?.minByOrNull { kotlin.math.abs(it - place) } ?: place
             if (newIndex != ann.chunkIndex) ann.copy(chunkIndex = newIndex) else ann
         }.distinctBy { it.stableKey }
     }
@@ -677,7 +657,7 @@ class DocumentRepository(context: Context, internal val dbHelper: VeritasDatabas
         }
 
         val combinedText = file.readText(Charsets.UTF_8)
-        val newChunks = TextChunker.chunk(combinedText)
+        val newChunks = TextChunker.chunk(combinedText, target.pageCount)
         val now = System.currentTimeMillis()
 
         val updatedTarget = target.copy(
@@ -1163,17 +1143,23 @@ class DocumentRepository(context: Context, internal val dbHelper: VeritasDatabas
         }
     }
 
-    fun clearDismissedHeroDocIds() {
-        prefs.edit().remove("dismissed_hero_doc_ids").remove("dismissed_hero_doc_id").apply()
-    }
-
-    fun saveProgress(documentId: String, currentIndex: Int) = synchronized(LIBRARY_WRITE_LOCK) {
+    /**
+     * [known] is the caller's copy of the book when it already has one (playback does, for every
+     * sentence), so finishing the book is detected without reading its row back.
+     */
+    fun saveProgress(documentId: String, currentIndex: Int, known: SavedDocument? = null) = synchronized(LIBRARY_WRITE_LOCK) {
         removeDismissedHeroDocId(documentId)
         setHeroContinueDismissed(false)
         if (documentId == getDismissedHeroDocId()) setDismissedHeroDocId(null)
         dbHelper.updateDocumentProgress(documentId, currentIndex, System.currentTimeMillis())
+        // Reading to the last sentence finishes a book, as Listen reaching the end always did.
+        val book = known?.takeIf { it.id == documentId && it.chunkCount > 0 } ?: dbHelper.getDocumentById(documentId, docsDir)
+        book?.takeIf { ReaderTrackerMath.reachesEnd(currentIndex, it.chunkCount) }
+            ?.let { recordDocumentCompletion(it.id, it.title, System.currentTimeMillis()) }
         scheduleReadingWidgetRefresh(appContext)
     }
+
+    internal fun loadDocumentsForTracker(): List<SavedDocument> = dbHelper.getAllDocuments(docsDir, verifyFiles = false)
 
     @Suppress("UNUSED_PARAMETER")
     fun updateProgress(documentId: String, currentIndex: Int, chunkCount: Int): List<SavedDocument> = synchronized(LIBRARY_WRITE_LOCK) {
@@ -1194,6 +1180,7 @@ class DocumentRepository(context: Context, internal val dbHelper: VeritasDatabas
             originalFile(doc)?.let { runCatching { it.delete() } }
             CoverExtractor.deleteCover(appContext, documentId)
         }
+        CacheJanitor.removeBookFiles(appContext, documentId)
         dbHelper.deleteDocumentById(documentId)
         removeFromQueue(documentId)
         // Keep annotations, document notes, and history available after book deletion.
@@ -1330,19 +1317,6 @@ class DocumentRepository(context: Context, internal val dbHelper: VeritasDatabas
     }
 
     /**
-     * Writes a JSON payload to [key] while preserving the previous value as a "last known
-     * good" backup. If a later write is ever corrupt/partial, [readResilientJsonArray] can
-     * recover from the backup instead of the data silently vanishing.
-     */
-    internal fun commitResilientJson(key: String, value: String) {
-        val previous = prefs.getString(key, null)
-        prefs.edit {
-            if (!previous.isNullOrEmpty()) putString("${key}__bak", previous)
-            putString(key, value)
-        }
-    }
-
-    /**
      * Reads a JSON array from [key], verifying it parses. If the primary value is corrupt,
      * falls back to the last-known-good backup rather than returning empty — which would look
      * to the user like their library/notes had been wiped.
@@ -1355,10 +1329,9 @@ class DocumentRepository(context: Context, internal val dbHelper: VeritasDatabas
     }
 
     internal fun saveDocuments(documents: List<SavedDocument>) = synchronized(LIBRARY_WRITE_LOCK) {
+        // The database is the library. Until 16 December 2026 every save also wrote the whole list into
+        // the settings file twice (JSON and a backup copy); nothing has read those copies since the move.
         dbHelper.replaceAllDocuments(documents)
-        val array = JSONArray()
-        documents.forEach { array.put(it.toJson()) }
-        commitResilientJson(KEY_DOCUMENTS, array.toString())
         updateVeritasWidgets(appContext)
     }
 
@@ -1428,8 +1401,10 @@ class DocumentRepository(context: Context, internal val dbHelper: VeritasDatabas
         internal const val KEY_QUEST_CELEBRATED = "quest_celebrated"
         internal const val KEY_TRACKER_DAYS = "reader_tracker_days"
         internal const val KEY_TRACKER_COMPLETIONS = "reader_tracker_completions"
-        internal const val MAX_TRACKER_DAYS = 370
-        internal const val MAX_TRACKER_COMPLETIONS = 500
+        // Ten years of days and finished books (16 December 2026; it was 370 days and 500 books, so a yearly review
+        // or a long streak lost its start). They live in the database store now, so size is not a concern.
+        internal const val MAX_TRACKER_DAYS = 3700
+        internal const val MAX_TRACKER_COMPLETIONS = 5000
         internal const val MAX_TRACKER_SESSION_MILLIS = 12L * 60L * 60L * 1000L
     }
 }

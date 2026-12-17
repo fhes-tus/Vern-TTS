@@ -51,17 +51,6 @@ data class ReaderTextModel(
             ?: parts.lastOrNull()
     }
 
-    fun sentenceForPartOffset(part: ReaderPart, offset: Int): ReaderPartSentenceRange? {
-        if (part.sentenceRanges.isEmpty()) return null
-        val safeOffset = offset.coerceIn(0, part.text.length)
-        return part.sentenceRanges.firstOrNull { safeOffset in it.start until it.endExclusive }
-            ?: part.sentenceRanges.minByOrNull { range ->
-                when {
-                    safeOffset < range.start -> range.start - safeOffset
-                    else -> safeOffset - range.endExclusive
-                }
-            }
-    }
 }
 
 object ReaderPagePartPlanner {
@@ -159,6 +148,37 @@ object ReaderTextIndex {
 
     fun sentences(text: String): List<String> = build(text).sentences.map { it.text }
 
+    /**
+     * These sentences as the editor shows them, spaced like the reading view. Splitting the result
+     * always gives the same sentences back, so opening and saving a page changes nothing.
+     */
+    fun editorText(sentences: List<ReaderSentence>): String {
+        if (sentences.isEmpty()) return ""
+        fun join(separator: (ReaderSentence, ReaderSentence) -> String) = buildString {
+            sentences.forEachIndexed { index, sentence ->
+                if (index > 0) append(separator(sentences[index - 1], sentence))
+                append(sentence.text)
+            }
+        }
+        val spaced = join { previous, current -> displaySeparator(current.separatorBefore, previous, current) }
+        if (splitSentenceFragments(spaced).map { it.text } == sentences.map { it.text }) return spaced
+        // A line that only its own line break marks as a heading or label has to keep that break.
+        return join { _, current -> current.separatorBefore.ifEmpty { " " } }
+    }
+
+    /** Saves several edited pages in one go. A page left blank is removed. */
+    fun replacePages(rawText: String, storedPageCount: Int, edits: Map<Int, String>): String {
+        var text = rawText
+        // Last page first, so the sentence numbers of the pages still to do stay right.
+        edits.toSortedMap().entries.reversed().forEach { (page, replacement) ->
+            val sentences = build(text, storedPageCount).sentences
+            val first = sentences.indexOfFirst { it.pageNumber == page }
+            if (first >= 0) text = replaceSentenceRange(text, storedPageCount, first,
+                sentences.indexOfLast { it.pageNumber == page } + 1, replacement)
+        }
+        return text
+    }
+
     fun replaceSentenceRange(
         rawText: String,
         storedPageCount: Int,
@@ -174,6 +194,13 @@ object ReaderTextIndex {
         if (replacementText.isBlank() && safeStart == 0 && safeEnd == model.sentences.size) return rawText
 
         val originalSentences = model.sentences.subList(safeStart, safeEnd)
+        // Where the gap shown in the editor was left alone, the book keeps the gap it had.
+        fun keepGap(oldIndex: Int, fragment: SentenceFragment): String {
+            val original = originalSentences[oldIndex]
+            if (oldIndex == 0) return original.separatorBefore
+            val shown = displaySeparator(original.separatorBefore, originalSentences[oldIndex - 1], original)
+            return if (fragment.separatorBefore == shown) original.separatorBefore else fragment.separatorBefore
+        }
         val replacementFragments = if (replacementText.isBlank()) emptyList() else
             splitSentenceFragments(replacementText).ifEmpty { listOf(SentenceFragment(replacementText, "")) }
         val prefix = originalSentences.zip(replacementFragments).takeWhile { (before, after) ->
@@ -195,11 +222,17 @@ object ReaderTextIndex {
                 index >= replacementFragments.size - suffix -> index + originalSentences.size - replacementFragments.size
                 else -> (prefix + (index - prefix).toLong() * oldMiddle / newMiddle).toInt()
             }.coerceIn(0, originalSentences.lastIndex)
+            // Sentences on either side of the edit, and the first edited one, still sit after the gap they had.
+            val keepsGap = index < prefix || index >= replacementFragments.size - suffix || (index == prefix && oldMiddle > 0)
             ReaderSentence(
                 index = -1,
                 text = fragment.text,
                 pageNumber = originalSentences[oldIndex].pageNumber,
-                separatorBefore = if (index == 0) originalSentences.first().separatorBefore else fragment.separatorBefore
+                separatorBefore = when {
+                    index == 0 -> originalSentences.first().separatorBefore
+                    keepsGap -> keepGap(oldIndex, fragment)
+                    else -> fragment.separatorBefore
+                }
             )
         }
 
@@ -209,18 +242,6 @@ object ReaderTextIndex {
             addAll(model.sentences.drop(safeEnd))
         }
         return rebuildPages(edited, model.pageCount)
-    }
-
-    fun replacePart(rawText: String, storedPageCount: Int, partIndex: Int, replacement: String): String {
-        val model = build(rawText, storedPageCount)
-        val part = model.parts.getOrNull(partIndex) ?: return rawText
-        return replaceSentenceRange(
-            rawText = rawText,
-            storedPageCount = storedPageCount,
-            startSentenceIndex = part.sentenceStartIndex,
-            endSentenceIndexExclusive = part.sentenceEndIndexExclusive,
-            replacement = replacement
-        )
     }
 
     private fun extractPages(rawText: String, storedPageCount: Int): List<PageText> {
@@ -392,10 +413,6 @@ object ReaderTextIndex {
         }
     }
 
-    private fun splitSentences(source: String): List<String> {
-        return splitSentenceFragments(source).map { it.text }
-    }
-
     private fun splitSentenceFragments(source: String, legacy: Boolean = false): List<SentenceFragment> {
         val text = source.replace('\r', '\n').trim()
         if (text.isBlank()) return emptyList()
@@ -434,16 +451,10 @@ object ReaderTextIndex {
             if (output.isNotBlank()) output.append("\n\n")
             output.append(pageMarker(pageNumber)).append('\n')
             val pageText = StringBuilder()
-            pageSentences.forEachIndexed { index, sentence ->
-                if (pageText.isNotBlank()) {
-                    pageText.append(
-                        displaySeparator(
-                            rawSeparator = sentence.separatorBefore,
-                            previousSentence = pageSentences.getOrNull(index - 1),
-                            currentSentence = sentence
-                        )
-                    )
-                }
+            pageSentences.forEach { sentence ->
+                // The stored gap, not the displayed one: a line break can be all that separates a
+                // heading from the next line, and losing it would renumber every later sentence.
+                if (pageText.isNotBlank()) pageText.append(sentence.separatorBefore.ifEmpty { " " })
                 pageText.append(sentence.text.trim())
             }
             output.append(pageText.toString().trim())

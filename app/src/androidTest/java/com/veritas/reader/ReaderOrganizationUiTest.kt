@@ -10,6 +10,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.unit.dp
+import com.veritas.reader.ui.ReaderUi
 import com.veritas.reader.ui.ReaderUiState
 import com.veritas.reader.ui.screens.*
 import org.junit.Assert.*
@@ -86,7 +87,7 @@ class ReaderOrganizationUiTest {
                 Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(20.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
                     DocumentTileCard(book, false, selectionMode, false, {}, {}, {}, {}, {}, onToggleFavorite = {},
                         onRename = {}, onSetCollection = {}, onShowDetails = {}, modifier = Modifier.width(180.dp).testTag("added-funky-card"))
-                    StudyHubOverview(ReaderUiState(), emptyList(), 0, StudyReviewSummary.from(emptyList(), 100),
+                    StudyHubOverview(ReaderUi(ReaderUiState()), emptyList(), 0, StudyReviewSummary.from(emptyList(), 100),
                         {}, {}, {}, {}, {}, {}, {})
                 }
             } }

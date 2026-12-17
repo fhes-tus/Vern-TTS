@@ -168,16 +168,17 @@ class ResponsiveStudySettingsUiTest {
         rule.runOnIdle { assertTrue(saved.contains("A retained draft")) }
     }
 
-    @Test fun narrationDraftSurvivesRestorationAndCanStillBeApplied() {
+    @Test fun narrationChangesSurviveRestorationAndAreKeptWhenTheSheetCloses() {
         val restore = StateRestorationTester(rule)
         var applied: NarrationSettings? = null
         restore.setContent { Frame(height = 568.dp) {
-            NarrationStudioDialog(NarrationSettings(enabled = false), "A fixture passage.", onSettingsChange = { applied = it }, onDismiss = {})
+            com.veritas.reader.ui.screens.NarrationSheet(NarrationSettings(enabled = false), null, 0, emptyList(), VoiceSettings(), emptyList(),
+                onSettingsChange = { applied = it }, onGetVoices = {}, onDismiss = {})
         } }
-        rule.onAllNodes(isToggleable())[0].performScrollTo().performClick()
+        rule.onNodeWithTag("narration-switch").performClick()
         restore.emulateSavedInstanceStateRestore()
-        rule.onAllNodes(isToggleable())[0].assertIsOn()
-        rule.onNodeWithText(context.getString(R.string.ui_apply_narration_settings)).performScrollTo().performClick()
+        rule.onNodeWithTag("narration-switch").assertIsOn()
+        androidx.test.espresso.Espresso.pressBack()
         rule.runOnIdle { assertTrue(applied?.enabled == true) }
     }
 }

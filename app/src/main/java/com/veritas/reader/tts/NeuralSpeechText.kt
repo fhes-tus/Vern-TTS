@@ -14,6 +14,7 @@ internal object NeuralSpeechText {
     private val elision = Regex("""(?i)(?:tis|twas|twere|em|cause|cos|til|till|round|bout|n|[0-9]{2}s?)(?![\p{L}\p{N}])""")
     private val clusteredMarks = Regex("""[.!?,;:](?:[ \t]*[.!?,;:]|[ \t]*[)\]}]+[ \t]*[.!?])+""")
     private val gapBeforeMark = Regex("""(?<=[\p{L}\p{N}%)\]}])[ \t]+(?=[.!?,;:](?![\p{L}\p{N}]))""")
+    private val everything = Regex("[\\s\\S]+")
     private val punctuationOnly = Regex("""^[\s.!?,;:…—–()\[\]{}]+$""")
 
     private val PRESERVED_ACRONYMS = setOf(
@@ -40,6 +41,9 @@ internal object NeuralSpeechText {
         "ONE", "TWO", "THREE", "FOUR", "FIVE", "SIX", "SEVEN", "EIGHT", "NINE", "TEN"
     )
 
+    /** Vern voices return no audio for "* * *" or "~", which a player can only take for a failure. */
+    fun isSpeakable(text: String): Boolean = text.codePoints().anyMatch(Character::isLetterOrDigit)
+
     fun prepare(text: String): String = prepare(SpokenText.identity(text)).text
 
     fun prepare(text: SpokenText): SpokenText {
@@ -56,6 +60,8 @@ internal object NeuralSpeechText {
             val word = match.value
             if (word in PRESERVED_ACRONYMS) {
                 word
+            } else if (word == "US" && !isAmongCapitals(sanitized.text, match.range)) {
+                "U S" // the country; "CONTACT US" is the pronoun
             } else if (word in COMMON_UPPERCASE_WORDS) {
                 word.lowercase(Locale.ROOT)
             } else {
@@ -70,7 +76,14 @@ internal object NeuralSpeechText {
             if (year != null) verbalizeYear(year) else match.value
         }
 
-        return sanitized.replace(whitespace) { " " }.trim()
+        val ready = sanitized.replace(whitespace) { " " }.trim()
+        return if (isSpeakable(ready.text)) ready else ready.replace(everything) { "" }
+    }
+
+    private fun isAmongCapitals(text: String, word: IntRange): Boolean {
+        val before = text.substring(0, word.first).trimEnd().takeLastWhile(Char::isLetter)
+        val after = text.substring(word.last + 1).trimStart().takeWhile(Char::isLetter)
+        return listOf(before, after).any { it.length > 1 && it.all(Char::isUpperCase) && it !in PRESERVED_ACRONYMS }
     }
 
     /** Keep grammatical pauses and emphasis; remove typography that the phonemizer can read aloud. */

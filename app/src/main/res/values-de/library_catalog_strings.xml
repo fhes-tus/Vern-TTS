@@ -14,12 +14,4 @@
     <string name="library_read_estimate_minutes">~%1$d Min.</string>
     <string name="library_read_estimate_hours">~%1$d Std.</string>
     <string name="library_read_estimate_hours_minutes">~%1$d Std. %2$d Min.</string>
-    <plurals name="library_page_count">
-        <item quantity="one">%1$d Seite</item>
-        <item quantity="other">%1$d Seiten</item>
-    </plurals>
-    <plurals name="library_sentence_count">
-        <item quantity="one">%1$d Satz</item>
-        <item quantity="other">%1$d Sätze</item>
-    </plurals>
 </resources>

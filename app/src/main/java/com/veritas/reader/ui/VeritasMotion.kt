@@ -1,5 +1,6 @@
 package com.veritas.reader.ui
 
+import androidx.compose.foundation.clickable
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FiniteAnimationSpec
 import androidx.compose.animation.core.LinearEasing
@@ -13,7 +14,6 @@ import androidx.compose.animation.core.tween
 import androidx.compose.foundation.lazy.LazyItemScope
 import androidx.compose.foundation.interaction.InteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
-import androidx.compose.material3.Switch
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.LaunchedEffect
@@ -70,6 +70,9 @@ class VeritasMotionScheme internal constructor(val reduceMotion: Boolean) {
 
     fun <T> slowSpatial(): FiniteAnimationSpec<T> = spatial(SlowSpatial)
 
+    /** For a page sliding over another. No overshoot: it would uncover the page behind at the edge. */
+    fun <T> page(): FiniteAnimationSpec<T> = spatial(Page)
+
     fun <T> defaultEffects(): FiniteAnimationSpec<T> = cast(DefaultEffects)
 
     fun <T> fastEffects(): FiniteAnimationSpec<T> = cast(FastEffects)
@@ -89,6 +92,7 @@ class VeritasMotionScheme internal constructor(val reduceMotion: Boolean) {
         val DefaultSpatial: SpringSpec<Any> = spring(dampingRatio = 0.9f, stiffness = 700f)
         val FastSpatial: SpringSpec<Any> = spring(dampingRatio = 0.9f, stiffness = 1400f)
         val SlowSpatial: SpringSpec<Any> = spring(dampingRatio = 0.9f, stiffness = 300f)
+        val Page: SpringSpec<Any> = spring(dampingRatio = 1f, stiffness = 500f)
         val DefaultEffects: SpringSpec<Any> = spring(dampingRatio = 1f, stiffness = 1600f)
         val FastEffects: SpringSpec<Any> = spring(dampingRatio = 1f, stiffness = 3800f)
         val SlowEffects: SpringSpec<Any> = spring(dampingRatio = 1f, stiffness = 800f)
@@ -149,8 +153,9 @@ private val PlaybackWaveCycle = (40 * Math.PI).toFloat()
 @Composable
 internal fun rememberPlaybackWavePhase(running: Boolean): State<Float> {
     val phase = remember { Animatable(0f) }
-    LaunchedEffect(running) {
-        if (running) {
+    val active = running && rememberPageOnTop()
+    LaunchedEffect(active) {
+        if (active) {
             val start = phase.value % PlaybackWaveCycle
             phase.snapTo(start)
             phase.animateTo(
@@ -272,9 +277,6 @@ class VeritasHaptics internal constructor(private val haptics: HapticFeedback) {
     /** A long press was recognised. Only for actual long presses. */
     fun longPress() = haptics.performHapticFeedback(HapticFeedbackType.LongPress)
 
-    /** A context menu opened. */
-    fun contextMenu() = haptics.performHapticFeedback(HapticFeedbackType.ContextClick)
-
     /** A drag crossed the point where releasing would commit it. */
     fun threshold() = haptics.performHapticFeedback(HapticFeedbackType.GestureThresholdActivate)
 }
@@ -328,30 +330,6 @@ fun rememberSliderHaptics(
 }
 
 /**
- * The integer counterpart of [rememberSliderHaptics], for scrubbers that are
- * already discrete — a page slider, a chapter picker. Ticks whenever the value
- * lands on a different step.
- */
-@Composable
-fun rememberStepHaptics(
-    value: Int,
-    onValueChange: (Int) -> Unit
-): (Int) -> Unit {
-    val haptics = rememberVeritasHaptics()
-    val lastValue = remember { mutableIntStateOf(value) }
-    val latest by rememberUpdatedState(onValueChange)
-    return remember(haptics) {
-        { newValue: Int ->
-            if (newValue != lastValue.intValue) {
-                lastValue.intValue = newValue
-                haptics.tick()
-            }
-            latest(newValue)
-        }
-    }
-}
-
-/**
  * A [Switch] that reports its own flip.
  *
  * Material's Switch performs no haptic feedback of its own (verified against
@@ -366,16 +344,31 @@ fun VeritasSwitch(
     modifier: Modifier = Modifier,
     enabled: Boolean = true
 ) {
-    val haptics = rememberVeritasHaptics()
-    Switch(
-        checked = checked,
-        onCheckedChange = onCheckedChange?.let { callback ->
-            { newValue: Boolean ->
-                haptics.toggle(newValue)
-                callback(newValue)
-            }
-        },
-        modifier = modifier,
-        enabled = enabled
-    )
+    // Since 16 December 2026 every kit switch gives the on/off feel itself; this name stays for its call sites.
+    com.veritas.reader.ui.kit.Switch(checked = checked, onCheckedChange = onCheckedChange, modifier = modifier, enabled = enabled)
 }
+
+/**
+ * A cover that can be tapped: it sinks a little under the finger instead of showing a ripple across the artwork.
+ * Covers are tapped tens of times a day, so the press is small and quick, and Reduce motion leaves only the tap.
+ */
+@Composable
+fun Modifier.coverClick(onClickLabel: String? = null, enabled: Boolean = true, onClick: () -> Unit): Modifier {
+    val source = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
+    return this.pressScale(source, pressedScale = .96f)
+        .clickable(source, indication = null, enabled = enabled, onClickLabel = onClickLabel,
+            role = androidx.compose.ui.semantics.Role.Button, onClick = onClick)
+}
+
+/** An arrow that turns to show a section opening or closing, rather than being swapped for another. */
+@Composable
+fun Modifier.expandTurn(expanded: Boolean): Modifier {
+    val turn by androidx.compose.animation.core.animateFloatAsState(if (expanded) 180f else 0f, VeritasMotion.spatialFast(), label = "expandTurn")
+    return this.graphicsLayer { rotationZ = turn }
+}
+
+/** Strong ease-out for anything appearing or leaving: quick at the start, where the eye is (2026-12-15 animation pass). */
+val VernEaseOut = androidx.compose.animation.core.CubicBezierEasing(0.23f, 1f, 0.32f, 1f)
+
+/** A panel sliding over the screen, such as the side menu: the iOS drawer curve. */
+val VernEaseDrawer = androidx.compose.animation.core.CubicBezierEasing(0.32f, 0.72f, 0f, 1f)

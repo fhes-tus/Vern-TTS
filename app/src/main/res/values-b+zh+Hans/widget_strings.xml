@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="l10n_widget_0" formatted="false">"抽认卡集"</string>
-    <string name="l10n_widget_1" formatted="false">"暂无抽认卡 📚"</string>
+    <string name="l10n_widget_1" formatted="false">"暂无抽认卡"</string>
     <string name="l10n_widget_2" formatted="false">"在学习中心创建或导入卡片"</string>
     <string name="l10n_widget_3" formatted="false">"选择抽认卡集 📚"</string>
     <string name="l10n_widget_4" formatted="false">"复习 ›"</string>

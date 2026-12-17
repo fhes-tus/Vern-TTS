@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="reader_dock_tools">पढ़ने और सुनने के टूल</string>
+    <string name="reader_dock_text_smaller">छोटा टेक्स्ट</string>
+    <string name="reader_dock_text_larger">बड़ा टेक्स्ट</string>
+    <string name="reader_dock_book_notes">किताब के नोट्स</string>
+    <string name="reader_dock_page_effects">पेज इफ़ेक्ट</string>
+    <string name="reader_dock_scrolling">स्क्रॉलिंग</string>
+    <string name="reader_dock_voice_list">आवाज़ों की सूची</string>
+    <string name="reader_dock_advanced_voice_settings">उन्नत आवाज़ सेटिंग</string>
+    <string name="reader_dock_preview_voice">इस आवाज़ का नमूना सुनें</string>
+    <string name="reader_dock_no_voices">इस भाषा के लिए अभी कोई आवाज़ नहीं है।</string>
+    <string name="reader_fonts_download">डाउनलोड करें</string>
+    <string name="reader_fonts_delete">हटाएँ</string>
+    <string name="reader_fonts_add">फ़ॉन्ट जोड़ें</string>
+    <string name="reader_fonts_search">फ़ॉन्ट खोजें</string>
+    <string name="reader_fonts_source">GitHub पर Google Fonts से</string>
+    <string name="reader_fonts_offline">GitHub तक नहीं पहुँच सके। अपना कनेक्शन जाँचें और फिर कोशिश करें।</string>
+    <string name="reader_fonts_retry">फिर कोशिश करें</string>
+    <string name="reader_fonts_download_failed">यह फ़ॉन्ट डाउनलोड नहीं हो सका।</string>
+    <string name="reader_dock_page">पेज %1$s / %2$s</string>
+    <string name="reader_dock_timer_left">%1$s बाकी</string>
+    <string name="reader_dock_timer_end_of_section">सेक्शन के अंत तक</string>
+    <string name="reader_dock_system_voice">सिस्टम आवाज़</string>
+    <string name="reader_paper_aged">पुराना कागज़</string>
+</resources>

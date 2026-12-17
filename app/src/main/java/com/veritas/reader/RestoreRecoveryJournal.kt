@@ -34,8 +34,10 @@ internal object RestoreRecoveryJournal {
         check(prefs.edit().putString("last_restore_commit", files.id).commit()) { "Could not publish restored preferences." }
         database.execSQL("INSERT INTO restore_commits(id) VALUES(?)", arrayOf(files.id))
     }
+    /** True while a restore is running or was cut short. */
+    fun isPending(root: File): Boolean = !File(root, "restore_transactions").listFiles().isNullOrEmpty()
     fun recover(root: File, prefs: SharedPreferences, database: SQLiteDatabase) {
-        if (File(root, "restore_transactions").listFiles().isNullOrEmpty()) return
+        if (!isPending(root)) return
         ensureTable(database)
         RestoreFileTransaction.recoverPending(root, { id ->
             database.rawQuery("SELECT 1 FROM restore_commits WHERE id = ?", arrayOf(id)).use { it.moveToFirst() }
@@ -57,5 +59,6 @@ internal object RestoreRecoveryJournal {
             check(editor.commit()) { "Could not recover preferences after interrupted restore." }
         })
         database.delete("restore_commits", null, null)
+        ReadingSessionStore.invalidate()
     }
 }

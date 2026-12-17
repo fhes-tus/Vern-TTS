@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="reader_dock_tools">Herramientas de lectura y escucha</string>
+    <string name="reader_dock_text_smaller">Texto más pequeño</string>
+    <string name="reader_dock_text_larger">Texto más grande</string>
+    <string name="reader_dock_book_notes">Notas del libro</string>
+    <string name="reader_dock_page_effects">Efectos de página</string>
+    <string name="reader_dock_scrolling">Desplazamiento</string>
+    <string name="reader_dock_voice_list">Lista de voces</string>
+    <string name="reader_dock_advanced_voice_settings">Ajustes de voz avanzados</string>
+    <string name="reader_dock_preview_voice">Escuchar una muestra de esta voz</string>
+    <string name="reader_dock_no_voices">Aún no hay voces para este idioma.</string>
+    <string name="reader_fonts_download">Descargar</string>
+    <string name="reader_fonts_delete">Eliminar</string>
+    <string name="reader_fonts_add">Añadir fuentes</string>
+    <string name="reader_fonts_search">Buscar fuentes</string>
+    <string name="reader_fonts_source">De Google Fonts en GitHub</string>
+    <string name="reader_fonts_offline">No se pudo conectar con GitHub. Revisa tu conexión e inténtalo de nuevo.</string>
+    <string name="reader_fonts_retry">Reintentar</string>
+    <string name="reader_fonts_download_failed">No se pudo descargar esa fuente.</string>
+    <string name="reader_dock_page">Página %1$s de %2$s</string>
+    <string name="reader_dock_timer_left">Quedan %1$s</string>
+    <string name="reader_dock_timer_end_of_section">Hasta el final de la sección</string>
+    <string name="reader_dock_system_voice">Voz del sistema</string>
+    <string name="reader_paper_aged">Papel envejecido</string>
+</resources>
