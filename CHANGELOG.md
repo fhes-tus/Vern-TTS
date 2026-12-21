@@ -1,6 +1,6 @@
 # Changelog
 
-## [3.1.0] - 2026-12-21 - redesign release (code 56)
+## [3.1.0] - 2026-12-21 - redesign release (code 57)
 
 - Redesigned app with four theme packs, a new reader with page curl and aged paper, books read in place, whole-sentence PDF highlight, illustrated classic EPUBs, Kitten as the most natural voice, backup choices and multi-select. Full notes: [release/v3.1.0/RELEASE_NOTES.md](release/v3.1.0/RELEASE_NOTES.md).
 

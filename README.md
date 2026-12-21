@@ -67,7 +67,7 @@ Designed with an **offline-first, privacy-respecting philosophy**, your library,
 - Kitten is the most natural voice, and sentences that run over a page are voiced as one.
 - Quick or full backups with Manage backups, and multi-select in Notes, the Library and the file browser.
 
-The Android release is **3.1.0, build 56**. [Release notes](release/v3.1.0/RELEASE_NOTES.md) · [Releases](https://github.com/fhes-tus/Vern-TTS/releases) · [Website](https://fhes-tus.github.io/Vern-TTS/). Older versions are summarised in the [changelog](CHANGELOG.md).
+The Android release is **3.1.0, build 57**. [Release notes](release/v3.1.0/RELEASE_NOTES.md) · [Releases](https://github.com/fhes-tus/Vern-TTS/releases) · [Website](https://fhes-tus.github.io/Vern-TTS/). Older versions are summarised in the [changelog](CHANGELOG.md).
 
 ## 🚀 Key Features
 
