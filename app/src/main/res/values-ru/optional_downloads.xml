@@ -9,7 +9,6 @@
     <string name="voice_delete_title">"Удалить %1$s?"</string>
     <string name="voice_delete_notice">"Удалить этот загруженный голос из памяти устройства? Позже его можно загрузить снова."</string>
     <string name="voice_delete_shared_notice">"Все восемь голосов Kitten используют общую модель. Удаление пакета удалит из памяти все восемь голосов. Позже их можно загрузить снова."</string>
-    <string name="voice_delete_studio_notice">"Все голоса Studio используют общую модель. Удаление пакета удалит из памяти все голоса Studio. Позже их можно загрузить снова."</string>
     <string name="voice_delete_failed">"Не удалось удалить голос. Приостановите чтение, дождитесь завершения прослушивания образца или экспорта аудио и отмените загрузку голоса перед повторной попыткой."</string>
     <string name="voice_cancel_download">"Отменить загрузку"</string>
     <string name="voice_shared_package_size">"Всего %1$s МБ · включает все голоса (%2$d)"</string>

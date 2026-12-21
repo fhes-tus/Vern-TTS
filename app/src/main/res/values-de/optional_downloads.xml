@@ -9,7 +9,6 @@
     <string name="voice_delete_title">"%1$s löschen?"</string>
     <string name="voice_delete_notice">"Diese heruntergeladene Stimme aus dem Speicher entfernen? Du kannst sie später erneut herunterladen."</string>
     <string name="voice_delete_shared_notice">"Alle acht Kitten-Stimmen verwenden ein gemeinsames Modell. Beim Löschen dieses Pakets werden alle acht Stimmen aus dem Speicher entfernt. Du kannst sie später erneut herunterladen."</string>
-    <string name="voice_delete_studio_notice">"Alle Studio-Stimmen verwenden ein gemeinsames Modell. Beim Löschen dieses Pakets werden alle Studio-Stimmen aus dem Speicher entfernt. Du kannst sie später erneut herunterladen."</string>
     <string name="voice_delete_failed">"Die Stimme konnte nicht gelöscht werden. Pausiere das Lesen, warte auf das Ende von Sprachvorschau oder Audioexport und brich den Download vor einem erneuten Versuch ab."</string>
     <string name="voice_cancel_download">"Download abbrechen"</string>
     <string name="voice_shared_package_size">"Insgesamt %1$s MB · enthält alle %2$d Stimmen"</string>

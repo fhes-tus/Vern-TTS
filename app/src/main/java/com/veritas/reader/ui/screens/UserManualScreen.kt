@@ -407,7 +407,7 @@ internal fun vernManualSections(): List<ManualSection> {
             ManualSection(
                 title = "Audio & Narration",
                 icon = Icons.Outlined.RecordVoiceOver,
-                description = "Vern Studio & Lite offline neural voices, narration studio, and sleep timer",
+                description = "Kitten and Vern Lite offline neural voices, narration studio, and sleep timer",
                 chapters = listOf(
                     ManualChapter(
                         title = "Listen & Playback Controls",
@@ -427,17 +427,17 @@ internal fun vernManualSections(): List<ManualSection> {
                     ManualChapter(
                         title = "Voice Studio & Offline Neural Voices",
                         icon = Icons.Outlined.RecordVoiceOver,
-                        subtitle = "Vern Studio (Kokoro) & Vern Lite (Piper)",
+                        subtitle = "Kitten & Vern Lite (Piper)",
                         content = "Use your phone’s text-to-speech or choose a Vern voice. In Voice and language, expand Vern voice models to download a model for offline reading. Use Sample to hear the active voice.",
                         ctaText = "Manage Voice Settings",
                         ctaAction = "voice_studio",
                         flowSteps = listOf(
                             "Open Settings -> Voice Studio",
-                            "Select Vern Studio or Vern Lite",
+                            "Select Kitten or Vern Lite",
                             "Download voice models and audition voice presets"
                         ),
                         imageResId = R.drawable.manual_voice_language,
-                        tags = listOf("voice", "engine", "tts", "vern studio", "kokoro", "vern lite", "piper", "offline", "neural voice")
+                        tags = listOf("voice", "engine", "tts", "kitten", "vern lite", "piper", "offline", "neural voice")
                     ),
                     ManualChapter(
                         title = "Personal Cloud Voices (BYOK)",

@@ -67,7 +67,6 @@ internal fun localizedSettingsOption(label: String): String {
         "Underscore text" -> R.string.settings_option_underscore_text
         "Starred text" -> R.string.settings_option_starred_text
         "Keep marked words" -> R.string.settings_option_keep_marked_words
-        "Richest, most expressive voices — 28 English speakers in one 126MB download. Heavy: on mid-range phones it pauses between sentences." -> R.string.settings_option_richest_most_expressive_voices_28_english_speakers_in_one_126mb_d
         "12 UK and US voices, about 20MB each. Select several to download together; additional downloads wait their turn." -> R.string.settings_option_12_uk_and_us_voices_about_20mb_each_select_several_to_download_to
         else -> return label
     }

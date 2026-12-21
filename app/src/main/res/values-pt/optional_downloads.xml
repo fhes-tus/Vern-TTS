@@ -9,7 +9,6 @@
     <string name="voice_delete_title">"Excluir %1$s?"</string>
     <string name="voice_delete_notice">"Remover esta voz baixada do armazenamento? Você poderá baixá-la novamente depois."</string>
     <string name="voice_delete_shared_notice">"As oito vozes do Kitten compartilham um modelo. Excluir este pacote remove as oito vozes do armazenamento. Você poderá baixá-las novamente depois."</string>
-    <string name="voice_delete_studio_notice">"Todas as vozes do Studio compartilham um modelo. Excluir este pacote remove todas as vozes do Studio do armazenamento. Você poderá baixá-las novamente depois."</string>
     <string name="voice_delete_failed">"Não foi possível excluir a voz. Pause a leitura, aguarde o fim das prévias ou exportações de voz e cancele o download antes de tentar novamente."</string>
     <string name="voice_cancel_download">"Cancelar download"</string>
     <string name="voice_shared_package_size">"%1$s MB no total · inclui todas as %2$d vozes"</string>

@@ -125,7 +125,6 @@
     <string name="voice_download_retrying" formatted="false">"Соединение прервано. Повторная попытка…"</string>
     <string name="voice_download_title">"Загрузить %1$s?.. 1.)-и"</string>
     <string name="voice_download_notice">"О том, что %1$s Мб для загрузки. Установке нужно дополнительное пространство для распаковки. После установки этот голос работает отключённо. %2$s"</string>
-    <string name="voice_studio_help" formatted="false">"Студия делится одной поставкой на английском языке. что телефоны могут замедлиться, пока будет создан следующий матч.я. // ♪/_BAR__ ~AFI_BU_B_BR}…а…. …то и"</string>
     <string name="voice_lite_help" formatted="false">"Литер загрузит один английский голос за раз, примерно 64—77 Мб каждый. Обычно легче бегать, чем студия; произношение и естественность различаются по голосу и тексту. . /i.."</string>
     <string name="voice_kitten_help" formatted="false">"Киттен Нано 0,8 включает восемь голосов английского в одном общем загрузке. Эта модель отличается от коттена, голоса облаков; скорость и ясность зависят от вашего телефона и текста.ЯЛ.ЯЗОЯТ:ЯЯЯЯЯЯЯЯЯЯЯЯЯЯЯЯЯЯЯЯЯЯЯЯЯЯЯЯЯЯЯЯЯЯЯЯЯЯЯЯЯЯЯЯЯЯЯЯЯЯЯЯЯЯЯЯЯЯЯЯЯЯСЯГЯЯЯЯЯЯЯЯЯЯЯЯЯЯЯЯЯЯЯЯЯЯЯЯЯЯЯЯЯЯЯЯЯЯЯЯЯЯЯЯЯЯЯЯЯЯЯЯВЯЯЯЯЯЯЯЯЯЯЯЯЯЯЯЯЯЯЯЯЯЯЯЯ В ТОВЯЯЯЯЯЯЯЯЯЯВЯВ В ТО ВЕЯВЧА В ТО В ТО В ТОВЯВ В ТОВ В ТО В ТОВЧЕЕЕЕЕЕЕЕЕВ В ТО В ТО В ТО В ТО В ТО В ТО В ТО"</string>
     <string name="voice_list_expanded" formatted="false">"Расширение"</string>
@@ -1015,7 +1014,6 @@
     <string name="ui_stop_recording" formatted="false">"Остановить запись ο.-"</string>
     <string name="ui_storage" formatted="false">"Хранение ο'"</string>
     <string name="ui_streaks" formatted="false">"Стрики ο."</string>
-    <string name="ui_studio" formatted="false">"Студия οbjec"</string>
     <string name="ui_study" formatted="false">"Учёба"</string>
     <string name="ui_study_guide_pdf" formatted="false">"Руководство по подготовке кадров ѕƒФ.-"</string>
     <string name="ui_study_hub" formatted="false">"Учебный центр"</string>
@@ -1305,7 +1303,6 @@
     <string name="settings_option_underscore_text" formatted="false">"Подсказочный текст.,-"</string>
     <string name="settings_option_starred_text" formatted="false">"Звездный текст.,:"</string>
     <string name="settings_option_keep_marked_words" formatted="false">"Сохранить помеченные слова ο.,-:.."</string>
-    <string name="settings_option_richest_most_expressive_voices_28_english_speakers_in_one_126mb_d" formatted="false">"Самые богатые, самые выразительные голоса — 28 англичан в одной скачивании 126-мб.ль: на телефоне среднего радиуса действия он останавливается между предложениями. you medi-regional that is under people moulations is be settle und subs through chang"</string>
     <string name="settings_option_12_uk_and_us_voices_about_20mb_each_select_several_to_download_to" formatted="false">"12 голосов в Великобритании и США, примерно 20 MB каждый. Выберите несколько для совместной загрузки; дополнительные загрузки будут ждать своего поворота.:.. . ../_BAR_150212 голосов в Соединенном Королевстве и США"</string>
     <string name="settings_clean_repeated_headers_and_footers" formatted="false">"Чистая многократная заголовки и ступни. .. . /-: (@"</string>
     <string name="settings_remove_page_numbers" formatted="false">"Удалить номера страниц ο, что вы не знаете, о чем я говорю"</string>

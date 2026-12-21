@@ -1293,7 +1293,7 @@ class DocumentRepository(context: Context, internal val dbHelper: VeritasDatabas
         return if (detectedEngine != null && !VoiceManager.isVeritasEngine(loaded.enginePackage)) {
             loaded.copy(
                 enginePackage = detectedEngine,
-                engineLabel = when(detectedEngine) { VoiceManager.VERITAS_LITE -> "Vern Lite"; VoiceManager.KITTEN -> "Kitten"; else -> "Vern Studio" }
+                engineLabel = when(detectedEngine) { VoiceManager.VERITAS_LITE -> "Vern Lite"; else -> "Kitten" }
             )
         } else {
             loaded
@@ -1308,7 +1308,7 @@ class DocumentRepository(context: Context, internal val dbHelper: VeritasDatabas
             settings.enginePackage
         }
         val resolvedEngineLabel = if (detectedEngine != null && !VoiceManager.isVeritasEngine(settings.enginePackage)) {
-            when(detectedEngine) { VoiceManager.VERITAS_LITE -> "Vern Lite"; VoiceManager.KITTEN -> "Kitten"; else -> "Vern Studio" }
+            when(detectedEngine) { VoiceManager.VERITAS_LITE -> "Vern Lite"; else -> "Kitten" }
         } else {
             settings.engineLabel.ifBlank { "System default" }
         }

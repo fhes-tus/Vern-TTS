@@ -125,7 +125,6 @@
     <string name="voice_download_retrying" formatted="false">"A ligação foi interrompida."</string>
     <string name="voice_download_title">"Baixar %1$s ?"</string>
     <string name="voice_download_notice">"Sobre %1$s MB para download. A instalação precisa de espaço extra para desfazer as malas. Após a instalação, esta voz funciona offline. %2$s"</string>
-    <string name="voice_studio_help" formatted="false">"O estúdio compartilha um pacote em suas vozes em inglês. A narração expressa, mas os telefones mais lentos podem parar enquanto a próxima passagem é gerada."</string>
     <string name="voice_lite_help" formatted="false">"Lite baixa uma voz inglesa de cada vez, cerca de 64-77 MB cada. Normalmente mais leve para correr do que o Studio; pronúncia e naturalidade variam por voz e texto."</string>
     <string name="voice_kitten_help" formatted="false">"O Kitten Nano 0.8 inclui oito vozes inglesas num download partilhado. Este modelo offline difere das vozes de nuvem do Kitten; a velocidade e clareza dependem do seu celular e do texto."</string>
     <string name="voice_list_expanded" formatted="false">"Expandido"</string>
@@ -1015,7 +1014,6 @@
     <string name="ui_stop_recording" formatted="false">"Parar a Gravação"</string>
     <string name="ui_storage" formatted="false">"Armazenamento"</string>
     <string name="ui_streaks" formatted="false">"Rastreios"</string>
-    <string name="ui_studio" formatted="false">"Estúdio"</string>
     <string name="ui_study" formatted="false">"Estudo"</string>
     <string name="ui_study_guide_pdf" formatted="false">"Guia de Estudo PDF"</string>
     <string name="ui_study_hub" formatted="false">"Central de estudos"</string>
@@ -1305,7 +1303,6 @@
     <string name="settings_option_underscore_text" formatted="false">"Sub-arranque o texto"</string>
     <string name="settings_option_starred_text" formatted="false">"Texto estrelado"</string>
     <string name="settings_option_keep_marked_words" formatted="false">"Manter as palavras marcadas"</string>
-    <string name="settings_option_richest_most_expressive_voices_28_english_speakers_in_one_126mb_d" formatted="false">"Vozes mais ricas e expressivas — 28 falantes de inglês em um download 126MB. Pesado: em telefones de médio alcance pausa entre frases."</string>
     <string name="settings_option_12_uk_and_us_voices_about_20mb_each_select_several_to_download_to" formatted="false">"12 vozes do Reino Unido e dos EUA, cerca de 20MB cada. Selecione vários para baixar juntos; downloads adicionais esperar sua vez."</string>
     <string name="settings_clean_repeated_headers_and_footers" formatted="false">"Limpar cabeçalhos e rodapés repetidos"</string>
     <string name="settings_remove_page_numbers" formatted="false">"Remover os números de página"</string>

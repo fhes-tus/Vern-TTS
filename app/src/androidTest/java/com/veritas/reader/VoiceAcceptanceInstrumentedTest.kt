@@ -112,7 +112,7 @@ class VoiceAcceptanceInstrumentedTest {
             network.getNetworkCapabilities(network.activeNetwork)?.hasTransport(android.net.NetworkCapabilities.TRANSPORT_WIFI) == true)
         org.junit.Assume.assumeFalse(VoiceModelManager.downloadState.value.values.any { it is DownloadState.Downloading })
         withContext(Dispatchers.IO) {
-            for (id in listOf("piper_en_us_ryan", "kokoro_af_heart", "kitten_0")) {
+            for (id in listOf("piper_en_us_ryan", "kitten_0")) {
                 val voice = VoiceModelManager.availableVoices.first { it.id == id }
                 assertTrue("Public model download failed: $id",VoiceModelManager.downloadVoice(downloadContext,voice))
                 assertTrue(VoiceModelManager.isVoiceInstalled(downloadContext,id))
@@ -128,7 +128,7 @@ class VoiceAcceptanceInstrumentedTest {
             "Listen: “Take a breath,” she said; “then begin.”" to "Listen: Take a breath, she said; then begin.",
             "First,, breathe; ; then wait…" to "First, breathe; then wait.",
         )
-        val voiceIds = listOf("kitten_0", "piper_en_us_ryan", "kokoro_af_heart")
+        val voiceIds = listOf("kitten_0", "piper_en_us_ryan")
         for (id in voiceIds) {
             if (!VoiceModelManager.isVoiceInstalled(downloadContext, id)) {
                 val descriptor = VoiceModelManager.availableVoices.first { it.id == id }
@@ -139,8 +139,7 @@ class VoiceAcceptanceInstrumentedTest {
             for (id in voiceIds) {
                 val engine: TtsEngine = when (id) {
                     "kitten_0" -> KittenEngine(downloadContext, id)
-                    "piper_en_us_ryan" -> PiperEngine(downloadContext, id)
-                    else -> KokoroTtsEngine(downloadContext, id)
+                    else -> PiperEngine(downloadContext, id)
                 }
                 try {
                     for ((index, pair) in cases.withIndex()) {

@@ -1,7 +1,7 @@
 package com.veritas.reader.tts
 
 /**
- * Common interface for all TTS engines (System TextToSpeech, Kokoro, Piper).
+ * Common interface for all TTS engines (System TextToSpeech, Kitten, Piper).
  * Keeps playback and UI code agnostic of the underlying TTS synthesis implementation.
  */
 interface TtsEngine {

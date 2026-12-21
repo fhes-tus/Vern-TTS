@@ -25,7 +25,6 @@ internal class MixedAudioExporter(private val context: Context,
         val manager = AudioExportManager(context)
         var neural: TtsEngine? = null; var neuralVoice = ""
         var neuralShaping: Boolean? = null
-        var graphPool: com.veritas.reader.tts.KokoroGraphPool? = null
         var android: TextToSpeech? = null; var androidPackage: String? = null
         var parts = 0
         try {
@@ -41,7 +40,6 @@ internal class MixedAudioExporter(private val context: Context,
                     if (segment.leadingPauseMs > 0) writer.append(ShortArray((segment.leadingPauseMs.coerceIn(0, 10000) * (EXPORT_SAMPLE_RATE / 1000)).toInt())) { coroutineContext.ensureActive() }
                     if (segment.family == SpeechEngineFamily.ANDROID) {
                         neural?.shutdown(); neural = null; neuralVoice = ""
-                        graphPool?.close(); graphPool = null
                         if (renderAndroid != null) renderAndroid.invoke(segment, part)
                         else {
                             if (android == null || androidPackage != segment.voice.enginePackage) {
@@ -69,12 +67,8 @@ internal class MixedAudioExporter(private val context: Context,
                             val voice = segment.voice.voiceName
                             neural = if (createNeural != null) createNeural.invoke(voice) else {
                                 require(VoiceModelManager.isVoiceInstalled(context, voice)) { "Download $voice before exporting." }
-                                if (segment.family == SpeechEngineFamily.PIPER) {
-                                    graphPool?.close(); graphPool = null; PiperEngine(context, voice)
-                                } else if(segment.family == SpeechEngineFamily.KITTEN) {
-                                    graphPool?.close(); graphPool = null; com.veritas.reader.tts.KittenEngine(context,voice)
-                                } else (graphPool ?: com.veritas.reader.tts.KokoroGraphPool(context).also { graphPool = it })
-                                    .voice(voice, segment.voice.voiceShaping)
+                                if (segment.family == SpeechEngineFamily.PIPER) PiperEngine(context, voice)
+                                else com.veritas.reader.tts.KittenEngine(context, voice)
                             }
                             neuralVoice = voice; neuralShaping = segment.voice.voiceShaping
                         }
@@ -95,6 +89,6 @@ internal class MixedAudioExporter(private val context: Context,
             Files.move(partial.toPath(), final.toPath(), StandardCopyOption.ATOMIC_MOVE)
             AudioExportManager.ExportResult(final, name, parts)
         } catch (error: Throwable) { final.delete(); throw error }
-        finally { partial.delete(); part.delete(); neural?.shutdown(); graphPool?.close(); android?.stop(); android?.shutdown() }
+        finally { partial.delete(); part.delete(); neural?.shutdown(); android?.stop(); android?.shutdown() }
     }
 }

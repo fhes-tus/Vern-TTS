@@ -1289,9 +1289,8 @@ internal fun ReaderVoiceListSheet(
     // Voice types, in the same order as Voice & language's engine picker.
     val engineOptions = remember(engineControls.engines) {
         listOf(
-            com.veritas.reader.TtsEngineOption(VoiceManager.VERITAS_STUDIO, "Vern Studio"),
-            com.veritas.reader.TtsEngineOption(VoiceManager.VERITAS_LITE, "Vern Lite"),
-            com.veritas.reader.TtsEngineOption(VoiceManager.KITTEN, "Kitten")
+            com.veritas.reader.TtsEngineOption(VoiceManager.KITTEN, "Kitten"),
+            com.veritas.reader.TtsEngineOption(VoiceManager.VERITAS_LITE, "Vern Lite")
         ) + engineControls.engines.filterNot { VoiceManager.isVeritasEngine(it.packageName) }
     }
     // A Vern type with nothing downloaded is browsed here (to download a voice) without

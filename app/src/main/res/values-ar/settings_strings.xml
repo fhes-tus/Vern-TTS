@@ -87,7 +87,6 @@
     <string name="settings_option_red" formatted="false">"أحمر"</string>
     <string name="settings_option_references_n" formatted="false">"المراجع [n]"</string>
     <string name="settings_option_regex" formatted="false">"تعبير نمطي"</string>
-    <string name="settings_option_richest_most_expressive_voices_28_english_speakers_in_one_126mb_d" formatted="false">"أكثر الأصوات تعبيرًا: 28 متحدثًا بالإنجليزية في تنزيل واحد بحجم 126 MB. نموذج ثقيل؛ قد يتوقف بين الجمل على الهواتف المتوسطة."</string>
     <string name="settings_option_ruled_lines" formatted="false">"مسطّر"</string>
     <string name="settings_option_save_a_reading_first" formatted="false">"احفظ قراءة أولًا."</string>
     <string name="settings_option_slow_soothing_mellow_tone_for_quiet_night_time_listening" formatted="false">"نبرة بطيئة وهادئة ومريحة للاستماع الليلي."</string>
@@ -250,7 +249,6 @@
     <string name="ui_spoken_result" formatted="false">"النتيجة المنطوقة"</string>
     <string name="ui_start_page" formatted="false">"صفحة البداية"</string>
     <string name="ui_stop_preview" formatted="false">"إيقاف المعاينة"</string>
-    <string name="ui_studio" formatted="false">"Studio"</string>
     <string name="ui_swipe_effect" formatted="false">"تأثير السحب"</string>
     <string name="ui_syntax_guide" formatted="false">"دليل الصياغة"</string>
     <string name="ui_system_tts_settings" formatted="false">"إعدادات تحويل النص إلى كلام للنظام"</string>

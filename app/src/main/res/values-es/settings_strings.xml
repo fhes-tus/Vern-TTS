@@ -87,7 +87,6 @@
     <string name="settings_option_red" formatted="false">"Rojo"</string>
     <string name="settings_option_references_n" formatted="false">"Referencias [n]"</string>
     <string name="settings_option_regex" formatted="false">"Expresión regular"</string>
-    <string name="settings_option_richest_most_expressive_voices_28_english_speakers_in_one_126mb_d" formatted="false">"Las voces más expresivas: 28 voces en inglés en una descarga de 126 MB. Exigente: puede pausar entre frases en teléfonos de gama media."</string>
     <string name="settings_option_ruled_lines" formatted="false">"Con líneas"</string>
     <string name="settings_option_save_a_reading_first" formatted="false">"Guarda primero una lectura."</string>
     <string name="settings_option_slow_soothing_mellow_tone_for_quiet_night_time_listening" formatted="false">"Tono lento, suave y relajante para escuchar por la noche."</string>
@@ -250,7 +249,6 @@
     <string name="ui_spoken_result" formatted="false">"Resultado hablado"</string>
     <string name="ui_start_page" formatted="false">"Página inicial"</string>
     <string name="ui_stop_preview" formatted="false">"Detener prueba"</string>
-    <string name="ui_studio" formatted="false">"Studio"</string>
     <string name="ui_swipe_effect" formatted="false">"Efecto al deslizar"</string>
     <string name="ui_syntax_guide" formatted="false">"Guía de sintaxis"</string>
     <string name="ui_system_tts_settings" formatted="false">"Ajustes de voz del sistema"</string>

@@ -202,8 +202,6 @@ class PlaybackService : MediaSessionService() {
     internal var veritasAudioOutput: com.veritas.reader.tts.PcmAudioOutput? = null
     internal var veritasAudioVoiceId: String? = null
     internal var veritasVoiceShaping: Boolean? = null
-    internal var kokoroGraphPool: com.veritas.reader.tts.KokoroGraphPool? = null
-    internal var retiringKokoroGraphJob: kotlinx.coroutines.Job? = null
     internal var activeChunkSpeechText = ""
     internal var activeChunkBaseOffset = 0
     internal var activeSpokenText: SpokenText? = null

@@ -23,7 +23,7 @@ class VoicePackageFilesTest {
     }
 
     @Test fun failedPublicationRestoresTheWorkingPackage() {
-        val live = writePackage(File(temporary.root, "kokoro"), "working model")
+        val live = writePackage(File(temporary.root, "kitten-nano-08"), "working model")
         val stage = writePackage(File(temporary.root, "stage"), "new model")
 
         assertFalse(VoicePackageFiles.publish(stage, live, ::complete) { source, destination ->
@@ -51,7 +51,7 @@ class VoicePackageFilesTest {
     }
 
     @Test fun interruptedCleanupKeepsACompletePublicationAndExplicitDeletionRemovesBoth() {
-        val live = writePackage(File(temporary.root, "kokoro"), "new model")
+        val live = writePackage(File(temporary.root, "kitten-nano-08"), "new model")
         val previous = writePackage(VoicePackageFiles.previous(live), "old model")
 
         val selected = VoicePackageFiles.installedDirectory(live, ::complete)
@@ -62,7 +62,7 @@ class VoicePackageFilesTest {
     }
 
     @Test fun newPublicationMustBeCompleteBeforeTheRecoveryCopyIsDiscarded() {
-        val live = writePackage(File(temporary.root, "kokoro"), "working model")
+        val live = writePackage(File(temporary.root, "kitten-nano-08"), "working model")
         val stage = writePackage(File(temporary.root, "stage"), "new model")
 
         assertFalse(VoicePackageFiles.publish(stage, live, ::complete) { source, destination ->
@@ -75,7 +75,7 @@ class VoicePackageFilesTest {
     }
 
     @Test fun repairedPublicationReplacesADamagedTargetAndRetiresThePreviousCopy() {
-        val live = writePackage(File(temporary.root, "kokoro"), "")
+        val live = writePackage(File(temporary.root, "kitten-nano-08"), "")
         val previous = writePackage(VoicePackageFiles.previous(live), "working model")
         val stage = writePackage(File(temporary.root, "stage"), "new model")
         assertEquals(previous, VoicePackageFiles.installedDirectory(live, ::complete))

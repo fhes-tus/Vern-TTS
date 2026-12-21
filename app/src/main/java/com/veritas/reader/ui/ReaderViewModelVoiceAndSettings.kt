@@ -353,7 +353,6 @@ fun ReaderViewModel.selectVoice(voice: TtsVoiceOption) {
     val targetEngine = VoiceManager.engineForVoice(voice.name) ?: voice.enginePackage
     val targetEngineLabel = when (targetEngine) {
         VoiceManager.VERITAS_LITE -> "Vern Lite"
-        VoiceManager.VERITAS_STUDIO -> "Vern Studio"
         VoiceManager.KITTEN -> "Kitten"
         "" -> "System default"
         else -> state.ttsEngines.firstOrNull { it.packageName == targetEngine }?.label ?: targetEngine

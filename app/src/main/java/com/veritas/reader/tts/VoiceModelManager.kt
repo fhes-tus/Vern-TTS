@@ -47,7 +47,6 @@ sealed class DownloadState {
 }
 
 enum class OfflineEngineType {
-    KOKORO,
     PIPER,
     KITTEN
 }
@@ -79,29 +78,6 @@ object VoiceModelManager {
     private const val TAG = "VoiceModelManager"
     private const val PREFS_NAME = "veritas_offline_tts_prefs"
     private const val KEY_INSTALLED_VOICES = "installed_voice_ids"
-
-    /**
-     * Kokoro **int8 multi-lang v1.0** — the only release that matches this app.
-     *
-     * Its original 53 and updated 54 speakers use the same English ordering as [KokoroTtsEngine]'s speaker table
-     * expects (ids 0-27 are the English voices this catalog offers), and it ships the
-     * `lexicon-*.txt` files the engine needs. Its Chinese assets are removed after
-     * extraction — see [pruneNonEnglishAssets].
-     *
-     * The other candidates are all wrong for an English reader, and each was tried:
-     *  - `kokoro-en-v0_19` (305MB) has 11 speakers in a different order and ships
-     *    neither lexicon nor dict, so the engine cannot initialise against it.
-     *  - `kokoro-*-v1_1` is the Chinese release: 103 speakers of which only three
-     *    (af_maple, af_sol, bf_vale) are English. Every catalog voice would land on
-     *    a Chinese embedding.
-     * Do not "upgrade" this URL by version number without re-checking the speaker
-     * table — newer is not better here.
-     */
-    private const val KOKORO_MODEL_URL =
-        "https://github.com/k2-fsa/sherpa-onnx/releases/download/tts-models/kokoro-int8-multi-lang-v1_0.tar.bz2"
-
-    /** Speakers in kokoro-int8-multi-lang-v1_0; used to catch a mismatched package. */
-    const val KOKORO_EXPECTED_SPEAKERS = 53
 
     /** eSpeak dictionaries kept after pruning. Everything else is another language. */
     private val KEPT_ESPEAK_DICTS = setOf("en_dict")
@@ -151,14 +127,6 @@ object VoiceModelManager {
 
     val availablePackages = listOf(
         NeuralPackageDescriptor(
-            id = "veritas_studio_pack",
-            title = "Vern Studio",
-            description = "Richest, most expressive voices — 28 English speakers in one " +
-                "126MB download. Heavy: on mid-range phones it pauses between sentences.",
-            engineType = OfflineEngineType.KOKORO,
-            targetVoiceId = "kokoro_af_heart"
-        ),
-        NeuralPackageDescriptor(
             id = "veritas_lite_pack",
             title = "Vern Lite",
             description = "12 UK and US voices, about 64–77MB each. Select several " +
@@ -174,42 +142,6 @@ object VoiceModelManager {
      * Catalog of curated offline neural voices available for download.
      */
     private val baseVoices = listOf(
-        // Kokoro US Female
-        OfflineVoiceDescriptor("kokoro_af_heart", "Heart (US Female • Studio)", OfflineEngineType.KOKORO, "English (US)", "en-US", 126.0f, true, KOKORO_MODEL_URL),
-        OfflineVoiceDescriptor("kokoro_af_bella", "Bella (US Female • Studio)", OfflineEngineType.KOKORO, "English (US)", "en-US", 0.0f, false, KOKORO_MODEL_URL),
-        OfflineVoiceDescriptor("kokoro_af_nicole", "Nicole (US Female • Studio)", OfflineEngineType.KOKORO, "English (US)", "en-US", 0.0f, false, KOKORO_MODEL_URL),
-        OfflineVoiceDescriptor("kokoro_af_alloy", "Alloy (US Female • Studio)", OfflineEngineType.KOKORO, "English (US)", "en-US", 0.0f, false, KOKORO_MODEL_URL),
-        OfflineVoiceDescriptor("kokoro_af_aoede", "Aoede (US Female • Studio)", OfflineEngineType.KOKORO, "English (US)", "en-US", 0.0f, false, KOKORO_MODEL_URL),
-        OfflineVoiceDescriptor("kokoro_af_jessica", "Jessica (US Female • Studio)", OfflineEngineType.KOKORO, "English (US)", "en-US", 0.0f, false, KOKORO_MODEL_URL),
-        OfflineVoiceDescriptor("kokoro_af_kore", "Kore (US Female • Studio)", OfflineEngineType.KOKORO, "English (US)", "en-US", 0.0f, false, KOKORO_MODEL_URL),
-        OfflineVoiceDescriptor("kokoro_af_nova", "Nova (US Female • Studio)", OfflineEngineType.KOKORO, "English (US)", "en-US", 0.0f, false, KOKORO_MODEL_URL),
-        OfflineVoiceDescriptor("kokoro_af_river", "River (US Female • Studio)", OfflineEngineType.KOKORO, "English (US)", "en-US", 0.0f, false, KOKORO_MODEL_URL),
-        OfflineVoiceDescriptor("kokoro_af_sarah", "Sarah (US Female • Studio)", OfflineEngineType.KOKORO, "English (US)", "en-US", 0.0f, false, KOKORO_MODEL_URL),
-        OfflineVoiceDescriptor("kokoro_af_sky", "Sky (US Female • Studio)", OfflineEngineType.KOKORO, "English (US)", "en-US", 0.0f, false, KOKORO_MODEL_URL),
-
-        // Kokoro US Male
-        OfflineVoiceDescriptor("kokoro_am_adam", "Adam (US Male • Studio)", OfflineEngineType.KOKORO, "English (US)", "en-US", 0.0f, false, KOKORO_MODEL_URL),
-        OfflineVoiceDescriptor("kokoro_am_echo", "Echo (US Male • Studio)", OfflineEngineType.KOKORO, "English (US)", "en-US", 0.0f, false, KOKORO_MODEL_URL),
-        OfflineVoiceDescriptor("kokoro_am_eric", "Eric (US Male • Studio)", OfflineEngineType.KOKORO, "English (US)", "en-US", 0.0f, false, KOKORO_MODEL_URL),
-        OfflineVoiceDescriptor("kokoro_am_fenrir", "Fenrir (US Male • Studio)", OfflineEngineType.KOKORO, "English (US)", "en-US", 0.0f, false, KOKORO_MODEL_URL),
-        OfflineVoiceDescriptor("kokoro_am_liam", "Liam (US Male • Studio)", OfflineEngineType.KOKORO, "English (US)", "en-US", 0.0f, false, KOKORO_MODEL_URL),
-        OfflineVoiceDescriptor("kokoro_am_michael", "Michael (US Male • Studio)", OfflineEngineType.KOKORO, "English (US)", "en-US", 0.0f, false, KOKORO_MODEL_URL),
-        OfflineVoiceDescriptor("kokoro_am_onyx", "Onyx (US Male • Studio)", OfflineEngineType.KOKORO, "English (US)", "en-US", 0.0f, false, KOKORO_MODEL_URL),
-        OfflineVoiceDescriptor("kokoro_am_puck", "Puck (US Male • Studio)", OfflineEngineType.KOKORO, "English (US)", "en-US", 0.0f, false, KOKORO_MODEL_URL),
-        OfflineVoiceDescriptor("kokoro_am_santa", "Santa (US Male • Studio)", OfflineEngineType.KOKORO, "English (US)", "en-US", 0.0f, false, KOKORO_MODEL_URL),
-
-        // Kokoro UK Female
-        OfflineVoiceDescriptor("kokoro_bf_emma", "Emma (UK Female • Studio)", OfflineEngineType.KOKORO, "English (UK)", "en-GB", 0.0f, false, KOKORO_MODEL_URL),
-        OfflineVoiceDescriptor("kokoro_bf_isabella", "Isabella (UK Female • Studio)", OfflineEngineType.KOKORO, "English (UK)", "en-GB", 0.0f, false, KOKORO_MODEL_URL),
-        OfflineVoiceDescriptor("kokoro_bf_alice", "Alice (UK Female • Studio)", OfflineEngineType.KOKORO, "English (UK)", "en-GB", 0.0f, false, KOKORO_MODEL_URL),
-        OfflineVoiceDescriptor("kokoro_bf_lily", "Lily (UK Female • Studio)", OfflineEngineType.KOKORO, "English (UK)", "en-GB", 0.0f, false, KOKORO_MODEL_URL),
-
-        // Kokoro UK Male
-        OfflineVoiceDescriptor("kokoro_bm_george", "George (UK Male • Studio)", OfflineEngineType.KOKORO, "English (UK)", "en-GB", 0.0f, false, KOKORO_MODEL_URL),
-        OfflineVoiceDescriptor("kokoro_bm_fable", "Fable (UK Male • Studio)", OfflineEngineType.KOKORO, "English (UK)", "en-GB", 0.0f, false, KOKORO_MODEL_URL),
-        OfflineVoiceDescriptor("kokoro_bm_lewis", "Lewis (UK Male • Studio)", OfflineEngineType.KOKORO, "English (UK)", "en-GB", 0.0f, false, KOKORO_MODEL_URL),
-        OfflineVoiceDescriptor("kokoro_bm_daniel", "Daniel (UK Male • Studio)", OfflineEngineType.KOKORO, "English (UK)", "en-GB", 0.0f, false, KOKORO_MODEL_URL),
-
         // Piper Light Voices
         OfflineVoiceDescriptor("piper_en_gb_alan", "Alan (UK Male) • Lite", OfflineEngineType.PIPER, "English (UK)", "en-GB", 64.3f, false, "https://github.com/k2-fsa/sherpa-onnx/releases/download/tts-models/vits-piper-en_GB-alan-medium.tar.bz2", modelBaseName = "en_GB-alan-medium"),
         OfflineVoiceDescriptor("piper_en_gb_northern", "Fletcher (UK Male) • Lite", OfflineEngineType.PIPER, "English (UK)", "en-GB", 64.3f, false, "https://github.com/k2-fsa/sherpa-onnx/releases/download/tts-models/vits-piper-en_GB-northern_english_male-medium.tar.bz2", modelBaseName = "en_GB-northern_english_male-medium"),
@@ -240,13 +172,12 @@ object VoiceModelManager {
     }
 
     /**
-     * Kokoro is a single package, so it keeps one directory. Piper ships a model per
+     * Kitten is a single package, so it keeps one directory. Piper ships a model per
      * voice, so each gets its own — otherwise installing a second voice would wipe
      * the first.
      */
     private fun voiceDirectory(context: Context, engineType: OfflineEngineType, voiceId: String?): File =
         when (engineType) {
-            OfflineEngineType.KOKORO -> File(getTtsDirectory(context), "kokoro")
             OfflineEngineType.PIPER -> File(getTtsDirectory(context), voiceId ?: "piper")
             OfflineEngineType.KITTEN -> File(getTtsDirectory(context), "kitten-nano-08")
         }
@@ -285,12 +216,8 @@ object VoiceModelManager {
             PiperModelFiles.preferred(getVoiceDirectory(context, OfflineEngineType.PIPER, voiceId), base)?.name != "$base.fp32.onnx"
     }
 
-    // isVoiceInstalled runs once per catalog voice during composition, so a bad
-    // package would otherwise log the same warning two dozen times a frame.
-    @Volatile private var lastWarnedVoicesBinSize = -1L
-
     /**
-     * Deletes the parts of the Kokoro package an English reader can never use.
+     * Deletes the parts of a voice package an English reader can never use.
      *
      * The upstream archive is the multi-language build, so a reader who only ever
      * opens English books still stores Chinese word-segmentation tables and eSpeak
@@ -319,13 +246,13 @@ object VoiceModelManager {
         }
 
         // Chinese segmentation and lexicon: only reachable through a Chinese voice,
-        // which this catalog does not offer. (Kokoro only; Piper ships neither.)
+        // which this catalog does not offer. (Only multi-language packages carry them.)
         drop(File(dir, "dict"))
         drop(File(dir, "lexicon-zh.txt"))
         listOf("date-zh.fst", "number-zh.fst", "phone-zh.fst").forEach { drop(File(dir, it)) }
 
         // eSpeak loads only the dictionary for the voice it is set to, and that is
-        // pinned to English in KokoroTtsEngine.
+        // pinned to English for every offline voice.
         File(dir, "espeak-ng-data").listFiles()
             ?.filter { it.isFile && it.name.endsWith("_dict") && it.name !in KEPT_ESPEAK_DICTS }
             ?.forEach { drop(it) }
@@ -357,19 +284,6 @@ object VoiceModelManager {
         }
     }
 
-    /** Accept both complete v1.0 exports, excluding older and incompatible voice tables. */
-    private fun isExpectedKokoroRelease(dir: File): Boolean {
-        val voices = File(dir, "voices.bin")
-        if (!voices.isFile) return false
-        val size = voices.length()
-        if (KokoroPackageShape.speakerCount(size) != null) return true
-        if (size != lastWarnedVoicesBinSize) {
-            lastWarnedVoicesBinSize = size
-            Log.w(TAG, "voices.bin is $size bytes, expected a complete 53- or 54-speaker v1.0 export; re-download the voice")
-        }
-        return false
-    }
-
     /** The same completeness rules as [isVoiceInstalled], against an arbitrary directory. */
     /**
      * Checks a freshly extracted package before it replaces the installed one.
@@ -381,14 +295,6 @@ object VoiceModelManager {
      */
     private fun isPackageComplete(dir: File, voice: OfflineVoiceDescriptor): Boolean =
         when (voice.engineType) {
-            OfflineEngineType.KOKORO -> {
-                val hasModel = listOf("model.onnx", "model.fp16.onnx", "model.int8.onnx")
-                    .any { File(dir, it).let { f -> f.isFile && f.length() > 0L } }
-                val hasRequired = listOf(
-                    "tokens.txt", "espeak-ng-data/phontab", "lexicon-us-en.txt"
-                ).all { File(dir, it).exists() }
-                hasModel && hasRequired && isExpectedKokoroRelease(dir)
-            }
             OfflineEngineType.PIPER -> {
                 val base = voice.modelBaseName
                 base != null &&
@@ -445,7 +351,7 @@ object VoiceModelManager {
     }
 
     private suspend fun runDownload(context: Context, voice: OfflineVoiceDescriptor): Boolean {
-        // Kokoro catalog entries all install one shared package; Piper entries are independent.
+        // Kitten's voices all install one shared package; Piper entries are independent.
         val packageKey = packageKey(voice)
         updateState(voice.id, DownloadState.Downloading(0, 0, 0, queued = true))
         try {

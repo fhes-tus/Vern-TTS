@@ -14,14 +14,12 @@ class NeuralEngineVoicePickTest {
         "piper_en_GB-alan-medium" to "en-GB",
         "kitten_0" to "en-US",
         "kitten_3" to "en-US",
-        "kokoro_af_heart" to "en-US",
         "piper_en_US-amy-medium" to "en-US",
     )
 
     @Test
     fun picksAnInstalledVoiceOfTheChosenEngine() {
         assertEquals("kitten_0", SpeechEngineRouting.voiceForEngine(VoiceManager.KITTEN, installed, "en-US"))
-        assertEquals("kokoro_af_heart", SpeechEngineRouting.voiceForEngine(VoiceManager.VERITAS_STUDIO, installed, "en-US"))
     }
 
     @Test

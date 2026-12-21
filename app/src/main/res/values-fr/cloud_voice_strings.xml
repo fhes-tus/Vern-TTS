@@ -72,7 +72,6 @@
     <string name="voice_download_retrying" formatted="false">"Connexion interrompue. Nouvelle tentative…"</string>
     <string name="voice_download_title">"Télécharger %1$s ?"</string>
     <string name="voice_download_notice">"Environ %1$s Mo à télécharger. L’installation nécessite de l’espace supplémentaire pour la décompression. Ensuite, cette voix fonctionne hors ligne. %2$s"</string>
-    <string name="voice_studio_help" formatted="false">"Studio partage un seul pack entre ses voix anglaises. Narration expressive, mais les téléphones plus lents peuvent faire des pauses entre les passages."</string>
     <string name="voice_lite_help" formatted="false">"Lite télécharge chaque voix anglaise séparément, environ 64–77 Mo chacune. Généralement moins exigeant que Studio ; la prononciation et le naturel varient."</string>
     <string name="voice_kitten_help" formatted="false">"Kitten Nano 0.8 inclut huit voix anglaises dans un seul téléchargement. Ce modèle hors ligne diffère des voix en ligne de Kitten ; vitesse et clarté varient."</string>
     <string name="voice_list_expanded" formatted="false">"Développé"</string>

@@ -100,14 +100,14 @@ class BookCastTest {
 
     @Test fun aVoiceThatIsGoneFallsBackToTheReadingVoice() {
         val settings = NarrationSettings(enabled = true, characterProfiles = listOf(
-            BookCharacter("narrator", "Narrator"), BookCharacter("1", "Alice", voiceName = "kokoro_gone", localeTag = "en-US", rateMultiplier = 1.2f)))
+            BookCharacter("narrator", "Narrator"), BookCharacter("1", "Alice", voiceName = "retired_voice", localeTag = "en-US", rateMultiplier = 1.2f)))
         val base = VoiceSettings(voiceName = "reading", localeTag = "en-GB")
         val cue = NarrationCue(true, "Alice")
-        val voice = SpeechPlan.voiceFor("", base, settings.withoutVoices(setOf("kokoro_gone")), cue)
+        val voice = SpeechPlan.voiceFor("", base, settings.withoutVoices(setOf("retired_voice")), cue)
         assertEquals("reading", voice.voiceName)
         assertEquals("en-GB", voice.localeTag)
         // Their pace is theirs, whichever voice speaks.
-        assertEquals(1.2f, NarrationAnalyzer.effectiveRate(1f, settings.withoutVoices(setOf("kokoro_gone")), "", false, cue), .001f)
+        assertEquals(1.2f, NarrationAnalyzer.effectiveRate(1f, settings.withoutVoices(setOf("retired_voice")), "", false, cue), .001f)
     }
 
     @Test fun everyoneGetsADifferentVoiceThatSuitsThem() {

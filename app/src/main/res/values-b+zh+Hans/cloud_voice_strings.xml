@@ -72,7 +72,6 @@
     <string name="voice_download_retrying" formatted="false">"连接中断，正在重试…"</string>
     <string name="voice_download_title">"下载 %1$s？"</string>
     <string name="voice_download_notice">"下载约需 %1$s MB，解压安装还需要额外空间。安装后可离线使用。%2$s"</string>
-    <string name="voice_studio_help" formatted="false">"Studio 的英语语音共用一个模型包，朗读更富表现力，但较慢的手机生成下一段时可能会停顿。"</string>
     <string name="voice_lite_help" formatted="false">"Lite 每次下载一个英语语音，每个约 64–77 MB。通常比 Studio 更省资源；发音和自然程度因语音和文本而异。"</string>
     <string name="voice_kitten_help" formatted="false">"Kitten Nano 0.8 一次下载包含八个英语语音。它不同于 Kitten 云端语音；速度和清晰度取决于手机和文本。"</string>
     <string name="voice_list_expanded" formatted="false">"已展开"</string>

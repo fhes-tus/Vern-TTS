@@ -72,7 +72,6 @@
     <string name="voice_download_retrying" formatted="false">"Connection interrupted. Retrying…"</string>
     <string name="voice_download_title">"Download %1$s?"</string>
     <string name="voice_download_notice">"About %1$s MB to download. Installation needs extra space for unpacking. After installation, this voice works offline. %2$s"</string>
-    <string name="voice_studio_help" formatted="false">"Studio shares one package across its English voices. Expressive narration, but slower phones may pause while the next passage is generated."</string>
     <string name="voice_lite_help" formatted="false">"Lite downloads one English voice at a time, about 64–77 MB each. Usually lighter to run than Studio; pronunciation and naturalness vary by voice and text."</string>
     <string name="voice_kitten_help" formatted="false">"Kitten Nano 0.8 includes eight English voices in one shared download. This offline model differs from Kitten’s cloud voices; speed and clarity depend on your phone and the text."</string>
     <string name="voice_list_expanded" formatted="false">"Expanded"</string>

@@ -125,7 +125,6 @@
     <string name="voice_download_retrying" formatted="false">"연결 중단. 재시동 …"</string>
     <string name="voice_download_title">"다운로드 %1$s?"</string>
     <string name="voice_download_notice">"의약 %1$s MB 다운로드. 설치는 풀기위한 여분의 공간을 필요로한다. 설치 후,이 목소리가 오프라인 작동합니다. %2$s"</string>
-    <string name="voice_studio_help" formatted="false">"Studio는 영어 음성을 통해 하나의 패키지를 공유합니다. 표현식 문헌은 다음의 구절이 생성되는 동안 일시 중지될 수 있습니다."</string>
     <string name="voice_lite_help" formatted="false">"Lite는 한 번에 영어 음성을 다운로드, 약 64-77 MB 각. 스튜디오보다 실행하는 보통 라이터; 발음과 자연은 목소리와 텍스트로 다를 수 있습니다."</string>
     <string name="voice_kitten_help" formatted="false">"Kitten Nano 0.8에는 하나의 공유 다운로드에 8 개의 영어 음성이 포함되어 있습니다. 이 오프라인 모델은 Kitten의 클라우드 목소리와 다릅니다. 속도 및 선명도는 휴대 전화 및 텍스트에 달려 있습니다."</string>
     <string name="voice_list_expanded" formatted="false">"의 확장"</string>
@@ -1015,7 +1014,6 @@
     <string name="ui_stop_recording" formatted="false">"관련 기사"</string>
     <string name="ui_storage" formatted="false">"의 특징"</string>
     <string name="ui_streaks" formatted="false">"스트레칭"</string>
-    <string name="ui_studio" formatted="false">"의 특징"</string>
     <string name="ui_study" formatted="false">"학습"</string>
     <string name="ui_study_guide_pdf" formatted="false">"PDF의 연구"</string>
     <string name="ui_study_hub" formatted="false">"학습 센터"</string>
@@ -1305,7 +1303,6 @@
     <string name="settings_option_underscore_text" formatted="false">"Underscore 텍스트"</string>
     <string name="settings_option_starred_text" formatted="false">"비밀번호"</string>
     <string name="settings_option_keep_marked_words" formatted="false">"표를 붙인 단어"</string>
-    <string name="settings_option_richest_most_expressive_voices_28_english_speakers_in_one_126mb_d" formatted="false">"가장 많이 표현된 목소리 - 1개의 126MB 다운로드에 있는 28 영어 스피커. 중거리 전화에서 문장 사이에 쉼표가 있습니다."</string>
     <string name="settings_option_12_uk_and_us_voices_about_20mb_each_select_several_to_download_to" formatted="false">"12 영국과 미국 목소리, 약 20MB 각. 함께 다운로드 할 수 여러 가지를 선택; 추가 다운로드는 자신의 차례를 기다립니다."</string>
     <string name="settings_clean_repeated_headers_and_footers" formatted="false">"반복된 우두머리 및 발자국을 청소하십시오"</string>
     <string name="settings_remove_page_numbers" formatted="false">"페이지 번호 제거"</string>

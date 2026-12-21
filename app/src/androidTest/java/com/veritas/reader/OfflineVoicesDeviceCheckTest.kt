@@ -3,7 +3,6 @@ package com.veritas.reader
 import android.util.Log
 import androidx.test.platform.app.InstrumentationRegistry
 import com.veritas.reader.tts.KittenEngine
-import com.veritas.reader.tts.KokoroGraphPool
 import com.veritas.reader.tts.PiperEngine
 import com.veritas.reader.tts.SpeechModelRole
 import com.veritas.reader.tts.TtsEngine
@@ -57,10 +56,6 @@ class OfflineVoicesDeviceCheckTest {
 
     @Test fun piperSpeaks() = check("piper_en_us_amy") { PiperEngine(context, "piper_en_us_amy", SpeechModelRole.EXPORT) }
 
-    @Test fun kokoroSpeaks() {
-        val pool = KokoroGraphPool(context, SpeechModelRole.EXPORT)
-        try { check("kokoro_af_heart") { pool.voice("kokoro_af_heart", false) } } finally { pool.close() }
-    }
 
     private companion object { const val TAG = "VernVoiceCheck" }
 }
