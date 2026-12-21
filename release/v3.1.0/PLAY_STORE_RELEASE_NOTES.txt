@@ -1,10 +1,9 @@
 <en-US>
 Vern 3.1.0
-
-• A redesigned app with one look across every screen, and a softer Neumorphic theme.
-• New reader and Listen controls, more fonts and an Aged paper tone.
-• PDFs and originals get the reader's bars, page effects, bookmarks and notes.
-• A new Study hub, Study with AI and Translate.
-• Reading insights by week, month or year, goals, a review card and streak restores.
-• Navigation on the right in landscape, and faster opening.
+• A redesigned app: one look on every screen, four theme packs and Liquid Glass.
+• A new reader: a page curl that follows your finger, real aged paper, page tones and a way back to your place.
+• Books read straight from your phone, and PDFs highlight the whole sentence being read.
+• Illustrated classics, a new dictionary, Study hub, Study with AI and Translate.
+• Reading insights, goals and streak restores.
+• Smoother voices, backup choices and multi-select in Notes and Library.
 </en-US>

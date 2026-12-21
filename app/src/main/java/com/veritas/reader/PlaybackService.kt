@@ -1033,7 +1033,8 @@ class PlaybackService : MediaSessionService() {
                 val baseRate = PlaybackStateStore.rate
                 val basePitch = PlaybackStateStore.pitch
                 val stripLabels = curatedSpeakerLabels || (aheadSettings.enabled && aheadSettings.dialogueDetection)
-                com.veritas.reader.tts.VeritasAudioBuffer.LookAhead(sourceChunks.size, 4) { chunkIndex ->
+                com.veritas.reader.tts.VeritasAudioBuffer.LookAhead(sourceChunks.size, 4,
+                    runsOn = { next -> leadingSilenceMsFor(next) == 0L }) { chunkIndex ->
                     SpeechPlan.segments(segment.documentId, segment.contentRevision, chunkIndex, sourceChunks[chunkIndex],
                         base, aheadSettings, baseRate, basePitch, rules, sourceCues.getOrNull(chunkIndex), stripSpeakerLabel = stripLabels)
                         .singleOrNull()?.takeIf { it.voice.voiceName == segment.voice.voiceName &&
