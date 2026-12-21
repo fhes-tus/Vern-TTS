@@ -19,6 +19,7 @@ Changes since 3.0.1 (Android).
 ## Books and originals
 - Books added from the phone's own storage are read where they are instead of being copied. Files from messaging apps' folders are still copied so they cannot vanish. If a book's file is moved, Vern asks you to find it.
 - PDFs highlight the whole sentence being read, line by line, across line breaks, hyphens and page ends.
+- Long EPUB chapters open at once instead of freezing the app.
 - PDFs and originals use the reader's bars, page effects, scrolling, bookmarks and book notes. Text, Markdown, web page and subtitle files open as originals.
 - Classics download as Gutenberg's illustrated EPUB, with chapters and pictures; plain text remains the fallback.
 - EPUB chapters no longer repeat their headings.
