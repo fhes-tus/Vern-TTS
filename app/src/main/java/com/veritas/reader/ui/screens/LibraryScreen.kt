@@ -785,6 +785,9 @@ fun LibraryScreen(
                         .background(VeritasPackStyle.backgroundBrush(MaterialTheme.colorScheme)),
                     contentAlignment = Alignment.TopCenter
                 ) {
+                // Nothing inside the recorded page may sample that recording: it would draw itself without end
+                // (Notes selection bar crash, 21 December 2026). Glass in here takes its solid look.
+                androidx.compose.runtime.CompositionLocalProvider(com.veritas.reader.LocalVeritasBackdrop provides null) {
                 val contentWidth = 760.dp
                 BoxWithConstraints(Modifier.widthIn(max = contentWidth).fillMaxSize().statusBarsPadding().testTag("library-content")) {
                 // Use the capped content column, including after a live window resize.
@@ -1148,6 +1151,7 @@ fun LibraryScreen(
 
                     }
                 }
+}
                 BatchImportFloater(
                     visible = uiState.isBatchImporting,
                     current = uiState.batchImportCurrent,

@@ -686,6 +686,9 @@ fun ReaderScreen(
                         // Landscape: the dock stands at the right edge, so the page stops short of it.
                         .padding(end = if (dockRail) DockRailSpace else 0.dp)
                 ) {
+                // Nothing inside the recorded page may sample that recording: it would draw itself without end
+                // (Notes selection bar crash, 21 December 2026). Glass in here takes its solid look.
+                androidx.compose.runtime.CompositionLocalProvider(com.veritas.reader.LocalVeritasBackdrop provides null) {
                     if (document.chunks.isEmpty()) {
                         Box(
                             modifier = Modifier.fillMaxSize(),
@@ -842,6 +845,7 @@ fun ReaderScreen(
                         }
                     }
                 }
+}
 
                 ReturnToPlacePill(
                     targetPageLabel = returnTarget?.let { localizedUiValue((pageItems.getOrNull(it)?.pageNumber ?: (it + 1))) },

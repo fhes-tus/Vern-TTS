@@ -503,6 +503,9 @@ internal fun ActualDocumentView(
                     .background(colorScheme.background),
                 contentAlignment = Alignment.Center
             ) {
+                // Nothing inside the recorded page may sample that recording: it would draw itself without end
+                // (Notes selection bar crash, 21 December 2026). Glass in here takes its solid look.
+                androidx.compose.runtime.CompositionLocalProvider(com.veritas.reader.LocalVeritasBackdrop provides null) {
             val density = LocalDensity.current
             val viewportWidthPx = with(density) { maxWidth.toPx() }.coerceAtLeast(1f)
             val viewportHeightPx = with(density) { maxHeight.toPx() }.coerceAtLeast(1f)
@@ -742,6 +745,7 @@ internal fun ActualDocumentView(
 
             // Zoom now lives in the Tt sheet (owner approved, 15 December 2026).
         }
+}
 
         // 2. Top bar and dock drawn like the reader's (owner approved, 15 December 2026): DocumentViewerChrome.kt.
         val pageLabel = resources.getString(R.string.reader_dock_page, com.veritas.reader.ui.screens.localizedUiValue(pageIndex + 1), com.veritas.reader.ui.screens.localizedUiValue(pageCount.coerceAtLeast(1)))

@@ -831,13 +831,7 @@ object DocumentExtractor {
         book.chapters.forEach { chapter ->
             // extractChapterContent already drops the title from the paragraph list, so
             // leading with it here restores the heading exactly once.
-            val body = buildList {
-                if (chapter.title.isNotBlank()) {
-                    val heading = if (chapter.title.startsWith("#")) chapter.title else "# ${chapter.title}"
-                    add(heading)
-                }
-                addAll(chapter.paragraphs)
-            }.joinToString("\n\n").trim()
+            val body = EpubHeadings.withoutRepeats(chapter.title, chapter.paragraphs).joinToString("\n\n").trim()
             if (body.isNotBlank()) {
                 if (output.isNotBlank()) output.append("\n\n")
                 output.append(ReaderTextIndex.pageMarker(chapter.number)).append('\n')

@@ -298,6 +298,9 @@ internal fun FileBrowserDialog(
                         .background(VeritasPackStyle.backgroundBrush(MaterialTheme.colorScheme))
                         .testTag("file-browser-content")
                 ) {
+                // Nothing inside the recorded page may sample that recording: it would draw itself without end
+                // (Notes selection bar crash, 21 December 2026). Glass in here takes its solid look.
+                androidx.compose.runtime.CompositionLocalProvider(com.veritas.reader.LocalVeritasBackdrop provides null) {
                     Column(Modifier.fillMaxWidth().heightIn(max = headerHeightLimit)
                         .verticalScroll(rememberScrollState()).testTag("file-browser-header")) {
                     if (selectedFiles.isNotEmpty()) {
@@ -732,6 +735,7 @@ internal fun FileBrowserDialog(
                         }
                     }
                 }
+}
                 com.veritas.reader.ui.screens.SelectionActionBar(selectedFiles.isNotEmpty() && !importing, listOf(
                     com.veritas.reader.ui.screens.SelectionAction(Icons.Filled.Add, R.string.ui_import, "browser-bulk-import") {
                         onImportMultipleFiles(VeritasFileBrowserScanner.deduplicateBrowserFiles(selectedFiles.toList()), false)
