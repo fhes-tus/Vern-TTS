@@ -1,5 +1,9 @@
 # Changelog
 
+## [3.1.0] - 2026-12-21 - redesign release (code 56)
+
+- Redesigned app with four theme packs, a new reader with page curl and aged paper, books read in place, whole-sentence PDF highlight, illustrated classic EPUBs, Kitten as the most natural voice, backup choices and multi-select. Full notes: [release/v3.1.0/RELEASE_NOTES.md](release/v3.1.0/RELEASE_NOTES.md).
+
 ## [2.8.0] - 2026-11-06 - internationalization and speech studio release (code 47)
 
 - **On-Device Menu Translation**: Integrate Google ML Kit on-device translation for settings and app language selection for non-packaged system locales, with offline model downloads and thermal guards.
@@ -8,7 +12,6 @@
 - **Pronunciation Syntax Walkthrough**: Add step-by-step walkthroughs and instant examples for Pattern and Regex rules, with collapsible saved rule groups.
 - **Personal Cloud & Custom Voices**: Searchable voice catalogs for Azure Speech and Google Cloud Text-to-Speech, with inline HTTPS custom endpoint support and hardened credential handling.
 - **Library Organization**: Localized Library filter chips and sorted finished books below unfinished books.
-- Full notes: [RELEASE_NOTES_v2.8.0.md](RELEASE_NOTES_v2.8.0.md) · [Observed verification](progress.md).
 
 ## [2.7.1] - 2026-11-02 - stability and voice release (code 46)
 
@@ -16,7 +19,6 @@
 - Add visual accent picker across all theme packs with persistent custom colours.
 - Refresh pronunciation rules with grouped match controls and spoken preview.
 - Fix startup and WorkManager input-merger crashes on minified release builds.
-- Full notes: [RELEASE_NOTES_v2.7.1.md](RELEASE_NOTES_v2.7.1.md).
 
 ## [2.7.0] - 2026-10-28 - release preparation (code 45)
 
@@ -29,7 +31,7 @@
 - Preserve real contents/chapter entries during repeated-header cleanup; use optional per-page OCR for image-only pages in mixed PDFs.
 - Restore Funky cards on Added grids/Study Hub and improve early-morning/night greetings.
 - Align charcoal/AMOLED, drawer, paper and native PDF colours. Keep theme-following quiet/vibrant Home colours, matching previews and the original animated rings.
-- Prepare README, store copy and Telegram/channel/bot drafts. No signed 2.7.0 distribution artifact, upload, channel post or bot deployment is claimed. [Full notes](RELEASE_NOTES_v2.7.0.md), [release pack](release/v2.7.0/README.md), [observed verification](progress.md).
+- Prepare README, store copy and Telegram/channel/bot drafts. No signed 2.7.0 distribution artifact, upload, channel post or bot deployment is claimed.
 
 Earlier entries below describe their historical state. Google Play production acceptance of 2.6.2 was confirmed on 28 October.
 
@@ -46,7 +48,6 @@ Private playback command authorization; bounded HTTPS downloads and archive expa
 - Keep extracted-reader controls visible after a reveal tap during automatic sentence-follow scrolling; only a user drag triggers auto-hide.
 - Restore coordinated tab headers, floating controls and pages during swipes; pause offscreen animations and isolate card arrivals. Compact the wordmark, player and navigation bar.
 - Restore Classics archive routing and defer reading-session storage initialization to its I/O worker.
-- Full current notes: [RELEASE_NOTES_v2.6.2.md](RELEASE_NOTES_v2.6.2.md). Release packaging/publication remains on hold.
 
 ## [2.6.1] - 2026-10-10
 

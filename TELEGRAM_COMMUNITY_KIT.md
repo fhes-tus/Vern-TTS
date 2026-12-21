@@ -2,14 +2,9 @@
 
 The channel is `@myreader_veritas`; the bot is `@VernTTS_bot`.
 
-## 2.8.0 / 47 content
+## Current release
 
-- [Channel announcement](release/v2.8.0/text/telegram-channel-post.txt)
-- [Bot preview copy](release/v2.8.0/text/telegram-bot-preview.html)
-- [Full release notes](RELEASE_NOTES_v2.8.0.md)
-- [Release preparation and verification](release/v2.8.0/README.md)
-
-The user confirmed version 2.8.0 / build 47 as the current release. The bot uses a concise welcome, Google Play as the primary install option, current release notes, and practical reading help. GitHub APK downloads are labelled separately and resolve actual published assets. [Shared content](scripts/telegram_content.json) supplies both bot implementations, profile text, the channel bio, and the channel announcement. Actual publication receipts are recorded in [progress.md](progress.md).
+[Vern 3.1.0 release notes](release/v3.1.0/RELEASE_NOTES.md). [Shared content](scripts/telegram_content.json) supplies both bot implementations, profile text, the channel bio and channel announcements.
 
 ## Channel bio
 

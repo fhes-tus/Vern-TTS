@@ -6,7 +6,7 @@
 
 ### *Your intelligent, private reading workstation, neural audiobook studio, and active-recall study suite for Android.*
 
-[![Source Version](https://img.shields.io/badge/Source-v3.0.0-orange.svg)](release/v3.0.0/RELEASE_NOTES.md)
+[![Source Version](https://img.shields.io/badge/Source-v3.1.0-orange.svg)](release/v3.1.0/RELEASE_NOTES.md)
 [![Target Platform](https://img.shields.io/badge/Platform-Android%2016%20(API%2036)-3DDC84.svg?logo=android&logoColor=white)](https://developer.android.com/)
 [![Minimum SDK](https://img.shields.io/badge/Min%20SDK-Android%209.0%20(API%2028)-blue.svg)](https://developer.android.com/)
 [![Language](https://img.shields.io/badge/Kotlin-2.4.0-7F52FF.svg?logo=kotlin&logoColor=white)](https://kotlinlang.org/)
@@ -58,39 +58,16 @@ Designed with an **offline-first, privacy-respecting philosophy**, your library,
 
 ---
 
-## What’s new in 3.0.0
+## What’s new in 3.1.0
 
-- Organize books in Collections and turn a collection into a listening queue.
-- Assign dialogue voices in Narration Studio, reuse pronunciation patterns, and export audio as WAV or M4A.
-- Study a passage or a whole reading, revisit missed flashcards, and translate dictionary definitions.
-- Review backups before restoring, schedule weekly backups, and share reader settings separately.
-- Start with illustrated setup and the optional First Chapter walkthrough.
+- A redesigned app: one look on every screen, with Neumorphic, Liquid Glass, Material You and One UI theme packs.
+- A new reader: a page curl that follows your finger, real aged paper, page tone swatches, justified text and a way back to your place.
+- Books are read straight from your phone, and PDFs highlight the whole sentence being read.
+- Classics download as illustrated EPUBs; a new word card with Search Google.
+- Kitten is the most natural voice, and sentences that run over a page are voiced as one.
+- Quick or full backups with Manage backups, and multi-select in Notes, the Library and the file browser.
 
-The Android release is **3.0.0, build 54**. [Release notes](release/v3.0.0/RELEASE_NOTES.md) · [APK and AAB](https://github.com/fhes-tus/Vern-TTS/releases/tag/v3.0.0) · [Website](https://fhes-tus.github.io/Vern-TTS/).
-
-## Previous updates
-
-### 2.7.1
-
-- Completed books stay at the end of Library in every sort, including custom ordering.
-- Pick any custom accent in Display & theme using a colour field, hue strip and quick swatches, with a live circle preview.
-- Pronunciation rules have wider fields, grouped matching controls and a clearer spoken preview, with extra examples and syntax help.
-- Fixed startup and WorkManager input-merger crashes on minified release builds.
-
-[2.7.1 notes](RELEASE_NOTES_v2.7.1.md).
-
-### 2.7.0
-
-- Take a photo or choose one for on-device Scan / OCR.
-- Share up to five Listen sentences as a quote image, with 14 colours, a preview and an editable author or character credit.
-- Turn focused PDF pages with left/right swipes. Reading layout and Swipe effect expand directly inside reader tools.
-- Keep Listen text size independent. Page navigation sits below Live preview in Display & theme; text size, spacing and paper tone stay in the reader.
-- Find study-guide PDF export in Study Hub and reading lists in Library or app Settings.
-- See new title-based covers for missing artwork, including details and widgets.
-- Retain real contents/chapter entries during PDF cleanup, reject unsupported files safely, and restore Funky cards across Added grids and Study Hub.
-- Enjoy consistent charcoal/AMOLED colours and theme-following Home colours with the original animated rings.
-
-[2.7.0 notes](RELEASE_NOTES_v2.7.0.md) · [2.7.0 Play and Telegram drafts](release/v2.7.0/README.md).
+The Android release is **3.1.0, build 56**. [Release notes](release/v3.1.0/RELEASE_NOTES.md) · [Releases](https://github.com/fhes-tus/Vern-TTS/releases) · [Website](https://fhes-tus.github.io/Vern-TTS/). Older versions are summarised in the [changelog](CHANGELOG.md).
 
 ## 🚀 Key Features
 
@@ -190,9 +167,9 @@ Suggestions, bug reports, and pull requests are welcome! Feel free to open an is
 </div>
 
 
-## Current development milestone
+## Development
 
-Source is **2.8.1 / build 48**. See [2.8.1 notes](RELEASE_NOTES_v2.8.1.md), the [release handoff](release/v2.8.1/README.md), [APK/Play signing compatibility](docs/UPDATE_COMPATIBILITY.md) and [verification progress](progress.md). Publication status is recorded in the release handoff.
+See [APK/Play signing compatibility](docs/UPDATE_COMPATIBILITY.md) and [verification progress](progress.md).
 
 ### Desktop implementation
 

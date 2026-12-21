@@ -89,3 +89,9 @@ __pycache__/
 
 # Personal UI inspiration (third-party images)
 /design-refs/
+
+# Local tool output and working material
+.agents/
+.oil-ui/
+graphify-out/
+UI reworks/
