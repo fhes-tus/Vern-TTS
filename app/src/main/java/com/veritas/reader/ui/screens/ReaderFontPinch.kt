@@ -27,20 +27,26 @@ internal fun Modifier.readerFontPinch(fontSizeSp: Int, onFontSizeChange: (Int) -
             awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
             var pinching = false
             var scale = 1f
+            var startSpan = 0f
             var startingSize = latestSize
             var requestedSize = startingSize
             try {
                 do {
                     val event = awaitPointerEvent(PointerEventPass.Initial)
-                    if (event.changes.count { it.pressed } >= 2) {
+                    val fingers = event.changes.filter { it.pressed }
+                    if (fingers.size >= 2) {
+                        // The span between the first two fingers, against where the pinch began. Read from the raw
+                        // positions: the page curl may already have claimed the first finger's movement, and a
+                        // zoom worked out from claimed movement came out as "no change" (owner, 21 December 2026).
+                        val span = (fingers[0].position - fingers[1].position).getDistance()
                         if (!pinching) {
                             startingSize = latestSize
                             requestedSize = startingSize
                             pinching = true
+                            startSpan = span.coerceAtLeast(1f)
                             latestPinch(true)
                         }
-                        val zoom = event.calculateZoom()
-                        if (zoom.isFinite() && zoom > 0f) scale = (scale * zoom).coerceIn(.25f, 4f)
+                        scale = (span / startSpan).coerceIn(.25f, 4f)
                         val next = (startingSize * scale).roundToInt().coerceIn(10, 28)
                         if (next != requestedSize) {
                             requestedSize = next

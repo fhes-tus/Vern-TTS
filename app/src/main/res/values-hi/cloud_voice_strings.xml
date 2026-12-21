@@ -72,7 +72,6 @@
     <string name="voice_download_retrying" formatted="false">"कनेक्शन टूट गया। फिर कोशिश हो रही है…"</string>
     <string name="voice_download_title">"%1$s डाउनलोड करें?"</string>
     <string name="voice_download_notice">"लगभग %1$s MB डाउनलोड होगा। फ़ाइल खोलने के लिए अतिरिक्त जगह चाहिए। इंस्टॉल होने के बाद आवाज़ ऑफ़लाइन काम करती है। %2$s"</string>
-    <string name="voice_studio_help" formatted="false">"Studio की अंग्रेज़ी आवाज़ें एक पैकेज साझा करती हैं। भावपूर्ण पढ़ना मिलता है, लेकिन धीमे फ़ोन अगले अंश के लिए रुक सकते हैं।"</string>
     <string name="voice_lite_help" formatted="false">"Lite में हर अंग्रेज़ी आवाज़ अलग डाउनलोड होती है, लगभग 64–77 MB। आम तौर पर Studio से हल्का है; उच्चारण और स्वाभाविकता आवाज़ और पाठ पर निर्भर हैं।"</string>
     <string name="voice_kitten_help" formatted="false">"Kitten Nano 0.8 के एक डाउनलोड में आठ अंग्रेज़ी आवाज़ें हैं। यह Kitten की क्लाउड आवाज़ों से अलग है; गति और स्पष्टता फ़ोन और पाठ पर निर्भर हैं।"</string>
     <string name="voice_list_expanded" formatted="false">"खुला हुआ"</string>

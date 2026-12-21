@@ -39,6 +39,7 @@
     <string name="vc_natural">"सबसे स्वाभाविक"</string>
     <string name="vc_offline">"ऑफ़लाइन"</string>
     <string name="vc_online">"ऑनलाइन"</string>
+    <string name="vc_neural">"न्यूरल"</string>
     <string name="vc_more">"और विकल्प"</string>
     <string name="vc_more_detail">"फ़ोन का वॉइस इंजन, लहजा और ऑनलाइन सेवाएँ"</string>
     <string name="vc_get">"पाएँ %1$d MB"</string>
@@ -84,4 +85,27 @@
     <string name="cl_add_books">"किताबें जोड़ें"</string>
     <string name="wp_title">"मेरे वॉलपेपर के रंग"</string>
     <string name="wp_detail">"Material You के साथ रंग थीम की जगह इस्तेमाल होता है।"</string>
+    <string name="bk_manage">"बैकअप प्रबंधित करें"</string>
+    <string name="bk_manage_detail">"इस फ़ोन पर रखे बैकअप को बहाल करें, सहेजें या हटाएँ।"</string>
+    <string name="bk_quick">"त्वरित बैकअप"</string>
+    <string name="bk_quick_detail">"किताबें, हाइलाइट, नोट्स, प्रगति और सेटिंग्स। इसी फ़ोन पर रहता है।"</string>
+    <string name="bk_full">"पूरा बैकअप"</string>
+    <string name="bk_full_detail">"सब कुछ, मूल फ़ाइलों और चित्रों सहित। आपकी चुनी फ़ाइल में सहेजा जाता है।"</string>
+    <string name="bk_delete_one_title">"यह बैकअप हटाएँ?"</string>
+    <string name="bk_delete_all_title">"इस फ़ोन के सभी बैकअप हटाएँ?"</string>
+    <string name="bk_delete_message">"आपकी लाइब्रेरी वैसी ही रहती है। कहीं और सहेजी गई प्रतियाँ नहीं छुई जातीं।"</string>
+    <string name="bk_delete_all">"सभी हटाएँ"</string>
+    <string name="notes_trash_title">"ट्रैश"</string>
+    <string name="notes_empty_trash">"ट्रैश खाली करें"</string>
+    <string name="notes_empty_trash_title">"ट्रैश खाली करें?"</string>
+    <string name="notes_delete_forever_title">"हमेशा के लिए हटाएँ?"</string>
+    <string name="notes_delete_forever_message">"ये नोट्स हट जाएँगे और वापस नहीं आ सकेंगे।"</string>
+    <string name="reader_return_to_place">"पृष्ठ %1$s पर लौटें"</string>
+    <string name="original_missing_title">"इस किताब की फ़ाइल नहीं मिली"</string>
+    <string name="original_missing_message">"«%1$s» की फ़ाइल हटाई, ले जाई या नाम बदली गई है। पढ़ना और सुनना अब भी चलते हैं। मूल फिर से खोलने के लिए फ़ाइल ढूँढें।"</string>
+    <string name="original_missing_failed">"«%1$s» के लिए वह फ़ाइल नहीं खुल सकी। उसकी कोई दूसरी प्रति आज़माएँ।"</string>
+    <string name="original_find_file">"फ़ाइल ढूँढें"</string>
+    <string name="ui_favourite_short">"पसंदीदा"</string>
+    <string name="ui_queue_short">"कतार"</string>
+    <string name="ui_collection_short">"संग्रह"</string>
 </resources>

@@ -39,6 +39,7 @@
     <string name="vc_natural">"Más naturales"</string>
     <string name="vc_offline">"Sin conexión"</string>
     <string name="vc_online">"En línea"</string>
+    <string name="vc_neural">"Neuronal"</string>
     <string name="vc_more">"Más opciones"</string>
     <string name="vc_more_detail">"Motor de voz del teléfono, tono y servicios en línea"</string>
     <string name="vc_get">"Bajar %1$d MB"</string>
@@ -84,4 +85,27 @@
     <string name="cl_add_books">"Añadir libros"</string>
     <string name="wp_title">"Colores de mi fondo de pantalla"</string>
     <string name="wp_detail">"Se usa con Material You en lugar del tema de color."</string>
+    <string name="bk_manage">"Gestionar copias"</string>
+    <string name="bk_manage_detail">"Restaura, guarda o elimina las copias de este teléfono."</string>
+    <string name="bk_quick">"Copia rápida"</string>
+    <string name="bk_quick_detail">"Libros, subrayados, notas, progreso y ajustes. Se guarda en este teléfono."</string>
+    <string name="bk_full">"Copia completa"</string>
+    <string name="bk_full_detail">"Todo, con los archivos originales y las imágenes. Se guarda como un archivo que eliges."</string>
+    <string name="bk_delete_one_title">"¿Eliminar esta copia?"</string>
+    <string name="bk_delete_all_title">"¿Eliminar todas las copias de este teléfono?"</string>
+    <string name="bk_delete_message">"Tu biblioteca no cambia. Las copias guardadas en otro lugar no se tocan."</string>
+    <string name="bk_delete_all">"Eliminar todo"</string>
+    <string name="notes_trash_title">"Papelera"</string>
+    <string name="notes_empty_trash">"Vaciar papelera"</string>
+    <string name="notes_empty_trash_title">"¿Vaciar la papelera?"</string>
+    <string name="notes_delete_forever_title">"¿Eliminar para siempre?"</string>
+    <string name="notes_delete_forever_message">"Estas notas se eliminarán y no se podrán recuperar."</string>
+    <string name="reader_return_to_place">"Volver a la página %1$s"</string>
+    <string name="original_missing_title">"No se encuentra el archivo de este libro"</string>
+    <string name="original_missing_message">"El archivo de «%1$s» se movió, cambió de nombre o se eliminó. Leer y Escuchar siguen funcionando. Busca el archivo para volver a abrir el original."</string>
+    <string name="original_missing_failed">"No se pudo abrir ese archivo para «%1$s». Prueba con otra copia."</string>
+    <string name="original_find_file">"Buscar el archivo"</string>
+    <string name="ui_favourite_short">"Favorito"</string>
+    <string name="ui_queue_short">"Cola"</string>
+    <string name="ui_collection_short">"Colección"</string>
 </resources>

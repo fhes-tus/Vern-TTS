@@ -9,7 +9,6 @@
     <string name="voice_delete_title">"هل تريد حذف %1$s؟"</string>
     <string name="voice_delete_notice">"هل تريد إزالة هذا الصوت المنزّل من مساحة التخزين؟ يمكنك تنزيله مجددًا لاحقًا."</string>
     <string name="voice_delete_shared_notice">"تشترك أصوات Kitten الثمانية في نموذج واحد. يؤدي حذف هذه الحزمة إلى إزالة الأصوات الثمانية من مساحة التخزين. يمكنك تنزيلها مجددًا لاحقًا."</string>
-    <string name="voice_delete_studio_notice">"تشترك جميع أصوات Studio في نموذج واحد. يؤدي حذف هذه الحزمة إلى إزالة جميع أصوات Studio من مساحة التخزين. يمكنك تنزيلها مجددًا لاحقًا."</string>
     <string name="voice_delete_failed">"تعذّر حذف الصوت. أوقف القراءة مؤقتًا وانتظر انتهاء معاينة الصوت أو تصديره، ثم ألغِ تنزيله قبل المحاولة مجددًا."</string>
     <string name="voice_cancel_download">"إلغاء التنزيل"</string>
     <string name="voice_shared_package_size">"%1$s ميغابايت إجمالًا · تشمل جميع الأصوات وعددها %2$d"</string>

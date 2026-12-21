@@ -11,6 +11,16 @@
     <string name="bk_weekly">"Every week, by itself"</string>
     <string name="bk_weekly_detail">"Keeps the last 4 on this phone"</string>
     <string name="bk_earlier">"Earlier backups"</string>
+    <string name="bk_manage">"Manage backups"</string>
+    <string name="bk_manage_detail">"Restore, save or delete the backups kept on this phone."</string>
+    <string name="bk_quick">"Quick backup"</string>
+    <string name="bk_quick_detail">"Books, highlights, notes, progress and settings. Kept on this phone."</string>
+    <string name="bk_full">"Full backup"</string>
+    <string name="bk_full_detail">"Everything, with the original files and pictures. Saved as a file you choose."</string>
+    <string name="bk_delete_one_title">"Delete this backup?"</string>
+    <string name="bk_delete_all_title">"Delete all backups on this phone?"</string>
+    <string name="bk_delete_message">"Your library stays as it is. Copies you saved elsewhere are not touched."</string>
+    <string name="bk_delete_all">"Delete all"</string>
     <string name="bk_moving">"Save or restore"</string>
     <string name="bk_save_detail">"Make a backup file"</string>
     <string name="bk_bring">"Restore"</string>
@@ -39,6 +49,7 @@
     <string name="vc_natural">"Most natural"</string>
     <string name="vc_offline">"Offline"</string>
     <string name="vc_online">"Online"</string>
+    <string name="vc_neural">"Neural"</string>
     <string name="vc_more">"More options"</string>
     <string name="vc_more_detail">"Phone voice engine, tone and online services"</string>
     <string name="vc_get">"Get %1$d MB"</string>
@@ -84,4 +95,17 @@
     <string name="cl_add_books">"Add books"</string>
     <string name="wp_title">"Colours from my wallpaper"</string>
     <string name="wp_detail">"Used with Material You in place of the colour theme."</string>
+    <string name="notes_trash_title">"Trash"</string>
+    <string name="notes_empty_trash">"Empty trash"</string>
+    <string name="notes_empty_trash_title">"Empty the trash?"</string>
+    <string name="notes_delete_forever_title">"Delete for good?"</string>
+    <string name="notes_delete_forever_message">"These notes are deleted and cannot be restored."</string>
+    <string name="reader_return_to_place">"Back to page %1$s"</string>
+    <string name="original_missing_title">"Can’t find this book’s file"</string>
+    <string name="original_missing_message">"The file for “%1$s” was moved, renamed or deleted. Read and Listen still work. Find the file to open the original again."</string>
+    <string name="original_missing_failed">"That file could not be opened for “%1$s”. Try another copy of it."</string>
+    <string name="original_find_file">"Find the file"</string>
+    <string name="ui_favourite_short">"Favourite"</string>
+    <string name="ui_queue_short">"Queue"</string>
+    <string name="ui_collection_short">"Collection"</string>
 </resources>

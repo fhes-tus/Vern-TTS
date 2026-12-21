@@ -729,7 +729,6 @@
     <string name="ui_stop_recording" formatted="false">"Stop Recording"</string>
     <string name="ui_storage" formatted="false">"Storage"</string>
     <string name="ui_streaks" formatted="false">"Streaks"</string>
-    <string name="ui_studio" formatted="false">"Studio"</string>
     <string name="ui_study" formatted="false">"Study"</string>
     <string name="ui_study_guide_pdf" formatted="false">"Study Guide PDF"</string>
     <string name="ui_study_hub" formatted="false">"Study Hub"</string>

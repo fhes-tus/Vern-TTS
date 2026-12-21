@@ -118,6 +118,7 @@ internal fun LibraryBooksTab(
     onRefreshMainPage: () -> Unit,
     isQueued: (SavedDocument) -> Boolean,
     onReorderDocuments: (List<SavedDocument>) -> Unit = {},
+    onVisibleDocumentIds: (List<String>) -> Unit = {},
     sharedTransitionScope: androidx.compose.animation.SharedTransitionScope? = null,
     animatedVisibilityScope: androidx.compose.animation.AnimatedVisibilityScope? = null,
     filters: @Composable () -> Unit = {},
@@ -194,12 +195,12 @@ internal fun LibraryBooksTab(
     val density = LocalDensity.current
     val reduceMotion = VeritasMotion.scheme.reduceMotion
     val haptic = LocalHapticFeedback.current
-    var draggingDocId by remember { mutableStateOf<String?>(null) }
-    var dragAccumulatedOffset by remember { mutableStateOf(Offset.Zero) }
+    val reorder = rememberLibraryReorderState()
+    LaunchedEffect(visibleDocuments) { onVisibleDocumentIds(visibleDocuments.map { it.id }) }
     var localDocuments by remember(visibleDocuments) { mutableStateOf(visibleDocuments) }
 
     LaunchedEffect(visibleDocuments) {
-        if (draggingDocId == null) {
+        if (!reorder.active) {
             localDocuments = visibleDocuments
         }
     }
@@ -223,6 +224,15 @@ internal fun LibraryBooksTab(
                                             .testTag("library-books-list")
                                             .staggeredEntrance(1)
                                             .fillMaxSize()
+                                            .libraryReorderGestures(reorder, enabled = !selectionMode, haptic = haptic,
+                                                onSelect = { id -> onSelectedDocumentIdsChange(selectedDocumentIds + id) },
+                                                onSwap = { dragged, target ->
+                                                    val from = localDocuments.indexOfFirst { it.id == dragged }
+                                                    val to = localDocuments.indexOfFirst { it.id == target }
+                                                    if (from < 0 || to < 0 || !canReorderLibraryDocuments(localDocuments[from], localDocuments[to])) false
+                                                    else { localDocuments = localDocuments.toMutableList().apply { add(to, removeAt(from)) }; true }
+                                                },
+                                                onDrop = { onReorderDocuments(localDocuments) })
                                             .pointerInput(libraryListState) {
                                                 var pullDistance = 0f
                                                 detectVerticalDragGestures(
@@ -266,79 +276,7 @@ internal fun LibraryBooksTab(
                 LibrarySortControl(sortMode, onSortModeChange)
             }
         }
-        if (selectedHomeTab == VeritasHomeTab.LIBRARY && selectionMode) item {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Column(modifier = Modifier.weight(1f)) {
-                    Text(
-                        if (selectionMode) {
-                            com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.l10n_dynamic_086, com.veritas.reader.ui.screens.localizedUiValue(selectedDocumentIds.size), com.veritas.reader.ui.screens.localizedUiValue(visibleDocuments.size))
-                        } else {
-                            com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.l10n_dynamic_087, com.veritas.reader.ui.screens.localizedUiValue(visibleDocuments.size))
-                        },
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                }
-                if (selectionMode) {
-                    Box {
-                        TextButton(onClick = { showBatchMenu = true }) {
-                            Icon(imageVector = Icons.Filled.MoreVert, contentDescription = com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.ui_batch_actions_600a251))
-                        }
-                        DropdownMenu(expanded = showBatchMenu, onDismissRequest = { showBatchMenu = false }) {
-                            DropdownMenuItem(
-                                text = { Text(com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.ui_all)) },
-                                onClick = {
-                                    onSelectedDocumentIdsChange(visibleDocuments.map { it.id }.toSet())
-                                    showBatchMenu = false
-                                }
-                            )
-                            DropdownMenuItem(
-                                text = { Text(com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.ui_delete), color = MaterialTheme.colorScheme.error) },
-                                onClick = {
-                                    showBatchMenu = false
-                                    onConfirmBatchDelete()
-                                }
-                            )
-                            DropdownMenuItem(
-                                text = { Text(com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.ui_add_to_favorites)) },
-                                onClick = {
-                                    onBatchFavoriteDocuments(selectedDocumentIds)
-                                    onSelectedDocumentIdsChange(emptySet())
-                                    showBatchMenu = false
-                                }
-                            )
-                            DropdownMenuItem(
-                                text = { Text(com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.ui_add_to_queue)) },
-                                onClick = {
-                                    onBatchQueueDocuments(selectedDocumentIds)
-                                    onSelectedDocumentIdsChange(emptySet())
-                                    showBatchMenu = false
-                                }
-                            )
-                            DropdownMenuItem(
-                                text = { Text(com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.ui_save_to_collection)) },
-                                onClick = {
-
-                                    showBatchMenu = false
-                                    onShowBatchCollectionDialog()
-                                }
-                            )
-                            DropdownMenuItem(
-                                text = { Text(com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.ui_cancel)) },
-                                onClick = {
-                                    onSelectedDocumentIdsChange(emptySet())
-                                    showBatchMenu = false
-                                }
-                            )
-                        }
-                    }
-                } else {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        SoftChip(sortMode)
-                    }
-                }
-            }
-        }
+        // Picked books show their count and actions in the header and the floating bar (LibraryScreen).
 
         if (documents.isEmpty()) {
             item { EmptyLibraryCard(onImportFile = onImportFile) }
@@ -369,23 +307,17 @@ internal fun LibraryBooksTab(
         } else {
             if (libraryViewMode == LibraryViewMode.TILES) {
                 itemsIndexed(localDocuments.chunked(columnCount), key = { index, _ -> "grid-row-$index" }, contentType = { _, _ -> "book-row" }) { _, rowDocs ->
-                    BoxWithConstraints(Modifier.fillMaxWidth()) {
+                    // The row holding the lifted book is raised above the other rows, so the book passes over them.
+                    BoxWithConstraints(Modifier.fillMaxWidth()
+                        .zIndex(if (rowDocs.any { it.id == reorder.draggingId || it.id == reorder.settlingId }) 100f else 0f)) {
                     val tileWidth = (maxWidth - 16.dp * (columnCount - 1)) / columnCount
                     Row(
                         modifier = animateVeritasItem()
                             .fillMaxWidth()
-                            .zIndex(if (rowDocs.any { it.id == draggingDocId }) 100f else 1f),
+                            .zIndex(if (rowDocs.any { it.id == reorder.draggingId || it.id == reorder.settlingId }) 100f else 1f),
                         horizontalArrangement = Arrangement.spacedBy(16.dp, Alignment.CenterHorizontally)
                     ) {
-                        rowDocs.forEach { doc ->
-                            val isDragging = doc.id == draggingDocId
-                            val dragScale by animateFloatAsState(
-                                targetValue = if (isDragging && !reduceMotion) 1.06f else 1f,
-                                animationSpec = com.veritas.reader.ui.VeritasMotion.spatialFast(),
-                                label = "gridDragScale"
-                            )
-                            val gridColThresholdPx = with(density) { 90.dp.toPx() }
-                            val gridRowThresholdPx = with(density) { 200.dp.toPx() }
+                        rowDocs.forEach { doc -> androidx.compose.runtime.key(doc.id) {
 
                             DocumentTileCard(
                                 document = doc,
@@ -393,7 +325,7 @@ internal fun LibraryBooksTab(
                                 selectionMode = selectionMode,
                                 selected = doc.id in selectedDocumentIds,
                                 onOpen = { onOpenDocument(doc) },
-                                onLongPress = { onSelectedDocumentIdsChange(selectedDocumentIds + doc.id) },
+                                onLongPress = {},
                                 onToggleSelected = {
                                     onSelectedDocumentIdsChange(if (doc.id in selectedDocumentIds) selectedDocumentIds - doc.id else selectedDocumentIds + doc.id)
                                 },
@@ -405,96 +337,8 @@ internal fun LibraryBooksTab(
                                 onRename = { onRenameDocument(doc) },
                                 onSetCollection = { onSetCollection(doc) },
                                 onShowDetails = { onShowDetails(doc) },
-                                modifier = animateVeritasItem(Modifier.width(tileWidth))
-                                    .zIndex(if (isDragging) 100f else 1f)
-                                    .graphicsLayer {
-                                        scaleX = dragScale
-                                        scaleY = dragScale
-                                        if (isDragging) {
-                                            translationX = dragAccumulatedOffset.x
-                                            translationY = dragAccumulatedOffset.y
-                                            shadowElevation = 36f
-                                        }
-                                    }
-                                    .pointerInput(doc.id, selectionMode) {
-                                        if (!selectionMode) {
-                                            awaitEachGesture {
-                                                val down = awaitFirstDown(requireUnconsumed = false)
-                                                var dragStarted = false
-                                                var totalPan = Offset.Zero
-                                                val longPress = awaitLongPressOrCancellation(down.id)
-                                                if (longPress != null) {
-                                                    haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-                                                    var released = false
-                                                    while (!released) {
-                                                        val event = awaitPointerEvent()
-                                                        val change = event.changes.firstOrNull { it.id == down.id }
-                                                        if (change == null || !change.pressed) {
-                                                            released = true
-                                                            if (!dragStarted) {
-                                                                onSelectedDocumentIdsChange(selectedDocumentIds + doc.id)
-                                                            } else {
-                                                                if (draggingDocId != null) {
-                                                                    onReorderDocuments(localDocuments)
-                                                                    draggingDocId = null
-                                                                    dragAccumulatedOffset = Offset.Zero
-                                                                }
-                                                            }
-                                                        } else {
-                                                            val dragAmount = change.positionChange()
-                                                            totalPan += dragAmount
-                                                            if (!dragStarted && totalPan.getDistance() > viewConfiguration.touchSlop) {
-                                                                dragStarted = true
-                                                                draggingDocId = doc.id
-                                                                dragAccumulatedOffset = Offset.Zero
-                                                            }
-                                                            if (dragStarted) {
-                                                                change.consume()
-                                                                dragAccumulatedOffset += dragAmount
-                                                                val currentIdx = localDocuments.indexOfFirst { it.id == draggingDocId }
-                                                                if (currentIdx != -1) {
-                                                                    val col = currentIdx % columnCount
-                                                                    if (col < columnCount - 1 && dragAccumulatedOffset.x > gridColThresholdPx && currentIdx + 1 < localDocuments.size && canReorderLibraryDocuments(doc, localDocuments[currentIdx + 1])) {
-                                                                        val updated = localDocuments.toMutableList()
-                                                                        val targetIdx = currentIdx + 1
-                                                                        val item = updated.removeAt(currentIdx)
-                                                                        updated.add(targetIdx, item)
-                                                                        localDocuments = updated
-                                                                        dragAccumulatedOffset = Offset(dragAccumulatedOffset.x - gridColThresholdPx, dragAccumulatedOffset.y)
-                                                                        haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                                                                    } else if (col > 0 && dragAccumulatedOffset.x < -gridColThresholdPx && currentIdx - 1 >= 0 && canReorderLibraryDocuments(doc, localDocuments[currentIdx - 1])) {
-                                                                        val updated = localDocuments.toMutableList()
-                                                                        val targetIdx = currentIdx - 1
-                                                                        val item = updated.removeAt(currentIdx)
-                                                                        updated.add(targetIdx, item)
-                                                                        localDocuments = updated
-                                                                        dragAccumulatedOffset = Offset(dragAccumulatedOffset.x + gridColThresholdPx, dragAccumulatedOffset.y)
-                                                                        haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                                                                    } else if (dragAccumulatedOffset.y > gridRowThresholdPx && currentIdx + columnCount < localDocuments.size && canReorderLibraryDocuments(doc, localDocuments[currentIdx + columnCount])) {
-                                                                        val updated = localDocuments.toMutableList()
-                                                                        val targetIdx = currentIdx + columnCount
-                                                                        val item = updated.removeAt(currentIdx)
-                                                                        updated.add(targetIdx, item)
-                                                                        localDocuments = updated
-                                                                        dragAccumulatedOffset = Offset(dragAccumulatedOffset.x, dragAccumulatedOffset.y - gridRowThresholdPx)
-                                                                        haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                                                                    } else if (dragAccumulatedOffset.y < -gridRowThresholdPx && currentIdx - columnCount >= 0 && canReorderLibraryDocuments(doc, localDocuments[currentIdx - columnCount])) {
-                                                                        val updated = localDocuments.toMutableList()
-                                                                        val targetIdx = currentIdx - columnCount
-                                                                        val item = updated.removeAt(currentIdx)
-                                                                        updated.add(targetIdx, item)
-                                                                        localDocuments = updated
-                                                                        dragAccumulatedOffset = Offset(dragAccumulatedOffset.x, dragAccumulatedOffset.y + gridRowThresholdPx)
-                                                                        haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                                                                    }
-                                                                }
-                                                            }
-                                                        }
-                                                    }
-                                                }
-                                            }
-                                        }
-                                    }
+                                modifier = Modifier.width(tileWidth)
+                                    .libraryReorderItem(reorder, doc.id, localDocuments.indexOf(doc), reduceMotion)
                                     .then(
                                         if (doc == localDocuments.firstOrNull()) {
                                             Modifier.onGloballyPositioned { OnboardingController.updateBounds("document_card_0", it) }
@@ -506,7 +350,7 @@ internal fun LibraryBooksTab(
                                 sharedTransitionScope = sharedTransitionScope,
                                 animatedVisibilityScope = animatedVisibilityScope
                             )
-                        }
+                        } }
                         val remainder = columnCount - rowDocs.size
                         repeat(remainder) {
                             Spacer(modifier = Modifier.width(tileWidth))
@@ -516,13 +360,6 @@ internal fun LibraryBooksTab(
                 }
             } else {
                 itemsIndexed(localDocuments, key = { _, doc -> doc.id }, contentType = { _, _ -> "book" }) { _, doc ->
-                    val isDragging = doc.id == draggingDocId
-                    val dragScale by animateFloatAsState(
-                        targetValue = if (isDragging && !reduceMotion) 1.04f else 1f,
-                        animationSpec = com.veritas.reader.ui.VeritasMotion.spatialFast(),
-                        label = "listDragScale"
-                    )
-                    val listThresholdPx = with(density) { 90.dp.toPx() }
 
                     DocumentCard(
                         document = doc,
@@ -531,7 +368,7 @@ internal fun LibraryBooksTab(
                         selectionMode = selectionMode,
                         selected = doc.id in selectedDocumentIds,
                         onOpen = { onOpenDocument(doc) },
-                        onLongPress = { onSelectedDocumentIdsChange(selectedDocumentIds + doc.id) },
+                        onLongPress = {},
                         onToggleSelected = {
                             onSelectedDocumentIdsChange(if (doc.id in selectedDocumentIds) selectedDocumentIds - doc.id else selectedDocumentIds + doc.id)
                         },
@@ -544,78 +381,8 @@ internal fun LibraryBooksTab(
                         onSetCollection = { onSetCollection(doc) },
                         onShowDetails = { onShowDetails(doc) },
                         onManageLists = { onManageLists(doc) },
-                        modifier = animateVeritasItem()
-                            .zIndex(if (isDragging) 100f else 1f)
-                            .graphicsLayer {
-                                scaleX = dragScale
-                                scaleY = dragScale
-                                if (isDragging) {
-                                    translationY = dragAccumulatedOffset.y
-                                    shadowElevation = 32f
-                                }
-                            }
-                            .pointerInput(doc.id, selectionMode) {
-                                if (!selectionMode) {
-                                    awaitEachGesture {
-                                        val down = awaitFirstDown(requireUnconsumed = false)
-                                        var dragStarted = false
-                                        var totalPan = Offset.Zero
-                                        val longPress = awaitLongPressOrCancellation(down.id)
-                                        if (longPress != null) {
-                                            haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-                                            var released = false
-                                            while (!released) {
-                                                val event = awaitPointerEvent()
-                                                val change = event.changes.firstOrNull { it.id == down.id }
-                                                if (change == null || !change.pressed) {
-                                                    released = true
-                                                    if (!dragStarted) {
-                                                        onSelectedDocumentIdsChange(selectedDocumentIds + doc.id)
-                                                    } else {
-                                                        if (draggingDocId != null) {
-                                                            onReorderDocuments(localDocuments)
-                                                            draggingDocId = null
-                                                            dragAccumulatedOffset = Offset.Zero
-                                                        }
-                                                    }
-                                                } else {
-                                                    val dragAmount = change.positionChange()
-                                                    totalPan += dragAmount
-                                                    if (!dragStarted && totalPan.getDistance() > viewConfiguration.touchSlop) {
-                                                        dragStarted = true
-                                                        draggingDocId = doc.id
-                                                        dragAccumulatedOffset = Offset.Zero
-                                                    }
-                                                    if (dragStarted) {
-                                                        change.consume()
-                                                        dragAccumulatedOffset += dragAmount
-                                                        val currentIdx = localDocuments.indexOfFirst { it.id == draggingDocId }
-                                                        if (currentIdx != -1) {
-                                                            if (dragAccumulatedOffset.y > listThresholdPx && currentIdx < localDocuments.lastIndex && canReorderLibraryDocuments(doc, localDocuments[currentIdx + 1])) {
-                                                                val updated = localDocuments.toMutableList()
-                                                                val targetIdx = currentIdx + 1
-                                                                val item = updated.removeAt(currentIdx)
-                                                                updated.add(targetIdx, item)
-                                                                localDocuments = updated
-                                                                dragAccumulatedOffset = Offset(dragAccumulatedOffset.x, dragAccumulatedOffset.y - listThresholdPx)
-                                                                haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                                                            } else if (dragAccumulatedOffset.y < -listThresholdPx && currentIdx > 0 && canReorderLibraryDocuments(doc, localDocuments[currentIdx - 1])) {
-                                                                val updated = localDocuments.toMutableList()
-                                                                val targetIdx = currentIdx - 1
-                                                                val item = updated.removeAt(currentIdx)
-                                                                updated.add(targetIdx, item)
-                                                                localDocuments = updated
-                                                                dragAccumulatedOffset = Offset(dragAccumulatedOffset.x, dragAccumulatedOffset.y + listThresholdPx)
-                                                                haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                                                            }
-                                                        }
-                                                    }
-                                                }
-                                            }
-                                        }
-                                    }
-                                }
-                            }
+                        modifier = Modifier
+                            .libraryReorderItem(reorder, doc.id, localDocuments.indexOf(doc), reduceMotion)
                             .then(
                                 if (doc == localDocuments.firstOrNull()) {
                                     Modifier.onGloballyPositioned { OnboardingController.updateBounds("document_card_0", it) }

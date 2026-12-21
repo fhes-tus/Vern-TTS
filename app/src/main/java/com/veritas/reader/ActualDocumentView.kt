@@ -1,6 +1,7 @@
 package com.veritas.reader
 
 import kotlin.math.roundToInt
+import com.veritas.reader.ui.screens.paperTextureOver
 import com.veritas.reader.ui.screens.viewerBarSlide
 import com.veritas.reader.ui.screens.ViewerAction
 import com.veritas.reader.ui.screens.ViewerMoreSheet
@@ -502,6 +503,9 @@ internal fun ActualDocumentView(
                     .background(colorScheme.background),
                 contentAlignment = Alignment.Center
             ) {
+                // Nothing inside the recorded page may sample that recording: it would draw itself without end
+                // (Notes selection bar crash, 21 December 2026). Glass in here takes its solid look.
+                androidx.compose.runtime.CompositionLocalProvider(com.veritas.reader.LocalVeritasBackdrop provides null) {
             val density = LocalDensity.current
             val viewportWidthPx = with(density) { maxWidth.toPx() }.coerceAtLeast(1f)
             val viewportHeightPx = with(density) { maxHeight.toPx() }.coerceAtLeast(1f)
@@ -630,7 +634,7 @@ internal fun ActualDocumentView(
                         OriginalPages(pageIndex, pageCount, pageEffect, pageSettings.reduceMotion, scrolling, zoomScale > 1.05f, ::selectPage,
                             pagesModifier) { page, pageModifier ->
                             com.veritas.reader.ui.screens.OriginalPdfPage(pdfSource, page, pageCount, page == pageIndex, scrolling, zoomScale,
-                                viewportWidthPx.toInt(), darkThemeColorFilter, pageModifier)
+                                viewportWidthPx.toInt(), darkThemeColorFilter, pageModifier.paperTextureOver(paperToneMode))
                         }
                     }
                     image != null -> {
@@ -741,6 +745,7 @@ internal fun ActualDocumentView(
 
             // Zoom now lives in the Tt sheet (owner approved, 15 December 2026).
         }
+}
 
         // 2. Top bar and dock drawn like the reader's (owner approved, 15 December 2026): DocumentViewerChrome.kt.
         val pageLabel = resources.getString(R.string.reader_dock_page, com.veritas.reader.ui.screens.localizedUiValue(pageIndex + 1), com.veritas.reader.ui.screens.localizedUiValue(pageCount.coerceAtLeast(1)))
@@ -749,10 +754,17 @@ internal fun ActualDocumentView(
             subtitle = listOf(pageLabel, document.sourceLabel).filter { it.isNotBlank() }.joinToString(" · "),
             onBack = onClose,
             onContents = { showOutlineDialog = true },
-            onTextSettings = { showViewerSettings = true },
+            isLandscape = isLandscape,
+            onToggleOrientation = {
+                (context as? android.app.Activity)?.requestedOrientation = if (isLandscape)
+                    android.content.pm.ActivityInfo.SCREEN_ORIENTATION_PORTRAIT else android.content.pm.ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE
+                zoomScale = 1f
+                zoomOffset = Offset.Zero
+            },
             onSearch = null,
             onMore = { showViewerMore = true },
-            modifier = Modifier.align(Alignment.TopCenter).viewerBarSlide(topBarVisible, fromTop = true)
+            modifier = Modifier.align(Alignment.TopCenter).viewerBarSlide(topBarVisible, fromTop = true),
+            pageColor = getCanvasColors(paperToneMode).first
         )
 
         // Table of Contents / Smart Outline Dialog
@@ -829,12 +841,7 @@ internal fun ActualDocumentView(
             onNext = onNext,
             onListen = onListen ?: onClose,
             onText = onClose,
-            onToggleOrientation = {
-                (context as? android.app.Activity)?.requestedOrientation = if (isLandscape)
-                    android.content.pm.ActivityInfo.SCREEN_ORIENTATION_PORTRAIT else android.content.pm.ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE
-                zoomScale = 1f
-                zoomOffset = Offset.Zero
-            },
+            onTextSettings = { showViewerSettings = true },
             modifier = if (isLandscape) Modifier.align(Alignment.CenterEnd).viewerBarSlide(bottomBarVisible, fromTop = false, fromEnd = true)
                 else Modifier.align(Alignment.BottomCenter).viewerBarSlide(bottomBarVisible, fromTop = false),
             vertical = isLandscape,

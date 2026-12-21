@@ -54,6 +54,5 @@
     <string name="settings_option_underscore_text" formatted="false">"Underscore text"</string>
     <string name="settings_option_starred_text" formatted="false">"Starred text"</string>
     <string name="settings_option_keep_marked_words" formatted="false">"Keep marked words"</string>
-    <string name="settings_option_richest_most_expressive_voices_28_english_speakers_in_one_126mb_d" formatted="false">"Richest, most expressive voices — 28 English speakers in one 126MB download. Heavy: on mid-range phones it pauses between sentences."</string>
     <string name="settings_option_12_uk_and_us_voices_about_20mb_each_select_several_to_download_to" formatted="false">"12 UK and US voices, about 20MB each. Select several to download together; additional downloads wait their turn."</string>
 </resources>

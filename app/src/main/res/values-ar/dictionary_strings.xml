@@ -13,6 +13,7 @@
     <string name="dict_online">عبر الإنترنت</string>
     <string name="dict_options">خيارات القاموس</string>
     <string name="dict_offline_pack_title">القاموس غير المتصل</string>
+    <string name="dict_search_google">ابحث في Google</string>
     <string name="dict_close">إغلاق القاموس</string>
     <string name="dict_filter_word_list">تصفية قائمة الكلمات</string>
     <string name="dict_word_or_phrase">كلمة أو عبارة</string>
@@ -55,4 +56,6 @@
     <string name="reader_google_search">بحث Google</string>
     <string name="ui_table_view_grid">شبكة</string>
     <string name="ui_table_view_cards">بطاقات</string>
+    <string name="dict_google_short">"Google"</string>
+    <string name="dict_say_word">"انطق الكلمة"</string>
 </resources>

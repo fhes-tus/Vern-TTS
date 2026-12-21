@@ -14,7 +14,7 @@ class VoiceAndReadingBackendTest {
     @Test fun ornamentsAreSkippedInsteadOfStoppingAVernVoice() {
         // A neural voice returns no audio for these, which ended playback and aborted exports.
         for (ornament in listOf("* * *", "***", "---", "- - -", "~ ~ ~", "~", "= = =", "⁂", "§", "¶", "♦ ♦ ♦", "😀", "+", "* *", "_ _ _", "-", "— —", "❦")) {
-            for (voice in listOf("piper_en_us_ryan", "kitten_0", "kokoro_af_heart")) {
+            for (voice in listOf("piper_en_us_ryan", "kitten_0")) {
                 assertEquals("$voice: $ornament", "", segment(ornament, voice).spoken.text)
                 assertTrue(SpeechPlan.split(segment(ornament, voice)).isEmpty())
             }

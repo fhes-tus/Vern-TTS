@@ -6,7 +6,6 @@ import android.os.Debug
 import android.os.ParcelFileDescriptor
 import android.os.SystemClock
 import androidx.test.platform.app.InstrumentationRegistry
-import com.veritas.reader.tts.KokoroTtsEngine
 import com.veritas.reader.tts.PiperEngine
 import com.veritas.reader.tts.TtsEngine
 import com.veritas.reader.tts.VoiceModelManager
@@ -38,7 +37,6 @@ class RealOfflineSpeechInstrumentedTest {
                 val entry = input.nextTarEntry ?: break
                 val name = entry.name.replace('\\', '/')
                 val relative = when {
-                    name.startsWith("kokoro_af_heart/") -> "tts/kokoro/" + name.removePrefix("kokoro_af_heart/")
                     name.startsWith("piper_en_us_lessac/espeak-ng-data/") -> "tts/espeak-ng-data/" + name.removePrefix("piper_en_us_lessac/espeak-ng-data/")
                     name.startsWith("piper_en_us_lessac/") || name.startsWith("piper_en_us_amy/") ||
                         name.startsWith("piper_en_gb_alan/") || name.startsWith("piper_en_us_lessac_fp32/") -> "tts/" + name
@@ -61,7 +59,7 @@ class RealOfflineSpeechInstrumentedTest {
         }
     }
 
-    @Test fun actualPiperAndKokoroProduceMappedPatternReadingsAndPortableEvidence() = runBlocking {
+    @Test fun actualPiperProducesMappedPatternReadingsAndPortableEvidence() = runBlocking {
         withContext(Dispatchers.Default) {
             val fixture = fixtureContext()
             val directory = File(context.filesDir, "real-speech-evidence").apply { mkdirs() }
@@ -73,16 +71,16 @@ class RealOfflineSpeechInstrumentedTest {
             val rules = PronunciationRulesEngine.compile(listOf(
                 PronunciationRule("references", "[n]", "", matchKind = SpeechRuleKind.PATTERN),
                 PronunciationRule("markers", "_{text}_", "\$1", matchKind = SpeechRuleKind.PATTERN)))
-            for (voice in listOf("piper_en_us_lessac", "kokoro_af_heart")) {
+            for (voice in listOf("piper_en_us_lessac")) {
                 assertTrue("Fixture package is incomplete: $voice", VoiceModelManager.isVoiceInstalled(fixture, voice))
                 val started = SystemClock.elapsedRealtime()
-                val engine: TtsEngine = if (voice.startsWith("piper_")) PiperEngine(fixture, voice) else KokoroTtsEngine(fixture, voice)
+                val engine: TtsEngine = if (voice.startsWith("piper_")) PiperEngine(fixture, voice) else error("Only Piper fixtures are bundled")
                 val loadMs = SystemClock.elapsedRealtime() - started
                 try {
                     assertTrue("Real engine did not initialize: $voice", engine.isReady())
                     for ((name, rate, pitch) in listOf(Triple("neutral", 1f, 1f), Triple("delivery", 1.2f, .95f))) {
                         val plan = SpeechPlan.segment("real-fixture", "v1", 0, source,
-                            VoiceSettings(enginePackage = if (voice.startsWith("piper_")) VoiceManager.VERITAS_LITE else VoiceManager.VERITAS_STUDIO,
+                            VoiceSettings(enginePackage = if (voice.startsWith("piper_")) VoiceManager.VERITAS_LITE else VoiceManager.KITTEN,
                                 voiceName = voice, localeTag = "en-US"), NarrationSettings(), rate, pitch, rules)
                         assertEquals("The result is clear. Read every word.", plan.spoken.text)
                         val begin = SystemClock.elapsedRealtime()

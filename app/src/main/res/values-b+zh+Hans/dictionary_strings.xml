@@ -13,6 +13,7 @@
     <string name="dict_online">在线</string>
     <string name="dict_options">词典选项</string>
     <string name="dict_offline_pack_title">离线词典</string>
+    <string name="dict_search_google">在 Google 中搜索</string>
     <string name="dict_close">关闭词典</string>
     <string name="dict_filter_word_list">筛选单词列表</string>
     <string name="dict_word_or_phrase">单词或短语</string>
@@ -55,4 +56,6 @@
     <string name="reader_google_search">Google 搜索</string>
     <string name="ui_table_view_grid">表格</string>
     <string name="ui_table_view_cards">卡片</string>
+    <string name="dict_google_short">"Google"</string>
+    <string name="dict_say_word">"朗读单词"</string>
 </resources>

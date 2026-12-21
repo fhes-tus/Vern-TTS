@@ -106,7 +106,7 @@ internal fun NotesHeaderActions(
                 DropdownMenuItem(
                     text = { Text(com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.ui_notebooks)) },
                     onClick = { notebookPicker = true; menu = false },
-                    leadingIcon = { Icon(Icons.AutoMirrored.Outlined.MenuBook, null) }
+                    leadingIcon = { Icon(androidx.compose.ui.res.painterResource(com.veritas.reader.R.drawable.ic_vern_journal), null) }
                 )
             }
             Spacer(Modifier.height(8.dp))

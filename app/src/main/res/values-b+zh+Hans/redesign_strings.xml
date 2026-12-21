@@ -39,6 +39,7 @@
     <string name="vc_natural">"最自然"</string>
     <string name="vc_offline">"离线"</string>
     <string name="vc_online">"在线"</string>
+    <string name="vc_neural">"神经"</string>
     <string name="vc_more">"更多选项"</string>
     <string name="vc_more_detail">"手机语音引擎、语气和在线服务"</string>
     <string name="vc_get">"下载 %1$d MB"</string>
@@ -84,4 +85,27 @@
     <string name="cl_add_books">"添加图书"</string>
     <string name="wp_title">"使用壁纸颜色"</string>
     <string name="wp_detail">"与 Material You 搭配，替代颜色主题。"</string>
+    <string name="bk_manage">"管理备份"</string>
+    <string name="bk_manage_detail">"恢复、保存或删除此手机上的备份。"</string>
+    <string name="bk_quick">"快速备份"</string>
+    <string name="bk_quick_detail">"图书、标注、笔记、进度和设置。保存在此手机上。"</string>
+    <string name="bk_full">"完整备份"</string>
+    <string name="bk_full_detail">"全部内容，包括原始文件和图片。保存为你选择的文件。"</string>
+    <string name="bk_delete_one_title">"删除此备份？"</string>
+    <string name="bk_delete_all_title">"删除此手机上的所有备份？"</string>
+    <string name="bk_delete_message">"你的书库保持不变。保存在其他地方的副本不受影响。"</string>
+    <string name="bk_delete_all">"全部删除"</string>
+    <string name="notes_trash_title">"回收站"</string>
+    <string name="notes_empty_trash">"清空回收站"</string>
+    <string name="notes_empty_trash_title">"清空回收站？"</string>
+    <string name="notes_delete_forever_title">"永久删除？"</string>
+    <string name="notes_delete_forever_message">"这些笔记将被删除且无法恢复。"</string>
+    <string name="reader_return_to_place">"返回第 %1$s 页"</string>
+    <string name="original_missing_title">"找不到这本书的文件"</string>
+    <string name="original_missing_message">"《%1$s》的文件已被移动、重命名或删除。阅读和收听仍可使用。找到该文件即可再次打开原文。"</string>
+    <string name="original_missing_failed">"无法为《%1$s》打开该文件。请试试它的另一个副本。"</string>
+    <string name="original_find_file">"查找文件"</string>
+    <string name="ui_favourite_short">"收藏"</string>
+    <string name="ui_queue_short">"队列"</string>
+    <string name="ui_collection_short">"合集"</string>
 </resources>

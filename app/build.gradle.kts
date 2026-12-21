@@ -168,7 +168,9 @@ dependencies {
         // maintained feature-delivery API instead of its old monolithic Play Core.
         exclude(group = "com.google.android.play", module = "core")
     }
-    implementation("androidx.work:work-runtime-ktx:2.9.0")
+    // 2.10+ stops foreground work when Android 15+ ends a dataSync service at its time limit; 2.9 let the app crash
+    // (ForegroundServiceDidNotStopInTimeException on the owner's phone, 21 December 2026).
+    implementation("androidx.work:work-runtime-ktx:2.11.2")
     implementation("org.apache.commons:commons-compress:1.26.1")
     implementation("com.google.re2j:re2j:1.8")
     constraints {

@@ -13,6 +13,7 @@
     <string name="dict_online">En ligne</string>
     <string name="dict_options">Options du dictionnaire</string>
     <string name="dict_offline_pack_title">Dictionnaire hors ligne</string>
+    <string name="dict_search_google">Rechercher sur Google</string>
     <string name="dict_close">Fermer le dictionnaire</string>
     <string name="dict_filter_word_list">Filtrer la liste des mots</string>
     <string name="dict_word_or_phrase">Mot ou expression</string>
@@ -55,4 +56,6 @@
     <string name="reader_google_search">Recherche Google</string>
     <string name="ui_table_view_grid">Grille</string>
     <string name="ui_table_view_cards">Cartes</string>
+    <string name="dict_google_short">"Google"</string>
+    <string name="dict_say_word">"Dire le mot"</string>
 </resources>

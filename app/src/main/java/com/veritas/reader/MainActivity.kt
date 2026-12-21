@@ -169,6 +169,8 @@ open class MainActivity : AppCompatActivity() {
         CrashReporter.recordProcessExits(this)
         AppMemory.install(this)
         CacheJanitor.scheduleAfterStart(this)
+        // Once, off the main thread: readers who had Vern Studio move to Kitten and get its 150 MB back.
+        Thread { RetiredVoices.retire(applicationContext) }.start()
         maybeShowTtsEngineHint()
         runCatching { AutoBackupWorker.configure(this, startupAppearance.autoBackupWeekly) }
             .onFailure { android.util.Log.w("AutoBackupWorker", "Could not reconcile weekly backup scheduling.", it) }

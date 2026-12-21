@@ -673,14 +673,42 @@ class DocumentRepository(context: Context, internal val dbHelper: VeritasDatabas
 
     fun originalFile(document: SavedDocument): File? {
         if (document.originalFileName.isBlank() || document.originalFileName.startsWith("content://")) return null
+        // Read in place: the reader's own file, wherever it is on the phone (InPlaceOriginals.kt).
+        if (InPlaceOriginals.isInPlace(document.originalFileName)) return File(document.originalFileName).takeIf { it.isFile && it.canRead() }
         return File(originalsDir, document.originalFileName).takeIf { it.exists() }
     }
+
+    /** True when a book read in place has lost its file: moved, renamed, deleted, or storage access taken away. */
+    fun originalIsMissing(document: SavedDocument): Boolean =
+        originalIsInPlace(document) && originalFile(document) == null
+
+    /**
+     * "Find the file" (owner, 21 December 2026): points the book at the file the reader picked. Read in place again
+     * when Vern can; otherwise a copy is kept, as at import. The book's text, notes and progress are untouched.
+     */
+    fun relinkOriginal(document: SavedDocument, uri: Uri, displayName: String): Result<SavedDocument> =
+        synchronized(LIBRARY_WRITE_LOCK) {
+            val mime = runCatching { appContext.contentResolver.getType(uri) }.getOrNull().orEmpty()
+            saveOriginalFileReference(document.id, uri, displayName, mimeType = mime).map { name ->
+                val current = findDocument(document.id) ?: document
+                current.copy(originalFileName = name, originalMimeType = mime.ifBlank { current.originalMimeType })
+                    .also { dbHelper.upsertDocument(it) }
+            }
+        }
+
+    /** True when the book's original is the reader's own file in place (never deleted or written by Vern). */
+    fun originalIsInPlace(document: SavedDocument): Boolean = InPlaceOriginals.isInPlace(document.originalFileName)
 
     fun originalUri(document: SavedDocument): Uri? {
         val name = document.originalFileName
         if (name.isBlank()) return null
         if (name.startsWith("content://")) {
             return Uri.parse(name)
+        }
+        if (InPlaceOriginals.isInPlace(name)) {
+            val own = File(name).takeIf { it.isFile && it.canRead() } ?: return null
+            // Served straight from its place (res/xml/file_paths.xml "device_books"), not copied.
+            return runCatching { androidx.core.content.FileProvider.getUriForFile(appContext, "${appContext.packageName}.fileprovider", own) }.getOrNull()
         }
         val file = File(originalsDir, name)
         if (!file.exists()) return null
@@ -824,8 +852,13 @@ class DocumentRepository(context: Context, internal val dbHelper: VeritasDatabas
         sourceLabel: String = "",
         mimeType: String = ""
     ): Result<String> {
-        // Always copy the original file to the app sandbox to guarantee persistent access
-        // across app sessions, background workers, and different UI components.
+        // A file in the phone's own storage is read where it is (owner, 21 December 2026); a copy is kept only when
+        // it may vanish or cannot be read directly (InPlaceOriginals.kt).
+        InPlaceOriginals.fileFor(appContext, uri)?.let { own ->
+            val ownFormat = ImportFilePolicy.detect(own.name, mimeType)
+            val limit = ownFormat?.let(ImportFilePolicy::byteLimit) ?: ResourceLimits.DOCUMENT_INPUT_BYTES
+            if (own.length() <= limit) return Result.success(own.absolutePath)
+        }
         val detectedExt = detectExtensionFromNameOrType(displayName, sourceLabel, mimeType)
         val initialSafeExt = detectedExt.ifBlank { "bin" }
         val fileName = "$documentId.$initialSafeExt"
@@ -1177,7 +1210,8 @@ class DocumentRepository(context: Context, internal val dbHelper: VeritasDatabas
         ReaderTextModelCache.invalidate(documentId)
         dbHelper.getDocumentById(documentId, docsDir)?.let { doc ->
             runCatching { File(docsDir, doc.fileName).delete() }
-            originalFile(doc)?.let { runCatching { it.delete() } }
+            // Never the reader's own file: only Vern's copy goes with the book.
+            originalFile(doc)?.takeUnless { originalIsInPlace(doc) }?.let { runCatching { it.delete() } }
             CoverExtractor.deleteCover(appContext, documentId)
         }
         CacheJanitor.removeBookFiles(appContext, documentId)
@@ -1259,7 +1293,7 @@ class DocumentRepository(context: Context, internal val dbHelper: VeritasDatabas
         return if (detectedEngine != null && !VoiceManager.isVeritasEngine(loaded.enginePackage)) {
             loaded.copy(
                 enginePackage = detectedEngine,
-                engineLabel = when(detectedEngine) { VoiceManager.VERITAS_LITE -> "Vern Lite"; VoiceManager.KITTEN -> "Kitten"; else -> "Vern Studio" }
+                engineLabel = when(detectedEngine) { VoiceManager.VERITAS_LITE -> "Vern Lite"; else -> "Kitten" }
             )
         } else {
             loaded
@@ -1274,7 +1308,7 @@ class DocumentRepository(context: Context, internal val dbHelper: VeritasDatabas
             settings.enginePackage
         }
         val resolvedEngineLabel = if (detectedEngine != null && !VoiceManager.isVeritasEngine(settings.enginePackage)) {
-            when(detectedEngine) { VoiceManager.VERITAS_LITE -> "Vern Lite"; VoiceManager.KITTEN -> "Kitten"; else -> "Vern Studio" }
+            when(detectedEngine) { VoiceManager.VERITAS_LITE -> "Vern Lite"; else -> "Kitten" }
         } else {
             settings.engineLabel.ifBlank { "System default" }
         }

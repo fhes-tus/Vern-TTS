@@ -5,7 +5,7 @@ import java.security.MessageDigest
 import java.text.BreakIterator
 import java.util.Locale
 
-internal enum class SpeechEngineFamily { ANDROID, PIPER, KOKORO, KITTEN }
+internal enum class SpeechEngineFamily { ANDROID, PIPER, KITTEN }
 
 /** Immutable source decisions, shared by reading, preview and portable audio export. */
 internal data class SpeechSegment(
@@ -56,7 +56,6 @@ internal object SpeechPlan {
         val family = when (SpeechEngineRouting.engineForVoice(voice.voiceName) ?: voice.enginePackage) {
             VoiceManager.VERITAS_LITE -> SpeechEngineFamily.PIPER
             VoiceManager.KITTEN -> SpeechEngineFamily.KITTEN
-            VoiceManager.VERITAS_STUDIO, "com.veritas.voice" -> SpeechEngineFamily.KOKORO
             else -> SpeechEngineFamily.ANDROID
         }
         val start = maxOf(resumeOffset, if (stripSpeakerLabel) cue?.labelEnd ?: 0 else 0).coerceIn(0, original.length)

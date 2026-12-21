@@ -18,6 +18,8 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -147,7 +149,7 @@ import com.veritas.reader.ui.kit.VernMaterial
 
 /*
  * Reader bottom dock (design-refs/reader/02 + 04):
- *   [ Play ] [ Read | Listen ] [ Original ] [ Orientation ]   (Tt is in the top bar)
+ *   [ Play ] [ Read | Listen ] [ Original ] [ Tt ]   (orientation is in the top bar, owner 21 December 2026)
  * While playing, a slim back / forward bar slides in directly above it.
  */
 @Composable
@@ -172,15 +174,6 @@ internal fun ReaderDock(
     val scheme = MaterialTheme.colorScheme
     val chrome = rememberDockChrome()
     val onDock = scheme.onSurface
-    val context = LocalContext.current
-    val isLandscape = LocalConfiguration.current.orientation == android.content.res.Configuration.ORIENTATION_LANDSCAPE
-    val toggleOrientation = {
-        (context as? android.app.Activity)?.requestedOrientation = if (isLandscape) {
-            android.content.pm.ActivityInfo.SCREEN_ORIENTATION_PORTRAIT
-        } else {
-            android.content.pm.ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE
-        }
-    }
     if (vertical) {
         DockRail(
             playing = isPlaying || isPreparing,
@@ -193,8 +186,8 @@ internal fun ReaderDock(
             DockCircle({ onModeChange(ReaderMode.ORIGINAL) }, chrome, menuString(R.string.ui_original), Modifier.testTag("reader-dock-original")) {
                 Icon(Icons.Outlined.Description, contentDescription = null, tint = onDock, modifier = Modifier.size(20.dp))
             }
-            DockCircle(toggleOrientation, chrome, menuString(R.string.ui_switch_to_portrait), Modifier.testTag("reader-dock-orientation")) {
-                Icon(Icons.Filled.StayCurrentPortrait, contentDescription = null, tint = onDock, modifier = Modifier.size(20.dp))
+            DockCircle(onOpenTools, chrome, menuString(R.string.reader_dock_tools), Modifier.testTag("reader-dock-tools")) {
+                Icon(Icons.Outlined.TextFields, contentDescription = null, tint = onDock, modifier = Modifier.size(20.dp))
             }
         }
         return
@@ -295,7 +288,7 @@ internal fun ReaderDock(
                     chrome = chrome
                 )
 
-                // Owner, 15 December 2026: Original here, orientation in the last slot, Tt in the top bar.
+                // Owner, 21 December 2026: Original here, Tt in the last slot, orientation in the top bar.
                 DockCircle(
                     onClick = { onModeChange(ReaderMode.ORIGINAL) },
                     chrome = chrome,
@@ -306,22 +299,26 @@ internal fun ReaderDock(
                 }
 
                 DockCircle(
-                    onClick = toggleOrientation,
+                    onClick = onOpenTools,
                     chrome = chrome,
-                    contentDescription = menuString(
-                        if (isLandscape) R.string.ui_switch_to_portrait else R.string.ui_switch_to_landscape
-                    ),
-                    modifier = Modifier.testTag("reader-dock-orientation")
+                    contentDescription = menuString(R.string.reader_dock_tools),
+                    modifier = Modifier.testTag("reader-dock-tools")
                 ) {
-                    Icon(
-                        if (isLandscape) Icons.Filled.StayCurrentPortrait else Icons.Filled.StayCurrentLandscape,
-                        contentDescription = null,
-                        tint = onDock,
-                        modifier = Modifier.size(20.dp)
-                    )
+                    Icon(Icons.Outlined.TextFields, contentDescription = null, tint = onDock, modifier = Modifier.size(20.dp))
                 }
             }
         }
+    }
+}
+
+/** (is landscape, switch to the other orientation) for the reader's orientation button. */
+@Composable
+internal fun rememberOrientationToggle(): Pair<Boolean, () -> Unit> {
+    val context = LocalContext.current
+    val isLandscape = LocalConfiguration.current.orientation == android.content.res.Configuration.ORIENTATION_LANDSCAPE
+    return isLandscape to {
+        (context as? android.app.Activity)?.requestedOrientation = if (isLandscape)
+            android.content.pm.ActivityInfo.SCREEN_ORIENTATION_PORTRAIT else android.content.pm.ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE
     }
 }
 
@@ -649,18 +646,10 @@ internal fun ReaderControlsSheet(
             ) {
                 SheetIcon(Icons.Outlined.Bolt, hueIndex = 4, label = menuString(R.string.ui_rsvp_speed_reader)) { closeThen(onOpenRsvp) }
                 SheetIcon(Icons.Outlined.Palette, hueIndex = 1, label = menuString(R.string.ui_appearance)) { closeThen(onOpenAppearance) }
-                SheetIcon(Icons.Outlined.WaterDrop, hueIndex = 0, label = menuString(R.string.ui_paper_tone)) {
-                    val next = nextPaperTone(PaperToneMode.fromString(readerSettings.paperToneMode))
-                    onPaperToneModeChange(next)
-                    Toast.makeText(
-                        context,
-                        com.veritas.reader.AppText.get(context, R.string.reader_paper_tone_selected, com.veritas.reader.AppText.get(context, paperToneLabel(next))),
-                        Toast.LENGTH_SHORT
-                    ).show()
-                }
                 SheetIcon(Icons.Outlined.BookmarkBorder, hueIndex = 3, label = menuString(R.string.ui_bookmarks)) { closeThen(onOpenBookmarks) }
                 SheetIcon(Icons.Outlined.EditNote, hueIndex = 2, label = menuString(R.string.reader_dock_book_notes)) { closeThen(onOpenBookNotes) }
             }
+            PaperToneSwatches(PaperToneMode.fromString(readerSettings.paperToneMode), onPaperToneModeChange)
 
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 TextSizePair(readerSettings.fontSizeSp, onFontSizeChange, Modifier.weight(1f))
@@ -1130,6 +1119,38 @@ internal fun ListenTextSheet(
     }
 }
 
+/**
+ * Page tones as the pages themselves (owner, 21 December 2026): a row of small pages in each tone's own paper and ink,
+ * Aged with its grain, instead of a drop icon that stepped through them with a toast. Tap one to use it.
+ */
+@Composable
+internal fun PaperToneSwatches(current: PaperToneMode, onSelect: (PaperToneMode) -> Unit, modifier: Modifier = Modifier) {
+    val scheme = MaterialTheme.colorScheme
+    Row(modifier.fillMaxWidth().testTag("paper-tone-swatches"), horizontalArrangement = Arrangement.SpaceEvenly) {
+        PaperToneMode.entries.forEach { tone ->
+            val (paper, ink) = com.veritas.reader.readerPaperColors(scheme, tone)
+            val selected = tone == current
+            val label = menuString(tone.labelRes())
+            Column(Modifier.clip(RoundedCornerShape(12.dp)).selectable(selected, role = androidx.compose.ui.semantics.Role.RadioButton) { onSelect(tone) }
+                .padding(4.dp).testTag("paper-tone-${tone.name.lowercase()}"),
+                horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                Box(Modifier.size(width = 46.dp, height = 58.dp)
+                    .shadow(if (selected) 4.dp else 1.dp, RoundedCornerShape(8.dp))
+                    .clip(RoundedCornerShape(8.dp))
+                    .background(paper)
+                    .paperTexture(tone)
+                    .border(if (selected) 2.5.dp else 1.dp, if (selected) scheme.primary else scheme.outlineVariant, RoundedCornerShape(8.dp)),
+                    contentAlignment = Alignment.Center) {
+                    Text("Aa", color = ink, style = MaterialTheme.typography.titleMedium, fontFamily = androidx.compose.ui.text.font.FontFamily.Serif)
+                }
+                Text(label, style = MaterialTheme.typography.labelSmall, maxLines = 1,
+                    color = if (selected) scheme.onSurface else scheme.onSurfaceVariant,
+                    fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal)
+            }
+        }
+    }
+}
+
 @Composable
 internal fun SheetIcon(icon: ImageVector, label: String, hueIndex: Int = 0, onClick: () -> Unit) {
     // The reader tools in Settings' colourful style (owner, 16 December 2026): a tile of its own colour.
@@ -1268,9 +1289,8 @@ internal fun ReaderVoiceListSheet(
     // Voice types, in the same order as Voice & language's engine picker.
     val engineOptions = remember(engineControls.engines) {
         listOf(
-            com.veritas.reader.TtsEngineOption(VoiceManager.VERITAS_STUDIO, "Vern Studio"),
-            com.veritas.reader.TtsEngineOption(VoiceManager.VERITAS_LITE, "Vern Lite"),
-            com.veritas.reader.TtsEngineOption(VoiceManager.KITTEN, "Kitten")
+            com.veritas.reader.TtsEngineOption(VoiceManager.KITTEN, "Kitten"),
+            com.veritas.reader.TtsEngineOption(VoiceManager.VERITAS_LITE, "Vern Lite")
         ) + engineControls.engines.filterNot { VoiceManager.isVeritasEngine(it.packageName) }
     }
     // A Vern type with nothing downloaded is browsed here (to download a voice) without

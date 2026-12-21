@@ -87,7 +87,6 @@
     <string name="settings_option_red" formatted="false">"红色"</string>
     <string name="settings_option_references_n" formatted="false">"引用 [n]"</string>
     <string name="settings_option_regex" formatted="false">"正则表达式"</string>
-    <string name="settings_option_richest_most_expressive_voices_28_english_speakers_in_one_126mb_d" formatted="false">"表现力最丰富的声音：一次 126 MB 下载包含 28 位英语说话人。模型较重，在中端手机上可能会在句间停顿。"</string>
     <string name="settings_option_ruled_lines" formatted="false">"横线"</string>
     <string name="settings_option_save_a_reading_first" formatted="false">"请先保存读物。"</string>
     <string name="settings_option_slow_soothing_mellow_tone_for_quiet_night_time_listening" formatted="false">"缓慢、柔和、舒缓的语调，适合夜间安静聆听。"</string>
@@ -250,7 +249,6 @@
     <string name="ui_spoken_result" formatted="false">"朗读结果"</string>
     <string name="ui_start_page" formatted="false">"起始页"</string>
     <string name="ui_stop_preview" formatted="false">"停止试听"</string>
-    <string name="ui_studio" formatted="false">"Studio"</string>
     <string name="ui_swipe_effect" formatted="false">"滑动效果"</string>
     <string name="ui_syntax_guide" formatted="false">"语法指南"</string>
     <string name="ui_system_tts_settings" formatted="false">"系统文字转语音设置"</string>

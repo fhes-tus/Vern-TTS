@@ -30,7 +30,6 @@ class NeuralSpeechTextTest {
         val voices = mapOf(
             SpeechEngineFamily.KITTEN to "kitten_0",
             SpeechEngineFamily.PIPER to "piper_en_us_ryan",
-            SpeechEngineFamily.KOKORO to "kokoro_af_heart",
         )
         val cases = mapOf(
             "Kofi is a boy!." to "Kofi is a boy!",

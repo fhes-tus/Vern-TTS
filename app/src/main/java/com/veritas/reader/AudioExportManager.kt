@@ -21,7 +21,7 @@ import kotlin.coroutines.resume
 import kotlin.coroutines.resumeWithException
 
 /**
- * Exports a saved reading with its selected Android, Kokoro or Piper voice.
+ * Exports a saved reading with its selected Android, Kitten or Piper voice.
  *
  * Android's platform TTS API can synthesize speech to files. Long documents are synthesized
  * section-by-section, then the PCM data chunks are merged into a single WAV file.

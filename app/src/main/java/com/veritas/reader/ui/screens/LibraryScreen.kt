@@ -1,5 +1,8 @@
 package com.veritas.reader.ui.screens
 
+import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.automirrored.filled.List
+import androidx.compose.material.icons.filled.Favorite
 import android.content.Context
 import android.widget.Toast
 import androidx.activity.compose.BackHandler
@@ -241,6 +244,8 @@ fun LibraryScreen(
     val sectionStateHolder = androidx.compose.runtime.saveable.rememberSaveableStateHolder()
     var libraryQuery by rememberSaveable { mutableStateOf("") }
     var showNotesTrash by rememberSaveable { mutableStateOf(false) }
+    var selectedNoteIds by rememberSaveable { mutableStateOf(emptySet<String>()) }
+    LaunchedEffect(showNotesTrash) { selectedNoteIds = emptySet() }
     var selectedNotesNotebookId by rememberSaveable { mutableStateOf<String?>(null) }
     var showCreateNotesNotebook by remember { mutableStateOf(false) }
     var showManageNotesNotebooks by remember { mutableStateOf(false) }
@@ -282,6 +287,7 @@ fun LibraryScreen(
 
 
     var selectedDocumentIds by remember { mutableStateOf<Set<String>>(emptySet()) }
+    var libraryVisibleIds by remember { mutableStateOf<List<String>>(emptyList()) }
     val cards = uiState.flashcards
     val flashcardSets = remember(cards) {
         cards.groupBy { it.setId }.map { (setId, setCards) ->
@@ -452,9 +458,10 @@ fun LibraryScreen(
     val isNotHomeTab = backNavTab != VeritasHomeTab.HOME
     // The side menu closes itself with an animation, which cannot run under another screen.
     LaunchedEffect(covered) { if (covered) showHomeSidebar = false }
-    BackHandler(enabled = !covered && (selectionMode || selectedAnnotationKeys.isNotEmpty() || showHomeSidebar || showImportSheet || isNotHomeTab)) {
+    BackHandler(enabled = !covered && (selectionMode || selectedNoteIds.isNotEmpty() || selectedAnnotationKeys.isNotEmpty() || showHomeSidebar || showImportSheet || isNotHomeTab)) {
         when {
             selectionMode -> selectedDocumentIds = emptySet()
+            selectedNoteIds.isNotEmpty() -> selectedNoteIds = emptySet()
             selectedAnnotationKeys.isNotEmpty() -> selectedAnnotationKeys = emptySet()
             showHomeSidebar -> showHomeSidebar = false
             showImportSheet -> showImportSheet = false
@@ -778,6 +785,9 @@ fun LibraryScreen(
                         .background(VeritasPackStyle.backgroundBrush(MaterialTheme.colorScheme)),
                     contentAlignment = Alignment.TopCenter
                 ) {
+                // Nothing inside the recorded page may sample that recording: it would draw itself without end
+                // (Notes selection bar crash, 21 December 2026). Glass in here takes its solid look.
+                androidx.compose.runtime.CompositionLocalProvider(com.veritas.reader.LocalVeritasBackdrop provides null) {
                 val contentWidth = 760.dp
                 BoxWithConstraints(Modifier.widthIn(max = contentWidth).fillMaxSize().statusBarsPadding().testTag("library-content")) {
                 // Use the capped content column, including after a live window resize.
@@ -873,6 +883,19 @@ fun LibraryScreen(
                                 onSelectedGeneralNoteTagChange = { selectedGeneralNoteTag = it },
                                 onOpenHomeSidebar = { showHomeSidebar = true },
                                 onOpenSettingsHub = onOpenSettingsHub,
+                                titleOverride = if (destination.tab == VeritasHomeTab.NOTES && showNotesTrash) menuString(com.veritas.reader.R.string.notes_trash_title) else null,
+                                selectionHeader = if (destination.tab == VeritasHomeTab.LIBRARY && selectionMode) ({
+                                    val all = libraryVisibleIds.isNotEmpty() && selectedDocumentIds.containsAll(libraryVisibleIds)
+                                    NotesSelectionHeader(selectedDocumentIds.size, all,
+                                        onToggleAll = { selectedDocumentIds = if (all) emptySet() else libraryVisibleIds.toSet() },
+                                        onCancel = { selectedDocumentIds = emptySet() })
+                                }) else if (destination.tab == VeritasHomeTab.NOTES && selectedNoteIds.isNotEmpty()) ({
+                                    val shown = if (showNotesTrash) uiState.trashedGeneralNotes.map { it.id } else uiState.generalNotes.map { it.id }
+                                    val all = shown.isNotEmpty() && selectedNoteIds.containsAll(shown)
+                                    NotesSelectionHeader(selectedNoteIds.size, all,
+                                        onToggleAll = { selectedNoteIds = if (all) emptySet() else shown.toSet() },
+                                        onCancel = { selectedNoteIds = emptySet() })
+                                }) else null,
                                 headerActions = {
                                     when (destination.tab) {
                                         VeritasHomeTab.LIBRARY -> LibraryHeaderActions(pageLibrarySection, libraryViewMode,
@@ -970,7 +993,8 @@ fun LibraryScreen(
                                         onToggleFavorite = onToggleFavorite,
                                         discoveryTipEnabled = uiState.hasCompletedOnboarding && !uiState.showTutorial &&
                                             !uiState.showFirstChapterPrompt && !uiState.showBookBrowser)
-                                } else LibraryBooksTab(
+                                } else Box(Modifier.fillMaxSize()) { LibraryBooksTab(
+                                    onVisibleDocumentIds = { libraryVisibleIds = it },
                                     filters = {
                                         LibraryDocumentFilters(documents, queuedDocuments, uiState,
                                             statusFilter, { statusFilter = it }, sourceFilter, { sourceFilter = it },
@@ -1030,6 +1054,17 @@ fun LibraryScreen(
                                     sharedTransitionScope = sharedTransitionScope,
                                     animatedVisibilityScope = animatedVisibilityScope
                                 )
+                                // Picked books: the same floating actions as Notes (owner, 21 December 2026).
+                                SelectionActionBar(selectionMode, listOf(
+                                    SelectionAction(androidx.compose.material.icons.Icons.Filled.Favorite, com.veritas.reader.R.string.ui_favourite_short, "library-bulk-favourite") {
+                                        onBatchFavoriteDocuments(selectedDocumentIds); selectedDocumentIds = emptySet() },
+                                    SelectionAction(androidx.compose.material.icons.Icons.AutoMirrored.Filled.List, com.veritas.reader.R.string.ui_queue_short, "library-bulk-queue") {
+                                        onBatchQueueDocuments(selectedDocumentIds); selectedDocumentIds = emptySet() },
+                                    SelectionAction(androidx.compose.material.icons.Icons.Filled.Add, com.veritas.reader.R.string.ui_collection_short, "library-bulk-collection") {
+                                        batchCollectionDraft = ""; showBatchCollectionDialog = true },
+                                    SelectionAction(androidx.compose.material.icons.Icons.Filled.Delete, com.veritas.reader.R.string.ui_delete, "library-bulk-delete") { confirmBatchDelete = true }
+                                ), Modifier.align(Alignment.BottomCenter).padding(bottom = LocalHomeBottomPadding.current + 12.dp), "library-selection-bar")
+                                }
                                 }
                             }
                             VeritasHomeTab.NOTES -> {
@@ -1062,7 +1097,9 @@ fun LibraryScreen(
                                     createNotebookDialog = showCreateNotesNotebook,
                                     onCreateNotebookDialogChange = { showCreateNotesNotebook = it },
                                     manageNotebooksDialog = showManageNotesNotebooks,
-                                    onManageNotebooksDialogChange = { showManageNotesNotebooks = it }
+                                    onManageNotebooksDialogChange = { showManageNotesNotebooks = it },
+                                    selectedNoteIds = selectedNoteIds,
+                                    onSelectedNoteIdsChange = { selectedNoteIds = it }
                                 )
                             }
                             VeritasHomeTab.STUDY -> {
@@ -1114,6 +1151,7 @@ fun LibraryScreen(
 
                     }
                 }
+}
                 BatchImportFloater(
                     visible = uiState.isBatchImporting,
                     current = uiState.batchImportCurrent,

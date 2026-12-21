@@ -22,7 +22,7 @@ class SharedVoicePackageUiTest {
     @Test fun sharedPackagesShowOneTotalAndNoPerSpeakerDownloadPrice() {
         val context = InstrumentationRegistry.getInstrumentation().targetContext
         val type = mutableStateOf(OfflineEngineType.KITTEN)
-        fun engine(t: OfflineEngineType) = if (t == OfflineEngineType.KITTEN) VoiceManager.KITTEN else VoiceManager.VERITAS_STUDIO
+        fun engine(t: OfflineEngineType) = if (t == OfflineEngineType.KITTEN) VoiceManager.KITTEN else VoiceManager.VERITAS_LITE
         ui.setContent {
             val selected = type.value
             val voices = VoiceModelManager.availableVoices.filter { it.engineType == selected }.map {
@@ -38,7 +38,7 @@ class SharedVoicePackageUiTest {
                 )
             }
         }
-        for (selected in listOf(OfflineEngineType.KITTEN, OfflineEngineType.KOKORO)) {
+        for (selected in listOf(OfflineEngineType.KITTEN)) {
             ui.runOnIdle { type.value = selected }
             val voices = VoiceModelManager.availableVoices.filter { it.engineType == selected }
             val size = NumberFormat.getNumberInstance(context.resources.configuration.locales[0])

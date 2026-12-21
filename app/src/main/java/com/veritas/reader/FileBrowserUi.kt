@@ -1,5 +1,6 @@
 package com.veritas.reader
 
+import androidx.compose.material.icons.filled.Add
 import android.content.Context
 import android.net.Uri
 import androidx.compose.foundation.background
@@ -297,30 +298,15 @@ internal fun FileBrowserDialog(
                         .background(VeritasPackStyle.backgroundBrush(MaterialTheme.colorScheme))
                         .testTag("file-browser-content")
                 ) {
+                // Nothing inside the recorded page may sample that recording: it would draw itself without end
+                // (Notes selection bar crash, 21 December 2026). Glass in here takes its solid look.
+                androidx.compose.runtime.CompositionLocalProvider(com.veritas.reader.LocalVeritasBackdrop provides null) {
                     Column(Modifier.fillMaxWidth().heightIn(max = headerHeightLimit)
                         .verticalScroll(rememberScrollState()).testTag("file-browser-header")) {
                     if (selectedFiles.isNotEmpty()) {
-                        Column(Modifier.fillMaxWidth().padding(horizontal = 8.dp)) {
-                            Row(Modifier.fillMaxWidth().heightIn(min = 60.dp), verticalAlignment = Alignment.CenterVertically) {
-                                IconButton(onClick = { selectedFiles.clear() }) { Icon(Icons.Filled.Close, menuString(R.string.ui_clear_selection)) }
-                                Text(menuString(R.string.l10n_dynamic_020, localizedUiValue(selectedFiles.size)), Modifier.weight(1f).padding(start = 4.dp),
-                                    style = MaterialTheme.typography.headlineMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                                IconButton(onClick = { pendingDelete = selectedFiles.toList() }, enabled = !importing) {
-                                    Icon(Icons.Outlined.Delete, "Delete ${selectedFiles.size} files")
-                                }
-                            }
-                            FlowRow(Modifier.fillMaxWidth().padding(horizontal = 12.dp).padding(bottom = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp),
-                                verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                                Button(onClick = {
-                                    onImportMultipleFiles(VeritasFileBrowserScanner.deduplicateBrowserFiles(selectedFiles.toList()), false)
-                                    selectedFiles.clear()
-                                }, enabled = !importing) { Text(menuString(R.string.ui_import)) }
-                                FilledTonalButton(onClick = {
-                                    onImportMultipleFiles(VeritasFileBrowserScanner.deduplicateBrowserFiles(selectedFiles.toList()), true)
-                                    selectedFiles.clear()
-                                }, enabled = !importing) { Text(menuString(R.string.ui_queue)) }
-                            }
-                        }
+                        // Picked files: the same header and floating actions as Notes and the Library (owner, 21 December 2026).
+                        com.veritas.reader.ui.screens.NotesSelectionHeader(selectedFiles.size, allVisibleSelected,
+                            onToggleAll = toggleSelectAllForActiveFilter, onCancel = { selectedFiles.clear() })
                     } else {
                         Row(
                             modifier = Modifier
@@ -749,6 +735,20 @@ internal fun FileBrowserDialog(
                         }
                     }
                 }
+}
+                com.veritas.reader.ui.screens.SelectionActionBar(selectedFiles.isNotEmpty() && !importing, listOf(
+                    com.veritas.reader.ui.screens.SelectionAction(Icons.Filled.Add, R.string.ui_import, "browser-bulk-import") {
+                        onImportMultipleFiles(VeritasFileBrowserScanner.deduplicateBrowserFiles(selectedFiles.toList()), false)
+                        selectedFiles.clear()
+                    },
+                    com.veritas.reader.ui.screens.SelectionAction(androidx.compose.material.icons.Icons.AutoMirrored.Filled.List, R.string.ui_queue, "browser-bulk-queue") {
+                        onImportMultipleFiles(VeritasFileBrowserScanner.deduplicateBrowserFiles(selectedFiles.toList()), true)
+                        selectedFiles.clear()
+                    },
+                    com.veritas.reader.ui.screens.SelectionAction(Icons.Outlined.Delete, R.string.ui_delete, "browser-bulk-delete") {
+                        pendingDelete = selectedFiles.toList()
+                    }
+                ), Modifier.align(Alignment.BottomCenter).navigationBarsPadding().padding(bottom = 16.dp), "file-browser-selection-bar")
                 if (selectedFiles.isEmpty()) Button(
                     onClick = onOpenFilePicker,
                     enabled = !importing,

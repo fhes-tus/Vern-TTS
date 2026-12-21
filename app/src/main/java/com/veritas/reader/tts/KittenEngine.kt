@@ -25,7 +25,19 @@ internal class KittenEngine(context: Context, voiceId: String, role: SpeechModel
     override suspend fun synthesizeFloat(sentence: String,rate: Float,pitch: Float): FloatPcmAudio? = withContext(Dispatchers.Default) {
         val clean = NeuralSpeechText.prepare(sentence)
         if(clean.isBlank() || closed) return@withContext null
-        val generated = native.use { it.generate(clean,sid,SpeechDelivery.rate(rate)) }
+        // Long sentences in parts that end where a reader breathes, each followed by its short pause.
+        val parts = PiperSpeechChunks.split(clean, PiperSpeechChunks.KITTEN_LIMIT)
+        var rateHz = 24000
+        val clips = parts.map { part ->
+            ensureActive()
+            val audio = native.use { it.generate(part, sid, SpeechDelivery.rate(rate)) }
+            rateHz = audio.sampleRate
+            if (parts.size == 1 || part === parts.last()) audio.samples
+            else audio.samples.also { fadeKittenTail(it, audio.sampleRate) }
+                .copyOf(audio.samples.size + (audio.sampleRate * kittenSentenceGapMs(part, rate) / 1000L).toInt())
+        }
+        val generated = GeneratedAudio(if (clips.size == 1) clips.first() else FloatArray(clips.sumOf { it.size }).also { out ->
+            var at = 0; clips.forEach { it.copyInto(out, at); at += it.size } }, rateHz)
         ensureActive()
         if(closed || generated.samples.isEmpty()) return@withContext null
         val pcm = PcmPitchShift.apply(generated.samples, generated.sampleRate, pitch)

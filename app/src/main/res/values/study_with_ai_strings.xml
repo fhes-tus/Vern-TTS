@@ -52,6 +52,10 @@
     <string name="study_with_quiz_empty">Make a quiz in Study with AI to practise here.</string>
     <string name="study_with_continue">Continue writing</string>
     <string name="study_with_key_test">Test key</string>
+    <string name="ai_get_key">Get a key</string>
+    <string name="ai_show_key">Show key</string>
+    <string name="ai_hide_key">Hide key</string>
+    <string name="ai_paste_key">Paste key</string>
     <string name="study_with_key_testing">Testing…</string>
     <string name="study_with_key_works">This key works.</string>
     <string name="ai_problem_no_key">Add an AI key first. Open the menu and choose Change AI or key.</string>

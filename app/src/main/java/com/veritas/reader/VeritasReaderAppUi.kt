@@ -48,6 +48,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.unit.LayoutDirection
@@ -231,7 +232,43 @@ internal fun VeritasReaderApp(
             viewModel.prepareImport(uri)
         }
     }
+    // Find the file (owner, 21 December 2026): a book read in place whose file was moved or deleted.
+    var missingOriginal by remember { mutableStateOf<SavedDocument?>(null) }
+    var relinkFailed by remember { mutableStateOf(false) }
+    lateinit var openOriginalAgain: (SavedDocument) -> Unit
+    val findFileLauncher = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        val book = missingOriginal
+        if (uri == null || book == null) return@rememberLauncherForActivityResult
+        runCatching { context.contentResolver.takePersistableUriPermission(uri, android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION) }
+        coroutineScope.launch {
+            val relinked = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+                documentRepository.relinkOriginal(book, uri, getDisplayName(context, uri))
+            }
+            relinked.onSuccess { updated ->
+                missingOriginal = null
+                viewModel.refreshAll()
+                openOriginalAgain(updated)
+            }.onFailure { relinkFailed = true }
+        }
+    }
+    missingOriginal?.let { book ->
+        VernAlertDialog(
+            onDismissRequest = { missingOriginal = null; relinkFailed = false },
+            title = { androidx.compose.material3.Text(com.veritas.reader.ui.screens.menuString(R.string.original_missing_title)) },
+            text = { androidx.compose.material3.Text(com.veritas.reader.ui.screens.menuString(
+                if (relinkFailed) R.string.original_missing_failed else R.string.original_missing_message, book.title)) },
+            confirmButton = { com.veritas.reader.ui.kit.Button(onClick = { relinkFailed = false; findFileLauncher.launch(arrayOf("*/*")) },
+                modifier = Modifier.testTag("original-find-file")) {
+                androidx.compose.material3.Text(com.veritas.reader.ui.screens.menuString(R.string.original_find_file)) } },
+            dismissButton = { com.veritas.reader.ui.kit.TextButton(onClick = { missingOriginal = null; relinkFailed = false }) {
+                androidx.compose.material3.Text(com.veritas.reader.ui.screens.menuString(R.string.ui_not_now)) } }
+        )
+    }
     fun openOriginalView(metadata: SavedDocument) {
+        if (documentRepository.originalIsMissing(metadata)) {
+            missingOriginal = metadata
+            return
+        }
         val isPdf = metadata.originalMimeType.contains("pdf", ignoreCase = true) ||
             metadata.originalFileName.endsWith(".pdf", ignoreCase = true) ||
             documentRepository.originalFile(metadata)?.takeIf { it.isFile }?.let { file ->
@@ -247,6 +284,7 @@ internal fun VeritasReaderApp(
             viewModel.updateState { it.copy(showCanvasView = true) }
         }
     }
+    openOriginalAgain = ::openOriginalView
 
     LaunchedEffect(uiState.recordMode, uiState.recordAwaitingDecision, uiState.recordStartedAt) {
         while (uiState.recordMode && !uiState.recordAwaitingDecision && uiState.recordStartedAt > 0L) {
@@ -649,7 +687,6 @@ internal fun VeritasReaderApp(
                             }
                             val targetEngineLabel = when (targetEngine) {
                                 VoiceManager.VERITAS_LITE -> "Vern Lite"
-                                VoiceManager.VERITAS_STUDIO -> "Vern Studio"
                                 VoiceManager.KITTEN -> "Kitten"
                                 "" -> "System default"
                                 else -> uiState.voiceSettings.engineLabel

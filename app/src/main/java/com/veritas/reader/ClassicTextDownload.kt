@@ -96,3 +96,85 @@ internal suspend fun fetchClassicText(source: ClassicTextSource, progress: suspe
         connection.disconnect()
     }
 }
+
+/*
+ * Classics as Gutenberg's own EPUB (owner, 21 December 2026, after Librera, which takes the EPUB from Gutenberg's
+ * catalogue): chapters, italics and pictures as published, and the original view shows the real book. The plain text
+ * (with the Waterloo mirror) stays as the fallback when no EPUB can be had.
+ */
+private val gutenbergEbookId = Regex("""https://(?:www\.)?gutenberg\.org/cache/epub/([1-9]\d*)/pg\1\.txt""")
+
+/** EPUB editions for a Gutenberg text link, best first: EPUB 3 with pictures, then the older EPUB with pictures. */
+internal fun classicEpubSources(primaryUrl: String): List<String> {
+    val id = gutenbergEbookId.matchEntire(primaryUrl)?.groupValues?.get(1) ?: return emptyList()
+    return listOf(
+        "https://www.gutenberg.org/ebooks/$id.epub3.images",
+        "https://www.gutenberg.org/ebooks/$id.epub.images",
+        "https://www.gutenberg.org/cache/epub/$id/pg$id-images-3.epub"
+    )
+}
+
+/** True when [bytes] start as a zip file, as every EPUB does (a web page or error text does not). */
+internal fun looksLikeEpub(bytes: ByteArray): Boolean = bytes.size > 4 && bytes[0] == 'P'.code.toByte() && bytes[1] == 'K'.code.toByte()
+
+/**
+ * The reading text of a Gutenberg EPUB without Gutenberg's own header and licence: only what lies between its
+ * "*** START OF" and "*** END OF" lines, when it has them.
+ */
+internal fun trimGutenbergFrame(text: String): String {
+    val start = Regex("""\*\*\*\s*START OF (?:THE|THIS) PROJECT GUTENBERG EBOOK[^\n]*\n""", RegexOption.IGNORE_CASE).find(text)
+    val end = Regex("""\*\*\*\s*END OF (?:THE|THIS) PROJECT GUTENBERG EBOOK""", RegexOption.IGNORE_CASE).find(text, start?.range?.last ?: 0)
+    val from = start?.range?.last?.plus(1) ?: 0
+    val to = end?.range?.first ?: text.length
+    return if (to > from) text.substring(from, to).trim() else text.trim()
+}
+
+/** Downloads a book file as bytes, with the same limits and checks as the text download. */
+internal suspend fun fetchClassicBytes(url: String, progress: suspend (Int) -> Unit = {}): ByteArray {
+    val connection = VernHttp.open(SecureDownloads.httpsUrl(url))
+    connection.connectTimeout = 15_000
+    connection.readTimeout = 20_000
+    try {
+        val status = connection.responseCode
+        if (status != HttpURLConnection.HTTP_OK) {
+            val message = "The book server returned HTTP $status."
+            if (status in 400..499 && status != 408 && status != 429) throw ClassicDownloadRejected(message)
+            throw IOException(message)
+        }
+        if (connection.contentType?.substringBefore(';')?.trim().equals("text/html", ignoreCase = true)) {
+            throw ClassicDownloadRejected("The server returned a web page instead of a book.")
+        }
+        val length = connection.contentLengthLong
+        if (length > MAX_CLASSIC_BYTES) throw ClassicDownloadRejected("This download exceeds the book size limit.")
+        val output = ByteArrayOutputStream()
+        connection.inputStream.use { input ->
+            val buffer = ByteArray(16 * 1024)
+            var reportedBucket = -1
+            while (true) {
+                currentCoroutineContext().ensureActive()
+                val read = input.read(buffer)
+                if (read < 0) break
+                if (output.size() + read > MAX_CLASSIC_BYTES) throw ClassicDownloadRejected("This download exceeds the book size limit.")
+                output.write(buffer, 0, read)
+                if (length > 0) {
+                    val percent = (output.size() * 100L / length).toInt().coerceIn(0, 100)
+                    if (percent / 5 != reportedBucket) { progress(percent); reportedBucket = percent / 5 }
+                }
+            }
+        }
+        if (length >= 0 && output.size().toLong() != length) throw IOException("This download was incomplete.")
+        return output.toByteArray()
+    } finally {
+        connection.disconnect()
+    }
+}
+
+/** The first EPUB edition that downloads and is a real EPUB; null when none does, so the text path takes over. */
+internal suspend fun downloadClassicEpub(primaryUrl: String, fetch: suspend (String) -> ByteArray): ByteArray? {
+    for (url in classicEpubSources(primaryUrl)) {
+        currentCoroutineContext().ensureActive()
+        val bytes = try { fetch(url) } catch (error: IOException) { continue }
+        if (looksLikeEpub(bytes)) return bytes
+    }
+    return null
+}

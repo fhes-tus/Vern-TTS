@@ -353,7 +353,6 @@ fun ReaderViewModel.selectVoice(voice: TtsVoiceOption) {
     val targetEngine = VoiceManager.engineForVoice(voice.name) ?: voice.enginePackage
     val targetEngineLabel = when (targetEngine) {
         VoiceManager.VERITAS_LITE -> "Vern Lite"
-        VoiceManager.VERITAS_STUDIO -> "Vern Studio"
         VoiceManager.KITTEN -> "Kitten"
         "" -> "System default"
         else -> state.ttsEngines.firstOrNull { it.packageName == targetEngine }?.label ?: targetEngine
@@ -370,6 +369,21 @@ fun ReaderViewModel.selectVoice(voice: TtsVoiceOption) {
 }
 
 fun ReaderViewModel.selectVoiceEngine(engine: com.veritas.reader.TtsEngineOption) {
+    val current = uiState.value.voiceSettings
+    if (VoiceManager.isVeritasEngine(engine.packageName)) {
+        val app = getApplication<Application>()
+        val voices = com.veritas.reader.tts.VoiceModelManager.availableVoices
+        val installed = voices.filter { com.veritas.reader.tts.VoiceModelManager.isVoiceInstalled(app, it.id) }
+            .map { it.id to it.localeTag }
+        val pick = com.veritas.reader.SpeechEngineRouting.voiceForEngine(engine.packageName, installed,
+            current.localeTag.ifBlank { java.util.Locale.getDefault().toLanguageTag() }, current.voiceName)
+        val voice = pick?.let { id -> voices.firstOrNull { it.id == id } }
+        if (voice != null) {
+            saveVoiceSettings(current.copy(enginePackage = engine.packageName, engineLabel = engine.label,
+                voiceName = voice.id, voiceLabel = voice.name, localeTag = voice.localeTag))
+            return
+        }
+    }
     saveVoiceSettings(
         uiState.value.voiceSettings.copy(
             enginePackage = engine.packageName,

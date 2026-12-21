@@ -13,6 +13,7 @@
     <string name="dict_online">Online</string>
     <string name="dict_options">Wörterbuchoptionen</string>
     <string name="dict_offline_pack_title">Offline-Wörterbuch</string>
+    <string name="dict_search_google">Mit Google suchen</string>
     <string name="dict_close">Wörterbuch schließen</string>
     <string name="dict_filter_word_list">Wortliste filtern</string>
     <string name="dict_word_or_phrase">Wort oder Begriff</string>
@@ -55,4 +56,6 @@
     <string name="reader_google_search">Google-Suche</string>
     <string name="ui_table_view_grid">Raster</string>
     <string name="ui_table_view_cards">Karten</string>
+    <string name="dict_google_short">"Google"</string>
+    <string name="dict_say_word">"Wort vorlesen"</string>
 </resources>

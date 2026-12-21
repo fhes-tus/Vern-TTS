@@ -113,18 +113,16 @@ object VoiceNamingRegistry {
 
 object VoiceManager {
     /** The two offline engines. Both route to the neural playback path. */
-    const val VERITAS_STUDIO = "com.veritas.voice.studio"
     const val VERITAS_LITE = "com.veritas.voice.lite"
     const val KITTEN = "com.veritas.voice.kitten"
 
     /** True for either offline engine, including the legacy combined id. */
     fun isVeritasEngine(enginePackage: String?): Boolean = SpeechEngineRouting.isVeritasEngine(enginePackage)
 
-    /** True if the voice name belongs to a Veritas offline model (Piper or Kokoro). */
+    /** True if the voice name belongs to a Vern offline model (Piper or Kitten). */
     fun isVeritasVoice(voiceName: String?): Boolean =
         !voiceName.isNullOrBlank() && (
             voiceName.startsWith("piper_", ignoreCase = true) ||
-            voiceName.startsWith("kokoro_", ignoreCase = true) ||
             com.veritas.reader.tts.VoiceModelManager.availableVoices.any { it.id.equals(voiceName, ignoreCase = true) }
         )
 
@@ -146,57 +144,49 @@ object VoiceManager {
             .distinctBy { it.packageName }
             .sortedBy { it.label.lowercase(Locale.getDefault()) }
 
-        // Studio and Lite are separate choices, so each lists only its own voices
+        // Kitten and Lite are separate choices, so each lists only its own voices
         // instead of one mixed roster.
         fun installed(engine: com.veritas.reader.tts.OfflineEngineType) =
             com.veritas.reader.tts.VoiceModelManager.availableVoices
                 .any { it.engineType == engine && com.veritas.reader.tts.VoiceModelManager.isVoiceInstalled(context, it.id) }
 
-        val studio = TtsEngineOption(
-            packageName = VERITAS_STUDIO,
-            label = if (installed(com.veritas.reader.tts.OfflineEngineType.KOKORO)) "Vern Studio"
-            else "Vern Studio (tap to download)"
-        )
         val lite = TtsEngineOption(
             packageName = VERITAS_LITE,
             label = if (installed(com.veritas.reader.tts.OfflineEngineType.PIPER)) "Vern Lite"
             else "Vern Lite (tap to download)"
         )
-        return listOf(studio, lite,TtsEngineOption(KITTEN,"Kitten")) + systemEngines
+        // Kitten first: Vern's most natural voice (owner, 21 December 2026).
+        return listOf(TtsEngineOption(KITTEN, "Kitten"), lite) + systemEngines
     }
 
     /**
-     * Studio (Kokoro) voices first, then Lite (Piper), each alphabetical.
+     * Kitten voices first, then Lite (Piper), each alphabetical.
      *
-     * The quality and latency figures are the ones the picker displays, so they are
-     * the measured reality rather than a flat 500/50 for everything: Studio sounds
-     * richer but synthesises at roughly twice real time on mid-range hardware, while
-     * Lite runs at about a sixth of real time and never makes the reader wait.
+     * Kitten is the most natural Vern voice and keeps up with speech on mid-range phones (about 0.6× real time),
+     * so it carries the "very high" quality the Most natural filter looks for; Lite runs at about a quarter of real time.
      */
     fun loadVeritasVoices(context: Context, enginePackage: String? = null): List<TtsVoiceOption> {
         val only = when (enginePackage) {
-            VERITAS_STUDIO -> com.veritas.reader.tts.OfflineEngineType.KOKORO
             VERITAS_LITE -> com.veritas.reader.tts.OfflineEngineType.PIPER
             KITTEN -> com.veritas.reader.tts.OfflineEngineType.KITTEN
             else -> null
         }
         return com.veritas.reader.tts.VoiceModelManager.availableVoices
             .filter { only == null || it.engineType == only }
-            .sortedWith(compareBy({ it.engineType != com.veritas.reader.tts.OfflineEngineType.KOKORO }, { it.name }))
+            .sortedWith(compareBy({ it.engineType != com.veritas.reader.tts.OfflineEngineType.KITTEN }, { it.name }))
             .map { voice ->
                 val isInstalled = com.veritas.reader.tts.VoiceModelManager.isVoiceInstalled(context, voice.id)
-                val isStudio = voice.engineType == com.veritas.reader.tts.OfflineEngineType.KOKORO
+                val isKitten = voice.engineType == com.veritas.reader.tts.OfflineEngineType.KITTEN
                 TtsVoiceOption(
                     name = voice.id,
                     label = if (isInstalled) voice.name else "${voice.name} (Download Required)",
                     localeTag = voice.localeTag,
                     requiresNetwork = false,
-                    quality = if (isStudio) 500 else 400,
-                    latency = if (isStudio) 300 else 50,
+                    quality = if (isKitten) android.speech.tts.Voice.QUALITY_VERY_HIGH else android.speech.tts.Voice.QUALITY_HIGH,
+                    latency = if (isKitten) 100 else 50,
                     enginePackage = when(voice.engineType) {
                         com.veritas.reader.tts.OfflineEngineType.PIPER -> VERITAS_LITE
                         com.veritas.reader.tts.OfflineEngineType.KITTEN -> KITTEN
-                        else -> VERITAS_STUDIO
                     }
                 )
             }
@@ -288,7 +278,6 @@ object VoiceManager {
     private var previewEngine: com.veritas.reader.tts.TtsEngine? = null
     private var previewEngineVoiceId: String? = null
     private var previewEngineShaping: Boolean? = null
-    private var previewKokoroPool: com.veritas.reader.tts.KokoroGraphPool? = null
     private var previewEqualizer: android.media.audiofx.Equalizer? = null
     private var previewTrack: android.media.AudioTrack? = null
 
@@ -301,15 +290,9 @@ object VoiceManager {
         previewEngine?.shutdown()
         previewEngine = null
         val isPiper = voiceName.contains("piper", ignoreCase = true)
-        val engine: com.veritas.reader.tts.TtsEngine = if (isPiper) {
-            previewKokoroPool?.close(); previewKokoroPool = null
+        val engine: com.veritas.reader.tts.TtsEngine = if (isPiper)
             com.veritas.reader.tts.PiperEngine(appContext, voiceName, com.veritas.reader.tts.SpeechModelRole.PREVIEW)
-        } else if(voiceName.startsWith("kitten_")) {
-            previewKokoroPool?.close(); previewKokoroPool = null
-            com.veritas.reader.tts.KittenEngine(appContext,voiceName,com.veritas.reader.tts.SpeechModelRole.PREVIEW)
-        } else {
-            (previewKokoroPool ?: com.veritas.reader.tts.KokoroGraphPool(appContext, com.veritas.reader.tts.SpeechModelRole.PREVIEW).also { previewKokoroPool = it }).voice(voiceName, shaping)
-        }
+        else com.veritas.reader.tts.KittenEngine(appContext, voiceName, com.veritas.reader.tts.SpeechModelRole.PREVIEW)
         previewEngine = engine
         previewEngineVoiceId = voiceName
         previewEngineShaping = shaping
@@ -354,7 +337,6 @@ object VoiceManager {
                     previewEngine?.shutdown()
                     previewEngine = null
                     previewEngineVoiceId = null
-                    previewKokoroPool?.close(); previewKokoroPool = null
                 }
             }
         }

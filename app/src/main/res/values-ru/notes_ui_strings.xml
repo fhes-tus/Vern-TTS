@@ -4,6 +4,6 @@
     <string name="notes_empty_detail">Здесь будут храниться ваши заметки, списки и голосовые записи.</string>
     <string name="notes_highlights_empty_title">Выделений пока нет</string>
     <string name="notes_highlights_empty_detail">Выделите отрывок во время чтения, и он сохранится здесь, под своей книгой.</string>
-    <string name="notes_menu_hint">Нажмите и удерживайте заметку, чтобы закрепить её, выбрать цвет или поделиться.</string>
+    <string name="notes_menu_hint">"Нажмите и удерживайте заметку, чтобы выбрать её. Если выбрана одна, в меню «Ещё» её можно закрепить, окрасить или отправить."</string>
     <string name="notes_voice_memo_number">Голосовая запись %1$s</string>
 </resources>

@@ -22,7 +22,6 @@ import androidx.compose.material.icons.outlined.KeyboardArrowUp
 import androidx.compose.material.icons.outlined.TouchApp
 import androidx.compose.material.icons.outlined.Tune
 import androidx.compose.material.icons.outlined.ZoomIn
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -30,10 +29,11 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.unit.dp
 import com.veritas.reader.ui.VeritasMotion
-import com.veritas.reader.ui.kit.Card
 import com.veritas.reader.ui.kit.Surface
 import com.veritas.reader.ui.kit.TextButton
 import com.veritas.reader.ui.kit.VernMaterial
@@ -51,15 +51,17 @@ internal fun ReaderGestureTipsBanner(
         exit = fadeOut(VeritasMotion.effectsFast()) + shrinkVertically(VeritasMotion.spatial()),
         modifier = modifier
     ) {
-        Card(
+        // Solid, never glass: it lies over the page's text, which showed through and made the tips unreadable
+        // in Liquid Glass (owner's screenshots, 21 December 2026).
+        Surface(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 16.dp, vertical = 6.dp),
-            shape = RoundedCornerShape(16.dp),
-            colors = CardDefaults.cardColors(
-                containerColor = VernCard.color(),
-                contentColor = MaterialTheme.colorScheme.onSurfaceVariant
-            )) {
+                .padding(horizontal = 16.dp, vertical = 6.dp)
+                // Shaped here, so the kit draws the colour as given (a shaped kit surface turns to glass).
+                .shadow(8.dp, RoundedCornerShape(20.dp))
+                .clip(RoundedCornerShape(20.dp)),
+            color = MaterialTheme.colorScheme.surfaceContainerHigh,
+            contentColor = MaterialTheme.colorScheme.onSurfaceVariant) {
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -178,24 +180,27 @@ private fun GestureTipRow(
     description: String,
     modifier: Modifier = Modifier
 ) {
+    // The gesture over what it does, so a long line wraps under its own name instead of running into the next row.
     Row(
-        modifier = modifier.fillMaxWidth(),
-        verticalAlignment = Alignment.CenterVertically
+        modifier = modifier.fillMaxWidth().padding(vertical = 2.dp),
+        verticalAlignment = Alignment.Top
     ) {
         Icon(
             imageVector = icon,
             contentDescription = null,
-            tint = MaterialTheme.colorScheme.primary,
-            modifier = Modifier.size(16.dp)
+            tint = VernMaterial.ink(),
+            modifier = Modifier.padding(top = 2.dp).size(18.dp)
         )
-        Spacer(modifier = Modifier.width(8.dp))
-        Text(
-            text = title,
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurface)
-        Text(
-            text = " — $description",
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Spacer(modifier = Modifier.width(12.dp))
+        Column(Modifier.weight(1f)) {
+            Text(
+                text = title,
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurface)
+            Text(
+                text = description,
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
     }
 }

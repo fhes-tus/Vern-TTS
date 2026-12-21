@@ -1,5 +1,6 @@
 package com.veritas.reader
 
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.foundation.layout.Spacer
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
@@ -75,7 +76,10 @@ internal fun readerPaperColors(scheme: ColorScheme, paperToneMode: PaperToneMode
         PaperToneMode.DARK -> androidx.compose.ui.graphics.Color(0xFF161513) to androidx.compose.ui.graphics.Color(0xFFD9D4CA)
         PaperToneMode.NATURAL_WHITE -> androidx.compose.ui.graphics.Color(0xFFFAF8F3) to androidx.compose.ui.graphics.Color(0xFF1E1C19)
         PaperToneMode.WARM_SEPIA -> androidx.compose.ui.graphics.Color(0xFFF5ECD7) to androidx.compose.ui.graphics.Color(0xFF4B3A28)
-        PaperToneMode.AGED_PAPER -> androidx.compose.ui.graphics.Color(0xFFE9DAB8) to androidx.compose.ui.graphics.Color(0xFF34261A)
+        // Aged paper by day, and at night (dark app theme) the same leaf in lamplight: deep brown paper, warm ink.
+        PaperToneMode.AGED_PAPER -> if (scheme.background.luminance() < .4f)
+            androidx.compose.ui.graphics.Color(0xFF2A2219) to androidx.compose.ui.graphics.Color(0xFFDCCBA6)
+            else androidx.compose.ui.graphics.Color(0xFFE9DAB8) to androidx.compose.ui.graphics.Color(0xFF34261A)
     }
 }
 

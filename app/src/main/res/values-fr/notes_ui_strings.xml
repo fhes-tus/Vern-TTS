@@ -4,6 +4,6 @@
     <string name="notes_empty_detail">Vos notes, listes et mémos vocaux seront conservés ici.</string>
     <string name="notes_highlights_empty_title">Aucun surlignage pour le moment</string>
     <string name="notes_highlights_empty_detail">Surlignez un passage pendant votre lecture : il sera conservé ici, sous son livre.</string>
-    <string name="notes_menu_hint">Maintenez une note appuyée pour l’épingler, la colorer ou la partager.</string>
+    <string name="notes_menu_hint">"Appuyez longuement sur une note pour la sélectionner. Avec une seule note, Plus permet de l’épingler, la colorer ou la partager."</string>
     <string name="notes_voice_memo_number">Mémo vocal %1$s</string>
 </resources>

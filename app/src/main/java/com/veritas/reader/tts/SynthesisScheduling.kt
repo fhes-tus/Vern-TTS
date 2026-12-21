@@ -63,6 +63,8 @@ internal class LookAheadProducer(
 ) {
     data class Window(val start: Int, val end: Int, val generation: Long, val rate: Float, val pitch: Float,
         val queuedAtMs: Long = SpeechClock.SYSTEM.nowMs(),
+        /** True when piece i may follow piece i - 1 with no pause, so a sentence over a page edge can be voiced whole. */
+        val runsOn: (Int) -> Boolean = { false },
         val textAt: (Int) -> String)
 
     private val latest = AtomicReference<Window?>(null)

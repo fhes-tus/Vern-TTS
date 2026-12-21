@@ -87,7 +87,6 @@
     <string name="settings_option_red" formatted="false">"लाल"</string>
     <string name="settings_option_references_n" formatted="false">"संदर्भ [n]"</string>
     <string name="settings_option_regex" formatted="false">"रेगुलर एक्सप्रेशन"</string>
-    <string name="settings_option_richest_most_expressive_voices_28_english_speakers_in_one_126mb_d" formatted="false">"सबसे भावपूर्ण आवाज़ें: एक 126 MB डाउनलोड में 28 अंग्रेज़ी वक्ता। भारी मॉडल: मध्यम क्षमता के फ़ोन पर वाक्यों के बीच रुक सकता है।"</string>
     <string name="settings_option_ruled_lines" formatted="false">"रेखाओं वाला"</string>
     <string name="settings_option_save_a_reading_first" formatted="false">"पहले कोई पठन सहेजें।"</string>
     <string name="settings_option_slow_soothing_mellow_tone_for_quiet_night_time_listening" formatted="false">"रात में शांत सुनने के लिए धीमा और सुकून भरा स्वर।"</string>
@@ -250,7 +249,6 @@
     <string name="ui_spoken_result" formatted="false">"बोला जाने वाला परिणाम"</string>
     <string name="ui_start_page" formatted="false">"शुरुआती पेज"</string>
     <string name="ui_stop_preview" formatted="false">"पूर्वावलोकन रोकें"</string>
-    <string name="ui_studio" formatted="false">"Studio"</string>
     <string name="ui_swipe_effect" formatted="false">"स्वाइप प्रभाव"</string>
     <string name="ui_syntax_guide" formatted="false">"सिंटैक्स गाइड"</string>
     <string name="ui_system_tts_settings" formatted="false">"सिस्टम TTS सेटिंग"</string>

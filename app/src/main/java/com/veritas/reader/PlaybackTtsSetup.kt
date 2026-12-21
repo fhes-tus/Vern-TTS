@@ -44,23 +44,16 @@ internal fun PlaybackService.prepareSpeechEngine(settings: VoiceSettings, select
         releaseVoiceShaping()
         veritasAudioBuffer?.let { it.shutdown(); retiringAudioBuffer = it }
         veritasAudioBuffer = null; veritasAudioVoiceId = null
-        if (requested != VoiceManager.VERITAS_STUDIO && requested != "com.veritas.voice") {
-            kokoroGraphPool?.let { retiringKokoroGraphJob = it.closeAsync() }
-            kokoroGraphPool = null
-        }
         activeTtsRate = Float.NaN; activeTtsPitch = Float.NaN
         activeEnginePackage = requested
     }
     val old = retiringAudioBuffer
-    val retiringGraph = retiringKokoroGraphJob
-    if (old != null || retiringGraph != null) {
+    if (old != null) {
         val generation = ++engineSetupGeneration
         serviceScope.launch {
-            old?.awaitShutdown()
-            retiringGraph?.join()
+            old.awaitShutdown()
             if (generation != engineSetupGeneration) return@launch
             retiringAudioBuffer = null
-            retiringKokoroGraphJob = null
             resumeAfterEngineSetup()
         }
         return false

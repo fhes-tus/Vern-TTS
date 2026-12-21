@@ -456,7 +456,6 @@ private fun voiceDetail(voice: TtsVoiceOption): String {
     val engine = when (voice.enginePackage) {
         VoiceManager.KITTEN -> "Kitten"
         VoiceManager.VERITAS_LITE -> menuString(R.string.ui_lite)
-        VoiceManager.VERITAS_STUDIO -> menuString(R.string.ui_studio)
         else -> menuString(R.string.ui_system)
     }
     val gender = when (CastVoices.genderOf(voice)) {

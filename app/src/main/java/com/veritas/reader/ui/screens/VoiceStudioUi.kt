@@ -114,7 +114,6 @@ fun VoiceStudioDialog(
             title = { Text(menuString(R.string.voice_delete_title, voice.name)) },
             text = { Text(menuString(when (voice.engineType) {
                 OfflineEngineType.KITTEN -> R.string.voice_delete_shared_notice
-                OfflineEngineType.KOKORO -> R.string.voice_delete_studio_notice
                 else -> R.string.voice_delete_notice
             })) },
             confirmButton = { TextButton(onClick = {
@@ -138,7 +137,6 @@ fun VoiceStudioDialog(
                 java.text.NumberFormat.getNumberInstance(LocalConfiguration.current.locales[0]).apply { maximumFractionDigits = 1 }
                     .format(VoiceModelManager.downloadSizeMb(voice)),
                 menuString(when(voice.engineType) {
-                    OfflineEngineType.KOKORO -> R.string.voice_studio_help
                     OfflineEngineType.KITTEN -> R.string.voice_kitten_help
                     else -> R.string.voice_lite_help
                 }))) },
@@ -180,10 +178,13 @@ fun VoiceStudioDialog(
     val languageTags = remember(visibleVoices) { visibleVoices.map { it.localeTag }.distinct() }
     val selectedLanguageTag = listOfNotNull(browsingLanguage, settings.localeTag.takeIf { it.isNotBlank() }, currentLocale.toLanguageTag())
         .firstOrNull { it in languageTags } ?: languageTags.firstOrNull() ?: settings.localeTag
-    val filteredLanguageVoices = remember(visibleVoices, selectedLanguageTag, voiceSearchQuery, currentLocale) {
+    // Neural and Most natural show Vern's voices whatever language is picked above (owner, 21 December 2026):
+    // Kitten is English (US) only, and a reader on another language should still find it.
+    val anyLanguage = filter == VoiceFilter.NEURAL || filter == VoiceFilter.NATURAL
+    val filteredLanguageVoices = remember(visibleVoices, selectedLanguageTag, voiceSearchQuery, currentLocale, anyLanguage) {
         val query = voiceSearchQuery.trim()
         if (query.isBlank()) {
-            visibleVoices.filter { selectedLanguageTag.isBlank() || it.localeTag == selectedLanguageTag }
+            visibleVoices.filter { anyLanguage || selectedLanguageTag.isBlank() || it.localeTag == selectedLanguageTag }
         } else {
             visibleVoices.filter { voice ->
                 voice.name.contains(query, ignoreCase = true) ||
@@ -349,13 +350,16 @@ fun VoiceStudioDialog(
 }
 
 private enum class VoiceFilter(val label: Int) {
-    ALL(R.string.ui_all), NATURAL(R.string.vc_natural), OFFLINE(R.string.vc_offline), ONLINE(R.string.vc_online);
+    ALL(R.string.ui_all), NATURAL(R.string.vc_natural), OFFLINE(R.string.vc_offline), ONLINE(R.string.vc_online),
+    /** Vern's own downloadable voices: Kitten and Vern Lite (Piper). */
+    NEURAL(R.string.vc_neural);
 
     fun accepts(voice: TtsVoiceOption): Boolean = when (this) {
         ALL -> true
         NATURAL -> voice.quality >= android.speech.tts.Voice.QUALITY_VERY_HIGH
         OFFLINE -> !voice.requiresNetwork
         ONLINE -> voice.requiresNetwork
+        NEURAL -> VoiceManager.isVeritasEngine(voice.enginePackage)
     }
 }
 
@@ -426,7 +430,6 @@ private fun VoiceList(
         .sortedWith(compareBy({ it.first != activeEngine }, { (_, group) -> group.none(::installed) }))
     groups.forEach { (engine, group) ->
         val title = when (engine) {
-            VoiceManager.VERITAS_STUDIO -> "Vern Studio"
             VoiceManager.VERITAS_LITE -> "Vern Lite"
             VoiceManager.KITTEN -> "Kitten"
             else -> engines.firstOrNull { it.packageName == engine }?.label ?: menuString(R.string.voice_studio_phone_engine)
@@ -525,9 +528,8 @@ private fun VoiceStudioEnginePicker(
     onSelect: (TtsEngineOption) -> Unit
 ) {
     val options = listOf(
-        TtsEngineOption(VoiceManager.VERITAS_STUDIO, "Vern Studio"),
-        TtsEngineOption(VoiceManager.VERITAS_LITE, "Vern Lite"),
-        TtsEngineOption(VoiceManager.KITTEN, "Kitten")
+        TtsEngineOption(VoiceManager.KITTEN, "Kitten"),
+        TtsEngineOption(VoiceManager.VERITAS_LITE, "Vern Lite")
     ) + engines.filterNot { VoiceManager.isVeritasEngine(it.packageName) }
     val current = options.firstOrNull { it.packageName == settings.enginePackage }?.label
         ?: settings.engineLabel.ifBlank { settings.enginePackage }

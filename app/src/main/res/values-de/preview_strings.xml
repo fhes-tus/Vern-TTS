@@ -125,7 +125,6 @@
     <string name="voice_download_retrying" formatted="false">"Die Verbindung wird unterbrochen."</string>
     <string name="voice_download_title">"%1$s herunterladen ?"</string>
     <string name="voice_download_notice">"Über %1$s MB zum Download. Installation benötigt zusätzlichen Platz zum Auspacken. Nach der Installation funktioniert diese Stimme offline. %2$s"</string>
-    <string name="voice_studio_help" formatted="false">"Studio teilt ein Paket über seine englischen Stimmen. Expressive Erzählung, aber langsamere Telefone können während der nächsten Passage erzeugt werden."</string>
     <string name="voice_lite_help" formatted="false">"Lite lädt eine englische Stimme auf einmal herunter, jeweils 64–77 MB. Normalerweise ist es leichter als Studio zu laufen; Aussprache und Natürlichkeit variieren je nach Stimme und Text."</string>
     <string name="voice_kitten_help" formatted="false">"Kitten Nano 0.8 enthält acht englische Stimmen in einem gemeinsamen Download. Dieses Offline-Modell unterscheidet sich von Kitten,s Cloud-Stimme; Geschwindigkeit und Klarheit hängen von Ihrem Telefon und dem Text ab."</string>
     <string name="voice_list_expanded" formatted="false">"Erweiterung"</string>
@@ -1015,7 +1014,6 @@
     <string name="ui_stop_recording" formatted="false">"Aufzeichnung beenden"</string>
     <string name="ui_storage" formatted="false">"Lagerung"</string>
     <string name="ui_streaks" formatted="false">"Streaks"</string>
-    <string name="ui_studio" formatted="false">"Arbeitszimmer"</string>
     <string name="ui_study" formatted="false">"Lernen"</string>
     <string name="ui_study_guide_pdf" formatted="false">"Studienhandbuch PDF"</string>
     <string name="ui_study_hub" formatted="false">"Lernbereich"</string>
@@ -1305,7 +1303,6 @@
     <string name="settings_option_underscore_text" formatted="false">"Text unterstreichen .@info:whatsthis"</string>
     <string name="settings_option_starred_text" formatted="false">"Sternbild .. ,,"</string>
     <string name="settings_option_keep_marked_words" formatted="false">"Beschriftete Wörter aufbewahren."</string>
-    <string name="settings_option_richest_most_expressive_voices_28_english_speakers_in_one_126mb_d" formatted="false">"Reichste, ausdrucksvollste Stimmen — 28 englische Sprecher in einem 126MB Download. Schwer: Auf Mitteltönen pausiert es zwischen Sätzen. Â ^ \" \" ? \" .\" . *"</string>
     <string name="settings_option_12_uk_and_us_voices_about_20mb_each_select_several_to_download_to" formatted="false">"12 britische und US-amerikanische Stimmen mit jeweils etwa 20 MB. Du kannst mehrere zum Herunterladen auswählen. Weitere Downloads werden nacheinander gestartet."</string>
     <string name="settings_clean_repeated_headers_and_footers" formatted="false">"Wiederholte Kopf- und Fußzeilen reinigen und"</string>
     <string name="settings_remove_page_numbers" formatted="false">"Seitennummern entfernen."</string>

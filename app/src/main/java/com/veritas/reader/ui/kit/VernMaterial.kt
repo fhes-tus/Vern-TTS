@@ -17,6 +17,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Outline
@@ -204,8 +205,20 @@ internal fun Modifier.softRaised(shape: Shape, fill: Color, lift: Dp = 5.dp, cla
     val offset = min(lift.toPx(), size.minDimension / 4.5f)
     // Wide, soft light and shade: the shape rises out of the page instead of sitting on two blurs.
     val blur = offset * 2.5f
-    val light = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = fill.copy(alpha = 1f).toArgb(); setShadowLayer(blur, -offset, -offset, relief.light) }
-    val dark = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = fill.copy(alpha = 1f).toArgb(); setShadowLayer(blur, offset, offset, relief.dark) }
+    // Drawn once as alpha masks and tinted (ShadowMasks): a live shadow layer was blurred again every frame.
+    val reach = kotlin.math.ceil(blur * 1.3f + offset).toInt() + 1
+    val w = kotlin.math.ceil(size.width).toInt() + reach * 2
+    val h = kotlin.math.ceil(size.height).toInt() + reach * 2
+    val key = "raised|$shape|${size.width}x${size.height}|$layoutDirection|$offset"
+    fun mask(dx: Float) = ShadowMasks.get("$key|$dx", w, h) { canvas ->
+        canvas.translate(reach.toFloat(), reach.toFloat())
+        canvas.drawPath(path, Paint(Paint.ANTI_ALIAS_FLAG).apply { color = android.graphics.Color.BLACK; setShadowLayer(blur, dx, dx, android.graphics.Color.BLACK) })
+    }
+    val darkMask = mask(offset)
+    val lightMask = mask(-offset)
+    val darkTint = androidx.compose.ui.graphics.ColorFilter.tint(Color(relief.dark))
+    val lightTint = androidx.compose.ui.graphics.ColorFilter.tint(Color(relief.light))
+    val solid = fill.copy(alpha = 1f)
     val night = clay.luminance() < .3f
     // An accent key keeps its colour; only the plain clay is bright enough to show a highlight.
     val accent = contrast(fill, clay) > 1.35f
@@ -213,10 +226,9 @@ internal fun Modifier.softRaised(shape: Shape, fill: Color, lift: Dp = 5.dp, cla
     val face = Brush.linearGradient(listOf(
         lerp(fill, Color.White, if (night || accent) .04f else .08f), fill, lerp(fill, Color.Black, if (night) .06f else if (accent) .04f else .02f)))
     onDrawBehind {
-        drawIntoCanvas { canvas ->
-            canvas.nativeCanvas.drawPath(path, dark)
-            canvas.nativeCanvas.drawPath(path, light)
-        }
+        drawImage(darkMask, topLeft = Offset(-reach.toFloat(), -reach.toFloat()), colorFilter = darkTint)
+        drawImage(lightMask, topLeft = Offset(-reach.toFloat(), -reach.toFloat()), colorFilter = lightTint)
+        drawOutline(outline, solid)
         drawOutline(outline, face)
     }
 }
@@ -235,19 +247,22 @@ internal fun Modifier.softInset(shape: Shape, fill: Color, depth: Dp = 3.dp, cla
         addRect(-reach, -reach, size.width + reach, size.height + reach, NativePath.Direction.CW)
         addPath(path)
     }
-    val solid = fill.copy(alpha = 1f).toArgb()
-    val dark = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = solid; setShadowLayer(blur, offset, offset, relief.dark) }
-    val light = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = solid; setShadowLayer(blur, -offset, -offset, relief.light) }
+    // Inner shadows drawn once as alpha masks and tinted (ShadowMasks), not blurred again every frame.
+    val w = kotlin.math.ceil(size.width).toInt()
+    val h = kotlin.math.ceil(size.height).toInt()
+    val key = "inset|$shape|${size.width}x${size.height}|$layoutDirection|$offset"
+    fun mask(dx: Float) = ShadowMasks.get("$key|$dx", w, h) { canvas ->
+        canvas.clipPath(path)
+        canvas.drawPath(ring, Paint(Paint.ANTI_ALIAS_FLAG).apply { color = android.graphics.Color.BLACK; setShadowLayer(blur, dx, dx, android.graphics.Color.BLACK) })
+    }
+    val lightMask = mask(-offset)
+    val darkMask = mask(offset)
+    val darkTint = androidx.compose.ui.graphics.ColorFilter.tint(Color(relief.dark))
+    val lightTint = androidx.compose.ui.graphics.ColorFilter.tint(Color(relief.light))
     onDrawBehind {
         drawOutline(outline, fill)
-        drawIntoCanvas { canvas ->
-            val native = canvas.nativeCanvas
-            native.save()
-            native.clipPath(path)
-            native.drawPath(ring, light)
-            native.drawPath(ring, dark)
-            native.restore()
-        }
+        drawImage(lightMask, colorFilter = lightTint)
+        drawImage(darkMask, colorFilter = darkTint)
     }
 }
 

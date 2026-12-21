@@ -262,8 +262,8 @@ class DeviceImportFlowTest {
                 .setInputData(workDataOf("uri" to Uri.fromFile(file).toString(), "title" to "$token.txt")).build()
             workIds.add(request.id)
             manager.enqueue(request).result.get(10, TimeUnit.SECONDS)
-            await("worker safely rejects $extension") { manager.getWorkInfoById(request.id).get().state.isFinished }
-            val result = manager.getWorkInfoById(request.id).get()
+            await("worker safely rejects $extension") { manager.getWorkInfoById(request.id).get()!!.state.isFinished }
+            val result = manager.getWorkInfoById(request.id).get()!!
             assertEquals(WorkInfo.State.FAILED, result.state)
             assertTrue(result.outputData.getString("error").orEmpty().contains(if (extension == "aab") "Unsupported file" else "binary data"))
             assertNull(repository.findDocument(request.id.toString()))
@@ -279,8 +279,8 @@ class DeviceImportFlowTest {
             sourceLabel = "TXT", documentId = request.id.toString())
         val manager = WorkManager.getInstance(context)
         manager.enqueue(request).result.get(10, TimeUnit.SECONDS)
-        await("completed import resumes without its temporary source") { manager.getWorkInfoById(request.id).get().state.isFinished }
-        assertEquals(WorkInfo.State.SUCCEEDED, manager.getWorkInfoById(request.id).get().state)
+        await("completed import resumes without its temporary source") { manager.getWorkInfoById(request.id).get()!!.state.isFinished }
+        assertEquals(WorkInfo.State.SUCCEEDED, manager.getWorkInfoById(request.id).get()!!.state)
         assertEquals(1, repository.loadDocuments().count { it.id == request.id.toString() })
     }
 
@@ -295,7 +295,7 @@ class DeviceImportFlowTest {
         assertEquals(1, viewModel.uiState.value.batchImportFailed)
         assertEquals(2, viewModel.uiState.value.batchImportCurrent)
         assertEquals(1, repository.loadDocuments().count { it.title == token })
-        assertTrue(ids.all { WorkManager.getInstance(context).getWorkInfoById(it).get().state.isFinished })
+        assertTrue(ids.all { WorkManager.getInstance(context).getWorkInfoById(it).get()!!.state.isFinished })
     }
 
     @Test fun multiChunkPdfFinishesInOneReadingAndDisplaysLastPage() {
@@ -327,7 +327,7 @@ class DeviceImportFlowTest {
         android.util.Log.i("ProgressiveImportRegression", "Reader ready after ${readyMillis}ms")
         assertTrue("Initial reading must not wait for the entire PDF ($readyMillis ms)", readyMillis < 15_000)
         assertTrue("Background extraction must still be running when reading opens", viewModel.uiState.value.importInProgress)
-        assertTrue(WorkManager.getInstance(context).getWorkInfoById(workIds.single()).get().state == WorkInfo.State.RUNNING)
+        assertTrue(WorkManager.getInstance(context).getWorkInfoById(workIds.single()).get()!!.state == WorkInfo.State.RUNNING)
         val firstText = viewModel.uiState.value.activeDocument!!.rawText
         assertTrue(firstText.contains(ReaderTextIndex.pageMarker(5)))
         assertFalse(firstText.contains(ReaderTextIndex.pageMarker(50)))
@@ -379,8 +379,8 @@ class DeviceImportFlowTest {
             sourceLabel = "PDF", partial = true, documentId = request.id.toString())
         val manager = WorkManager.getInstance(context)
         manager.enqueue(request).result.get(10, TimeUnit.SECONDS)
-        await("resumed worker completes") { manager.getWorkInfoById(request.id).get().state.isFinished }
-        assertEquals(WorkInfo.State.SUCCEEDED, manager.getWorkInfoById(request.id).get().state)
+        await("resumed worker completes") { manager.getWorkInfoById(request.id).get()!!.state.isFinished }
+        assertEquals(WorkInfo.State.SUCCEEDED, manager.getWorkInfoById(request.id).get()!!.state)
         val restored = repository.loadDocuments().single { it.title == token }
         assertEquals(request.id.toString(), restored.id)
         assertFalse(restored.partial)
@@ -392,7 +392,7 @@ class DeviceImportFlowTest {
     @Test fun unreadableImportClearsBusyStateWithoutCreatingReading() {
         import(File(fixtures, "empty.txt").apply { writeText("   \n") })
         assertTrue(repository.loadDocuments().none { it.title == token })
-        val result = WorkManager.getInstance(context).getWorkInfoById(workIds.single()).get()
+        val result = WorkManager.getInstance(context).getWorkInfoById(workIds.single()).get()!!
         assertEquals(WorkInfo.State.FAILED, result.state)
         assertFalse(viewModel.uiState.value.isOpeningDocument)
         compose.waitForIdle()
@@ -437,9 +437,9 @@ class DeviceImportFlowTest {
         val ids = startBatch(listOf(first, bad, last, last), queue = true)
         val manager = WorkManager.getInstance(context)
         await("first PDF publishes ready pages") {
-            ids.any { manager.getWorkInfoById(it).get().progress.getString("firstChunkDocumentId") != null }
+            ids.any { manager.getWorkInfoById(it).get()!!.progress.getString("firstChunkDocumentId") != null }
         }
-        val work = ids.map { manager.getWorkInfoById(it).get() }
+        val work = ids.map { manager.getWorkInfoById(it).get()!! }
         assertTrue("Independent files are eligible while the PDF is still extracting", work.none { it.state == WorkInfo.State.BLOCKED })
         assertTrue("The short file finishes while the PDF is still extracting", work.first().state == WorkInfo.State.RUNNING &&
             work.last().state == WorkInfo.State.SUCCEEDED)
@@ -448,7 +448,7 @@ class DeviceImportFlowTest {
         await("Back leaves file browser") { !viewModel.uiState.value.showFileBrowser }
         assertTrue(viewModel.uiState.value.isBatchImporting)
         await("batch completes including rejected file") {
-            ids.all { manager.getWorkInfoById(it).get().state.isFinished } && !viewModel.uiState.value.isBatchImporting
+            ids.all { manager.getWorkInfoById(it).get()!!.state.isFinished } && !viewModel.uiState.value.isBatchImporting
         }
         assertEquals(3, viewModel.uiState.value.batchImportTotal)
         assertEquals(3, viewModel.uiState.value.batchImportCurrent)
@@ -465,7 +465,7 @@ class DeviceImportFlowTest {
         val text = readings.single { it.id != pdf.id }
         assertEquals(finalText, repository.readText(text))
         assertEquals(listOf(pdf.id, text.id), repository.loadQueueDocuments().filter { it.id in readings.map { doc -> doc.id } }.map { it.id })
-        assertEquals(1, ids.count { manager.getWorkInfoById(it).get().outputData.getString("error") != null })
+        assertEquals(1, ids.count { manager.getWorkInfoById(it).get()!!.outputData.getString("error") != null })
     }
 
     @Test fun batchReusesRenamedIdenticalFilesWhileRetainingDifferentFilesOfTheSameSize() {
@@ -477,7 +477,7 @@ class DeviceImportFlowTest {
         val ids = startBatch(listOf(first, renamed, other), queue = true)
         await("duplicate batch settles") { !viewModel.uiState.value.isBatchImporting }
         val manager = WorkManager.getInstance(context)
-        val outcomes = ids.map { manager.getWorkInfoById(it).get().outputData }
+        val outcomes = ids.map { manager.getWorkInfoById(it).get()!!.outputData }
         assertEquals(outcomes[0].getString("documentId"), outcomes[1].getString("documentId"))
         assertNotEquals(outcomes[0].getString("documentId"), outcomes[2].getString("documentId"))
         assertEquals(1, outcomes.count { it.getBoolean("duplicate", false) })
@@ -492,16 +492,16 @@ class DeviceImportFlowTest {
         val ids = startBatch(listOf(first, last), queue = false)
         val manager = WorkManager.getInstance(context)
         await("first pages published before leaving app") {
-            ids.any { manager.getWorkInfoById(it).get().progress.getString("firstChunkDocumentId") != null }
+            ids.any { manager.getWorkInfoById(it).get()!!.progress.getString("firstChunkDocumentId") != null }
         }
-        assertTrue(ids.any { manager.getWorkInfoById(it).get().state == WorkInfo.State.RUNNING })
+        assertTrue(ids.any { manager.getWorkInfoById(it).get()!!.state == WorkInfo.State.RUNNING })
         val previousViewModel = viewModel
         scenario.close()
         scenario = ActivityScenario.launch(Intent(context, MainActivity::class.java))
         scenario.onActivity { viewModel = ViewModelProvider(it)[ReaderViewModel::class.java] }
         assertNotSame(previousViewModel, viewModel)
         await("restored batch reaches completion") {
-            ids.all { manager.getWorkInfoById(it).get().state.isFinished } &&
+            ids.all { manager.getWorkInfoById(it).get()!!.state.isFinished } &&
                 viewModel.uiState.value.batchImportCurrent == 2 && !viewModel.uiState.value.isBatchImporting
         }
         assertEquals(0, viewModel.uiState.value.batchImportFailed)

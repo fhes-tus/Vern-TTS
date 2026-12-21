@@ -47,10 +47,10 @@ private fun DocumentRepository.buildBackupSnapshot(
 
     val documentArray = JSONArray()
     documents.forEach { document ->
-        documentArray.put(
-            document.toJson()
-                .put("text", readText(document))
-        )
+        val json = document.toJson().put("text", readText(document))
+        // A book read in place keeps its place, and a plain name for the copy a full backup carries.
+        if (originalIsInPlace(document)) json.put("originalPath", document.originalFileName).put("originalFileName", backupOriginalName(document))
+        documentArray.put(json)
     }
     root.put("documents", documentArray)
 
@@ -192,6 +192,11 @@ private data class FullBackupSnapshot(
     val assets: List<BackupArchiveAsset>
 )
 
+/** The name a book's original goes by in a backup: its own name, or for a file read in place, the book's id. */
+internal fun DocumentRepository.backupOriginalName(document: SavedDocument): String =
+    if (!originalIsInPlace(document)) document.originalFileName
+    else document.id + "." + java.io.File(document.originalFileName).extension.lowercase().ifBlank { "bin" }
+
 /** Full backup including originals, covers, and managed attachments. */
 fun DocumentRepository.writeFullBackupZip(output: OutputStream) {
     val (root, noteMedia, identities, assets) = synchronized(DocumentRepository.LIBRARY_WRITE_LOCK) {
@@ -199,8 +204,8 @@ fun DocumentRepository.writeFullBackupZip(output: OutputStream) {
         val snapshot = buildBackupSnapshot(documents)
         val media = backedUpNoteMedia()
         val ids = managedAttachmentRecords().mapNotNull { record -> record.resolve(appContext)?.canonicalPath?.let { it to record.id } }.toMap()
-        val originals = documents.mapNotNull(::originalFile).distinctBy { it.name }
-            .map { BackupArchiveAsset("originals/${it.name}", it) }
+        val originals = documents.mapNotNull { doc -> originalFile(doc)?.let { backupOriginalName(doc) to it } }.distinctBy { it.first }
+            .map { (name, file) -> BackupArchiveAsset("originals/$name", file) }
         val covers = documents.mapNotNull { CoverExtractor.coverFile(appContext, it.id) }
             .map { BackupArchiveAsset("covers/${it.name}", it) }
         val attachments = media.mapIndexed { index, (_, file) -> BackupArchiveAsset("note_media/${index}_${file.name}", file) }

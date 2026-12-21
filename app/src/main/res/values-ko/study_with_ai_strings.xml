@@ -69,4 +69,8 @@
     <string name="ai_problem_cut_short">답변이 모델의 길이 제한에 도달했습니다.</string>
     <string name="ai_problem_busy">Vern이 이전 요청을 처리 중입니다. 기다리거나 먼저 중지하세요.</string>
     <string name="ai_problem_other">요청 중 문제가 발생했습니다. 다시 시도하거나 다른 AI를 선택하세요.</string>
+    <string name="ai_get_key">"키 받기"</string>
+    <string name="ai_show_key">"키 표시"</string>
+    <string name="ai_hide_key">"키 숨기기"</string>
+    <string name="ai_paste_key">"키 붙여넣기"</string>
 </resources>

@@ -13,6 +13,7 @@
     <string name="dict_online">Online</string>
     <string name="dict_options">Opções do dicionário</string>
     <string name="dict_offline_pack_title">Dicionário offline</string>
+    <string name="dict_search_google">Pesquisar no Google</string>
     <string name="dict_close">Fechar dicionário</string>
     <string name="dict_filter_word_list">Filtrar lista de palavras</string>
     <string name="dict_word_or_phrase">Palavra ou frase</string>
@@ -55,4 +56,6 @@
     <string name="reader_google_search">Pesquisa Google</string>
     <string name="ui_table_view_grid">Grade</string>
     <string name="ui_table_view_cards">Cartões</string>
+    <string name="dict_google_short">"Google"</string>
+    <string name="dict_say_word">"Dizer a palavra"</string>
 </resources>

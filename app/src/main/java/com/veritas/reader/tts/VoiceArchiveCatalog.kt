@@ -4,7 +4,6 @@ package com.veritas.reader.tts
 internal object VoiceArchiveCatalog {
     data class Asset(val bytes: Long,val sha256: String)
     private val assets = mapOf(
-        "kokoro-int8-multi-lang-v1_0.tar.bz2" to Asset(132353410L,"72c347230107ef8a31098ec4d468a605244beef5f1ed00db97efa13518800653"),
         "vits-piper-en_GB-alan-medium.tar.bz2" to Asset(67220121L,"a48d4017da0f77668b27bed63fe6e04dd64c6397e1fadad4f460efb0ef7c9012"),
         "vits-piper-en_GB-northern_english_male-medium.tar.bz2" to Asset(67210490L,"2bb2c1e709f58c11f17c693b3b38f500e110e7f54f2651774ec48b8d41f12c55"),
         "vits-piper-en_GB-southern_english_male-medium.tar.bz2" to Asset(80299212L,"f5525a6fd9a2fc0ab930ea70da6e3bcf207922a9f701acb0324ba2f59e4ca9ba"),

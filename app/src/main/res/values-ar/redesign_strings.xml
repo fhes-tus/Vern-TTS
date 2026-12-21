@@ -39,6 +39,7 @@
     <string name="vc_natural">"الأكثر طبيعية"</string>
     <string name="vc_offline">"دون اتصال"</string>
     <string name="vc_online">"عبر الإنترنت"</string>
+    <string name="vc_neural">"عصبية"</string>
     <string name="vc_more">"خيارات أخرى"</string>
     <string name="vc_more_detail">"محرك صوت الهاتف والنبرة والخدمات عبر الإنترنت"</string>
     <string name="vc_get">"تنزيل %1$d م.ب"</string>
@@ -84,4 +85,27 @@
     <string name="cl_add_books">"أضف كتبًا"</string>
     <string name="wp_title">"ألوان من خلفية شاشتي"</string>
     <string name="wp_detail">"تُستخدم مع Material You بدلًا من سمة الألوان."</string>
+    <string name="bk_manage">"إدارة النسخ الاحتياطية"</string>
+    <string name="bk_manage_detail">"استعد النسخ المحفوظة على هذا الهاتف أو احفظها أو احذفها."</string>
+    <string name="bk_quick">"نسخة سريعة"</string>
+    <string name="bk_quick_detail">"الكتب والتظليلات والملاحظات والتقدم والإعدادات. تُحفظ على هذا الهاتف."</string>
+    <string name="bk_full">"نسخة كاملة"</string>
+    <string name="bk_full_detail">"كل شيء مع الملفات الأصلية والصور. تُحفظ كملف تختاره."</string>
+    <string name="bk_delete_one_title">"حذف هذه النسخة؟"</string>
+    <string name="bk_delete_all_title">"حذف كل النسخ على هذا الهاتف؟"</string>
+    <string name="bk_delete_message">"تبقى مكتبتك كما هي. لا تُمس النسخ التي حفظتها في مكان آخر."</string>
+    <string name="bk_delete_all">"حذف الكل"</string>
+    <string name="notes_trash_title">"المهملات"</string>
+    <string name="notes_empty_trash">"إفراغ المهملات"</string>
+    <string name="notes_empty_trash_title">"إفراغ المهملات؟"</string>
+    <string name="notes_delete_forever_title">"حذف نهائيًا؟"</string>
+    <string name="notes_delete_forever_message">"تُحذف هذه الملاحظات ولا يمكن استعادتها."</string>
+    <string name="reader_return_to_place">"العودة إلى الصفحة %1$s"</string>
+    <string name="original_missing_title">"تعذر العثور على ملف هذا الكتاب"</string>
+    <string name="original_missing_message">"تم نقل ملف «%1$s» أو إعادة تسميته أو حذفه. القراءة والاستماع ما زالا يعملان. ابحث عن الملف لفتح الأصل مجددًا."</string>
+    <string name="original_missing_failed">"تعذر فتح هذا الملف لـ«%1$s». جرّب نسخة أخرى منه."</string>
+    <string name="original_find_file">"ابحث عن الملف"</string>
+    <string name="ui_favourite_short">"المفضلة"</string>
+    <string name="ui_queue_short">"القائمة"</string>
+    <string name="ui_collection_short">"مجموعة"</string>
 </resources>

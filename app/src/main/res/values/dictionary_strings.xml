@@ -13,6 +13,9 @@
     <string name="dict_online">Online</string>
     <string name="dict_options">Dictionary options</string>
     <string name="dict_offline_pack_title">Offline dictionary</string>
+    <string name="dict_search_google">Search Google</string>
+    <string name="dict_google_short">Google</string>
+    <string name="dict_say_word">Say the word</string>
     <string name="dict_close">Close dictionary</string>
     <string name="dict_filter_word_list">Filter word list</string>
     <string name="dict_word_or_phrase">Word or phrase</string>

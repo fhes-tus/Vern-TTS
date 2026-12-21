@@ -69,4 +69,8 @@
     <string name="ai_problem_cut_short">La respuesta alcanzó el límite de longitud del modelo.</string>
     <string name="ai_problem_busy">Vern sigue con tu última petición. Espera o detenla primero.</string>
     <string name="ai_problem_other">Algo falló con esta petición. Inténtalo de nuevo o elige otra IA.</string>
+    <string name="ai_get_key">"Obtener una clave"</string>
+    <string name="ai_show_key">"Mostrar clave"</string>
+    <string name="ai_hide_key">"Ocultar clave"</string>
+    <string name="ai_paste_key">"Pegar clave"</string>
 </resources>

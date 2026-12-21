@@ -9,7 +9,6 @@
     <string name="voice_delete_title">"%1$s मिटाएँ?"</string>
     <string name="voice_delete_notice">"इस डाउनलोड की गई आवाज़ को स्टोरेज से मिटाएँ? आप इसे बाद में फिर डाउनलोड कर सकते हैं।"</string>
     <string name="voice_delete_shared_notice">"Kitten की आठों आवाज़ें एक मॉडल साझा करती हैं। यह पैकेज मिटाने से आठों आवाज़ें स्टोरेज से हट जाएँगी। आप इन्हें बाद में फिर डाउनलोड कर सकते हैं।"</string>
-    <string name="voice_delete_studio_notice">"Studio की सभी आवाज़ें एक मॉडल साझा करती हैं। यह पैकेज मिटाने से Studio की सभी आवाज़ें स्टोरेज से हट जाएँगी। आप इन्हें बाद में फिर डाउनलोड कर सकते हैं।"</string>
     <string name="voice_delete_failed">"आवाज़ नहीं मिटाई जा सकी। पढ़ना रोकें, आवाज़ का पूर्वावलोकन या निर्यात पूरा होने दें और दोबारा कोशिश करने से पहले इसका डाउनलोड रद्द करें।"</string>
     <string name="voice_cancel_download">"डाउनलोड रद्द करें"</string>
     <string name="voice_shared_package_size">"कुल %1$s MB · सभी %2$d आवाज़ें शामिल हैं"</string>

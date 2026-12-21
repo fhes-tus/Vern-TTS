@@ -11,7 +11,7 @@ class SoundSettingsTest {
         assertEquals(original, VoiceSettings.fromJson(original.toJson()))
     }
     @Test fun castVoiceResolutionRetainsTheChosenProcessingMode() {
-        val base = VoiceSettings(enginePackage = VoiceManager.VERITAS_STUDIO, voiceName = "kokoro_af_heart", voiceShaping = false)
+        val base = VoiceSettings(enginePackage = VoiceManager.KITTEN, voiceName = "kitten_0", voiceShaping = false)
         assertFalse(SpeechPlan.voiceFor("A sentence.", base, NarrationSettings()).voiceShaping)
     }
 }

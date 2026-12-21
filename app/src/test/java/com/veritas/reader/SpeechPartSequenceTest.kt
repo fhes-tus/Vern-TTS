@@ -57,7 +57,6 @@ class SpeechPartSequenceTest {
     @Test fun nativeAndOfflineBudgetsAreExplicitAndDifferentFromTokenCounts() {
         assertEquals(4000, SpeechInputBudget.limit(SpeechEngineFamily.ANDROID, 4000))
         assertEquals(800, SpeechInputBudget.limit(SpeechEngineFamily.PIPER, 4000))
-        assertEquals(800, SpeechInputBudget.limit(SpeechEngineFamily.KOKORO, 4000))
         assertThrows(IllegalArgumentException::class.java) { SpeechInputBudget.limit(SpeechEngineFamily.ANDROID, 0) }
     }
 }

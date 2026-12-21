@@ -72,7 +72,6 @@
     <string name="voice_download_retrying" formatted="false">"انقطع الاتصال. جارٍ إعادة المحاولة…"</string>
     <string name="voice_download_title">"هل تريد تنزيل %1$s؟"</string>
     <string name="voice_download_notice">"حجم التنزيل نحو %1$s م.ب. يحتاج التثبيت إلى مساحة إضافية لفك الملفات. يعمل الصوت دون اتصال بعد تثبيته. %2$s"</string>
-    <string name="voice_studio_help" formatted="false">"تشترك أصوات Studio الإنجليزية في حزمة واحدة. قراءة معبّرة، لكن الهواتف الأبطأ قد تتوقف قليلاً لتوليد المقطع التالي."</string>
     <string name="voice_lite_help" formatted="false">"ينزّل Lite كل صوت إنجليزي على حدة بحجم نحو 64–77 م.ب. عادةً أخف من Studio؛ ويختلف النطق والطبيعية حسب الصوت والنص."</string>
     <string name="voice_kitten_help" formatted="false">"يتضمن Kitten Nano 0.8 ثمانية أصوات إنجليزية في تنزيل مشترك. يختلف هذا النموذج المحلي عن أصوات Kitten السحابية؛ وتعتمد السرعة والوضوح على الهاتف والنص."</string>
     <string name="voice_list_expanded" formatted="false">"موسّع"</string>

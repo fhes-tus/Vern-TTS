@@ -3,6 +3,7 @@ package com.veritas.reader.tts
 import android.content.Context
 import android.util.Log
 import com.veritas.reader.SpeechDelivery
+import com.veritas.reader.SpeechInputBudget
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.CoroutineDispatcher
@@ -35,7 +36,8 @@ class VeritasAudioBuffer(
     private val resourcePolicy: SpeechResourcePolicy = SpeechResourcePolicy(),
     private val clock: SpeechClock = SpeechClock { android.os.SystemClock.elapsedRealtime() }
 ) {
-    data class LookAhead(val chunkCount: Int, val windowSize: Int = 4, val textAt: (Int) -> String)
+    data class LookAhead(val chunkCount: Int, val windowSize: Int = 4, val runsOn: (Int) -> Boolean = { false },
+        val textAt: (Int) -> String)
 
     private val scope = CoroutineScope(workDispatcher + SupervisorJob())
     private val pcmCache = PcmLookAheadCache(cacheBudget.copy(maxAgeMs = minOf(cacheBudget.maxAgeMs, resourcePolicy.futurePcmMs)), clock)
@@ -109,11 +111,11 @@ class VeritasAudioBuffer(
     }
 
     private fun configureAhead(chunkCount: Int, currentIndex: Int, windowSize: Int, rate: Float, pitch: Float,
-        textAt: (Int) -> String): LookAheadProducer.Window {
+        textAt: (Int) -> String, runsOn: (Int) -> Boolean = { false }): LookAheadProducer.Window {
         val token = configureDelivery(rate, pitch)
         val (start, end) = prebufferWindow(chunkCount, currentIndex, windowSize)
         pcmCache.setWindow(start, end, token, rate, pitch)
-        return LookAheadProducer.Window(start, end, token, rate, pitch, clock.nowMs(), textAt).also(aheadProducer::update)
+        return LookAheadProducer.Window(start, end, token, rate, pitch, clock.nowMs(), runsOn, textAt).also(aheadProducer::update)
     }
 
     fun clearLookAhead() {
@@ -128,9 +130,21 @@ class VeritasAudioBuffer(
         val pcm = synthesisGate.ahead({ aheadProducer.isLatest(window) && isCurrent(window.generation) &&
             !clock.expired(window.queuedAtMs, resourcePolicy.aheadQueueMs) },
             { resourcePolicy.aheadQueueMs - (clock.nowMs() - window.queuedAtMs) }) {
-            synthesizeAndCacheLocked(index, text, window.rate, window.pitch, window.generation, window.queuedAtMs)
+            synthesizeAndCacheLocked(index, text, window.rate, window.pitch, window.generation, window.queuedAtMs,
+                continuation(window, index, text))
         }
         if (pcm != null) Log.d(TAG, "Pre-buffered sentence $index (${pcm.pcm.size} samples, rate=${window.rate}, pitch=${window.pitch})")
+    }
+
+    /** The next piece's text when it finishes the sentence [text] leaves open at a page edge. */
+    private fun continuation(window: LookAheadProducer.Window?, index: Int, text: String): String? {
+        if (window == null || window.generation != generation.current() || !PageContinuation.endsOpen(text)) return null
+        val nextIndex = index + 1
+        val next = try {
+            if (!window.runsOn(nextIndex)) return null
+            window.textAt(nextIndex).trim()
+        } catch (_: Exception) { return null }
+        return next.takeIf { text.length + it.length < SpeechInputBudget.OFFLINE_TEXT && PageContinuation.continues(text, it) }
     }
 
     private fun cached(index: Int, text: String, rate: Float, pitch: Float, token: Long): CachedSpeechPcm? =
@@ -159,7 +173,7 @@ class VeritasAudioBuffer(
         val current = pcmCache.selectCurrent(request)
         playbackJob?.cancel()
         val requestWindow = lookAhead?.let {
-            configureAhead(it.chunkCount, index, it.windowSize, safeRate, safePitch, it.textAt)
+            configureAhead(it.chunkCount, index, it.windowSize, safeRate, safePitch, it.textAt, it.runsOn)
         } ?: aheadProducer.current?.copy()?.also(aheadProducer::update)
         // Wake a cancelled blocking writer before the replacement waits for ownership.
         audioOutput.interruptWriter(outputOwner)
@@ -169,7 +183,8 @@ class VeritasAudioBuffer(
             val token = request.generation
             val audio = try {
                 val ready = cached(index, request.text, safeRate, safePitch, token) ?: synthesisGate.demand(ticket) {
-                    val result = if (request.text.isBlank()) null else synthesizeAndCacheLocked(index, request.text, safeRate, safePitch, token)
+                    val result = if (request.text.isBlank()) null else synthesizeAndCacheLocked(index, request.text, safeRate, safePitch, token,
+                        next = continuation(requestWindow?.takeIf { lookAhead != null }, index, request.text))
                     if (result == null) aheadProducer.clearIf(requestWindow)
                     result
                 }
@@ -205,19 +220,27 @@ class VeritasAudioBuffer(
 
     /** Caller owns synthesisGate; capture the request generation before waiting, never after. */
     private suspend fun synthesizeAndCacheLocked(index: Int, text: String, rate: Float, pitch: Float, token: Long,
-        aheadQueuedAtMs: Long? = null): CachedSpeechPcm? {
+        aheadQueuedAtMs: Long? = null, next: String? = null): CachedSpeechPcm? {
         if (!isCurrent(token)) return null
         val key = PcmCacheKey(index, text, rate, pitch, token)
         if (aheadQueuedAtMs != null && clock.expired(aheadQueuedAtMs, resourcePolicy.aheadQueueMs) && !pcmCache.isCurrent(key)) return null
         cached(index, text, rate, pitch, token)?.let { return it }
         currentCoroutineContext().ensureActive()
         if (!beginSynthesis()) return null
+        var rest: CachedSpeechPcm? = null
         val pcm = try {
-            engine.synthesize(text, rate, pitch)?.takeIf { it.isNotEmpty() }?.let { samples ->
+            val spoken = next?.let { PageContinuation.join(text, it) } ?: text
+            engine.synthesize(spoken, rate, pitch)?.takeIf { it.isNotEmpty() }?.let { samples ->
                 // JNI metadata belongs to the same guarded engine lifetime as generation.
                 val sampleRate = engine.sampleRate
                 require(sampleRate > 0) { "Voice returned an invalid sample rate" }
-                CachedSpeechPcm(PcmCacheKey(index, text, rate, pitch, token), samples, sampleRate)
+                if (next == null) return@let CachedSpeechPcm(PcmCacheKey(index, text, rate, pitch, token), samples, sampleRate)
+                // One sentence over a page edge: voiced whole, then cut where the page turns.
+                val at = PageContinuation.cutPoint(samples, sampleRate, PageContinuation.firstShare(text, next))
+                val (head, tail) = PageContinuation.cut(samples, sampleRate, at)
+                if (head.isEmpty() || tail.isEmpty()) return@let null
+                rest = CachedSpeechPcm(PcmCacheKey(index + 1, next, rate, pitch, token), tail, sampleRate)
+                CachedSpeechPcm(PcmCacheKey(index, text, rate, pitch, token), head, sampleRate)
             }
         } catch (cancelled: CancellationException) {
             throw cancelled
@@ -231,7 +254,10 @@ class VeritasAudioBuffer(
         var retained = false
         return if (pcm != null && generation.publishIfCurrent(token) {
             if (outputOwner.active && (aheadQueuedAtMs == null ||
-                !clock.expired(aheadQueuedAtMs, resourcePolicy.aheadQueueMs) || pcmCache.isCurrent(key))) retained = pcmCache.publish(pcm)
+                !clock.expired(aheadQueuedAtMs, resourcePolicy.aheadQueueMs) || pcmCache.isCurrent(key))) {
+                retained = pcmCache.publish(pcm)
+                rest?.let { if (retained && pcmCache.find(it.key) == null) pcmCache.publish(it) }
+            }
         } && retained) pcm else null
     }
 

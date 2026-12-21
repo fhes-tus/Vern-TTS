@@ -4,6 +4,6 @@
     <string name="notes_empty_detail">Suas notas, listas e gravações de voz ficarão guardadas aqui.</string>
     <string name="notes_highlights_empty_title">Ainda não há destaques</string>
     <string name="notes_highlights_empty_detail">Destaque um trecho durante a leitura e ele ficará guardado aqui, junto ao seu livro.</string>
-    <string name="notes_menu_hint">Toque e segure uma nota para fixar, colorir ou compartilhar.</string>
+    <string name="notes_menu_hint">"Mantenha uma nota pressionada para selecioná-la. Com uma selecionada, Mais permite fixá-la, colori-la ou compartilhá-la."</string>
     <string name="notes_voice_memo_number">Gravação de voz %1$s</string>
 </resources>
