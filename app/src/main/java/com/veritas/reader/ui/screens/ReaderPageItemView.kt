@@ -579,7 +579,15 @@ internal fun ReaderPageItemView(
                                 }
                             }
 
-                            segments.forEach { segment ->
+                            // Long pages arrive a piece per frame so the first screen shows at once and touch never waits.
+                            var shownSegments by remember(segments) { mutableStateOf(initialReaderSegments(segments)) }
+                            LaunchedEffect(segments) {
+                                while (shownSegments < segments.size) {
+                                    androidx.compose.runtime.withFrameNanos { }
+                                    shownSegments++
+                                }
+                            }
+                            segments.take(shownSegments).forEach { segment ->
                                 androidx.compose.runtime.key(segment.segmentIndex, segment::class) {
                                     when (segment) {
                                         is PageContentSegment.Image -> ReaderInlineIllustration(pageBitmaps.getOrNull(segment.imageIndex), segment.imageIndex)
@@ -865,7 +873,7 @@ internal fun parsePageContentSegments(
     part: ReaderPart,
     anchors: List<com.veritas.reader.InlineIllustrationAnchor> = InlineIllustrationPlanner.anchors(part)
 ): List<PageContentSegment> {
-    if (anchors.isEmpty()) return parseTableContentSegments(part)
+    if (anchors.isEmpty()) return withBoundedProse(parseTableContentSegments(part))
     val result = mutableListOf<PageContentSegment>()
     var cursor = 0
     fun proseUntil(end: Int) {
@@ -881,14 +889,26 @@ internal fun parsePageContentSegments(
         }
     }
     proseUntil(part.text.length)
-    return result.mapIndexed { index, segment ->
+    return withBoundedProse(result)
+}
+
+/**
+ * Most characters one prose text view holds. A long EPUB chapter is one page; laid out as a
+ * single selectable TextView it measured for over ten seconds on a mid-range phone and froze
+ * the app. Pieces this size break at paragraph ends and are added a frame at a time.
+ */
+internal const val READER_PROSE_SEGMENT_CHARS = 4_000
+
+private fun withBoundedProse(segments: List<PageContentSegment>): List<PageContentSegment> =
+    segments.flatMap { segment ->
+        if (segment is PageContentSegment.Prose) splitLongProse(segment.subPart) else listOf(segment)
+    }.mapIndexed { index, segment ->
         when (segment) {
             is PageContentSegment.Prose -> segment.copy(segmentIndex = index)
             is PageContentSegment.Table -> segment.copy(segmentIndex = index)
             is PageContentSegment.Image -> segment.copy(segmentIndex = index)
         }
     }
-}
 
 // The scroll modifier translates the whole content column. Measure inside that column.
 private fun LayoutCoordinates.readerBlockTop(): Float? =
@@ -1041,6 +1061,49 @@ private fun parseTableContentSegments(part: ReaderPart): List<PageContentSegment
     }
 
     return segments.ifEmpty { listOf(PageContentSegment.Prose(part, 0)) }
+}
+
+/** Pieces shown on the first frame: about two screens of text. */
+internal fun initialReaderSegments(segments: List<PageContentSegment>): Int {
+    var chars = 0
+    segments.forEachIndexed { index, segment ->
+        chars += when (segment) {
+            is PageContentSegment.Prose -> segment.subPart.text.length
+            is PageContentSegment.Table -> segment.rows.sumOf { row -> row.sumOf { it.length } }
+            is PageContentSegment.Image -> 1_000
+        }
+        if (chars >= 6_000) return index + 1
+    }
+    return segments.size
+}
+
+internal fun splitLongProse(part: ReaderPart, limit: Int = READER_PROSE_SEGMENT_CHARS): List<PageContentSegment.Prose> {
+    val text = part.text
+    if (text.length <= limit) return listOf(PageContentSegment.Prose(part, 0))
+    val pieces = mutableListOf<PageContentSegment.Prose>()
+    var cursor = 0
+    while (cursor < text.length) {
+        while (cursor < text.length && text[cursor].isWhitespace()) cursor++
+        if (cursor >= text.length) break
+        val hardEnd = minOf(cursor + limit, text.length)
+        var end = hardEnd
+        var next = hardEnd
+        if (hardEnd < text.length) {
+            val floor = cursor + limit / 2
+            val paragraph = text.lastIndexOf("\n\n", hardEnd - 2)
+            val line = text.lastIndexOf('\n', hardEnd - 1)
+            val sentence = part.sentenceRanges.lastOrNull { it.endExclusive in (floor + 1)..hardEnd }?.endExclusive
+            when {
+                // Keep one newline so the gap between paragraphs survives the cut.
+                paragraph > floor -> { end = paragraph + 1; next = paragraph + 2 }
+                line > floor -> { end = line; next = line + 1 }
+                sentence != null -> { end = sentence; next = sentence }
+            }
+        }
+        if (text.substring(cursor, end).isNotBlank()) pieces += createSubPart(part, cursor, end, 0)
+        cursor = maxOf(next, cursor + 1)
+    }
+    return pieces.ifEmpty { listOf(PageContentSegment.Prose(part, 0)) }
 }
 
 private fun createSubPart(part: ReaderPart, startOffset: Int, endOffset: Int, segmentIndex: Int): PageContentSegment.Prose {
