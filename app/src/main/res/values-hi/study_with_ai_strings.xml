@@ -69,4 +69,8 @@
     <string name="ai_problem_cut_short">जवाब मॉडल की लंबाई सीमा तक पहुँच गया।</string>
     <string name="ai_problem_busy">Vern अभी पिछले अनुरोध पर काम कर रहा है। रुकें या पहले उसे रोकें।</string>
     <string name="ai_problem_other">इस अनुरोध में कुछ गड़बड़ हुई। फिर कोशिश करें या दूसरा AI चुनें।</string>
+    <string name="ai_get_key">"कुंजी पाएँ"</string>
+    <string name="ai_show_key">"कुंजी दिखाएँ"</string>
+    <string name="ai_hide_key">"कुंजी छिपाएँ"</string>
+    <string name="ai_paste_key">"कुंजी चिपकाएँ"</string>
 </resources>

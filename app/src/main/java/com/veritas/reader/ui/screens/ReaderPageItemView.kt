@@ -111,9 +111,10 @@ import com.veritas.reader.ui.kit.Surface
 import com.veritas.reader.ui.kit.VernMaterial
 
 @SuppressLint("WrongConstant")
-private fun TextView.useNaturalWordSpacing() {
-    // Justification stretches spaces unevenly on narrow reader pages. Keep left-aligned natural word spacing.
-    justificationMode = android.text.Layout.JUSTIFICATION_MODE_NONE
+private fun TextView.useJustifiedText() {
+    // Justified like a printed book (owner, 21 December 2026; it was left-aligned before). Inter-word justification
+    // only widens spaces, so the line breaks, and therefore the pages, stay the same as the left-aligned measure.
+    justificationMode = android.text.Layout.JUSTIFICATION_MODE_INTER_WORD
 }
 
 private class TextViewHolder(
@@ -1460,7 +1461,7 @@ private fun ReaderProseBlock(
                     })
                     val delegator = DelegatingActionModeCallback()
                     customSelectionActionModeCallback = delegator
-                    useNaturalWordSpacing()
+                    useJustifiedText()
                     if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.Q) {
                         breakStrategy = android.graphics.text.LineBreaker.BREAK_STRATEGY_BALANCED
                         hyphenationFrequency = android.text.Layout.HYPHENATION_FREQUENCY_NONE
@@ -1575,7 +1576,7 @@ private fun ReaderProseBlock(
                 holder.isCollapsible = isCollapsible
                 holder.haptics = haptics
 
-                textView.useNaturalWordSpacing()
+                textView.useJustifiedText()
                 if (holder.renderedPage !== renderedPage && !textView.hasSelection() && !holder.touchInProgress) {
                     val currentText = textView.text
                     if (currentText is android.text.Spannable && currentText.toString() == renderedPage.toString()) {

@@ -28,7 +28,7 @@ class DurableLookupAcceptanceTest {
             .setConstraints(Constraints.Builder().setRequiredNetworkType(NetworkType.CONNECTED).build()).build()
         WorkManager.getInstance(context).enqueueUniqueWork("${VocabularyLookupWorker.TAG}:$lookup", ExistingWorkPolicy.KEEP, request).result.get()
         marker.writeText(JSONObject().put("noteId", noteId).put("lookupId", lookup).put("workId", request.id).toString())
-        assertEquals(WorkInfo.State.ENQUEUED, WorkManager.getInstance(context).getWorkInfoById(request.id).get().state)
+        assertEquals(WorkInfo.State.ENQUEUED, WorkManager.getInstance(context).getWorkInfoById(request.id).get()!!.state)
     }
     @Test fun resolvesOriginalSelectionAfterProcessRestart() {
         val data = JSONObject(marker.readText()); val repo = DocumentRepository(context)

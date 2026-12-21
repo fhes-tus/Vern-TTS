@@ -497,18 +497,18 @@ class ClassicLibraryInstrumentedTest {
         manager.enqueueUniqueWork(key, ExistingWorkPolicy.KEEP, request(true)).result.get()
         assertEquals(1, manager.getWorkInfosForUniqueWork(key).get().size)
         manager.cancelUniqueWork(key).result.get()
-        val cancelled = manager.getWorkInfoById(pending.id).get()
+        val cancelled = manager.getWorkInfoById(pending.id).get()!!
         assertEquals(ClassicDownloadPhase.CANCELLED, classicDownloadStates(listOf(cancelled))["missing-book"]?.phase)
         val failure = request()
         manager.enqueueUniqueWork(key, ExistingWorkPolicy.KEEP, failure).result.get()
-        await("worker failure") { manager.getWorkInfoById(failure.id).get().state.isFinished }
-        assertEquals(ClassicDownloadPhase.FAILED, classicDownloadStates(listOf(manager.getWorkInfoById(failure.id).get()))["missing-book"]?.phase)
+        await("worker failure") { manager.getWorkInfoById(failure.id).get()!!.state.isFinished }
+        assertEquals(ClassicDownloadPhase.FAILED, classicDownloadStates(listOf(manager.getWorkInfoById(failure.id).get()!!))["missing-book"]?.phase)
         val installed = repository.installClassic(book, "A fixture sentence.").also { ownedDocuments.add(it.id) }
         val success = request(id = book.id)
         manager.enqueueUniqueWork(key, ExistingWorkPolicy.KEEP, success).result.get()
-        await("existing book no-op success") { manager.getWorkInfoById(success.id).get().state.isFinished }
-        assertEquals(WorkInfo.State.SUCCEEDED, manager.getWorkInfoById(success.id).get().state)
-        assertEquals(installed.id, manager.getWorkInfoById(success.id).get().outputData.getString("documentId"))
+        await("existing book no-op success") { manager.getWorkInfoById(success.id).get()!!.state.isFinished }
+        assertEquals(WorkInfo.State.SUCCEEDED, manager.getWorkInfoById(success.id).get()!!.state)
+        assertEquals(installed.id, manager.getWorkInfoById(success.id).get()!!.outputData.getString("documentId"))
         assertEquals(1, repository.loadDocuments().count { it.catalogId == book.id })
     }
 
@@ -626,7 +626,7 @@ class ClassicLibraryInstrumentedTest {
             scenario.onActivity { vm = ViewModelProvider(it)[ReaderViewModel::class.java] }
             try {
                 await("real Gutenberg download", 100_000) {
-                    val info = manager.getWorkInfoById(work.single().id).get()
+                    val info = manager.getWorkInfoById(work.single().id).get()!!
                     check(info.state != WorkInfo.State.FAILED) { info.outputData.getString(ClassicBookDownloadWorker.ERROR).orEmpty() }
                     info.state == WorkInfo.State.SUCCEEDED
                 }

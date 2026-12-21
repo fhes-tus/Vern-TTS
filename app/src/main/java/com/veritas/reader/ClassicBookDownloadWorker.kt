@@ -22,7 +22,17 @@ class ClassicBookDownloadWorker(context: Context, params: WorkerParameters) : Co
         }
         try {
             setForeground(foreground(book.title))
-            val cleaned = downloadClassicText(book.downloadUrl) { source ->
+            setProgress(workDataOf(PHASE to "download"))
+            // Gutenberg's EPUB first (chapters, italics, pictures, a real original view); plain text if it fails.
+            val epub = downloadClassicEpub(book.downloadUrl) { url ->
+                fetchClassicBytes(url) { percent -> setProgress(workDataOf(PHASE to "download", PERCENT to percent)) }
+            }
+            val epubBook = epub?.let { bytes ->
+                runCatching { DocumentExtractor.extractEpub(bytes) }.getOrNull()
+                    ?.let { body -> body.copy(text = trimGutenbergFrame(body.text)) }
+                    ?.takeIf { it.text.length > 500 }?.let { bytes to it }
+            }
+            val cleaned = epubBook?.second?.text ?: downloadClassicText(book.downloadUrl) { source ->
                 setProgress(workDataOf(PHASE to "download"))
                 fetchClassicText(source) { percent ->
                     setProgress(workDataOf(PHASE to "download", PERCENT to percent))
@@ -31,7 +41,14 @@ class ClassicBookDownloadWorker(context: Context, params: WorkerParameters) : Co
             ensureActive()
             setProgress(workDataOf(PHASE to "adding"))
             val job = currentCoroutineContext().job
-            val document = repository.installClassic(book, cleaned) { job.ensureActive() }
+            val epubFile = epubBook?.let { (bytes, _) ->
+                java.io.File(applicationContext.cacheDir, "classic_${book.id.filter { it.isLetterOrDigit() }}.epub").apply { writeBytes(bytes) }
+            }
+            val document = try {
+                repository.installClassic(book, cleaned, epubFile, epubBook?.second?.pageCount ?: 0) { job.ensureActive() }
+            } finally {
+                epubFile?.delete()
+            }
             // Publication is already committed. A missing cover must never fail a completed book.
             BookCoverLoader.asset(applicationContext, book.id)?.let {
                 runCatching { CoverExtractor.saveCoverBitmap(applicationContext, document.id, it) }

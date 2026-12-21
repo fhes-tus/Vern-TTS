@@ -82,13 +82,17 @@ private fun TurningPages(
     val motion = !reduceMotion && pageTurnStyle != "none"
     val curl = motion && pageTurnStyle == "flip"
     val turnSpec = VeritasMotion.spatial<Float>()
+    // The page curl follows the finger, as in the reader (CornerPageCurl.kt, owner 21 December 2026).
+    val cornerCurl = rememberCornerCurlState(pager)
+    val rtl = androidx.compose.ui.platform.LocalLayoutDirection.current == androidx.compose.ui.unit.LayoutDirection.Rtl
     // A page chosen elsewhere (the ‹ › buttons, contents, the voice moving on) turns with the effect when it is the next
     // or previous page; further jumps go straight there.
     LaunchedEffect(pageIndex, count) {
         val target = pageIndex.coerceIn(0, count - 1)
         if (pager.settledPage != target && pager.targetPage != target) {
             if (pager.isScrollInProgress) pager.stopScroll(MutatePriority.PreventUserInput)
-            if (motion && abs(target - pager.currentPage) == 1) pager.animateScrollToPage(target, animationSpec = turnSpec)
+            if (curl && !zoomed && abs(target - pager.currentPage) == 1) cornerCurl.turn(target - pager.currentPage)
+            else if (motion && abs(target - pager.currentPage) == 1) pager.animateScrollToPage(target, animationSpec = turnSpec)
             else pager.scrollToPage(target)
         }
     }
@@ -97,15 +101,14 @@ private fun TurningPages(
             if (!moving && settled != latestPage) latestCallback(settled)
         }
     }
-    HorizontalPager(pager, modifier.fillMaxSize()
-        .let { if (curl && !zoomed) it.pageCurlDragLock() else it },
-        userScrollEnabled = !zoomed, beyondViewportPageCount = if (com.veritas.reader.AppMemory.lowRam) 0 else 1,
+    Box(modifier.fillMaxSize().cornerCurlGestures(cornerCurl, curl && !zoomed, rtl)) {
+    HorizontalPager(pager, Modifier.fillMaxSize(),
+        userScrollEnabled = !zoomed && !curl, beyondViewportPageCount = if (com.veritas.reader.AppMemory.lowRam && !curl) 0 else 1,
         pageSpacing = if (pageTurnStyle == "slide") 16.dp else 0.dp,
-        flingBehavior = if (curl) pageCurlFlingBehavior(pager)
-        else androidx.compose.foundation.pager.PagerDefaults.flingBehavior(pager,
+        flingBehavior = androidx.compose.foundation.pager.PagerDefaults.flingBehavior(pager,
             snapAnimationSpec = if (!motion) androidx.compose.animation.core.snap() else VeritasMotion.spatial())) { index ->
         if (curl) {
-            BookPageCurl(true, pager, index, MaterialTheme.colorScheme.background) { page(index) }
+            CurlPage(cornerCurl, index) { page(index) }
         } else {
             Box(Modifier.fillMaxSize().graphicsLayer {
                 if (motion && pageTurnStyle == "hinge" && pager.isScrollInProgress) {
@@ -120,6 +123,8 @@ private fun TurningPages(
                 page(index)
             }
         }
+    }
+    if (curl) CornerCurlOverlay(cornerCurl, MaterialTheme.colorScheme.background)
     }
 }
 

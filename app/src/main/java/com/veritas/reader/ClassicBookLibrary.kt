@@ -40,7 +40,8 @@ fun DocumentRepository.migrateClassicProvenance(): List<SavedDocument> =
     }
 
 /** One atomic, idempotent publication shared by retries and independent repository instances. */
-fun DocumentRepository.installClassic(book: ClassicBookEntry, text: String, checkActive: () -> Unit = {}): SavedDocument =
+fun DocumentRepository.installClassic(book: ClassicBookEntry, text: String, epub: java.io.File? = null, pageCount: Int = 0,
+    checkActive: () -> Unit = {}): SavedDocument =
     synchronized(DocumentRepository.LIBRARY_WRITE_LOCK) {
         val existing = findCatalogDocument(book, loadDocuments())
         if (existing != null) {
@@ -53,7 +54,10 @@ fun DocumentRepository.installClassic(book: ClassicBookEntry, text: String, chec
         try {
             createDocumentWithResult(
                 title = "${book.title} - ${book.author}", text = text,
-                sourceLabel = "Classic Book", documentId = documentId, catalogId = book.id
+                sourceLabel = "Classic Book", documentId = documentId, catalogId = book.id,
+                // The Gutenberg EPUB is kept as the book's original, so the original view shows the real book.
+                originalUri = epub?.let { android.net.Uri.fromFile(it) }, originalDisplayName = "${book.title}.epub",
+                originalMimeType = if (epub != null) "application/epub+zip" else "", pageCount = pageCount
             ).document
         } catch (error: Exception) {
             if (findDocument(documentId) == null) java.io.File(docsDir, "$documentId.txt").delete()

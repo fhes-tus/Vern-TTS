@@ -349,13 +349,16 @@ fun VoiceStudioDialog(
 }
 
 private enum class VoiceFilter(val label: Int) {
-    ALL(R.string.ui_all), NATURAL(R.string.vc_natural), OFFLINE(R.string.vc_offline), ONLINE(R.string.vc_online);
+    ALL(R.string.ui_all), NATURAL(R.string.vc_natural), OFFLINE(R.string.vc_offline), ONLINE(R.string.vc_online),
+    /** Vern's own downloadable voices: Kitten, Vern Lite (Piper) and Vern Studio (Kokoro). */
+    NEURAL(R.string.vc_neural);
 
     fun accepts(voice: TtsVoiceOption): Boolean = when (this) {
         ALL -> true
         NATURAL -> voice.quality >= android.speech.tts.Voice.QUALITY_VERY_HIGH
         OFFLINE -> !voice.requiresNetwork
         ONLINE -> voice.requiresNetwork
+        NEURAL -> VoiceManager.isVeritasEngine(voice.enginePackage)
     }
 }
 

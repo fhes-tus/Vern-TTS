@@ -39,6 +39,7 @@
     <string name="vc_natural">"Самые живые"</string>
     <string name="vc_offline">"Без сети"</string>
     <string name="vc_online">"Онлайн"</string>
+    <string name="vc_neural">"Нейронные"</string>
     <string name="vc_more">"Ещё настройки"</string>
     <string name="vc_more_detail">"Голосовой движок, тон и онлайн-сервисы"</string>
     <string name="vc_get">"Скачать %1$d МБ"</string>
@@ -84,4 +85,27 @@
     <string name="cl_add_books">"Добавить книги"</string>
     <string name="wp_title">"Цвета моих обоев"</string>
     <string name="wp_detail">"Работает с Material You вместо цветовой темы."</string>
+    <string name="bk_manage">"Управление копиями"</string>
+    <string name="bk_manage_detail">"Восстанавливайте, сохраняйте или удаляйте копии на этом телефоне."</string>
+    <string name="bk_quick">"Быстрая копия"</string>
+    <string name="bk_quick_detail">"Книги, выделения, заметки, прогресс и настройки. Хранится на этом телефоне."</string>
+    <string name="bk_full">"Полная копия"</string>
+    <string name="bk_full_detail">"Всё, с исходными файлами и изображениями. Сохраняется в выбранный вами файл."</string>
+    <string name="bk_delete_one_title">"Удалить эту копию?"</string>
+    <string name="bk_delete_all_title">"Удалить все копии на этом телефоне?"</string>
+    <string name="bk_delete_message">"Ваша библиотека не изменится. Копии, сохранённые в другом месте, не затрагиваются."</string>
+    <string name="bk_delete_all">"Удалить все"</string>
+    <string name="notes_trash_title">"Корзина"</string>
+    <string name="notes_empty_trash">"Очистить корзину"</string>
+    <string name="notes_empty_trash_title">"Очистить корзину?"</string>
+    <string name="notes_delete_forever_title">"Удалить навсегда?"</string>
+    <string name="notes_delete_forever_message">"Эти заметки будут удалены без возможности восстановления."</string>
+    <string name="reader_return_to_place">"Назад к странице %1$s"</string>
+    <string name="original_missing_title">"Файл книги не найден"</string>
+    <string name="original_missing_message">"Файл «%1$s» был перемещён, переименован или удалён. Чтение и прослушивание работают. Найдите файл, чтобы снова открыть оригинал."</string>
+    <string name="original_missing_failed">"Не удалось открыть этот файл для «%1$s». Попробуйте другую копию."</string>
+    <string name="original_find_file">"Найти файл"</string>
+    <string name="ui_favourite_short">"Избранное"</string>
+    <string name="ui_queue_short">"Очередь"</string>
+    <string name="ui_collection_short">"Подборка"</string>
 </resources>

@@ -69,4 +69,8 @@
     <string name="ai_problem_cut_short">Ответ достиг предела длины модели.</string>
     <string name="ai_problem_busy">Vern ещё выполняет прошлый запрос. Подождите или сначала остановите его.</string>
     <string name="ai_problem_other">С этим запросом что-то пошло не так. Повторите попытку или выберите другой ИИ.</string>
+    <string name="ai_get_key">"Получить ключ"</string>
+    <string name="ai_show_key">"Показать ключ"</string>
+    <string name="ai_hide_key">"Скрыть ключ"</string>
+    <string name="ai_paste_key">"Вставить ключ"</string>
 </resources>

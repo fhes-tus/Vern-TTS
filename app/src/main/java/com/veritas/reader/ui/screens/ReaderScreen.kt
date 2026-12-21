@@ -419,6 +419,9 @@ fun ReaderScreen(
 
     val curlPages = readerSettings.pageTurnStyle == "flip" && !readerSettings.reduceMotion
     val pageSyncMotion = VeritasMotion.spatialSlow<Float>()
+    // The page curl follows the finger from where it takes the page (CornerPageCurl.kt, owner 21 December 2026).
+    val cornerCurl = rememberCornerCurlState(pagerState)
+    val readerRtl = androidx.compose.ui.platform.LocalLayoutDirection.current == androidx.compose.ui.unit.LayoutDirection.Rtl
 
     suspend fun navigateReaderPage(target: Int) {
         when {
@@ -426,7 +429,7 @@ fun ReaderScreen(
                 pagerState.scrollToPage(target)
             curlPages && kotlin.math.abs(target - pagerState.settledPage) > 1 ->
                 pagerState.scrollToPage(target)
-            curlPages -> pagerState.animateScrollToPage(target, animationSpec = PageCurlSettle)
+            curlPages -> cornerCurl.turn(target - pagerState.settledPage)
             else -> pagerState.animateScrollToPage(target)
         }
     }
@@ -487,6 +490,29 @@ fun ReaderScreen(
 
     val docRepository = remember(context) { DocumentRepository(context.applicationContext) }
     val visibleReadingPage = if (continuous) continuousState.firstVisibleItemIndex else pagerState.settledPage
+
+    // Return to your place (owner, 21 December 2026): see ReturnToPlacePill.kt for when it shows.
+    var restingPage by remember(document.id) { mutableStateOf<Int?>(null) }
+    var restingSentence by remember(document.id) { mutableStateOf<Int?>(null) }
+    LaunchedEffect(visibleReadingPage, isPlaying, document.id) {
+        if (isPlaying) { restingPage = null; return@LaunchedEffect }
+        if (restingPage != null) kotlinx.coroutines.delay(RestingPageMillis)
+        restingPage = visibleReadingPage
+        restingSentence = latestCurrentIndex.value
+    }
+    val spokenPageIdx = (pageItems.indexOfFirst { it.pageNumber == currentPageNumber }.takeIf { it >= 0 } ?: (currentPageNumber - 1))
+        .coerceIn(0, (pageItems.size - 1).coerceAtLeast(0))
+    val fingerPage = if (continuous) continuousState.firstVisibleItemIndex else pagerState.currentPage
+    val returnTarget = returnToPlaceTarget(isPlaying, fingerPage, spokenPageIdx, restingPage)
+        ?.takeIf { selectedTextSelection == null && pageItems.size > 1 }
+    val returnToPlace: () -> Unit = {
+        val target = returnTarget
+        val sentence = restingSentence
+        if (target != null) coroutineScope.launch {
+            if (continuous) continuousState.scrollToItem(target) else navigateReaderPage(target)
+            if (!isPlaying && sentence != null) onSentenceClick(sentence)
+        }
+    }
     LaunchedEffect(visibleReadingPage, document.id) {
         val curPageIdx = visibleReadingPage
         val pagesToPrefetch = listOfNotNull(
@@ -752,26 +778,26 @@ fun ReaderScreen(
                                     }
                                 }
                             } else {
+                                // Not switched off for a pinch: taking the gesture away mid-pinch also ended the pinch. The curl
+                                // steps aside by itself when a second finger lands (owner, 21 December 2026).
+                                Box(Modifier.fillMaxSize().cornerCurlGestures(cornerCurl,
+                                    curlPages && selectedTextSelection == null, readerRtl)) {
                                 HorizontalPager(
                                     state = pagerState,
-                                    modifier = Modifier.fillMaxSize().let { if (curlPages) it.pageCurlDragLock() else it },
-                                    userScrollEnabled = selectedTextSelection == null && !pinchInProgress,
-                                    flingBehavior = if (curlPages) pageCurlFlingBehavior(pagerState)
-                                    else androidx.compose.foundation.pager.PagerDefaults.flingBehavior(
+                                    modifier = Modifier.fillMaxSize(),
+                                    // With the curl on, the curl takes the drags and the pager only holds the page.
+                                    userScrollEnabled = !curlPages && selectedTextSelection == null && !pinchInProgress,
+                                    flingBehavior = androidx.compose.foundation.pager.PagerDefaults.flingBehavior(
                                         state = pagerState,
                                         snapAnimationSpec = VeritasMotion.spatial<Float>()
                                     ),
                                     pageSpacing = 0.dp,
-                                    beyondViewportPageCount = if (com.veritas.reader.AppMemory.lowRam) 0 else 1,
+                                    // The curl needs the next and previous pages drawn, even on low-memory phones.
+                                    beyondViewportPageCount = if (com.veritas.reader.AppMemory.lowRam && !curlPages) 0 else 1,
                                     key = { pageItems.getOrNull(it)?.pageNumber ?: it }
                                 ) { pageIndex ->
                                     if (curlPages) {
-                                        BookPageCurl(
-                                            enabled = true,
-                                            pager = pagerState,
-                                            page = pageIndex,
-                                            paper = canvasBg
-                                        ) {
+                                        CurlPage(cornerCurl, pageIndex) {
                                             renderReadingPage(pageIndex)
                                         }
                                     } else {
@@ -810,10 +836,18 @@ fun ReaderScreen(
                                     }
                                     }
                                 }
+                                if (curlPages) CornerCurlOverlay(cornerCurl, canvasBg)
+                                }
                             }
                         }
                     }
                 }
+
+                ReturnToPlacePill(
+                    targetPageLabel = returnTarget?.let { localizedUiValue((pageItems.getOrNull(it)?.pageNumber ?: (it + 1))) },
+                    modifier = Modifier.align(Alignment.TopCenter).padding(top = animatedTopPadding + 12.dp).zIndex(5f),
+                    onReturn = returnToPlace
+                )
 
                 // 2. Docked Top app bar (Collapsible; occupies 0 layout height when collapsed)
                 ReaderTopAppBar(
@@ -828,6 +862,7 @@ fun ReaderScreen(
                         document = document,
                         progressLabel = progressLabel,
                         topBarOffset = topBarOffset,
+                        pageColor = canvasBg,
                         topBarVisible = topBarVisible,
                         onBackToLibrary = onBackToLibrary,
                         showSearch = showSearch,

@@ -66,6 +66,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.testTag
@@ -103,15 +105,20 @@ internal fun ViewerTopBar(
     subtitle: String,
     onBack: () -> Unit,
     onContents: () -> Unit,
-    onTextSettings: () -> Unit,
+    isLandscape: Boolean,
+    onToggleOrientation: () -> Unit,
     onSearch: (() -> Unit)?,
     onMore: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    /** The page's colour; in Liquid Glass the bar is glass tinted from it (see [tintedGlassBar]). */
+    pageColor: Color = Color.Unspecified
 ) {
-    val scheme = MaterialTheme.colorScheme
+    val glassBar = tintedGlassBar(pageColor)
+    val base = MaterialTheme.colorScheme
+    val scheme = if (glassBar == null) base else base.copy(onSurface = glassBar.second, onSurfaceVariant = glassBar.second.copy(alpha = .72f))
     val chrome = rememberDockChrome()
-    Surface(modifier.fillMaxWidth().testTag("viewer-top-bar"), color = com.veritas.reader.VeritasPackStyle.headerColor(scheme),
-        shadowElevation = 3.dp) {
+    Surface(modifier.fillMaxWidth().testTag("viewer-top-bar"), color = glassBar?.first ?: com.veritas.reader.VeritasPackStyle.headerColor(scheme),
+        shadowElevation = if (glassBar == null) 3.dp else 0.dp) {
         Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.TopCenter) {
             Row(Modifier.widthIn(max = 760.dp).fillMaxWidth()
                 .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal))
@@ -129,8 +136,11 @@ internal fun ViewerTopBar(
                     if (subtitle.isNotBlank()) Text(subtitle, style = MaterialTheme.typography.labelMedium, color = scheme.onSurfaceVariant,
                         maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.testTag("viewer-subtitle"))
                 }
-                BarCircle(chrome, menuString(R.string.reader_dock_tools), "viewer-tt", onTextSettings) {
-                    Icon(Icons.Outlined.TextFields, null, Modifier.size(20.dp), tint = scheme.onSurface)
+                // Orientation sits in the top bar and Tt in the dock, as in the reader (owner, 21 December 2026).
+                BarCircle(chrome, menuString(if (isLandscape) R.string.ui_switch_to_portrait else R.string.ui_switch_to_landscape),
+                    "viewer-orientation", onToggleOrientation) {
+                    Icon(if (isLandscape) Icons.Filled.StayCurrentPortrait else Icons.Filled.StayCurrentLandscape, null,
+                        Modifier.size(20.dp), tint = scheme.onSurface)
                 }
                 if (onSearch != null) BarCircle(chrome, menuString(R.string.ui_search), "viewer-search", onSearch) {
                     Icon(Icons.Outlined.Search, null, Modifier.size(20.dp), tint = scheme.onSurface)
@@ -143,6 +153,20 @@ internal fun ViewerTopBar(
     }
 }
 
+/**
+ * Liquid Glass top bars (owner, 21 December 2026): the bar was clear glass with the app theme's text colour, so on a
+ * light page under a dark theme the title vanished, and the status bar showed as a black strip. The bar is now glass
+ * tinted from the page and a touch of the theme's accent, and its ink is whichever of near-black or near-white reads
+ * on that tint. Null outside Liquid Glass or when the page colour is not known.
+ */
+@Composable
+internal fun tintedGlassBar(pageColor: Color): Pair<Color, Color>? {
+    if (!com.veritas.reader.ui.kit.VernMaterial.glass() || pageColor == Color.Unspecified) return null
+    val tint = androidx.compose.ui.graphics.lerp(pageColor.copy(alpha = 1f), MaterialTheme.colorScheme.primary, .10f)
+    val ink = if (tint.luminance() > .45f) Color(0xFF1B1B1F) else Color(0xFFF2F1F6)
+    return tint.copy(alpha = .86f) to ink
+}
+
 /** A header button: the dock's round button in the active look (raised, glass or tonal), a little smaller. */
 @Composable
 internal fun BarCircle(chrome: DockChrome, label: String, tag: String?, onClick: () -> Unit, modifier: Modifier = Modifier,
@@ -151,7 +175,7 @@ internal fun BarCircle(chrome: DockChrome, label: String, tag: String?, onClick:
 
 /**
  * The viewer's dock (owner, 15 December 2026): play, the Original | Listen pill (Listen opens the Listen page), the
- * reader's text, and orientation. Full screen is a tap on the page, so it has no button.
+ * reader's text, and Tt (orientation is in the top bar). Full screen is a tap on the page, so it has no button.
  */
 @Composable
 internal fun ViewerDock(
@@ -166,7 +190,7 @@ internal fun ViewerDock(
     onNext: () -> Unit,
     onListen: () -> Unit,
     onText: () -> Unit,
-    onToggleOrientation: () -> Unit,
+    onTextSettings: () -> Unit,
     modifier: Modifier = Modifier,
     /** Landscape: the buttons stand upright at the right edge (owner, 16 December 2026). */
     vertical: Boolean = false,
@@ -193,8 +217,8 @@ internal fun ViewerDock(
             DockCircle(onText, chrome, menuString(R.string.ui_text), Modifier.testTag("viewer-text")) {
                 Icon(painterResource(R.drawable.ic_m3_book), null, tint = onDock, modifier = Modifier.size(20.dp))
             }
-            DockCircle(onToggleOrientation, chrome, menuString(R.string.ui_switch_to_portrait), Modifier.testTag("viewer-orientation")) {
-                Icon(Icons.Filled.StayCurrentPortrait, null, tint = onDock, modifier = Modifier.size(20.dp))
+            DockCircle(onTextSettings, chrome, menuString(R.string.reader_dock_tools), Modifier.testTag("viewer-tt")) {
+                Icon(Icons.Outlined.TextFields, null, tint = onDock, modifier = Modifier.size(20.dp))
             }
         }
         return
@@ -227,10 +251,8 @@ internal fun ViewerDock(
                 DockCircle(onText, chrome, menuString(R.string.ui_text), Modifier.testTag("viewer-text")) {
                     Icon(painterResource(R.drawable.ic_m3_book), null, tint = onDock, modifier = Modifier.size(20.dp))
                 }
-                DockCircle(onToggleOrientation, chrome,
-                    menuString(if (isLandscape) R.string.ui_switch_to_portrait else R.string.ui_switch_to_landscape),
-                    Modifier.testTag("viewer-orientation")) {
-                    Icon(if (isLandscape) Icons.Filled.StayCurrentPortrait else Icons.Filled.StayCurrentLandscape, null, tint = onDock, modifier = Modifier.size(20.dp))
+                DockCircle(onTextSettings, chrome, menuString(R.string.reader_dock_tools), Modifier.testTag("viewer-tt")) {
+                    Icon(Icons.Outlined.TextFields, null, tint = onDock, modifier = Modifier.size(20.dp))
                 }
             }
         }
@@ -298,15 +320,10 @@ internal fun ViewerTextSheet(settings: ViewerSettings, onDismiss: () -> Unit) {
         Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal = 24.dp).padding(bottom = 20.dp)
             .testTag("viewer-tt-sheet"), verticalArrangement = Arrangement.spacedBy(16.dp)) {
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
-                SheetIcon(Icons.Outlined.WaterDrop, hueIndex = 0, label = menuString(R.string.ui_paper_tone)) {
-                    val next = settings.paperTone.next()
-                    settings.onPaperTone(next)
-                    android.widget.Toast.makeText(context, com.veritas.reader.AppText.get(context, R.string.reader_paper_tone_selected, com.veritas.reader.AppText.get(context, next.labelRes())),
-                        android.widget.Toast.LENGTH_SHORT).show()
-                }
                 SheetIcon(Icons.Outlined.BookmarkBorder, hueIndex = 3, label = menuString(R.string.ui_bookmarks)) { closeThen(settings.onBookmarks) }
                 SheetIcon(Icons.Outlined.EditNote, hueIndex = 2, label = menuString(R.string.reader_dock_book_notes)) { closeThen(settings.onBookNotes) }
             }
+            PaperToneSwatches(settings.paperTone, settings.onPaperTone)
             SheetGroup {
                 Row(Modifier.height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(SheetGroupSeam)) {
                     SheetRow(menuString(R.string.reader_dock_scrolling), Modifier.weight(1f).fillMaxHeight(),

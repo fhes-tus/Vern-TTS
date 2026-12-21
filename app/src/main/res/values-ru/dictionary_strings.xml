@@ -13,6 +13,7 @@
     <string name="dict_online">Онлайн</string>
     <string name="dict_options">Параметры словаря</string>
     <string name="dict_offline_pack_title">Офлайн-словарь</string>
+    <string name="dict_search_google">Искать в Google</string>
     <string name="dict_close">Закрыть словарь</string>
     <string name="dict_filter_word_list">Фильтр списка слов</string>
     <string name="dict_word_or_phrase">Слово или фраза</string>
@@ -55,4 +56,6 @@
     <string name="reader_google_search">Поиск в Google</string>
     <string name="ui_table_view_grid">Сетка</string>
     <string name="ui_table_view_cards">Карточки</string>
+    <string name="dict_google_short">"Google"</string>
+    <string name="dict_say_word">"Произнести слово"</string>
 </resources>

@@ -69,4 +69,8 @@
     <string name="ai_problem_cut_short">Die Antwort hat die Längengrenze des Modells erreicht.</string>
     <string name="ai_problem_busy">Vern arbeitet noch an deiner letzten Anfrage. Warte oder stoppe sie zuerst.</string>
     <string name="ai_problem_other">Bei dieser Anfrage ist etwas schiefgelaufen. Versuche es erneut oder wähle eine andere KI.</string>
+    <string name="ai_get_key">"Schlüssel holen"</string>
+    <string name="ai_show_key">"Schlüssel zeigen"</string>
+    <string name="ai_hide_key">"Schlüssel verbergen"</string>
+    <string name="ai_paste_key">"Schlüssel einfügen"</string>
 </resources>

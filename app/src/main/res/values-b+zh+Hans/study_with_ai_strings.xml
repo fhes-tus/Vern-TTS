@@ -69,4 +69,8 @@
     <string name="ai_problem_cut_short">回答达到了模型的长度上限。</string>
     <string name="ai_problem_busy">Vern 仍在处理上一个请求，请等待或先停止它。</string>
     <string name="ai_problem_other">请求出错。请重试或选择其他 AI。</string>
+    <string name="ai_get_key">"获取密钥"</string>
+    <string name="ai_show_key">"显示密钥"</string>
+    <string name="ai_hide_key">"隐藏密钥"</string>
+    <string name="ai_paste_key">"粘贴密钥"</string>
 </resources>

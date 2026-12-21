@@ -57,7 +57,7 @@ class KokoroTtsEngine(context: Context, private val voiceId: String, private val
                 }
 
                 // Balanced 2/4/4/2 phone trials favoured two workers and avoided extra contention.
-                val threads = Runtime.getRuntime().availableProcessors().coerceIn(1, 2)
+                val threads = KokoroRuntime.threads ?: Runtime.getRuntime().availableProcessors().coerceIn(1, 2)
                 Log.i(TAG, "Kokoro using $threads threads")
 
                 OfflineTts(
@@ -73,7 +73,8 @@ class KokoroTtsEngine(context: Context, private val voiceId: String, private val
                                 dictDir = dictPath
                             ),
                             numThreads = threads,
-                            debug = false
+                            debug = false,
+                            provider = KokoroRuntime.provider
                         )
                     )
                 )
@@ -145,4 +146,13 @@ class KokoroTtsEngine(context: Context, private val voiceId: String, private val
         private val UK_VOICE_CANDIDATES = listOf("en-GB-x-rp", "en", "en-US")
         private val US_VOICE_CANDIDATES = listOf("en-US", "en")
     }
+}
+
+/**
+ * How Kokoro runs (Kokoro speed work, owner 21 December 2026). The bundled ONNX Runtime also carries XNNPACK and NNAPI;
+ * the default stays on what has been measured best on the owner's phone (see progress.md).
+ */
+internal object KokoroRuntime {
+    @Volatile var provider: String = "cpu"
+    @Volatile var threads: Int? = null
 }

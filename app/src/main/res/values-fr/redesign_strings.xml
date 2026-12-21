@@ -39,6 +39,7 @@
     <string name="vc_natural">"Les plus naturelles"</string>
     <string name="vc_offline">"Hors ligne"</string>
     <string name="vc_online">"En ligne"</string>
+    <string name="vc_neural">"Neuronale"</string>
     <string name="vc_more">"Plus d’options"</string>
     <string name="vc_more_detail">"Moteur vocal du téléphone, ton et services en ligne"</string>
     <string name="vc_get">"Obtenir %1$d Mo"</string>
@@ -84,4 +85,27 @@
     <string name="cl_add_books">"Ajouter des livres"</string>
     <string name="wp_title">"Couleurs de mon fond d’écran"</string>
     <string name="wp_detail">"Utilisé avec Material You à la place du thème de couleurs."</string>
+    <string name="bk_manage">"Gérer les sauvegardes"</string>
+    <string name="bk_manage_detail">"Restaurez, enregistrez ou supprimez les sauvegardes de ce téléphone."</string>
+    <string name="bk_quick">"Sauvegarde rapide"</string>
+    <string name="bk_quick_detail">"Livres, surlignages, notes, progression et réglages. Gardée sur ce téléphone."</string>
+    <string name="bk_full">"Sauvegarde complète"</string>
+    <string name="bk_full_detail">"Tout, avec les fichiers d’origine et les images. Enregistrée dans un fichier de votre choix."</string>
+    <string name="bk_delete_one_title">"Supprimer cette sauvegarde ?"</string>
+    <string name="bk_delete_all_title">"Supprimer toutes les sauvegardes de ce téléphone ?"</string>
+    <string name="bk_delete_message">"Votre bibliothèque ne change pas. Les copies enregistrées ailleurs ne sont pas touchées."</string>
+    <string name="bk_delete_all">"Tout supprimer"</string>
+    <string name="notes_trash_title">"Corbeille"</string>
+    <string name="notes_empty_trash">"Vider la corbeille"</string>
+    <string name="notes_empty_trash_title">"Vider la corbeille ?"</string>
+    <string name="notes_delete_forever_title">"Supprimer définitivement ?"</string>
+    <string name="notes_delete_forever_message">"Ces notes seront supprimées et ne pourront pas être récupérées."</string>
+    <string name="reader_return_to_place">"Retour à la page %1$s"</string>
+    <string name="original_missing_title">"Fichier du livre introuvable"</string>
+    <string name="original_missing_message">"Le fichier de « %1$s » a été déplacé, renommé ou supprimé. Lire et Écouter fonctionnent toujours. Retrouvez le fichier pour rouvrir l’original."</string>
+    <string name="original_missing_failed">"Impossible d’ouvrir ce fichier pour « %1$s ». Essayez une autre copie."</string>
+    <string name="original_find_file">"Retrouver le fichier"</string>
+    <string name="ui_favourite_short">"Favori"</string>
+    <string name="ui_queue_short">"File"</string>
+    <string name="ui_collection_short">"Collection"</string>
 </resources>

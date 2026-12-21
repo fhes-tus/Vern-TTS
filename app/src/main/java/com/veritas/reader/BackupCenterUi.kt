@@ -43,6 +43,7 @@ import androidx.compose.ui.unit.dp
 import androidx.work.WorkInfo
 import androidx.work.WorkManager
 import com.veritas.reader.ui.kit.Button
+import com.veritas.reader.ui.kit.TextButton
 import com.veritas.reader.ui.kit.Card
 import com.veritas.reader.ui.kit.FilledTonalButton
 import com.veritas.reader.ui.kit.LinearProgressIndicator
@@ -95,10 +96,10 @@ private data class BackupOverview(
 )
 
 @Composable
-private fun rememberBackupOverview(): BackupOverview? {
+private fun rememberBackupOverview(refresh: Int = 0): BackupOverview? {
     val context = LocalContext.current.applicationContext
     val workManager = remember(context) { WorkManager.getInstance(context) }
-    return produceState<BackupOverview?>(null, workManager) {
+    return produceState<BackupOverview?>(null, workManager, refresh) {
         combine(
             workManager.getWorkInfosForUniqueWorkFlow(AutoBackupWorker.WORK_NAME),
             workManager.getWorkInfosForUniqueWorkFlow(AutoBackupWorker.MANUAL_WORK_NAME)
@@ -118,7 +119,7 @@ private fun rememberBackupOverview(): BackupOverview? {
     }.value
 }
 
-private enum class BackupSheet { EARLIER, SAVE, FOLDER, SETTINGS }
+private enum class BackupSheet { NOW, EARLIER, SAVE, FOLDER, SETTINGS }
 
 @Composable
 internal fun SyncAndBackupCenterDialog(
@@ -144,7 +145,8 @@ internal fun SyncAndBackupCenterDialog(
     val scope = rememberCoroutineScope()
     val locale = LocalConfiguration.current.locales[0]
     val dates = remember(locale) { DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM).withLocale(locale) }
-    val overview = rememberBackupOverview()
+    var refresh by remember { mutableStateOf(0) }
+    val overview = rememberBackupOverview(refresh)
     val files = overview?.files.orEmpty()
     var sheet by rememberSaveable { mutableStateOf<BackupSheet?>(null) }
     var requesting by remember { mutableStateOf(false) }
@@ -175,7 +177,8 @@ internal fun SyncAndBackupCenterDialog(
                 overview.retryPending -> menuString(R.string.auto_backup_retrying)
                 else -> menuString(R.string.auto_backup_failed)
             },
-            onBackUp = ::backUpNow
+            // Back up now asks which kind first (owner, 21 December 2026).
+            onBackUp = { sheet = BackupSheet.NOW }
         )
         if (!message.isNullOrBlank()) SheetNote(message)
 
@@ -183,8 +186,8 @@ internal fun SyncAndBackupCenterDialog(
             SheetSwitchItem(menuString(R.string.bk_weekly), menuString(
                 if (autoBackupEnabled && overview?.weeklyRegistered == false) R.string.auto_backup_weekly_unavailable else R.string.bk_weekly_detail),
                 autoBackupEnabled, enabled = !inProgress) { onToggleAutoBackup() }
-            if (files.isNotEmpty()) SheetItem(menuString(R.string.bk_earlier), files.map { it.date }.distinct().take(3).joinToString(", ") { it.format(dates) },
-                onClick = { sheet = BackupSheet.EARLIER })
+            if (files.isNotEmpty()) SheetItem(menuString(R.string.bk_manage), files.map { it.date }.distinct().take(3).joinToString(", ") { it.format(dates) },
+                Modifier.testTag("backup-manage"), onClick = { sheet = BackupSheet.EARLIER })
         }
 
         SettingsSection(menuString(R.string.bk_moving), menuString(R.string.bk_moving_note)) {
@@ -203,7 +206,16 @@ internal fun SyncAndBackupCenterDialog(
     }
 
     when (sheet) {
-        BackupSheet.EARLIER -> EarlierBackupsSheet(files, dates, inProgress, onRestoreAutomatic, onSaveAutomaticCopy) { sheet = null }
+        BackupSheet.NOW -> BackUpNowSheet(fullBackupEstimateBytes,
+            onQuick = { sheet = null; backUpNow() }, onFull = { sheet = null; onExportFull() }, onDismiss = { sheet = null })
+        BackupSheet.EARLIER -> EarlierBackupsSheet(files, dates, inProgress || working, onRestoreAutomatic, onSaveAutomaticCopy,
+            onDelete = { doomed ->
+                scope.launch {
+                    withContext(Dispatchers.IO) { doomed.forEach { runCatching { AutomaticBackupFiles.delete(context, it) } } }
+                    refresh++
+                    if (doomed.size >= files.size) sheet = null
+                }
+            }) { sheet = null }
         BackupSheet.SAVE -> SaveCopySheet(documentCount, annotationCount, fullBackupEstimateBytes,
             onSave = { everything -> sheet = null; if (everything) onExportFull() else onExportSyncPack() },
             onShare = { sheet = null; onShareSyncPack() }, onDismiss = { sheet = null })
@@ -281,12 +293,39 @@ private fun SaveCopySheet(books: Int, notes: Int, fullBytes: Long, onSave: (Bool
     }
 }
 
+/** Back up now: the quick one kept on this phone, or everything saved as a file the reader picks. */
+@Composable
+private fun BackUpNowSheet(fullBytes: Long, onQuick: () -> Unit, onFull: () -> Unit, onDismiss: () -> Unit) {
+    var everything by rememberSaveable { mutableStateOf(false) }
+    PagedSheet("backup-now-sheet", Unit, null, onDismiss, footer = {
+        Button({ if (everything) onFull() else onQuick() }, Modifier.fillMaxWidth().heightIn(min = 52.dp).testTag("backup-now-start")) {
+            Text(menuString(R.string.auto_backup_now))
+        }
+    }) {
+        SheetHeader(menuString(R.string.auto_backup_now))
+        SheetGroup {
+            ChoiceItem(menuString(R.string.bk_quick), menuString(R.string.bk_quick_detail), !everything, Modifier.testTag("backup-now-quick")) { everything = false }
+            ChoiceItem(menuString(R.string.bk_full), listOfNotNull(menuString(R.string.bk_full_detail),
+                fullBytes.takeIf { it > 0 }?.let(::formatVeritasBytes)).joinToString(" · "), everything, Modifier.testTag("backup-now-full")) { everything = true }
+        }
+    }
+}
+
 @Composable
 private fun EarlierBackupsSheet(
     files: List<AutomaticBackupEntry>, dates: DateTimeFormatter, busy: Boolean, onRestore: (AutomaticBackupEntry) -> Unit,
-    onSaveCopy: (AutomaticBackupEntry, Uri) -> Unit, onDismiss: () -> Unit
+    onSaveCopy: (AutomaticBackupEntry, Uri) -> Unit, onDelete: (List<AutomaticBackupEntry>) -> Unit, onDismiss: () -> Unit
 ) {
     var chosen by rememberSaveable { mutableStateOf<AutomaticBackupEntry?>(null) }
+    var confirm by remember { mutableStateOf<List<AutomaticBackupEntry>?>(null) }
+    confirm?.let { doomed ->
+        VernAlertDialog(onDismissRequest = { confirm = null },
+            title = { Text(menuString(if (doomed.size == 1) R.string.bk_delete_one_title else R.string.bk_delete_all_title)) },
+            text = { Text(menuString(R.string.bk_delete_message)) },
+            confirmButton = { Button({ confirm = null; chosen = null; onDelete(doomed) }, colors = com.veritas.reader.ui.kit.dangerButtonColors(),
+                modifier = Modifier.testTag("backup-delete-confirm")) { Text(menuString(R.string.ui_delete)) } },
+            dismissButton = { TextButton({ confirm = null }) { Text(menuString(R.string.ui_cancel)) } })
+    }
     val copy = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { uri ->
         val entry = chosen
         if (uri != null && entry != null) { onSaveCopy(entry, uri); onDismiss() }
@@ -299,13 +338,18 @@ private fun EarlierBackupsSheet(
             AutomaticBackupLocation.EXTERNAL_COPY -> R.string.auto_backup_device_copy
         }), formatVeritasBytes(item.size))
         if (entry == null) {
-            SheetHeader(menuString(R.string.bk_earlier))
+            SheetHeader(menuString(R.string.bk_manage), menuString(R.string.bk_manage_detail))
             SheetGroup { files.forEach { item -> SheetItem(item.date.format(dates), where(item), onClick = { chosen = item }) } }
+            if (files.size > 1) TextButton({ confirm = files }, enabled = !busy, modifier = Modifier.testTag("backup-delete-all")) {
+                Text(menuString(R.string.bk_delete_all), color = MaterialTheme.colorScheme.error)
+            }
         } else {
             SheetHeader(entry.date.format(dates), where(entry), onBack = { chosen = null })
             SheetGroup {
                 SheetItem(menuString(R.string.bk_bring), enabled = !busy, onClick = { onDismiss(); onRestore(entry) })
                 SheetItem(menuString(R.string.auto_backup_save_copy), enabled = !busy, onClick = { copy.launch(entry.name) })
+                SheetItem(menuString(R.string.ui_delete), null, Modifier.testTag("backup-delete-one"), enabled = !busy,
+                    onClick = { confirm = listOf(entry) }, trailing = null)
             }
         }
     }

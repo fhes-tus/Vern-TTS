@@ -191,7 +191,9 @@ data class SavedDocument(
             preview = obj.optString("preview"),
             favorite = obj.optBoolean("favorite", false),
             collection = obj.optString("collection", ""),
-            originalFileName = obj.optString("originalFileName", ""),
+            // A book read in place points at its own file again when that file is still on this phone.
+            originalFileName = obj.optString("originalPath").takeIf { it.startsWith("/") && !InPlaceOriginals.isVolatile(it) && java.io.File(it).isFile }
+                ?: obj.optString("originalFileName", ""),
             originalMimeType = obj.optString("originalMimeType", ""),
             pageCount = obj.optInt("pageCount", 0),
             partial = obj.optBoolean("partial", false),

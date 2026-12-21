@@ -4,6 +4,14 @@ import android.content.Intent
 import android.net.Uri
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.material.icons.automirrored.outlined.VolumeUp
+import androidx.compose.material.icons.filled.CheckCircle
+import androidx.compose.material.icons.filled.Bookmark
+import androidx.compose.material.icons.outlined.BookmarkBorder
+import com.veritas.reader.ui.kit.vernCard
+import com.veritas.reader.VeritasPackStyle
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
@@ -202,7 +210,14 @@ internal fun OfflineDictionaryPanel(initialQuery: String = "", anchor: Dictionar
                             translationText = result?.translationContent() ?: query.trim()
                         }
                     )
-                    DropdownMenuItem(text = { Text(menuString(R.string.dict_offline_pack_title)) }, onClick = { showOptions = false; showPackDetails = true })
+                    // From the reader, "Search Google" takes the pack's place (owner, 21 December 2026); the pack is still
+                    // managed from Study hub's dictionary page, the only place it can be downloaded or removed.
+                    DropdownMenuItem(text = { Text(menuString(R.string.dict_search_google)) },
+                        leadingIcon = { Icon(Icons.Outlined.Search, null) },
+                        enabled = (result?.displayedWord ?: query).isNotBlank(),
+                        modifier = Modifier.testTag("dictionary-search-google"),
+                        onClick = { showOptions = false; searchGoogle(context, result?.displayedWord ?: query) })
+                    if (onClose == null) DropdownMenuItem(text = { Text(menuString(R.string.dict_offline_pack_title)) }, onClick = { showOptions = false; showPackDetails = true })
                     if (lookupSource == DictionaryLookupSource.OFFLINE) DropdownMenuItem(text = { Text(menuString(R.string.dict_source_license)) },
                         onClick = { showOptions = false; showSource = true })
                     if (lookupSource == DictionaryLookupSource.ONLINE) result?.meaning?.sourceUrl?.let { sourceUrl ->
@@ -249,16 +264,20 @@ internal fun OfflineDictionaryPanel(initialQuery: String = "", anchor: Dictionar
                 if (found.meaning.definition == VocabularyLookup.UNAVAILABLE) emptyList()
                 else listOf(DictionarySense("", found.meaning.definition, found.meaning.examples, emptyList()))
             }
-            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                Text(found.displayedWord, style = MaterialTheme.typography.headlineLarge)
-                found.meaning.pronunciation?.let { Text(it, color = colors.onSurfaceVariant, fontStyle = FontStyle.Italic) }
-                if (entry != null && found.displayedWord != found.word) Text("${found.word} → ${found.displayedWord}", style = MaterialTheme.typography.bodySmall, color = VernMaterial.ink())
-                if (found.saved) Text(if (senses.isNotEmpty()) menuString(R.string.dict_saved_to_vocab) else menuString(R.string.dict_saved_to_vocab_no_meaning), style = MaterialTheme.typography.bodySmall, color = VernMaterial.ink())
-            }
-            if (!saveLookupsAutomatically && senses.isNotEmpty()) FilledTonalButton(
-                enabled = !found.saved && !saving,
-                modifier = Modifier.testTag("dictionary-save-vocabulary"),
-                onClick = {
+            // The word card (owner chose sketch A, 21 December 2026): the word in the book's serif with its sound,
+            // its saved state and its kinds; the meanings grouped by kind as a printed dictionary does.
+            DictionaryWordCard(
+                word = found.displayedWord,
+                pronunciation = found.meaning.pronunciation,
+                kinds = senses.map { it.partOfSpeech }.filter { it.isNotBlank() }.distinct(),
+                note = when {
+                    entry != null && found.displayedWord != found.word -> "${found.word} → ${found.displayedWord}"
+                    else -> null
+                },
+                saved = found.saved,
+                savedLabel = if (senses.isNotEmpty()) menuString(R.string.dict_saved_to_vocab) else menuString(R.string.dict_saved_to_vocab_no_meaning),
+                canSave = !saveLookupsAutomatically && senses.isNotEmpty() && !saving,
+                onSave = {
                     val savingRequest = request
                     error = null
                     saving = true
@@ -271,21 +290,28 @@ internal fun OfflineDictionaryPanel(initialQuery: String = "", anchor: Dictionar
                         catch (_: Exception) { if (request == savingRequest) error = resources.getString(R.string.dict_save_error) }
                         finally { saving = false }
                     }
-                }) { Text(menuString(if (found.saved) R.string.dict_saved_vocabs else if (saving) R.string.dict_saving_vocabs else R.string.dict_save_vocabs)) }
-            if (senses.isEmpty()) Text(if (found.source == DictionaryLookupSource.OFFLINE) menuString(R.string.dict_not_found_offline)
-                else menuString(R.string.dict_not_found_online), color = colors.onSurfaceVariant)
-            senses.forEachIndexed { index, sense ->
-                Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Spacer(Modifier.height(8.dp))
-                    Row(verticalAlignment = Alignment.Top, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                        Text("${localizedUiValue(index + 1)}.", style = MaterialTheme.typography.bodyLarge, color = colors.onSurfaceVariant)
-                        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                            if (sense.partOfSpeech.isNotBlank()) Text(sense.partOfSpeech, style = MaterialTheme.typography.bodySmall, fontStyle = FontStyle.Italic, color = colors.onSurfaceVariant)
-                            Text(sense.definition, style = MaterialTheme.typography.bodyLarge)
-                            sense.examples.forEach { Text("“$it”", style = MaterialTheme.typography.bodyMedium, fontStyle = FontStyle.Italic, color = colors.onSurfaceVariant) }
-                            if (sense.synonyms.isNotEmpty()) {
-                                Text(menuString(R.string.dict_synonyms), style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
-                                FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                },
+                onSpeak = {
+                    val voice = com.veritas.reader.DocumentRepository(context).loadVoiceSettings()
+                    com.veritas.reader.VoiceManager.previewVoice(context, voice.enginePackage, voice.voiceName, found.displayedWord)
+                }
+            )
+            if (senses.isEmpty()) DictionaryNotFound(
+                if (found.source == DictionaryLookupSource.OFFLINE) menuString(R.string.dict_not_found_offline) else menuString(R.string.dict_not_found_online)
+            ) { searchGoogle(context, found.displayedWord) }
+            senses.groupBy { it.partOfSpeech.trim() }.forEach { (kind, group) ->
+                Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+                    if (kind.isNotBlank()) Text(kind.uppercase(), style = MaterialTheme.typography.labelLarge,
+                        color = VernMaterial.ink(), letterSpacing = androidx.compose.ui.unit.TextUnit(1.2f, androidx.compose.ui.unit.TextUnitType.Sp))
+                    group.forEachIndexed { index, sense ->
+                        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                            Text(localizedUiValue(index + 1), style = MaterialTheme.typography.titleMedium, color = colors.onSurfaceVariant,
+                                modifier = Modifier.widthIn(min = 18.dp))
+                            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                                Text(sense.definition, style = MaterialTheme.typography.bodyLarge)
+                                sense.examples.forEach { example -> DictionaryExample(example) }
+                                if (sense.synonyms.isNotEmpty()) FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp),
+                                    verticalArrangement = Arrangement.spacedBy(6.dp)) {
                                     sense.synonyms.forEach { synonym -> SuggestionChip(onClick = { search(synonym) }, label = { Text(synonym) }) }
                                 }
                             }
@@ -293,14 +319,15 @@ internal fun OfflineDictionaryPanel(initialQuery: String = "", anchor: Dictionar
                     }
                 }
             }
-            FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                if (senses.isNotEmpty()) TextButton(onClick = { copyTextToClipboard(context, "Dictionary definition", "${found.displayedWord}\n${found.meaning.definition}\n${found.meaning.examples.joinToString("\n")}") }) {
+            Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                if (senses.isNotEmpty()) FilledTonalButton(onClick = { copyTextToClipboard(context, "Dictionary definition", "${found.displayedWord}\n${found.meaning.definition}\n${found.meaning.examples.joinToString("\n")}") }) {
                     Icon(Icons.Outlined.ContentCopy, null, Modifier.size(16.dp)); Spacer(Modifier.width(6.dp)); Text(menuString(R.string.dict_copy_definition))
                 }
-                TextButton(onClick = { translationText = found.translationContent() }) {
-                    Icon(Icons.Outlined.Translate, null, Modifier.size(18.dp))
-                    Spacer(Modifier.width(6.dp))
-                    Text(menuString(R.string.translate_title))
+                FilledTonalButton(onClick = { translationText = found.translationContent() }) {
+                    Icon(Icons.Outlined.Translate, null, Modifier.size(18.dp)); Spacer(Modifier.width(6.dp)); Text(menuString(R.string.translate_title))
+                }
+                if (senses.isNotEmpty()) FilledTonalButton(onClick = { searchGoogle(context, found.displayedWord) }) {
+                    Icon(Icons.Outlined.Search, null, Modifier.size(18.dp)); Spacer(Modifier.width(6.dp)); Text(menuString(R.string.dict_google_short))
                 }
             }
         }
@@ -309,6 +336,66 @@ internal fun OfflineDictionaryPanel(initialQuery: String = "", anchor: Dictionar
             else menuString(R.string.dict_online_hint), style = MaterialTheme.typography.bodyMedium, color = colors.onSurfaceVariant)
         Spacer(Modifier.height(12.dp))
     }
+}
+
+/** The looked-up word: large in the book's serif, its sound and its kinds, with saving at hand. */
+@Composable
+private fun DictionaryWordCard(
+    word: String, pronunciation: String?, kinds: List<String>, note: String?, saved: Boolean, savedLabel: String,
+    canSave: Boolean, onSave: () -> Unit, onSpeak: () -> Unit
+) {
+    val colors = MaterialTheme.colorScheme
+    Column(Modifier.fillMaxWidth().vernCard(VeritasPackStyle.cardShape()).padding(20.dp).testTag("dictionary-word-card"),
+        verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(word, style = MaterialTheme.typography.headlineLarge.copy(fontFamily = androidx.compose.ui.text.font.FontFamily.Serif),
+                modifier = Modifier.weight(1f))
+            IconButton(onClick = onSpeak, modifier = Modifier.testTag("dictionary-speak")) {
+                Icon(Icons.AutoMirrored.Outlined.VolumeUp, menuString(R.string.dict_say_word), tint = VernMaterial.ink())
+            }
+            IconButton(onClick = onSave, enabled = canSave || saved, modifier = Modifier.testTag("dictionary-save-vocabulary")) {
+                Icon(if (saved) Icons.Filled.Bookmark else Icons.Outlined.BookmarkBorder,
+                    menuString(if (saved) R.string.dict_saved_vocabs else R.string.dict_save_vocabs), tint = VernMaterial.ink())
+            }
+        }
+        val line = listOfNotNull(pronunciation?.takeIf { it.isNotBlank() }, kinds.takeIf { it.isNotEmpty() }?.joinToString(" · ")).joinToString(" · ")
+        if (line.isNotBlank()) Text(line, style = MaterialTheme.typography.bodyMedium, fontStyle = FontStyle.Italic, color = colors.onSurfaceVariant)
+        note?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = VernMaterial.ink()) }
+        if (saved) Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            Icon(Icons.Filled.CheckCircle, null, Modifier.size(16.dp), tint = VernMaterial.ink())
+            Text(savedLabel, style = MaterialTheme.typography.bodySmall, color = VernMaterial.ink())
+        }
+    }
+}
+
+/** An example in a quiet quote block, a bar at its side. */
+@Composable
+private fun DictionaryExample(text: String) {
+    val bar = VernMaterial.ink().copy(alpha = .5f)
+    Text("\u201C$text\u201D", style = MaterialTheme.typography.bodyMedium, fontStyle = FontStyle.Italic,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        modifier = Modifier.fillMaxWidth().drawBehind { drawRect(bar, size = androidx.compose.ui.geometry.Size(3.dp.toPx(), size.height)) }
+            .padding(start = 12.dp, top = 2.dp, bottom = 2.dp))
+}
+
+/** Neither source knew the word: say so kindly, with Google one tap away. */
+@Composable
+private fun DictionaryNotFound(message: String, onGoogle: () -> Unit) {
+    Column(Modifier.fillMaxWidth().vernCard(VeritasPackStyle.cardShape()).padding(20.dp).testTag("dictionary-not-found"),
+        verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        Text(message, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        FilledTonalButton(onClick = onGoogle, modifier = Modifier.testTag("dictionary-not-found-google")) {
+            Icon(Icons.Outlined.Search, null, Modifier.size(18.dp)); Spacer(Modifier.width(8.dp)); Text(menuString(R.string.dict_search_google))
+        }
+    }
+}
+
+/** When neither dictionary knows a word: Google's own definition card for it, in the browser. */
+internal fun searchGoogle(context: android.content.Context, word: String) {
+    val term = word.trim().take(80)
+    if (term.isEmpty()) return
+    val uri = Uri.parse("https://www.google.com/search?q=" + Uri.encode("define $term"))
+    runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, uri).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
 }
 
 /** The whole entry for translation: every meaning with its examples and synonyms, so a learner reads all of it in their language. */

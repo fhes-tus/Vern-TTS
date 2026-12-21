@@ -34,6 +34,11 @@ import androidx.compose.material.icons.filled.CheckBox
 import androidx.compose.material.icons.filled.CheckBoxOutlineBlank
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.filled.CheckCircle
+import androidx.compose.material.icons.filled.MoreVert
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.selected
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.Image
 import androidx.compose.material.icons.filled.Mic
@@ -156,7 +161,10 @@ internal fun LibraryNotesTab(
     onCreateNotebookDialogChange: (Boolean) -> Unit,
     manageNotebooksDialog: Boolean,
     onManageNotebooksDialogChange: (Boolean) -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    /** Notes picked by a long press (owner, 21 December 2026); the header shows the count while any are picked. */
+    selectedNoteIds: Set<String> = emptySet(),
+    onSelectedNoteIdsChange: (Set<String>) -> Unit = {}
 ) {
     LaunchedEffect(uiState.noteNotebooks, selectedNotebookId) {
         if (selectedNotebookId != null && uiState.noteNotebooks.none { it.id == selectedNotebookId }) onSelectedNotebookChange(null)
@@ -179,6 +187,41 @@ internal fun LibraryNotesTab(
         }
     }
     val (pinned, others) = notes.partition { it.pinned && !showTrash }
+    val selecting = selectedNoteIds.isNotEmpty()
+    var menuFor by remember { mutableStateOf<String?>(null) }
+    var confirmBulk by remember { mutableStateOf<NotesBulkAction?>(null) }
+    // A note that left the list (restored, deleted, filtered away) cannot stay picked.
+    LaunchedEffect(notes, selectedNoteIds) {
+        val visible = notes.mapTo(HashSet()) { it.id }
+        if (selectedNoteIds.any { it !in visible }) onSelectedNoteIdsChange(selectedNoteIds.filterTo(HashSet()) { it in visible })
+    }
+    fun toggle(id: String) = onSelectedNoteIdsChange(if (id in selectedNoteIds) selectedNoteIds - id else selectedNoteIds + id)
+    confirmBulk?.let { action ->
+        val ids = if (action == NotesBulkAction.EMPTY_TRASH) uiState.trashedGeneralNotes.map { it.id } else selectedNoteIds.toList()
+        AlertDialog(
+            onDismissRequest = { confirmBulk = null },
+            title = { Text(menuString(when (action) {
+                NotesBulkAction.EMPTY_TRASH -> R.string.notes_empty_trash_title
+                NotesBulkAction.DELETE_FOREVER -> R.string.notes_delete_forever_title
+                NotesBulkAction.MOVE_TO_TRASH -> R.string.ui_move_to_trash
+            })) },
+            text = { Text(menuString(when (action) {
+                NotesBulkAction.MOVE_TO_TRASH -> R.string.ui_you_can_restore_this_note_from_trash
+                else -> R.string.notes_delete_forever_message
+            })) },
+            confirmButton = { TextButton(onClick = {
+                confirmBulk = null
+                onSelectedNoteIdsChange(emptySet())
+                ids.forEach { id -> when (action) {
+                    NotesBulkAction.MOVE_TO_TRASH -> onDeleteGeneralNote(id)
+                    else -> collectionActions?.permanentlyDeleteNote?.invoke(id)
+                } }
+            }, colors = dangerTextColors(), modifier = Modifier.testTag("notes-bulk-confirm")) {
+                Text(menuString(if (action == NotesBulkAction.MOVE_TO_TRASH) R.string.ui_move_to_trash_572a73d else R.string.ui_delete_permanently_e63b515))
+            } },
+            dismissButton = { TextButton(onClick = { confirmBulk = null }) { Text(menuString(R.string.ui_cancel)) } }
+        )
+    }
 
     BoxWithConstraints(modifier.fillMaxSize()) {
         val columns = if (notesSettings.isGridView) vernCollectionColumns(maxWidth.value - PageMargin.value * 2,
@@ -197,7 +240,9 @@ internal fun LibraryNotesTab(
                     @Composable
                     fun NoteItem(note: GeneralNote, modifier: Modifier = Modifier) = GeneralNoteCard(
                         note, modifier, notesSettings, documents, uiState.noteNotebooks, showTrash, collectionActions,
-                        onEditGeneralNote, onDeleteGeneralNote, onToggleGeneralNotePin, onChangeGeneralNoteColor, onOpenDocument, onSelectedNotebookChange)
+                        onEditGeneralNote, onDeleteGeneralNote, onToggleGeneralNotePin, onChangeGeneralNoteColor, onOpenDocument, onSelectedNotebookChange,
+                        selecting = selecting, selected = note.id in selectedNoteIds, onToggleSelect = { toggle(note.id) },
+                        menuRequested = menuFor == note.id, onMenuShown = { menuFor = null })
                     if (notesSettings.isGridView) item(key = "general-notes-grid-$key") {
                         AdaptiveNoteColumns(notes, columns, animateVeritasItem()) { NoteItem(it) }
                     } else items(notes, key = { "$key-${it.id}" }) { NoteItem(it, animateVeritasItem()) }
@@ -221,10 +266,114 @@ internal fun LibraryNotesTab(
                     if (pinned.isNotEmpty()) item { SectionHeader(menuString(R.string.ui_others), Modifier.padding(top = 16.dp)) }
                     section("other", others)
                 }
+                // Clear trash sits at the foot of the trash list (owner, 21 December 2026).
+                if (showTrash && uiState.trashedGeneralNotes.isNotEmpty() && collectionActions != null) item("notes-empty-trash") {
+                    Box(Modifier.fillMaxWidth().padding(top = 16.dp), contentAlignment = Alignment.Center) {
+                        TextButton(onClick = { confirmBulk = NotesBulkAction.EMPTY_TRASH }, colors = dangerTextColors(),
+                            modifier = Modifier.testTag("notes-empty-trash")) {
+                            Icon(Icons.Filled.Delete, null, Modifier.size(18.dp)); Spacer(Modifier.width(8.dp))
+                            Text(menuString(R.string.notes_empty_trash))
+                        }
+                    }
+                }
+            }
+        }
+        NotesSelectionBar(
+            visible = selecting, trash = showTrash, single = selectedNoteIds.size == 1,
+            allPinned = selectedNoteIds.isNotEmpty() && notes.filter { it.id in selectedNoteIds }.all { it.pinned },
+            modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = LocalHomeBottomPadding.current + 12.dp),
+            onRestore = {
+                val ids = selectedNoteIds.toList()
+                onSelectedNoteIdsChange(emptySet())
+                ids.forEach { collectionActions?.restoreNote?.invoke(it) }
+            },
+            onPin = {
+                val chosen = notes.filter { it.id in selectedNoteIds }
+                val pin = !chosen.all { it.pinned }
+                chosen.filter { it.pinned != pin }.forEach { onToggleGeneralNotePin(it.id) }
+                onSelectedNoteIdsChange(emptySet())
+            },
+            onDelete = { confirmBulk = if (showTrash) NotesBulkAction.DELETE_FOREVER else NotesBulkAction.MOVE_TO_TRASH },
+            onMore = { menuFor = selectedNoteIds.singleOrNull(); onSelectedNoteIdsChange(emptySet()) }
+        )
+    }
+}
+
+/** A filled check when picked, an empty ring when not. */
+@Composable
+private fun SelectionMark(selected: Boolean, ring: Color, modifier: Modifier) {
+    if (selected) Icon(Icons.Filled.CheckCircle, null, modifier, tint = MaterialTheme.colorScheme.primary)
+    else Box(modifier.padding(2.dp).border(2.dp, ring, CircleShape))
+}
+
+private enum class NotesBulkAction { MOVE_TO_TRASH, DELETE_FOREVER, EMPTY_TRASH }
+
+/** The header of the Notes page while notes are picked: All, how many, Cancel (Voice Recorder's pattern). */
+@Composable
+internal fun NotesSelectionHeader(count: Int, allSelected: Boolean, onToggleAll: () -> Unit, onCancel: () -> Unit) {
+    Row(Modifier.fillMaxWidth().heightIn(min = 64.dp).padding(horizontal = PageMargin - 8.dp).testTag("notes-selection-header"),
+        verticalAlignment = Alignment.CenterVertically) {
+        Column(Modifier.clickable(onClick = onToggleAll).padding(8.dp).testTag("notes-select-all"),
+            horizontalAlignment = Alignment.CenterHorizontally) {
+            SelectionMark(allSelected, MaterialTheme.colorScheme.onSurfaceVariant, Modifier.size(24.dp))
+            Text(menuString(R.string.ui_all), style = MaterialTheme.typography.labelSmall)
+        }
+        Text(menuString(R.string.l10n_dynamic_020, localizedUiValue(count)), Modifier.weight(1f).padding(horizontal = 8.dp),
+            style = MaterialTheme.typography.headlineSmall, color = MaterialTheme.colorScheme.onSurface)
+        TextButton(onClick = onCancel, modifier = Modifier.testTag("notes-selection-cancel")) { Text(menuString(R.string.ui_cancel)) }
+    }
+}
+
+/** One action of a [SelectionActionBar]. */
+internal class SelectionAction(val icon: ImageVector, val label: Int, val tag: String, val onClick: () -> Unit)
+
+/**
+ * The floating actions for picked items (Voice Recorder's pattern, owner 21 December 2026): used by Notes, the
+ * Library and the file browser alike.
+ */
+@Composable
+internal fun SelectionActionBar(visible: Boolean, actions: List<SelectionAction>, modifier: Modifier, tag: String = "selection-bar") {
+    androidx.compose.animation.AnimatedVisibility(visible, modifier,
+        enter = androidx.compose.animation.fadeIn() + androidx.compose.animation.slideInVertically { it / 2 },
+        exit = androidx.compose.animation.fadeOut() + androidx.compose.animation.slideOutVertically { it / 2 }) {
+        // The bar sits inside the page that Liquid Glass samples for its blur; sampling that page from inside it made
+        // the page draw itself without end and the app closed (native stack overflow, owner's phone 21 December 2026).
+        // So it takes the glass's solid fallback, which needs no page behind it.
+        androidx.compose.runtime.CompositionLocalProvider(com.veritas.reader.LocalVeritasBackdrop provides null) {
+        val chrome = rememberDockChrome()
+        Row(Modifier.padding(horizontal = 24.dp).dockSurface(RoundedCornerShape(28.dp), chrome).padding(horizontal = 8.dp, vertical = 4.dp)
+            .testTag(tag), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+            actions.forEach { action ->
+                Column(
+                    Modifier.clip(RoundedCornerShape(20.dp)).clickable(onClick = action.onClick).padding(horizontal = 14.dp, vertical = 8.dp).testTag(action.tag),
+                    horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                    Icon(action.icon, null, Modifier.size(22.dp), tint = MaterialTheme.colorScheme.onSurface)
+                    Text(menuString(action.label), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurface)
+                }
             }
         }
     }
+        }
 }
+
+/** The floating actions for picked notes: Restore and Delete in the trash; Pin, Delete and More elsewhere. */
+@Composable
+private fun NotesSelectionBar(
+    visible: Boolean, trash: Boolean, single: Boolean, allPinned: Boolean, modifier: Modifier,
+    onRestore: () -> Unit, onPin: () -> Unit, onDelete: () -> Unit, onMore: () -> Unit
+) = SelectionActionBar(visible, if (trash) listOf(
+    SelectionAction(Icons.Outlined.Restore, R.string.ui_restore, "notes-bulk-restore", onRestore),
+    SelectionAction(Icons.Filled.Delete, R.string.ui_delete, "notes-bulk-delete", onDelete)
+) else listOfNotNull(
+    SelectionAction(Icons.Filled.PushPin, if (allPinned) R.string.ui_unpin else R.string.ui_pin, "notes-bulk-pin", onPin),
+    SelectionAction(Icons.Filled.Delete, R.string.ui_delete, "notes-bulk-delete", onDelete),
+    if (single) SelectionAction(Icons.Filled.MoreVert, R.string.ui_more, "notes-bulk-more", onMore) else null
+), modifier, "notes-selection-bar")
+
+/** The header while items are picked: All, how many, Cancel. */
+@Composable
+internal fun SelectionHeader(count: Int, allSelected: Boolean, onToggleAll: () -> Unit, onCancel: () -> Unit, tag: String = "selection-header") =
+    NotesSelectionHeader(count, allSelected, onToggleAll, onCancel)
 
 private fun GeneralNote.matchesFilter(filter: String): Boolean = when (filter) {
     "General" -> !isChecklist && reminderAt == null && allAudioUrls.isEmpty()
@@ -329,9 +478,12 @@ private fun NotebookDialogs(
 private fun GeneralNoteCard(
     note: GeneralNote, modifier: Modifier, settings: NotesSettings, documents: List<SavedDocument>, notebooks: List<NoteNotebook>,
     trashed: Boolean, actions: NoteCollectionActions?, onEdit: (GeneralNote) -> Unit, onDelete: (String) -> Unit, onTogglePin: (String) -> Unit,
-    onChangeColor: (String, String?) -> Unit, onOpenBook: (SavedDocument) -> Unit, onSelectNotebook: (String?) -> Unit
+    onChangeColor: (String, String?) -> Unit, onOpenBook: (SavedDocument) -> Unit, onSelectNotebook: (String?) -> Unit,
+    selecting: Boolean = false, selected: Boolean = false, onToggleSelect: () -> Unit = {},
+    menuRequested: Boolean = false, onMenuShown: () -> Unit = {}
 ) {
     var showMenu by remember { mutableStateOf(false) }
+    LaunchedEffect(menuRequested) { if (menuRequested) { showMenu = true; onMenuShown() } }
     val haptics = rememberVeritasHaptics()
     val source = rememberSource(null)
     val paper = notePaper(note.color)
@@ -344,8 +496,10 @@ private fun GeneralNoteCard(
             Modifier.fillMaxWidth().testTag("note_card_${note.id}").vernScatteredCard(note.id),
             VeritasPackStyle.compactShape(), paper, ink, source = source,
             click = Modifier.combinedClickable(source, ripple(),
-                onClick = { if (trashed) showMenu = true else onEdit(note) },
-                onLongClick = { haptics.longPress(); showMenu = true })
+                onClick = { if (selecting) onToggleSelect() else if (trashed) showMenu = true else onEdit(note) },
+                // A long press picks the note; its own menu is under More when it is the only one picked.
+                onLongClick = { haptics.longPress(); onToggleSelect() })
+                .semantics { this.selected = selected }
         ) {
             Column {
                 Box {
@@ -376,6 +530,7 @@ private fun GeneralNoteCard(
                 if (settings.showRichLinkPreviews) NoteLinks.read(note.content).firstOrNull()?.let { NoteLinkCard(it, footer = true) }
             }
         }
+        if (selecting) SelectionMark(selected, quiet, Modifier.align(Alignment.TopEnd).padding(10.dp).size(24.dp).testTag("note_check_${note.id}"))
         NoteMenu(note, showMenu, { showMenu = false }, trashed, notebooks, actions, onDelete, onTogglePin, onChangeColor)
     }
 }

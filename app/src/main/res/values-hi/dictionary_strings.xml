@@ -13,6 +13,7 @@
     <string name="dict_online">ऑनलाइन</string>
     <string name="dict_options">शब्दकोश विकल्प</string>
     <string name="dict_offline_pack_title">ऑफ़लाइन शब्दकोश</string>
+    <string name="dict_search_google">Google पर खोजें</string>
     <string name="dict_close">शब्दकोश बंद करें</string>
     <string name="dict_filter_word_list">शब्द सूची फ़िल्टर करें</string>
     <string name="dict_word_or_phrase">शब्द या वाक्यांश</string>
@@ -55,4 +56,6 @@
     <string name="reader_google_search">Google खोज</string>
     <string name="ui_table_view_grid">ग्रिड</string>
     <string name="ui_table_view_cards">कार्ड</string>
+    <string name="dict_google_short">"Google"</string>
+    <string name="dict_say_word">"शब्द बोलें"</string>
 </resources>

@@ -69,4 +69,8 @@
     <string name="ai_problem_cut_short">وصلت الإجابة إلى حد الطول الأقصى للنموذج.</string>
     <string name="ai_problem_busy">ما زال Vern يعمل على طلبك السابق. انتظره أو أوقفه أولًا.</string>
     <string name="ai_problem_other">حدث خطأ في هذا الطلب. حاول مجددًا أو اختر ذكاءً آخر.</string>
+    <string name="ai_get_key">"احصل على مفتاح"</string>
+    <string name="ai_show_key">"إظهار المفتاح"</string>
+    <string name="ai_hide_key">"إخفاء المفتاح"</string>
+    <string name="ai_paste_key">"لصق المفتاح"</string>
 </resources>

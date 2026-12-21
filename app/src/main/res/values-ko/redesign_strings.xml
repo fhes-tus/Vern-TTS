@@ -39,6 +39,7 @@
     <string name="vc_natural">"가장 자연스러운"</string>
     <string name="vc_offline">"오프라인"</string>
     <string name="vc_online">"온라인"</string>
+    <string name="vc_neural">"뉴럴"</string>
     <string name="vc_more">"추가 옵션"</string>
     <string name="vc_more_detail">"휴대폰 음성 엔진, 톤, 온라인 서비스"</string>
     <string name="vc_get">"받기 %1$d MB"</string>
@@ -84,4 +85,27 @@
     <string name="cl_add_books">"책 추가"</string>
     <string name="wp_title">"내 배경화면 색상"</string>
     <string name="wp_detail">"Material You에서 색상 테마 대신 사용합니다."</string>
+    <string name="bk_manage">"백업 관리"</string>
+    <string name="bk_manage_detail">"이 휴대폰의 백업을 복원, 저장 또는 삭제하세요."</string>
+    <string name="bk_quick">"빠른 백업"</string>
+    <string name="bk_quick_detail">"책, 하이라이트, 노트, 진행 상황, 설정. 이 휴대폰에 보관됩니다."</string>
+    <string name="bk_full">"전체 백업"</string>
+    <string name="bk_full_detail">"원본 파일과 그림을 포함한 모든 것. 선택한 파일로 저장됩니다."</string>
+    <string name="bk_delete_one_title">"이 백업을 삭제할까요?"</string>
+    <string name="bk_delete_all_title">"이 휴대폰의 백업을 모두 삭제할까요?"</string>
+    <string name="bk_delete_message">"서재는 그대로입니다. 다른 곳에 저장한 사본은 건드리지 않습니다."</string>
+    <string name="bk_delete_all">"모두 삭제"</string>
+    <string name="notes_trash_title">"휴지통"</string>
+    <string name="notes_empty_trash">"휴지통 비우기"</string>
+    <string name="notes_empty_trash_title">"휴지통을 비울까요?"</string>
+    <string name="notes_delete_forever_title">"영구 삭제할까요?"</string>
+    <string name="notes_delete_forever_message">"이 노트는 삭제되며 복원할 수 없습니다."</string>
+    <string name="reader_return_to_place">"%1$s쪽으로 돌아가기"</string>
+    <string name="original_missing_title">"이 책의 파일을 찾을 수 없어요"</string>
+    <string name="original_missing_message">"‘%1$s’ 파일이 이동, 이름 변경 또는 삭제되었어요. 읽기와 듣기는 계속 쓸 수 있어요. 파일을 찾으면 원본을 다시 열 수 있어요."</string>
+    <string name="original_missing_failed">"‘%1$s’의 파일을 열 수 없었어요. 다른 사본을 선택해 보세요."</string>
+    <string name="original_find_file">"파일 찾기"</string>
+    <string name="ui_favourite_short">"즐겨찾기"</string>
+    <string name="ui_queue_short">"대기열"</string>
+    <string name="ui_collection_short">"모음"</string>
 </resources>

@@ -1,6 +1,8 @@
 package com.veritas.reader.ui.screens
 
 import androidx.compose.material.icons.outlined.TextFields
+import androidx.compose.material.icons.filled.StayCurrentLandscape
+import androidx.compose.material.icons.filled.StayCurrentPortrait
 import androidx.compose.material.icons.outlined.EditNote
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.size
@@ -59,6 +61,8 @@ internal fun ReaderTopAppBar(
     progressLabel: String,
     topBarOffset: Float,
     topBarVisible: Boolean,
+    /** The page's colour; in Liquid Glass the bar is glass tinted from it, so the title stays readable on any tone. */
+    pageColor: androidx.compose.ui.graphics.Color = androidx.compose.ui.graphics.Color.Unspecified,
     onBackToLibrary: () -> Unit,
     showSearch: Boolean,
     onToggleSearch: (Boolean) -> Unit,
@@ -117,28 +121,31 @@ internal fun ReaderTopAppBar(
 ) {
     var internalShowTools by remember(showTools) { mutableStateOf(showTools) }
 
+        val glassBar = tintedGlassBar(pageColor)
         // 2. Docked Top app bar (Collapsible)
         Surface(
             modifier = modifier
                 .fillMaxWidth()
                 .graphicsLayer { translationY = topBarOffset }
                 .testTag("reader-top-controls"),
-            color = com.veritas.reader.VeritasPackStyle.headerColor(MaterialTheme.colorScheme),
-            shadowElevation = if (topBarVisible) 3.dp else 0.dp
+            color = glassBar?.first ?: com.veritas.reader.VeritasPackStyle.headerColor(MaterialTheme.colorScheme),
+            shadowElevation = if (topBarVisible && glassBar == null) 3.dp else 0.dp
         ) {
             Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.TopCenter) {
             // The header's buttons are the round buttons of the active look, as in the PDF and original viewers
             // (owner, 16 December 2026): glass in Liquid Glass, raised in Neumorphic, tonal in the other packs.
             val chrome = rememberDockChrome()
-            val ink = MaterialTheme.colorScheme.onSurface
+            val ink = glassBar?.second ?: MaterialTheme.colorScheme.onSurface
             Box(Modifier.widthIn(max = 760.dp).fillMaxWidth()
                 .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal))
                 .padding(horizontal = 12.dp, vertical = 8.dp)) {
                 val actions: @Composable () -> Unit = {
-                    // Tt (text size, line spacing and the other reading settings) sits here (owner, 15 December 2026);
-                    // Original moved to the bottom dock.
-                    BarCircle(chrome, menuString(com.veritas.reader.R.string.reader_dock_tools), "reader-dock-tools", onOpenTextSettings) {
-                        Icon(Icons.Outlined.TextFields, null, Modifier.size(20.dp), tint = ink)
+                    // Orientation sits here and Tt in the bottom dock (owner, 21 December 2026; Tt was here from 15 December).
+                    val orientation = rememberOrientationToggle()
+                    BarCircle(chrome, menuString(if (orientation.first) com.veritas.reader.R.string.ui_switch_to_portrait
+                        else com.veritas.reader.R.string.ui_switch_to_landscape), "reader-dock-orientation", orientation.second) {
+                        Icon(if (orientation.first) Icons.Filled.StayCurrentPortrait else Icons.Filled.StayCurrentLandscape, null,
+                            Modifier.size(20.dp), tint = ink)
                     }
                     BarCircle(chrome, menuString(com.veritas.reader.R.string.ui_search), "reader-header-search", { onToggleSearch(!showSearch) }) {
                         Icon(Icons.Outlined.Search, null, Modifier.size(20.dp), tint = ink)
@@ -208,7 +215,7 @@ onOpenAskAi = onOpenAskAi,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                     style = MaterialTheme.typography.titleLarge,
-                    color = MaterialTheme.colorScheme.onSurface,
+                    color = ink,
                     modifier = Modifier.weight(1f).padding(horizontal = 4.dp).testTag("reader-header-document")
                 )
                 actions()

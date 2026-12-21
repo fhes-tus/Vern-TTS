@@ -68,4 +68,30 @@ class AutomaticBackupFilesTest {
             AutomaticBackupFiles.open(directory, stored.first().copy(name = "../manual_backup.json")).close()
         }
     }
+
+    /** Owner, 21 December 2026: backups can be removed from the app, one at a time. */
+    @Test
+    fun deleteRemovesOnlyTheChosenBackup() {
+        val directory = folder.newFolder()
+        AutomaticBackupFiles.publish(directory, location, start, """{"n":1}""")
+        AutomaticBackupFiles.publish(directory, location, start.plusDays(7), """{"n":2}""")
+        val (newer, older) = AutomaticBackupFiles.list(directory, location)
+
+        assertEquals(true, AutomaticBackupFiles.delete(directory, older))
+
+        assertEquals(listOf(newer), AutomaticBackupFiles.list(directory, location))
+    }
+
+    @Test
+    fun deleteRefusesNamesOutsideTheBackupFolder() {
+        val directory = folder.newFolder()
+        AutomaticBackupFiles.publish(directory, location, start, """{"n":1}""")
+        val entry = AutomaticBackupFiles.list(directory, location).single()
+        val outside = File(directory.parentFile, "manual_backup.json").apply { writeText("{}") }
+
+        assertThrows(IllegalArgumentException::class.java) {
+            AutomaticBackupFiles.delete(directory, entry.copy(name = "../manual_backup.json"))
+        }
+        assertEquals(true, outside.exists())
+    }
 }

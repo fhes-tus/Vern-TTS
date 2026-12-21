@@ -75,9 +75,11 @@ internal fun VeritasPdfViewerActivity.pdfTopBar(title: String): ComposeView = Co
                 ).joinToString(" · "),
                 onBack = { finish() },
                 onContents = { showTableOfContentsDialog() },
-                onTextSettings = { state.showSettings.value = true },
+                isLandscape = state.landscape.value,
+                onToggleOrientation = { rotateViewer() },
                 onSearch = { toggleSearch() },
-                onMore = { state.showMore.value = true }
+                onMore = { state.showMore.value = true },
+                pageColor = com.veritas.reader.getCanvasColors(state.tone.value).first
             )
         }
     }}
@@ -109,7 +111,7 @@ internal fun VeritasPdfViewerActivity.pdfDock(): ComposeView = ComposeView(this)
                     finish()
                 },
                 onText = { finish() },
-                onToggleOrientation = { rotateViewer() },
+                onTextSettings = { state.showSettings.value = true },
                 vertical = state.landscape.value,
                 compactPageLabel = if (count > 0) localNumber(state.page.intValue + 1) + "/" + localNumber(count) else ""
             )

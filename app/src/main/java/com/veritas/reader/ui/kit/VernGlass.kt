@@ -142,10 +142,18 @@ internal fun Modifier.glassPane(shape: Shape, fill: Color = VernMaterial.card(),
         val outline = shape.createOutline(size, layoutDirection, this)
         val path = outline.toNativePath()
         val drop = lift.toPx()
-        val shadow = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            color = android.graphics.Color.WHITE
-            setShadowLayer(drop * 2.6f, 0f, drop * .8f, Color.Black.copy(alpha = if (night) .34f else .10f).toArgb())
-        }
+        // The pane's shadow, drawn once as an alpha mask (ShadowMasks) instead of blurred again every frame.
+        val reach = kotlin.math.ceil(drop * 2.6f * 1.3f + drop).toInt() + 1
+        val shadowMask = if (lift > 0.dp) ShadowMasks.get("pane|$shape|${size.width}x${size.height}|$layoutDirection|$drop",
+            kotlin.math.ceil(size.width).toInt() + reach * 2, kotlin.math.ceil(size.height).toInt() + reach * 2) { canvas ->
+            canvas.translate(reach.toFloat(), reach.toFloat())
+            canvas.clipOutPath(path)
+            canvas.drawPath(path, Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                color = android.graphics.Color.BLACK
+                setShadowLayer(drop * 2.6f, 0f, drop * .8f, android.graphics.Color.BLACK)
+            })
+        } else null
+        val shadowTint = androidx.compose.ui.graphics.ColorFilter.tint(Color.Black.copy(alpha = if (night) .34f else .10f))
         val body = when {
             !clear -> Brush.verticalGradient(listOf(lerp(fill, Color.White, .16f), fill, lerp(fill, Color.Black, .06f)))
             night -> Brush.verticalGradient(listOf(Color.White.copy(alpha = (.13f * strength).coerceAtMost(.3f)), Color.White.copy(alpha = (.06f * strength).coerceAtMost(.2f))))
@@ -158,11 +166,8 @@ internal fun Modifier.glassPane(shape: Shape, fill: Color = VernMaterial.card(),
         val edge = Color.Black.copy(alpha = if (night) .30f else .045f)
         val line = 1.2.dp.toPx()
         onDrawBehind {
-            if (lift > 0.dp) drawIntoCanvas { canvas ->
-                // Only around the pane: under clear glass a shadow would look like dirt.
-                val native = canvas.nativeCanvas
-                native.save(); native.clipOutPath(path); native.drawPath(path, shadow); native.restore()
-            }
+            // Only around the pane: under clear glass a shadow would look like dirt.
+            if (shadowMask != null) drawImage(shadowMask, topLeft = Offset(-reach.toFloat(), -reach.toFloat()), colorFilter = shadowTint)
             if (night && clear && strength > 1f) drawOutline(outline, scheme.surface.copy(alpha = .97f))
             drawOutline(outline, body)
             drawOutline(outline, edge, style = Stroke(line * 1.6f))

@@ -69,4 +69,8 @@
     <string name="ai_problem_cut_short">A resposta atingiu o limite de tamanho do modelo.</string>
     <string name="ai_problem_busy">O Vern ainda está no seu último pedido. Espere ou pare-o primeiro.</string>
     <string name="ai_problem_other">Algo deu errado com este pedido. Tente de novo ou escolha outra IA.</string>
+    <string name="ai_get_key">"Obter uma chave"</string>
+    <string name="ai_show_key">"Mostrar chave"</string>
+    <string name="ai_hide_key">"Ocultar chave"</string>
+    <string name="ai_paste_key">"Colar chave"</string>
 </resources>

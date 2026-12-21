@@ -77,6 +77,17 @@ internal object AutomaticBackupFiles {
         }
     }
 
+    /** Removes one backup the reader chose to delete (owner, 21 December 2026). False if it was already gone. */
+    fun delete(context: Context, entry: AutomaticBackupEntry): Boolean =
+        delete(directory(context, entry.location) ?: throw IOException("The backup location is unavailable."), entry)
+
+    fun delete(directory: File, entry: AutomaticBackupEntry): Boolean {
+        require(names.matches(entry.name)) { "Invalid automatic backup name." }
+        val file = File(directory, entry.name)
+        if (describe(directory, file, entry.location) == null) return false
+        return file.delete()
+    }
+
     fun publish(
         directory: File,
         location: AutomaticBackupLocation,

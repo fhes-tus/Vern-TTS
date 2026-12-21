@@ -90,13 +90,17 @@ internal fun LibraryTopAndFilterBar(
     headerActions: @Composable () -> Unit = {},
     notesSearch: @Composable () -> Unit = {},
     modifier: Modifier = Modifier,
-    includeStatusBar: Boolean = true
+    includeStatusBar: Boolean = true,
+    /** Replaces the tab's name, e.g. "Trash" while the Notes tab shows its trash. */
+    titleOverride: String? = null,
+    /** Shown in place of the title row while items are picked. */
+    selectionHeader: (@Composable () -> Unit)? = null
 ) {
     Surface(color = VeritasPackStyle.headerColor(MaterialTheme.colorScheme), modifier = modifier.fillMaxWidth().testTag("shared_home_header")) {
         Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
             Column(Modifier.widthIn(max = 760.dp).fillMaxWidth().then(if (includeStatusBar) Modifier.statusBarsPadding() else Modifier)) {
-                PageHeader(
-                    title = if (activeNavTab == VeritasHomeTab.HOME) homeTitle(uiState.userName) else menuString(activeNavTab.labelResource),
+                if (selectionHeader != null) selectionHeader() else PageHeader(
+                    title = titleOverride ?: if (activeNavTab == VeritasHomeTab.HOME) homeTitle(uiState.userName) else menuString(activeNavTab.labelResource),
                     titleModifier = if (activeNavTab == VeritasHomeTab.STUDY) Modifier.testTag("study-title") else Modifier
                 ) {
                     if (activeNavTab == VeritasHomeTab.HOME) IconButton(onClick = onOpenHomeSidebar,

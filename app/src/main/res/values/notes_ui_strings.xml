@@ -4,6 +4,6 @@
     <string name="notes_empty_detail">Your notes, checklists and voice memos will be kept here.</string>
     <string name="notes_highlights_empty_title">No highlights yet</string>
     <string name="notes_highlights_empty_detail">Highlight a passage while you read and it is kept here, under its book.</string>
-    <string name="notes_menu_hint">Press and hold a note to pin it, colour it or share it.</string>
+    <string name="notes_menu_hint">Press and hold a note to select it. With one selected, More pins, colours or shares it.</string>
     <string name="notes_voice_memo_number">Voice memo %1$s</string>
 </resources>

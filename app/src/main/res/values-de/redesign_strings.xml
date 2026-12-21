@@ -39,6 +39,7 @@
     <string name="vc_natural">"Am natürlichsten"</string>
     <string name="vc_offline">"Offline"</string>
     <string name="vc_online">"Online"</string>
+    <string name="vc_neural">"Neural"</string>
     <string name="vc_more">"Weitere Optionen"</string>
     <string name="vc_more_detail">"Sprachausgabe des Handys, Tonfall und Onlinedienste"</string>
     <string name="vc_get">"Laden, %1$d MB"</string>
@@ -84,4 +85,27 @@
     <string name="cl_add_books">"Bücher hinzufügen"</string>
     <string name="wp_title">"Farben aus meinem Hintergrundbild"</string>
     <string name="wp_detail">"Gilt mit Material You statt des Farbdesigns."</string>
+    <string name="bk_manage">"Sicherungen verwalten"</string>
+    <string name="bk_manage_detail">"Sicherungen auf diesem Handy wiederherstellen, speichern oder löschen."</string>
+    <string name="bk_quick">"Schnelle Sicherung"</string>
+    <string name="bk_quick_detail">"Bücher, Markierungen, Notizen, Fortschritt und Einstellungen. Bleibt auf diesem Handy."</string>
+    <string name="bk_full">"Vollständige Sicherung"</string>
+    <string name="bk_full_detail">"Alles, mit Originaldateien und Bildern. Als Datei gespeichert, die du wählst."</string>
+    <string name="bk_delete_one_title">"Diese Sicherung löschen?"</string>
+    <string name="bk_delete_all_title">"Alle Sicherungen auf diesem Handy löschen?"</string>
+    <string name="bk_delete_message">"Deine Bibliothek bleibt, wie sie ist. Anderswo gespeicherte Kopien bleiben unberührt."</string>
+    <string name="bk_delete_all">"Alle löschen"</string>
+    <string name="notes_trash_title">"Papierkorb"</string>
+    <string name="notes_empty_trash">"Papierkorb leeren"</string>
+    <string name="notes_empty_trash_title">"Papierkorb leeren?"</string>
+    <string name="notes_delete_forever_title">"Endgültig löschen?"</string>
+    <string name="notes_delete_forever_message">"Diese Notizen werden gelöscht und können nicht wiederhergestellt werden."</string>
+    <string name="reader_return_to_place">"Zurück zu Seite %1$s"</string>
+    <string name="original_missing_title">"Die Datei dieses Buchs fehlt"</string>
+    <string name="original_missing_message">"Die Datei von „%1$s“ wurde verschoben, umbenannt oder gelöscht. Lesen und Hören funktionieren weiter. Suche die Datei, um das Original wieder zu öffnen."</string>
+    <string name="original_missing_failed">"Diese Datei ließ sich für „%1$s“ nicht öffnen. Versuche eine andere Kopie."</string>
+    <string name="original_find_file">"Datei suchen"</string>
+    <string name="ui_favourite_short">"Favorit"</string>
+    <string name="ui_queue_short">"Warteliste"</string>
+    <string name="ui_collection_short">"Sammlung"</string>
 </resources>

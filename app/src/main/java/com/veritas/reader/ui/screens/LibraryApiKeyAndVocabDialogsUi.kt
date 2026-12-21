@@ -8,6 +8,15 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.material.icons.filled.CheckCircle
+import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.Warning
+import androidx.compose.material.icons.filled.Visibility
+import androidx.compose.ui.platform.testTag
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -60,6 +69,12 @@ import com.veritas.reader.ui.kit.dangerButtonColors
 import com.veritas.reader.ui.kit.VernMaterial
 
 
+/**
+ * AI provider and key, as a full-screen sheet (owner, 21 December 2026; it was a tall dialog with a cloud of chips).
+ * Top to bottom: what it is for, the provider as a list (one line each on where keys come from), the key with show
+ * and paste and a link to get one, the model, a test, and Save fixed at the bottom so it is always in reach.
+ */
+@OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class, androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
 @Composable
 internal fun GeminiApiKeyDialog(onDismiss: () -> Unit) {
     val context = LocalContext.current
@@ -73,67 +88,93 @@ internal fun GeminiApiKeyDialog(onDismiss: () -> Unit) {
     var saving by remember { mutableStateOf(false) }
     var saveError by remember(selectedProvider) { mutableStateOf<String?>(null) }
     var testing by remember(selectedProvider) { mutableStateOf(false) }
+    var showKey by remember { mutableStateOf(false) }
     // Cleared by any edit, so a result never describes a different key.
-    var testResult by remember(selectedProvider, keyDraft, modelDraft, endpointDraft) { mutableStateOf<String?>(null) }
+    var testResult by remember(selectedProvider, keyDraft, modelDraft, endpointDraft) { mutableStateOf<Pair<Boolean, String>?>(null) }
+    val scheme = MaterialTheme.colorScheme
+    val sheetState = androidx.compose.material3.rememberModalBottomSheetState(skipPartiallyExpanded = true)
 
-    val fieldColors = vernTextFieldColors(androidx.compose.material3.AlertDialogDefaults.containerColor)
-    AlertDialog(
-        onDismissRequest = { if (!saving) onDismiss() },
-        title = {
-            Text(menuString(R.string.ui_ai_provider_key_setup))
-        },
-        text = {
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .verticalScroll(rememberScrollState()),
-                verticalArrangement = Arrangement.spacedBy(12.dp)
-            ) {
-                Text(
-                    menuString(R.string.ui_connect_any_ai_model_to_generate_flashcards_quizzes_and_study_sum),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
+    fun save() {
+        val provider = selectedProvider
+        saving = true
+        saveError = null
+        saveScope.launch {
+            try {
+                kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+                    GeminiStudyService.saveProfile(context, provider, modelDraft, endpointDraft, keyDraft)
+                }
+                onDismiss()
+            } catch (cancelled: kotlinx.coroutines.CancellationException) {
+                throw cancelled
+            } catch (error: IllegalArgumentException) {
+                saveError = error.message
+            } catch (_: Exception) {
+                saveError = com.veritas.reader.AppText.get(context, R.string.study_ai_save_failed)
+            } finally {
+                saving = false
+            }
+        }
+    }
 
-                Text(
-                    menuString(R.string.ui_provider),
-                    style = MaterialTheme.typography.titleSmall,
-                    color = MaterialTheme.colorScheme.onSurface
-                )
-                androidx.compose.foundation.layout.FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    AiProvider.entries.forEach { provider ->
-                        val icon = when (provider) {
-                            AiProvider.GEMINI -> IconGemini
-                            AiProvider.OPENAI -> IconChatGPT
-                            AiProvider.ANTHROPIC -> IconClaude
-                            AiProvider.GROQ -> Icons.Outlined.Bolt
-                            AiProvider.OPENROUTER -> Icons.Filled.Language
-                            AiProvider.CUSTOM -> Icons.Filled.Settings
+    com.veritas.reader.ui.kit.ModalBottomSheet(
+        onDismissRequest = { if (!saving) onDismiss() }, sheetState = sheetState, containerColor = scheme.surface,
+        dragHandle = null
+    ) {
+        Column(Modifier.fillMaxWidth().fillMaxHeight().imePadding().testTag("ai-provider-sheet")) {
+            Row(Modifier.fillMaxWidth().padding(start = 24.dp, end = 12.dp, top = 16.dp, bottom = 4.dp),
+                verticalAlignment = Alignment.CenterVertically) {
+                Text(menuString(R.string.ui_ai_provider_key_setup), style = MaterialTheme.typography.headlineSmall,
+                    modifier = Modifier.weight(1f))
+                IconButton(onClick = onDismiss, enabled = !saving) { Icon(Icons.Filled.Close, menuString(R.string.ui_cancel)) }
+            }
+            Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = 24.dp).padding(bottom = 16.dp),
+                verticalArrangement = Arrangement.spacedBy(24.dp)) {
+                Text(menuString(R.string.ui_connect_any_ai_model_to_generate_flashcards_quizzes_and_study_sum),
+                    style = MaterialTheme.typography.bodyMedium, color = scheme.onSurfaceVariant)
+
+                SettingsSection(menuString(R.string.ui_provider)) {
+                    SheetGroup {
+                        AiProvider.entries.forEach { provider ->
+                            ChoiceItem(
+                                title = provider.label,
+                                detail = providerHint(provider),
+                                selected = selectedProvider == provider,
+                                enabled = !saving,
+                                modifier = Modifier.testTag("ai-provider-${provider.id}"),
+                                leading = { Icon(providerIcon(provider), null, Modifier.size(22.dp)) },
+                                onClick = { selectedProvider = provider }
+                            )
                         }
-                        FilterChip(
-                            selected = selectedProvider == provider,
-                            onClick = { selectedProvider = provider },
-                            enabled = !saving,
-                            leadingIcon = { Icon(icon, contentDescription = null, modifier = Modifier.size(18.dp)) },
-                            label = { Text(provider.label) })
                     }
                 }
 
-                OutlinedTextField(
-                    value = keyDraft,
-                    onValueChange = { keyDraft = it },
-                    enabled = !saving,
-                    visualTransformation = androidx.compose.ui.text.input.PasswordVisualTransformation(),
-                    keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(keyboardType = androidx.compose.ui.text.input.KeyboardType.Password),
-                    label = { Text(menuString(R.string.l10n_dynamic_081, localizedUiValue(selectedProvider.label))) },
-                    placeholder = { Text(menuString(R.string.ui_add_api_key)) },
-                    singleLine = true,
-                    modifier = Modifier.fillMaxWidth(),
-                    colors = fieldColors
-                )
-
-                if (selectedProvider == AiProvider.CUSTOM) {
+                SettingsSection(menuString(R.string.l10n_dynamic_081, localizedUiValue(selectedProvider.label)),
+                    note = menuString(R.string.ui_keys_are_saved_locally_on_your_device_only).trim()) {
                     OutlinedTextField(
+                        value = keyDraft,
+                        onValueChange = { keyDraft = it },
+                        enabled = !saving,
+                        visualTransformation = if (showKey) androidx.compose.ui.text.input.VisualTransformation.None
+                            else androidx.compose.ui.text.input.PasswordVisualTransformation(),
+                        keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(keyboardType = androidx.compose.ui.text.input.KeyboardType.Password),
+                        placeholder = { Text(menuString(R.string.ui_add_api_key)) },
+                        singleLine = true,
+                        trailingIcon = {
+                            Row {
+                                IconButton(onClick = { showKey = !showKey }) {
+                                    Icon(Icons.Filled.Visibility, tint = if (showKey) VernMaterial.ink() else MaterialTheme.colorScheme.onSurfaceVariant, contentDescription =
+                                        menuString(if (showKey) R.string.ai_hide_key else R.string.ai_show_key))
+                                }
+                                if (keyDraft.isBlank()) IconButton(onClick = {
+                                    val clip = context.getSystemService(android.content.ClipboardManager::class.java)
+                                    clip?.primaryClip?.takeIf { it.itemCount > 0 }?.getItemAt(0)?.coerceToText(context)?.toString()?.trim()
+                                        ?.takeIf { it.isNotBlank() }?.let { keyDraft = it }
+                                }) { Icon(Icons.Filled.ContentPaste, menuString(R.string.ai_paste_key)) }
+                            }
+                        },
+                        modifier = Modifier.fillMaxWidth().testTag("ai-key-field")
+                    )
+                    if (selectedProvider == AiProvider.CUSTOM) OutlinedTextField(
                         value = endpointDraft,
                         onValueChange = {
                             if (endpointDraft.trim() != it.trim()) keyDraft = ""
@@ -143,136 +184,121 @@ internal fun GeminiApiKeyDialog(onDismiss: () -> Unit) {
                         label = { Text(menuString(R.string.ui_api_endpoint_url)) },
                         placeholder = { Text(selectedProvider.defaultEndpoint) },
                         singleLine = true,
-                        modifier = Modifier.fillMaxWidth(),
-                        colors = fieldColors
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                    if (legacyKey.isNotBlank() && keyDraft.isBlank() && endpointDraft == configuredProfile.endpoint) {
+                        SettingsNote(menuString(R.string.study_ai_legacy_key_hint))
+                        TextButton(onClick = { keyDraft = legacyKey }, enabled = !saving) { Text(menuString(R.string.study_ai_reuse_legacy_key)) }
+                    }
+                    providerKeyPage(selectedProvider)?.let { url ->
+                        TextButton(onClick = {
+                            runCatching { context.startActivity(android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse(url))) }
+                        }, modifier = Modifier.testTag("ai-get-key")) {
+                            Icon(Icons.Filled.Language, null, Modifier.size(18.dp))
+                            androidx.compose.foundation.layout.Spacer(Modifier.size(8.dp))
+                            Text(menuString(R.string.ai_get_key))
+                        }
+                    }
+                }
+
+                SettingsSection(menuString(R.string.ui_model)) {
+                    if (selectedProvider.recommendedModels.isNotEmpty()) {
+                        androidx.compose.foundation.layout.FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                            selectedProvider.recommendedModels.forEach { recModel ->
+                                FilterChip(
+                                    selected = modelDraft.trim() == recModel,
+                                    onClick = { modelDraft = recModel },
+                                    enabled = !saving,
+                                    leadingIcon = if (modelDraft.trim() == recModel) {
+                                        { Icon(Icons.Default.Check, contentDescription = null, modifier = Modifier.size(FilterChipDefaults.IconSize)) }
+                                    } else null,
+                                    label = { Text(recModel) })
+                            }
+                        }
+                    }
+                    OutlinedTextField(
+                        value = modelDraft,
+                        onValueChange = { modelDraft = it },
+                        enabled = !saving,
+                        label = { Text(menuString(R.string.ui_model_name_id)) },
+                        placeholder = { Text(selectedProvider.defaultModel) },
+                        singleLine = true,
+                        modifier = Modifier.fillMaxWidth()
                     )
                 }
 
-                if (legacyKey.isNotBlank() && keyDraft.isBlank() && endpointDraft == configuredProfile.endpoint) {
-                    Text(menuString(R.string.study_ai_legacy_key_hint), style = MaterialTheme.typography.bodySmall)
-                    TextButton(onClick = { keyDraft = legacyKey }, enabled = !saving) {
-                        Text(menuString(R.string.study_ai_reuse_legacy_key))
-                    }
-                }
-
-                Text(
-                    menuString(R.string.ui_model),
-                    style = MaterialTheme.typography.titleSmall,
-                    color = MaterialTheme.colorScheme.onSurface
-                )
-
-                if (selectedProvider.recommendedModels.isNotEmpty()) {
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .horizontalScroll(rememberScrollState()),
-                        horizontalArrangement = Arrangement.spacedBy(6.dp)
-                    ) {
-                        selectedProvider.recommendedModels.forEach { recModel ->
-                            FilterChip(
-                                selected = modelDraft.trim() == recModel,
-                                onClick = { modelDraft = recModel },
-                                enabled = !saving,
-                                leadingIcon = if (modelDraft.trim() == recModel) {
-                                    {
-                                        Icon(
-                                            Icons.Default.Check,
-                                            contentDescription = null,
-                                            modifier = Modifier.size(FilterChipDefaults.IconSize)
-                                        )
-                                    }
-                                } else null,
-                                label = { Text(recModel) })
-                        }
-                    }
-                }
-
-                OutlinedTextField(
-                    value = modelDraft,
-                    onValueChange = { modelDraft = it },
-                    enabled = !saving,
-                    label = { Text(menuString(R.string.ui_model_name_id)) },
-                    placeholder = { Text(selectedProvider.defaultModel) },
-                    singleLine = true,
-                    modifier = Modifier.fillMaxWidth(),
-                    colors = fieldColors
-                )
-
-                TextButton(
-                    enabled = !saving && !testing && keyDraft.isNotBlank(),
-                    onClick = {
-                        testing = true
-                        testResult = null
-                        saveError = null
-                        saveScope.launch {
-                            testResult = try {
-                                val draft = com.veritas.reader.AiStudyProfile.create(selectedProvider, modelDraft, endpointDraft, keyDraft)
-                                GeminiStudyService.testProfile(draft)
-                                com.veritas.reader.AppText.get(context, R.string.study_with_key_works)
-                            } catch (cancelled: kotlinx.coroutines.CancellationException) {
-                                throw cancelled
-                            } catch (invalid: IllegalArgumentException) {
-                                invalid.message
-                            } catch (failure: Exception) {
-                                com.veritas.reader.aiProblemMessage(context, failure)
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    com.veritas.reader.ui.kit.FilledTonalButton(
+                        enabled = !saving && !testing && keyDraft.isNotBlank(),
+                        modifier = Modifier.fillMaxWidth().testTag("ai-test-key"),
+                        onClick = {
+                            testing = true
+                            testResult = null
+                            saveError = null
+                            saveScope.launch {
+                                testResult = try {
+                                    val draft = com.veritas.reader.AiStudyProfile.create(selectedProvider, modelDraft, endpointDraft, keyDraft)
+                                    GeminiStudyService.testProfile(draft)
+                                    true to com.veritas.reader.AppText.get(context, R.string.study_with_key_works)
+                                } catch (cancelled: kotlinx.coroutines.CancellationException) {
+                                    throw cancelled
+                                } catch (invalid: IllegalArgumentException) {
+                                    false to invalid.message.orEmpty()
+                                } catch (failure: Exception) {
+                                    false to com.veritas.reader.aiProblemMessage(context, failure)
+                                }
+                                testing = false
                             }
-                            testing = false
+                        }
+                    ) { Text(menuString(if (testing) R.string.study_with_key_testing else R.string.study_with_key_test)) }
+                    testResult?.let { (ok, message) ->
+                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Icon(if (ok) Icons.Filled.CheckCircle else Icons.Filled.Warning, null,
+                                tint = if (ok) VernMaterial.ink() else scheme.error, modifier = Modifier.size(18.dp))
+                            Text(message, style = MaterialTheme.typography.bodyMedium, color = if (ok) scheme.onSurface else scheme.error)
                         }
                     }
-                ) { Text(menuString(if (testing) R.string.study_with_key_testing else R.string.study_with_key_test)) }
-                testResult?.let { Text(it, style = MaterialTheme.typography.bodyMedium) }
-
-                saveError?.let { Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall) }
-
-                Text(
-                    when (selectedProvider) {
-                        AiProvider.GEMINI -> menuString(R.string.ui_free_tier_available_at_aistudio_google_com)
-                        AiProvider.OPENAI -> menuString(R.string.ui_obtain_keys_from_platform_openai_com)
-                        AiProvider.ANTHROPIC -> menuString(R.string.ui_obtain_keys_from_console_anthropic_com)
-                        AiProvider.GROQ -> menuString(R.string.ui_ultra_fast_inference_at_console_groq_com)
-                        AiProvider.OPENROUTER -> menuString(R.string.ui_access_hundreds_of_models_at_openrouter_ai)
-                        AiProvider.CUSTOM -> menuString(R.string.ui_any_standard_openai_compatible_api_base_url)
-                    } + menuString(R.string.ui_keys_are_saved_locally_on_your_device_only),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
+                }
+                saveError?.let { Text(it, color = scheme.error, style = MaterialTheme.typography.bodySmall) }
             }
-        },
-        confirmButton = {
             Button(
                 enabled = !saving,
-                onClick = {
-                    val provider = selectedProvider
-                    val model = modelDraft
-                    val endpoint = endpointDraft
-                    val key = keyDraft
-                    saving = true
-                    saveError = null
-                    saveScope.launch {
-                        try {
-                            kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
-                                GeminiStudyService.saveProfile(context, provider, model, endpoint, key)
-                            }
-                            onDismiss()
-                        } catch (cancelled: kotlinx.coroutines.CancellationException) {
-                            throw cancelled
-                        } catch (error: IllegalArgumentException) {
-                            saveError = error.message
-                        } catch (_: Exception) {
-                            saveError = com.veritas.reader.AppText.get(context, R.string.study_ai_save_failed)
-                        } finally {
-                            saving = false
-                        }
-                    }
-                }
-            ) {
-                Text(menuString(R.string.ui_save))
-            }
-        },
-        dismissButton = {
-            TextButton(onClick = onDismiss, enabled = !saving) { Text(menuString(R.string.ui_cancel)) }
+                onClick = ::save,
+                modifier = Modifier.fillMaxWidth().navigationBarsPadding().padding(horizontal = 24.dp, vertical = 12.dp)
+                    .heightIn(min = 52.dp).testTag("ai-save")
+            ) { Text(menuString(R.string.ui_save)) }
         }
-    )
+    }
+}
+
+private fun providerIcon(provider: AiProvider): androidx.compose.ui.graphics.vector.ImageVector = when (provider) {
+    AiProvider.GEMINI -> IconGemini
+    AiProvider.OPENAI -> IconChatGPT
+    AiProvider.ANTHROPIC -> IconClaude
+    AiProvider.GROQ -> Icons.Outlined.Bolt
+    AiProvider.OPENROUTER -> Icons.Filled.Language
+    AiProvider.CUSTOM -> Icons.Filled.Settings
+}
+
+@Composable
+private fun providerHint(provider: AiProvider): String = when (provider) {
+    AiProvider.GEMINI -> menuString(R.string.ui_free_tier_available_at_aistudio_google_com)
+    AiProvider.OPENAI -> menuString(R.string.ui_obtain_keys_from_platform_openai_com)
+    AiProvider.ANTHROPIC -> menuString(R.string.ui_obtain_keys_from_console_anthropic_com)
+    AiProvider.GROQ -> menuString(R.string.ui_ultra_fast_inference_at_console_groq_com)
+    AiProvider.OPENROUTER -> menuString(R.string.ui_access_hundreds_of_models_at_openrouter_ai)
+    AiProvider.CUSTOM -> menuString(R.string.ui_any_standard_openai_compatible_api_base_url)
+}
+
+/** Where each provider hands out keys; a custom server has no such page. */
+private fun providerKeyPage(provider: AiProvider): String? = when (provider) {
+    AiProvider.GEMINI -> "https://aistudio.google.com/apikey"
+    AiProvider.OPENAI -> "https://platform.openai.com/api-keys"
+    AiProvider.ANTHROPIC -> "https://console.anthropic.com/settings/keys"
+    AiProvider.GROQ -> "https://console.groq.com/keys"
+    AiProvider.OPENROUTER -> "https://openrouter.ai/keys"
+    AiProvider.CUSTOM -> null
 }
 
 @Composable

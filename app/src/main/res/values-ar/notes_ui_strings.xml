@@ -4,6 +4,6 @@
     <string name="notes_empty_detail">ستُحفظ هنا ملاحظاتك وقوائم المهام والمذكرات الصوتية.</string>
     <string name="notes_highlights_empty_title">لا توجد تظليلات بعد</string>
     <string name="notes_highlights_empty_detail">ظلّل مقطعًا أثناء القراءة وسيُحفظ هنا تحت كتابه.</string>
-    <string name="notes_menu_hint">اضغط مطولًا على ملاحظة لتثبيتها أو تلوينها أو مشاركتها.</string>
+    <string name="notes_menu_hint">"اضغط مطولًا على ملاحظة لتحديدها. عند تحديد واحدة، يتيح «المزيد» تثبيتها أو تلوينها أو مشاركتها."</string>
     <string name="notes_voice_memo_number">المذكرة الصوتية %1$s</string>
 </resources>

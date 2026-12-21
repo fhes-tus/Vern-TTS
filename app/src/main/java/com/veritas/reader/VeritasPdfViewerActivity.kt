@@ -55,6 +55,8 @@ class VeritasPdfViewerActivity : AppCompatActivity() {
     /** What the Compose bars show (PdfViewerChrome.kt). */
     internal val pdfChrome = PdfChromeState()
     internal var highlightJob: Job? = null
+    /** The PDF's printed letters, for lighting the whole spoken sentence (PdfSentenceLocator, 21 December 2026). */
+    private var pageChars: PdfPageChars? = null
     internal var extractedChunks: List<String> = emptyList()
     internal var readerTextModel: ReaderTextModel? = null
     internal var lastHighlightKey: String = ""
@@ -336,6 +338,8 @@ class VeritasPdfViewerActivity : AppCompatActivity() {
         pdfView?.animate()?.cancel()
         highlightJob?.cancel()
         chromeHideJob?.cancel()
+        pageChars?.let { chars -> Thread { chars.close() }.start() }
+        pageChars = null
         super.onDestroy()
     }
 
@@ -844,7 +848,9 @@ class VeritasPdfViewerActivity : AppCompatActivity() {
         val centerPage = (previousHighlightPage ?: targetPage).coerceIn(0, pageCount - 1)
         val pageRange = maxOf(0, centerPage - 4)..minOf(pageCount - 1, centerPage + 4)
         lastHighlightPage = null
-        val highlights = withContext(Dispatchers.IO) { findSentenceHighlights(document, sentence, pageRange) }
+        val highlights = withContext(Dispatchers.IO) {
+            locateWholeSentence(metadata, sentence, centerPage, pageCount) ?: findSentenceHighlights(document, sentence, pageRange)
+        }
         view.setHighlights(highlights)
         if (syncEnabled || manualSync) {
             val scrollPage = (lastHighlightPage ?: targetPage).coerceIn(0, pageCount - 1)
@@ -853,6 +859,37 @@ class VeritasPdfViewerActivity : AppCompatActivity() {
                 lastSyncedTargetPage = scrollPage
             }
         }
+    }
+
+    /**
+     * The whole sentence, line by line, from the letters' own places on the page; it may run onto the next page.
+     * Null when this PDF has no text to match (a scan) or the sentence is not near [center], so the older word search
+     * below can still try.
+     */
+    private fun locateWholeSentence(metadata: SavedDocument, sentence: String, center: Int, pageCount: Int): List<Highlight>? {
+        val chars = pageChars ?: repository.originalUri(metadata)?.let { PdfPageChars(applicationContext, it) }?.also { pageChars = it }
+            ?: return null
+        val color = Color.argb(150, 255, 200, 0)
+        fun bands(page: Int, letters: List<PdfPageChar>, range: IntRange) = PdfSentenceLocator.lineBoxes(letters, range).map {
+            Highlight(PdfRect(page, android.graphics.RectF(it.left, it.top, it.right, it.bottom)), color)
+        }
+        val near = (maxOf(0, center - 2)..minOf(pageCount - 1, center + 2)).sortedBy { abs(it - center) }
+        for (page in near) {
+            val letters = chars.chars(page)
+            PdfSentenceLocator.find(letters, sentence)?.let { range ->
+                lastHighlightPage = page
+                return bands(page, letters, range)
+            }
+        }
+        for (page in near) {
+            val letters = chars.chars(page)
+            val start = PdfSentenceLocator.findStart(letters, sentence) ?: continue
+            lastHighlightPage = page
+            val next = if (page + 1 < pageCount) chars.chars(page + 1) else emptyList()
+            val end = PdfSentenceLocator.findEnd(next, sentence)
+            return bands(page, letters, start) + (end?.let { bands(page + 1, next, it) } ?: emptyList())
+        }
+        return null
     }
 
     private suspend fun findSentenceHighlights(
