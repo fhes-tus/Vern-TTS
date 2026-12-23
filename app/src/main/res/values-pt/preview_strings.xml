@@ -693,7 +693,6 @@
     <string name="ui_no_matches_inside_any_document" formatted="false">"Não há correspondências dentro de nenhum documento."</string>
     <string name="ui_no_matching_highlights" formatted="false">"Não há pontos de destaque correspondentes."</string>
     <string name="ui_no_matching_links_found" formatted="false">"Não foram encontradas ligações correspondentes."</string>
-    <string name="ui_no_matching_manual_sections_found_try_searching_for_voice_dark_mo" formatted="false">"Não foram encontradas seções manuais correspondentes. \nTente procurar por 'voz', 'modo escuro', \"pdf' ou 'backup'."</string>
     <string name="ui_no_matching_notes" formatted="false">"Sem notas correspondentes"</string>
     <string name="ui_no_matching_readings" formatted="false">"Sem leituras correspondentes"</string>
     <string name="ui_no_notes_found" formatted="false">"Nenhuma nota encontrada"</string>
@@ -893,7 +892,6 @@
     <string name="ui_say_instead" formatted="false">"Dizer no lugar"</string>
     <string name="ui_scan_ocr" formatted="false">"Digitalizar / OCR"</string>
     <string name="ui_search" formatted="false">"Pesquisar"</string>
-    <string name="ui_search_features_e_g_read_out_loud_dark_mode_pdf" formatted="false">"Procurar recursos (por exemplo, ler em voz alta, modo escuro, pdf)…"</string>
     <string name="ui_search_files" formatted="false">"Procurar os arquivos…"</string>
     <string name="ui_search_in_document" formatted="false">"Procurar no documento…"</string>
     <string name="ui_search_library" formatted="false">"Procurar biblioteca"</string>
@@ -1038,7 +1036,6 @@
     <string name="ui_use_selection_where_the_selected_text_should_appear" formatted="false">"Usar {selection} onde o texto selecionado deve aparecer"</string>
     <string name="ui_use_system_default" formatted="false">"Usar o Padrão do Sistema"</string>
     <string name="ui_use_theme_colours" formatted="false">"Usar cores do tema"</string>
-    <string name="ui_user_manual" formatted="false">"Manual do usuário"</string>
     <string name="ui_vern" formatted="false">"Vern"</string>
     <string name="ui_vern_classic" formatted="false">"Vern Clássico"</string>
     <string name="ui_vern_has_been_updated_to_the_latest_version_enjoy_the_new_feature" formatted="false">"Vern foi atualizado para a versão mais recente! Aproveite as novas funcionalidades e melhorias."</string>

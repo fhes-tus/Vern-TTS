@@ -2255,3 +2255,10 @@ From `UI reworks/` screenshots and the owner's notes. Library voice-picker style
 - Phone (Samsung SM-A175F, .checks app, Neumorphic dark, seeded sessions): welcome, typing a name, Tutorial recorded frame by frame, Library and Discover tips, Insights Books and History, reader and PDF viewer turned and left with the phone flat, colour picker on its side, undo and redo in a note, also after reopening it. No undo fault seen.
 - Not checked: the original view turned with a real stored original, other theme packs, right-to-left, tablets, the full unit suite, device test suites.
 - Release 3.2.0 build 58 built again (owner asked): `:app:assembleRelease` without lint 14 min 26 s, then `:app:lintVitalRelease :app:compileDebugAndroidTestKotlin` 7 min 24 s, both pass. Same certificate (3b143a77…4db8). `output_apks/Vern-3.2.0-release-58.apk`, 68,803,743 bytes, SHA-256 8529d63d…70a4, replaces the one from the morning. The release APK itself was not installed on a phone.
+
+### Same day: user manual removed, build 58 built again
+
+- Owner asked to remove the user manual: Settings row, screen, search and its test, 28 pictures, four strings in ten languages, three icons only it used. About stays in Settings, Help.
+- `:app:assembleRelease` without lint 15 min 39 s, then `:app:lintVitalRelease :app:compileDebugAndroidTestKotlin` and `AppLocalizationResourcesTest`, `VernKitTest`, all pass. Same certificate (3b143a77…4db8).
+- `output_apks/Vern-3.2.0-release-58.apk`: 67,569,031 bytes (1,234,712 fewer), SHA-256 3099ad1e…05e0. Not installed on a phone.
+- Play Console's native debug symbols warning: `ndk.debugSymbolLevel` stays `NONE`. The native libraries come already stripped, so there are no symbols to add.

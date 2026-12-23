@@ -423,7 +423,6 @@
     <string name="ui_no_matches_inside_any_document" formatted="false">"No matches inside any document."</string>
     <string name="ui_no_matching_highlights" formatted="false">"No matching highlights."</string>
     <string name="ui_no_matching_links_found" formatted="false">"No matching links found."</string>
-    <string name="ui_no_matching_manual_sections_found_try_searching_for_voice_dark_mo" formatted="false">"No matching manual sections found.\nTry searching for \'voice\', \'dark mode\', \'pdf\', or \'backup\'."</string>
     <string name="ui_no_matching_notes" formatted="false">"No matching notes"</string>
     <string name="ui_no_matching_readings" formatted="false">"No matching readings"</string>
     <string name="ui_no_notes_found" formatted="false">"No notes found"</string>
@@ -623,7 +622,6 @@
     <string name="ui_say_instead" formatted="false">"Say instead"</string>
     <string name="ui_scan_ocr" formatted="false">"Scan / OCR"</string>
     <string name="ui_search" formatted="false">"Search"</string>
-    <string name="ui_search_features_e_g_read_out_loud_dark_mode_pdf" formatted="false">"Search features (e.g. read out loud, dark mode, pdf)…"</string>
     <string name="ui_search_files" formatted="false">"Search files…"</string>
     <string name="ui_search_in_document" formatted="false">"Search in document…"</string>
     <string name="ui_search_library" formatted="false">"Search library"</string>
@@ -768,7 +766,6 @@
     <string name="ui_use_selection_where_the_selected_text_should_appear" formatted="false">"Use {selection} where the selected text should appear"</string>
     <string name="ui_use_system_default" formatted="false">"Use System Default"</string>
     <string name="ui_use_theme_colours" formatted="false">"Use theme colours"</string>
-    <string name="ui_user_manual" formatted="false">"User manual"</string>
     <string name="ui_vern" formatted="false">"Vern"</string>
     <string name="ui_vern_classic" formatted="false">"Vern Classic"</string>
     <string name="ui_vern_has_been_updated_to_the_latest_version_enjoy_the_new_feature" formatted="false">"Vern has been updated to the latest version! Enjoy the new features and improvements."</string>

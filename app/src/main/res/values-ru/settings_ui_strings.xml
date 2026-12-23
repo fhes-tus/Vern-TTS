@@ -13,5 +13,4 @@
     <string name="look_glass_detail">"Полупрозрачные навигация, плеер и плавающие кнопки. В Liquid Glass они есть всегда."</string>
     <string name="import_page_cleanup">"Очистка страниц"</string>
     <string name="import_reading_text">"Чтение текста"</string>
-    <string name="manual_steps">"По шагам"</string>
 </resources>

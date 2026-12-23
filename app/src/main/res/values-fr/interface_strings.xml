@@ -174,7 +174,6 @@
     <string name="ui_today" formatted="false">"Aujourd’hui"</string>
     <string name="ui_tutorial" formatted="false">"Tutoriel"</string>
     <string name="ui_unpin" formatted="false">"Désépingler"</string>
-    <string name="ui_user_manual" formatted="false">"Manuel d’utilisation"</string>
     <string name="ui_vocabulary" formatted="false">"Vocabulaire"</string>
     <string name="ui_voice_3091c84" formatted="false">"Voix"</string>
     <string name="ui_voice_audio" formatted="false">"Voix et audio"</string>

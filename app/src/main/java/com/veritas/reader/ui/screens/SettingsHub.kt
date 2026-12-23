@@ -52,7 +52,6 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.List
-import androidx.compose.material.icons.automirrored.outlined.HelpOutline
 import androidx.compose.material.icons.filled.ArrowDropDown
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Close
@@ -151,7 +150,6 @@ fun SettingsHubDialog(
     onOpenFileBrowser: () -> Unit,
     onOpenSleepTimer: () -> Unit,
     onOpenReadingLists: () -> Unit,
-    onOpenUserManual: () -> Unit,
     onOpenStorage: () -> Unit = {},
     onOpenAccessibility: () -> Unit = {},
     onCheckForUpdates: () -> Unit = {},
@@ -231,7 +229,6 @@ fun SettingsHubDialog(
         ))
         SettingsHubSection(R.string.ui_help, listOf(
             SettingsRowSpec(menuString(R.string.ui_check_for_updates), uiState.updateStatusMessage.orEmpty(), Icons.Filled.Sync, onCheckForUpdates),
-            SettingsRowSpec(menuString(R.string.ui_user_manual), "", Icons.AutoMirrored.Outlined.HelpOutline, onOpenUserManual),
             SettingsRowSpec(menuString(R.string.ui_tutorial), "", Icons.Outlined.School, onOpenTutorial),
             SettingsRowSpec(menuString(R.string.tips_again), "", Icons.Outlined.Lightbulb, {
                 VernTips.showAgain(context)

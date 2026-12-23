@@ -203,7 +203,6 @@ internal fun MainIntentAndRoutingEffects(
             uiState.showClassicsCatalog -> viewModel.updateState { it.copy(showClassicsCatalog = false) }
             uiState.showOceanOfPdfBrowser -> viewModel.updateState { it.copy(showOceanOfPdfBrowser = false) }
             uiState.showBookBrowser -> viewModel.updateState { it.copy(showBookBrowser = false) }
-            uiState.showUserManual -> viewModel.updateState { it.withVisibility(VeritasScreen.USER_MANUAL, false) }
             uiState.showAccessibilitySettings -> viewModel.updateState { it.withVisibility(VeritasScreen.ACCESSIBILITY_SETTINGS, false) }
             uiState.showTextEditor -> viewModel.dismissTextEditor()
             uiState.showReadingHistory -> viewModel.updateState { it.withVisibility(VeritasScreen.READING_HISTORY, false) }

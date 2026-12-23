@@ -693,7 +693,6 @@
     <string name="ui_no_matches_inside_any_document" formatted="false">"Keine Übereinstimmungen in jedem Dokument"</string>
     <string name="ui_no_matching_highlights" formatted="false">"Keine passenden Highlights. ?"</string>
     <string name="ui_no_matching_links_found" formatted="false">"Keine passenden Links gefunden"</string>
-    <string name="ui_no_matching_manual_sections_found_try_searching_for_voice_dark_mo" formatted="false">"Keine passenden manuellen Abschnitte gefunden. \n Versuchen Sie, nach 'Stimme', 'Dark Mode', 'pdf' oder 'Backup' zu suchen"</string>
     <string name="ui_no_matching_notes" formatted="false">"Keine passenden Notizen"</string>
     <string name="ui_no_matching_readings" formatted="false">"Keine passenden Werte"</string>
     <string name="ui_no_notes_found" formatted="false">"Keine Hinweise gefunden"</string>
@@ -893,7 +892,6 @@
     <string name="ui_say_instead" formatted="false">"Stattdessen sagen"</string>
     <string name="ui_scan_ocr" formatted="false">"Scannen / OCR"</string>
     <string name="ui_search" formatted="false">"Suchen"</string>
-    <string name="ui_search_features_e_g_read_out_loud_dark_mode_pdf" formatted="false">"Suchfunktionen (z.B. laut vorlesen, Dunkelmodus, pdf)…"</string>
     <string name="ui_search_files" formatted="false">"Dateien durchsuchen…"</string>
     <string name="ui_search_in_document" formatted="false">"Suchen im Dokument…"</string>
     <string name="ui_search_library" formatted="false">"Bibliothek durchsuchen"</string>
@@ -1038,7 +1036,6 @@
     <string name="ui_use_selection_where_the_selected_text_should_appear" formatted="false">"{selection} verwenden, wo der ausgewählte Text erscheinen soll"</string>
     <string name="ui_use_system_default" formatted="false">"System-Voreinstellung verwenden"</string>
     <string name="ui_use_theme_colours" formatted="false">"Farben des Themas verwenden"</string>
-    <string name="ui_user_manual" formatted="false">"Bedienungsanleitung"</string>
     <string name="ui_vern" formatted="false">"Vern"</string>
     <string name="ui_vern_classic" formatted="false">"Vern Klassischer"</string>
     <string name="ui_vern_has_been_updated_to_the_latest_version_enjoy_the_new_feature" formatted="false">"Vern wurde auf die neueste Version aktualisiert! Genießen Sie die neuen Funktionen und Verbesserungen. ."</string>

@@ -247,7 +247,6 @@
     <string name="ui_no_matches_inside_any_document" formatted="false">"所有文档中均无匹配项。"</string>
     <string name="ui_no_matching_highlights" formatted="false">"没有匹配的高亮。"</string>
     <string name="ui_no_matching_links_found" formatted="false">"未找到匹配链接。"</string>
-    <string name="ui_no_matching_manual_sections_found_try_searching_for_voice_dark_mo" formatted="false">"未找到匹配的手册章节。\n试着搜索“声音”“深色模式”“pdf”或“备份”。"</string>
     <string name="ui_no_matching_notes" formatted="false">"没有匹配笔记"</string>
     <string name="ui_no_matching_readings" formatted="false">"没有匹配读物"</string>
     <string name="ui_no_notes_found" formatted="false">"未找到笔记"</string>
@@ -375,7 +374,6 @@
     <string name="ui_save_to_your_notebook_as_a_reference_checklist_or_study_note" formatted="false">"保存到笔记本，作为参考、清单或学习笔记"</string>
     <string name="ui_saved" formatted="false">"已保存"</string>
     <string name="ui_scan_ocr" formatted="false">"扫描 / OCR"</string>
-    <string name="ui_search_features_e_g_read_out_loud_dark_mode_pdf" formatted="false">"搜索功能（朗读、深色模式、pdf）…"</string>
     <string name="ui_search_files" formatted="false">"搜索文件…"</string>
     <string name="ui_search_in_document" formatted="false">"在文档中搜索…"</string>
     <string name="ui_search_library" formatted="false">"搜索书库"</string>

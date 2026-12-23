@@ -247,7 +247,6 @@
     <string name="ui_no_matches_inside_any_document" formatted="false">"No hay coincidencias en ningún documento."</string>
     <string name="ui_no_matching_highlights" formatted="false">"No hay resaltados coincidentes."</string>
     <string name="ui_no_matching_links_found" formatted="false">"No hay enlaces coincidentes."</string>
-    <string name="ui_no_matching_manual_sections_found_try_searching_for_voice_dark_mo" formatted="false">"No hay secciones del manual que coincidan.\nPrueba con «voz», «modo oscuro», «pdf» o «copia»."</string>
     <string name="ui_no_matching_notes" formatted="false">"No hay notas coincidentes"</string>
     <string name="ui_no_matching_readings" formatted="false">"No hay lecturas coincidentes"</string>
     <string name="ui_no_notes_found" formatted="false">"No se encontraron notas"</string>
@@ -375,7 +374,6 @@
     <string name="ui_save_to_your_notebook_as_a_reference_checklist_or_study_note" formatted="false">"Guardar en tu cuaderno como referencia, lista o nota de estudio"</string>
     <string name="ui_saved" formatted="false">"Guardado"</string>
     <string name="ui_scan_ocr" formatted="false">"Escanear / OCR"</string>
-    <string name="ui_search_features_e_g_read_out_loud_dark_mode_pdf" formatted="false">"Buscar funciones (voz, modo oscuro, pdf)…"</string>
     <string name="ui_search_files" formatted="false">"Buscar archivos…"</string>
     <string name="ui_search_in_document" formatted="false">"Buscar en documento…"</string>
     <string name="ui_search_library" formatted="false">"Buscar en biblioteca"</string>

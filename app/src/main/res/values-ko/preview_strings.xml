@@ -693,7 +693,6 @@
     <string name="ui_no_matches_inside_any_document" formatted="false">"어떤 문서에 일치하지 않습니다."</string>
     <string name="ui_no_matching_highlights" formatted="false">"일치하는 하이라이트 없음."</string>
     <string name="ui_no_matching_links_found" formatted="false">"관련 링크가 없습니다."</string>
-    <string name="ui_no_matching_manual_sections_found_try_searching_for_voice_dark_mo" formatted="false">"찾을 수 없음 수동 섹션. \n] 'voice', 'dark mode', \"pdf' 또는 'backup' 검색 시도."</string>
     <string name="ui_no_matching_notes" formatted="false">"일치하는 노트"</string>
     <string name="ui_no_matching_readings" formatted="false">"일치하는 독서 없음"</string>
     <string name="ui_no_notes_found" formatted="false">"상품안내"</string>
@@ -893,7 +892,6 @@
     <string name="ui_say_instead" formatted="false">"대신 읽을 내용"</string>
     <string name="ui_scan_ocr" formatted="false">"검사/OCR"</string>
     <string name="ui_search" formatted="false">"검색"</string>
-    <string name="ui_search_features_e_g_read_out_loud_dark_mode_pdf" formatted="false">"검색 기능 (예 : 읽기 , 어두운 모드, PDF) …"</string>
     <string name="ui_search_files" formatted="false">"파일 검색…"</string>
     <string name="ui_search_in_document" formatted="false">"문서에서 검색…"</string>
     <string name="ui_search_library" formatted="false">"검색창구"</string>
@@ -1038,7 +1036,6 @@
     <string name="ui_use_selection_where_the_selected_text_should_appear" formatted="false">"선택된 텍스트가 나타나는 {selection}를 사용하십시오."</string>
     <string name="ui_use_system_default" formatted="false">"시스템 기본값 사용"</string>
     <string name="ui_use_theme_colours" formatted="false">"테마 색상 사용"</string>
-    <string name="ui_user_manual" formatted="false">"사용자 설명서"</string>
     <string name="ui_vern" formatted="false">"Vern"</string>
     <string name="ui_vern_classic" formatted="false">"Vern 클래식"</string>
     <string name="ui_vern_has_been_updated_to_the_latest_version_enjoy_the_new_feature" formatted="false">"Vern 최신 버전으로 업데이트되었습니다! 새로운 기능과 개선을 즐기십시오."</string>

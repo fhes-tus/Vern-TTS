@@ -693,7 +693,6 @@
     <string name="ui_no_matches_inside_any_document" formatted="false">"Никаких совпадений в документах… ., что вы не знаете?"</string>
     <string name="ui_no_matching_highlights" formatted="false">"Никаких совпадений….,. ..последний."</string>
     <string name="ui_no_matching_links_found" formatted="false">"Никаких ссылок… ., что вы не нашли.?-то?я"</string>
-    <string name="ui_no_matching_manual_sections_found_try_searching_for_voice_dark_mo" formatted="false">"Не найдены соответствующие секции вручную… . ..,----пока…\nПопробуйте найти \"счет\", \"темный режим\", \"pdf\" или \"поддерживающий\".я."</string>
     <string name="ui_no_matching_notes" formatted="false">"Никаких совпадающих нот.,- ."</string>
     <string name="ui_no_matching_readings" formatted="false">"Несовпадающие показания is under units."</string>
     <string name="ui_no_notes_found" formatted="false">"Никаких записей не найдено. no d"</string>
@@ -893,7 +892,6 @@
     <string name="ui_say_instead" formatted="false">"Произносить вместо"</string>
     <string name="ui_scan_ocr" formatted="false">"Сканирование/обзор. ."</string>
     <string name="ui_search" formatted="false">"Поиск ο_"</string>
-    <string name="ui_search_features_e_g_read_out_loud_dark_mode_pdf" formatted="false">"Поисковые функции (например, громкое чтение, темный режим, pdf)…----… . … [Т"</string>
     <string name="ui_search_files" formatted="false">"Поиск файлов… ~…"</string>
     <string name="ui_search_in_document" formatted="false">"Поиск в документе…. .. .. /"</string>
     <string name="ui_search_library" formatted="false">"Поисковая библиотека subjection"</string>
@@ -1038,7 +1036,6 @@
     <string name="ui_use_selection_where_the_selected_text_should_appear" formatted="false">"Использовать {выбор}, где должен быть указан выбранный текст,-----понятия.:"</string>
     <string name="ui_use_system_default" formatted="false">"По умолчанию использовать систему formula_@ info:"</string>
     <string name="ui_use_theme_colours" formatted="false">"Использовать цвета темы οbjection.-"</string>
-    <string name="ui_user_manual" formatted="false">"Руководство для пользователей ο_-'"</string>
     <string name="ui_vern" formatted="false">"Vern,."</string>
     <string name="ui_vern_classic" formatted="false">"Vern Классический"</string>
     <string name="ui_vern_has_been_updated_to_the_latest_version_enjoy_the_new_feature" formatted="false">"Vern был обновлен в последней версии! что у нас есть новые особенности и улучшения…] [1]] ] [получите новые сведения и"</string>

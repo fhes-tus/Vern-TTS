@@ -247,7 +247,6 @@
     <string name="ui_no_matches_inside_any_document" formatted="false">"لا توجد مطابقات داخل المستندات."</string>
     <string name="ui_no_matching_highlights" formatted="false">"لا توجد تظليلات مطابقة."</string>
     <string name="ui_no_matching_links_found" formatted="false">"لا توجد روابط مطابقة."</string>
-    <string name="ui_no_matching_manual_sections_found_try_searching_for_voice_dark_mo" formatted="false">"لا توجد أقسام دليل مطابقة.\nجرّب البحث عن «صوت» أو «وضع داكن» أو «pdf» أو «نسخ احتياطي»."</string>
     <string name="ui_no_matching_notes" formatted="false">"لا توجد ملاحظات مطابقة"</string>
     <string name="ui_no_matching_readings" formatted="false">"لا توجد قراءات مطابقة"</string>
     <string name="ui_no_notes_found" formatted="false">"لم يُعثر على ملاحظات"</string>
@@ -375,7 +374,6 @@
     <string name="ui_save_to_your_notebook_as_a_reference_checklist_or_study_note" formatted="false">"احفظ في دفترك كمرجع أو قائمة تحقق أو ملاحظة دراسة"</string>
     <string name="ui_saved" formatted="false">"محفوظ"</string>
     <string name="ui_scan_ocr" formatted="false">"مسح / OCR"</string>
-    <string name="ui_search_features_e_g_read_out_loud_dark_mode_pdf" formatted="false">"ابحث عن ميزات (نطق، وضع داكن، pdf)…"</string>
     <string name="ui_search_files" formatted="false">"البحث عن ملفات…"</string>
     <string name="ui_search_in_document" formatted="false">"البحث في المستند…"</string>
     <string name="ui_search_library" formatted="false">"البحث في المكتبة"</string>

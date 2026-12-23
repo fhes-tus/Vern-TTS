@@ -174,7 +174,6 @@
     <string name="ui_today" formatted="false">"今天"</string>
     <string name="ui_tutorial" formatted="false">"教程"</string>
     <string name="ui_unpin" formatted="false">"取消置顶"</string>
-    <string name="ui_user_manual" formatted="false">"使用手册"</string>
     <string name="ui_vocabulary" formatted="false">"词汇"</string>
     <string name="ui_voice_3091c84" formatted="false">"语音"</string>
     <string name="ui_voice_audio" formatted="false">"语音与音频"</string>

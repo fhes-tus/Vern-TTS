@@ -247,7 +247,6 @@
     <string name="ui_no_matches_inside_any_document" formatted="false">"किसी दस्तावेज़ में मिलान नहीं मिला।"</string>
     <string name="ui_no_matching_highlights" formatted="false">"मेल खाते हाइलाइट नहीं मिले।"</string>
     <string name="ui_no_matching_links_found" formatted="false">"मेल खाते लिंक नहीं मिले।"</string>
-    <string name="ui_no_matching_manual_sections_found_try_searching_for_voice_dark_mo" formatted="false">"गाइड का कोई अनुभाग नहीं मिला।\n“आवाज़”, “डार्क मोड”, “pdf” या “बैकअप” खोजें।"</string>
     <string name="ui_no_matching_notes" formatted="false">"मेल खाते नोट्स नहीं"</string>
     <string name="ui_no_matching_readings" formatted="false">"मेल खाती सामग्री नहीं"</string>
     <string name="ui_no_notes_found" formatted="false">"नोट्स नहीं मिले"</string>
@@ -375,7 +374,6 @@
     <string name="ui_save_to_your_notebook_as_a_reference_checklist_or_study_note" formatted="false">"नोटबुक में संदर्भ, चेकलिस्ट या अध्ययन नोट के रूप में सहेजें"</string>
     <string name="ui_saved" formatted="false">"सहेजा गया"</string>
     <string name="ui_scan_ocr" formatted="false">"स्कैन / OCR"</string>
-    <string name="ui_search_features_e_g_read_out_loud_dark_mode_pdf" formatted="false">"सुविधाएं खोजें (वाचन, डार्क मोड, pdf)…"</string>
     <string name="ui_search_files" formatted="false">"फ़ाइलें खोजें…"</string>
     <string name="ui_search_in_document" formatted="false">"दस्तावेज़ में खोजें…"</string>
     <string name="ui_search_library" formatted="false">"लाइब्रेरी में खोजें"</string>

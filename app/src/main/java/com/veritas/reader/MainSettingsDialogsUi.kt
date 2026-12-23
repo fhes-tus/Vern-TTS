@@ -6,7 +6,6 @@ import com.veritas.reader.ui.withVisibility
 
 import android.content.Context
 import com.veritas.reader.VernAlertDialog as AlertDialog
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -42,14 +41,11 @@ import com.veritas.reader.ui.removePronunciationRule
 import com.veritas.reader.ui.resetQuestProgress
 import com.veritas.reader.ui.saveReaderSettings
 import com.veritas.reader.ui.saveVoiceSettings
-import com.veritas.reader.ui.screens.AboutDialog
 import com.veritas.reader.ui.screens.AccessibilitySettingsDialog
 import com.veritas.reader.ui.screens.PronunciationSheet
 import com.veritas.reader.ui.screens.ReaderSettingsDialog
 import com.veritas.reader.ui.screens.SettingsHubDialog
 import com.veritas.reader.ui.screens.StorageDialog
-import com.veritas.reader.ui.screens.UserManualDialog
-import com.veritas.reader.ui.screens.VeritasHomeTab
 import com.veritas.reader.ui.screens.VoiceStudioDialog
 import com.veritas.reader.ui.screens.formatVeritasBytes
 import com.veritas.reader.ui.screens.menuString
@@ -68,7 +64,6 @@ internal fun MainSettingsDialogsHost(
 ) {
     val context = LocalContext.current
     var showStorageTools by remember { mutableStateOf(false) }
-    var showAboutDialog by remember { mutableStateOf(false) }
     var showBatteryDialog by remember(showUnrestrictedBatteryDialog) { mutableStateOf(showUnrestrictedBatteryDialog) }
     val batteryPrefs = remember(context) { context.getSharedPreferences("veritas_reader_library", Context.MODE_PRIVATE) }
 
@@ -115,7 +110,6 @@ internal fun MainSettingsDialogsHost(
                 onOpenFileBrowser = { viewModel.openFileBrowser() },
                 onOpenSleepTimer = { viewModel.updateState { it.withVisibility(VeritasScreen.SLEEP_TIMER, true) } },
                 onOpenReadingLists = { viewModel.updateState { it.withVisibility(VeritasScreen.READING_LISTS, true) } },
-                onOpenUserManual = { viewModel.updateState { it.withVisibility(VeritasScreen.USER_MANUAL, true) } },
                 onOpenStorage = { showStorageTools = true },
                 onOpenAccessibility = { viewModel.updateState { it.withVisibility(VeritasScreen.ACCESSIBILITY_SETTINGS, true) } },
                 onCheckForUpdates = { viewModel.checkForUpdates(isManual = true) },
@@ -173,118 +167,6 @@ internal fun MainSettingsDialogsHost(
                     }.getOrDefault(false)
                 },
                 onDismiss = { showStorageTools = false }
-            )
-        }
-
-        var userManualTipTitle by remember { mutableStateOf("") }
-        var userManualTipText by remember { mutableStateOf<String?>(null) }
-
-        if (uiState.showUserManual) {
-            UserManualDialog(
-                onDismiss = { viewModel.updateState { it.withVisibility(VeritasScreen.USER_MANUAL, false) } },
-                onNavigateToSetting = { setting ->
-                    when (setting) {
-                        "settings_hub" -> viewModel.updateState { it.withVisibility(VeritasScreen.USER_MANUAL, false).withVisibility(VeritasScreen.SETTINGS_HUB, true) }
-                        "reader_settings" -> viewModel.updateState { it.withVisibility(VeritasScreen.USER_MANUAL, false).withVisibility(VeritasScreen.READER_SETTINGS, true) }
-                        "voice_studio" -> viewModel.updateState { it.withVisibility(VeritasScreen.USER_MANUAL, false).withVisibility(VeritasScreen.VOICE_STUDIO, true) }
-                        "narration_studio" -> viewModel.updateState { it.withVisibility(VeritasScreen.USER_MANUAL, false).withVisibility(VeritasScreen.NARRATION_STUDIO, true) }
-                        "pronunciation" -> viewModel.updateState { it.withVisibility(VeritasScreen.USER_MANUAL, false).withVisibility(VeritasScreen.PRONUNCIATION_RULES, true) }
-                        "sleep_timer" -> viewModel.updateState { it.withVisibility(VeritasScreen.USER_MANUAL, false).withVisibility(VeritasScreen.SLEEP_TIMER, true) }
-                        "pdf_tools" -> viewModel.updateState { it.withVisibility(VeritasScreen.USER_MANUAL, false).withVisibility(VeritasScreen.PDF_IMPORT_TOOLS, true) }
-                        "history" -> viewModel.updateState { it.withVisibility(VeritasScreen.USER_MANUAL, false).withVisibility(VeritasScreen.READING_HISTORY, true) }
-                        "reading_lists" -> viewModel.updateState { it.withVisibility(VeritasScreen.USER_MANUAL, false).withVisibility(VeritasScreen.READING_LISTS, true) }
-                        "sync_center" -> viewModel.updateState { it.withVisibility(VeritasScreen.USER_MANUAL, false).withVisibility(VeritasScreen.SYNC_CENTER, true) }
-                        "ai_center" -> viewModel.updateState { it.withVisibility(VeritasScreen.USER_MANUAL, false).withVisibility(VeritasScreen.AI_CENTER, true) }
-                        "ask_ai" -> viewModel.updateState { it.withVisibility(VeritasScreen.USER_MANUAL, false).withVisibility(VeritasScreen.ASK_AI_SETTINGS, true) }
-                        "file_browser" -> {
-                            viewModel.updateState { it.withVisibility(VeritasScreen.USER_MANUAL, false) }
-                            viewModel.openFileBrowser()
-                        }
-                        "backup_tools" -> viewModel.updateState { it.withVisibility(VeritasScreen.USER_MANUAL, false).withVisibility(VeritasScreen.BACKUP_TOOLS, true) }
-                        "classics_catalog" -> viewModel.updateState { it.withVisibility(VeritasScreen.USER_MANUAL, false).copy(
-                            showClassicsCatalog = true
-                        ) }
-                        "storage_manager" -> {
-                            viewModel.updateState { it.withVisibility(VeritasScreen.USER_MANUAL, false) }
-                            showStorageTools = true
-                        }
-                        "about" -> {
-                            viewModel.updateState { it.withVisibility(VeritasScreen.USER_MANUAL, false) }
-                            showAboutDialog = true
-                        }
-                        "study_general", "study_flashcards" -> {
-                            viewModel.updateState { it.withVisibility(VeritasScreen.USER_MANUAL, false) }
-                            viewModel.navigateToHomeTab(VeritasHomeTab.STUDY)
-                        }
-                        "notes_tab" -> {
-                            viewModel.updateState { it.withVisibility(VeritasScreen.USER_MANUAL, false) }
-                            viewModel.navigateToHomeTab(VeritasHomeTab.NOTES)
-                        }
-                        "library" -> {
-                            viewModel.updateState { it.withVisibility(VeritasScreen.USER_MANUAL, false) }
-                            viewModel.navigateToHomeTab(VeritasHomeTab.LIBRARY)
-                        }
-                        "library_options" -> {
-                            viewModel.updateState { it.withVisibility(VeritasScreen.USER_MANUAL, false) }
-                            viewModel.navigateToHomeTab(VeritasHomeTab.LIBRARY)
-                            userManualTipTitle = "Document Actions"
-                            userManualTipText = "Tap the three-dot overflow button on any book card in your library to edit metadata, rename files, assign categories, add to custom lists, reset progress, or delete files from storage."
-                        }
-                        "bulk_edit" -> {
-                            viewModel.updateState { it.withVisibility(VeritasScreen.USER_MANUAL, false) }
-                            viewModel.navigateToHomeTab(VeritasHomeTab.LIBRARY)
-                            userManualTipTitle = "Batch Organization"
-                            userManualTipText = "Long-press any document card in your Library to enter multi-select mode. You can then tap other cards to select them and perform bulk actions like category assignment or batch deletion from the top toolbar."
-                        }
-                        "file_browser_filters" -> {
-                            viewModel.updateState { it.withVisibility(VeritasScreen.USER_MANUAL, false) }
-                            viewModel.openFileBrowser()
-                            userManualTipTitle = "Browser Sorting & Filters"
-                            userManualTipText = "Tap the options menu (three dots) at the top-right of the integrated File Browser to change sorting (name, date, size), filter by file type, or toggle hidden files and folders."
-                        }
-                        "text_selection" -> {
-                            viewModel.updateState { it.withVisibility(VeritasScreen.USER_MANUAL, false) }
-                            userManualTipTitle = "Interactive Text Selection"
-                            userManualTipText = "Double-tap or long-press on any word or sentence in the reader screen to highlight it. Use the selection handles to expand the text range, and access options like copying, notes, dictionary definitions, and TTS narration controls."
-                        }
-                        "reader_tools" -> {
-                            viewModel.updateState { it.withVisibility(VeritasScreen.USER_MANUAL, false) }
-                            userManualTipTitle = "Reader Tools Menu"
-                            userManualTipText = "Tap the top-right tool menu button (three dots) inside the Reader Screen to access bookmarks, text search inside the book, theme settings, and notes export actions."
-                        }
-                    }
-                }
-            )
-        }
-
-        if (userManualTipText != null) {
-            AlertDialog(
-                onDismissRequest = { userManualTipText = null },
-                title = {
-                    Text(
-                        text = userManualTipTitle,
-                        style = MaterialTheme.typography.titleMedium)
-                },
-                text = {
-                    Text(
-                        text = userManualTipText!!,
-                        style = MaterialTheme.typography.bodyMedium)
-                },
-                confirmButton = {
-                    TextButton(
-                        onClick = { userManualTipText = null }
-                    ) {
-                        Text(com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.ui_got_it))
-                    }
-                }
-            )
-        }
-
-        if (showAboutDialog) {
-            AboutDialog(
-                uiState = uiState,
-                onCheckForUpdates = { viewModel.checkForUpdates(isManual = true) },
-                onDismiss = { showAboutDialog = false }
             )
         }
 

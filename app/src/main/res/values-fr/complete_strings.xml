@@ -247,7 +247,6 @@
     <string name="ui_no_matches_inside_any_document" formatted="false">"Aucun résultat dans les documents."</string>
     <string name="ui_no_matching_highlights" formatted="false">"Aucun surlignage correspondant."</string>
     <string name="ui_no_matching_links_found" formatted="false">"Aucun lien correspondant."</string>
-    <string name="ui_no_matching_manual_sections_found_try_searching_for_voice_dark_mo" formatted="false">"Aucune section du manuel ne correspond.\nEssayez « voix », « mode sombre », « pdf » ou « sauvegarde »."</string>
     <string name="ui_no_matching_notes" formatted="false">"Aucune note correspondante"</string>
     <string name="ui_no_matching_readings" formatted="false">"Aucune lecture correspondante"</string>
     <string name="ui_no_notes_found" formatted="false">"Aucune note trouvée"</string>
@@ -375,7 +374,6 @@
     <string name="ui_save_to_your_notebook_as_a_reference_checklist_or_study_note" formatted="false">"Enregistrer dans un carnet comme référence, liste de tâches ou note d’étude"</string>
     <string name="ui_saved" formatted="false">"Enregistré"</string>
     <string name="ui_scan_ocr" formatted="false">"Numérisation / OCR"</string>
-    <string name="ui_search_features_e_g_read_out_loud_dark_mode_pdf" formatted="false">"Rechercher une fonction (voix, mode sombre, pdf)…"</string>
     <string name="ui_search_files" formatted="false">"Rechercher des fichiers…"</string>
     <string name="ui_search_in_document" formatted="false">"Rechercher dans le document…"</string>
     <string name="ui_search_library" formatted="false">"Rechercher dans la bibliothèque"</string>

@@ -144,7 +144,6 @@ class ReaderUi(initial: ReaderUiState = ReaderUiState()) {
     val showBackupTools by part { it.showBackupTools }
     val showPdfImportTools by part { it.showPdfImportTools }
     val showSettingsHub by part { it.showSettingsHub }
-    val showUserManual by part { it.showUserManual }
     val showSyncCenter by part { it.showSyncCenter }
     val showAiCenter by part { it.showAiCenter }
     val showAppHealth by part { it.showAppHealth }

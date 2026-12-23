@@ -25,6 +25,7 @@ Changes since 3.1.0 (Android).
 - The tour is six short steps on the real screens: adding a book, Library, Study, Notes, the menu and Settings.
 - Tips point at the button they explain, up to three on a screen each time you open Vern, until you have seen them all. Settings, Help, Show tips again brings them back.
 - Searching in Discover explains how to look for a book on other websites.
+- The user manual is gone from Settings. The tour, the tips and the welcome take its place.
 
 ## Motion
 - Controls answer on touch. Liquid Glass lights up under the finger, its tab marker stretches as it travels, and its switches can be dragged.

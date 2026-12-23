@@ -13,5 +13,4 @@
     <string name="look_glass_detail">"내비게이션, 플레이어, 플로팅 버튼이 비쳐 보입니다. Liquid Glass에서는 항상 적용됩니다."</string>
     <string name="import_page_cleanup">"페이지 정리"</string>
     <string name="import_reading_text">"텍스트 읽기"</string>
-    <string name="manual_steps">"단계별 안내"</string>
 </resources>
