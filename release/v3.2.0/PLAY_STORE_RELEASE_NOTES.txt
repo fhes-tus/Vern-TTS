@@ -1,9 +1,9 @@
 <en-US>
 Vern 3.2.0
-• Fixed: text, Markdown, web page and subtitle files open again.
-• Reading insights rebuilt: overview, books and a history you can correct.
-• Layouts for tablets and phones on their side, with two pages at once.
-• A new welcome, a short tour and tips that point at the right button.
-• Smoother motion, and Liquid Glass that follows your finger.
-• The system voice no longer stops at the end of a page.
+• Fixed: text, Markdown, web page and subtitle files can be added again.
+• Reading insights rebuilt: a bookshelf, a clearer overview and a history you can correct.
+• New layouts for tablets and landscape, with two pages side by side on wide tablets.
+• A new welcome, a short tour, and tips that point at the right button.
+• Smoother motion that responds as you touch.
+• The system voice no longer stops at page ends, and PDFs let you change voice without closing.
 </en-US>

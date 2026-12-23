@@ -2262,3 +2262,5 @@ From `UI reworks/` screenshots and the owner's notes. Library voice-picker style
 - `:app:assembleRelease` without lint 15 min 39 s, then `:app:lintVitalRelease :app:compileDebugAndroidTestKotlin` and `AppLocalizationResourcesTest`, `VernKitTest`, all pass. Same certificate (3b143a77…4db8).
 - `output_apks/Vern-3.2.0-release-58.apk`: 67,569,031 bytes (1,234,712 fewer), SHA-256 3099ad1e…05e0. Not installed on a phone.
 - Play Console's native debug symbols warning: `ndk.debugSymbolLevel` stays `NONE`. The native libraries come already stripped, so there are no symbols to add.
+- Play upload bundle (owner asked): `:app:bundleRelease` without lint, 3 min 45 s, passes; lint had passed on the same code. 3.2.0 (58), signer 3B:14:3A:77…4D:B8, same dex files as the release APK, R8 map included. `output_apks/Vern-3.2.0-play-upload-58.aab`, 54,932,265 bytes, SHA-256 88c7fe12…bcbb. Not uploaded.
+- GitHub: draft release `v3.1.0` with the build 57 AAB (target 646c59a); the owner adds the APKs and publishes. `reader-redesign` merged into `main` (e05909e).
