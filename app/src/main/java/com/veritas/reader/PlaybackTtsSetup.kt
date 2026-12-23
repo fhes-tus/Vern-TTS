@@ -89,6 +89,7 @@ internal fun PlaybackService.prepareSpeechEngine(settings: VoiceSettings, select
     if (tts == null) {
         // A new engine starts at its own speed, whatever the last one was told.
         activeTtsRate = Float.NaN; activeTtsPitch = Float.NaN
+        engineReportsWords = null
         val generation = ++engineSetupGeneration
         val callback = TextToSpeech.OnInitListener { status ->
             // Post also covers engines that invoke OnInit before the constructor returns.

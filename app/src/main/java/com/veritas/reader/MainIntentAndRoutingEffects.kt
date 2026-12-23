@@ -31,7 +31,6 @@ internal fun MainIntentAndRoutingEffects(
     viewModel: ReaderViewModel,
     uiState: ReaderUi,
     initialShare: IncomingShare?,
-    openVoiceStudioOnStart: Boolean,
     widgetAction: String?,
     noteId: String?,
     onOpenInNotes: (IncomingShare) -> Unit,
@@ -53,9 +52,6 @@ internal fun MainIntentAndRoutingEffects(
             if (initialShare != null) {
                 if (initialShare.toNotes) onOpenInNotes(initialShare)
                 else onPendingShareChooserChange(initialShare)
-            }
-            if (openVoiceStudioOnStart) {
-                viewModel.updateState { it.withVisibility(VeritasScreen.VOICE_STUDIO, true) }
             }
             viewModel.updateState { it.copy(handledInitialShare = true) }
         }
@@ -207,7 +203,6 @@ internal fun MainIntentAndRoutingEffects(
             uiState.showClassicsCatalog -> viewModel.updateState { it.copy(showClassicsCatalog = false) }
             uiState.showOceanOfPdfBrowser -> viewModel.updateState { it.copy(showOceanOfPdfBrowser = false) }
             uiState.showBookBrowser -> viewModel.updateState { it.copy(showBookBrowser = false) }
-            uiState.showUserManual -> viewModel.updateState { it.withVisibility(VeritasScreen.USER_MANUAL, false) }
             uiState.showAccessibilitySettings -> viewModel.updateState { it.withVisibility(VeritasScreen.ACCESSIBILITY_SETTINGS, false) }
             uiState.showTextEditor -> viewModel.dismissTextEditor()
             uiState.showReadingHistory -> viewModel.updateState { it.withVisibility(VeritasScreen.READING_HISTORY, false) }

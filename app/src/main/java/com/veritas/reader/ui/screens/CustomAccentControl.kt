@@ -59,12 +59,14 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.window.DialogProperties
 import com.veritas.reader.AccentHsv
 import com.veritas.reader.R
 import com.veritas.reader.VernAlertDialog as AlertDialog
 import com.veritas.reader.normalizeCustomAccent
 import com.veritas.reader.ui.kit.TextButton
 import com.veritas.reader.ui.kit.inkOn
+import com.veritas.reader.ui.kit.isShortWindow
 import kotlin.math.roundToInt
 
 @OptIn(ExperimentalLayoutApi::class)
@@ -104,51 +106,73 @@ internal fun CustomAccentControl(value: String, themeId: String, onSave: (String
     if (open) {
         val selectedColourLabel = menuString(R.string.ui_selected_colour)
         val selectedColourName = localizedSettingsOption(hsv.colourName())
+        // Turned on its side there is no height for one column, so the shade stands beside the hue and the ready colours.
+        val short = isShortWindow()
+        val preview = @Composable {
+            Box(Modifier.size(40.dp)
+                .background(Color(hsv.toArgb()), CircleShape)
+                .border(1.dp, MaterialTheme.colorScheme.outline, CircleShape)
+                .testTag("custom-accent-preview")
+                .semantics {
+                    contentDescription = selectedColourLabel
+                    stateDescription = selectedColourName
+                })
+        }
+        val quickColours = @Composable {
+            FlowRow(Modifier.fillMaxWidth(), maxItemsInEachRow = 5,
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                accentSwatches.forEach { (label, hex) ->
+                    val isSelected = hex == chosenColour
+                    val colourLabel = localizedSettingsOption(label)
+                    val swatchDescription = menuString(R.string.settings_swatch_colour, colourLabel)
+                    val chooseDescription = menuString(R.string.settings_choose_swatch, colourLabel)
+                    Box(Modifier.size(48.dp)
+                        .testTag("custom-accent-preset-${label.lowercase()}")
+                        .semantics { contentDescription = swatchDescription; this.selected = isSelected }
+                        .clickable(role = Role.Button, onClickLabel = chooseDescription) {
+                            AccentHsv.fromHex(hex, hue)?.let(::select)
+                        }, contentAlignment = Alignment.Center) {
+                        val colour = Color(0xFF000000L or hex.drop(1).toLong(16))
+                        Box(Modifier.size(36.dp).background(colour, CircleShape).border(1.dp, MaterialTheme.colorScheme.outline, CircleShape),
+                            Alignment.Center) {
+                            if (isSelected) Icon(Icons.Default.Check, null, Modifier.size(20.dp), tint = inkOn(colour))
+                        }
+                    }
+                }
+            }
+        }
+        val shade = @Composable { room: Modifier -> SaturationValueField(hsv, room) { x, y -> select(AccentHsv(hue, saturation, brightness).atFieldPosition(x, y)) } }
+        val hues = @Composable { HueStrip(hsv.hue) { select(AccentHsv(it, saturation, brightness)) } }
         AlertDialog(
             onDismissRequest = { open = false },
-            title = { Text(menuString(R.string.ui_choose_accent_colour)) },
+            properties = DialogProperties(usePlatformDefaultWidth = !short),
+            title = {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(menuString(R.string.ui_choose_accent_colour), Modifier.weight(1f))
+                    if (short) preview()
+                }
+            },
             text = {
-                Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                if (short) Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+                    shade(Modifier.weight(1f).height(160.dp))
+                    Column(Modifier.weight(1f).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        hues()
+                        quickColours()
+                    }
+                } else Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                        Box(Modifier.size(40.dp)
-                            .background(Color(hsv.toArgb()), CircleShape)
-                            .border(1.dp, MaterialTheme.colorScheme.outline, CircleShape)
-                            .testTag("custom-accent-preview")
-                            .semantics {
-                                contentDescription = selectedColourLabel
-                                stateDescription = selectedColourName
-                            })
+                        preview()
                         Text(menuString(R.string.ui_selected_colour), style = MaterialTheme.typography.labelLarge)
                     }
                     Text(menuString(R.string.ui_text_adjusts_to_contrast_with_your_colour), style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant)
                     Column(Modifier.fillMaxWidth().weight(1f, fill = false).verticalScroll(rememberScrollState()),
                         verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                        SaturationValueField(hsv, { x, y -> select(AccentHsv(hue, saturation, brightness).atFieldPosition(x, y)) })
-                        HueStrip(hsv.hue, { select(AccentHsv(it, saturation, brightness)) })
+                        shade(Modifier.fillMaxWidth().aspectRatio(1.25f))
+                        hues()
                         Text(menuString(R.string.ui_quick_colours), style = MaterialTheme.typography.labelLarge)
-                        FlowRow(Modifier.fillMaxWidth(), maxItemsInEachRow = 5,
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                            verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                            accentSwatches.forEach { (label, hex) ->
-                                val isSelected = hex == chosenColour
-                                val colourLabel = localizedSettingsOption(label)
-                                val swatchDescription = menuString(R.string.settings_swatch_colour, colourLabel)
-                                val chooseDescription = menuString(R.string.settings_choose_swatch, colourLabel)
-                                Box(Modifier.size(48.dp)
-                                    .testTag("custom-accent-preset-${label.lowercase()}")
-                                    .semantics { contentDescription = swatchDescription; this.selected = isSelected }
-                                    .clickable(role = Role.Button, onClickLabel = chooseDescription) {
-                                        AccentHsv.fromHex(hex, hue)?.let(::select)
-                                    }, contentAlignment = Alignment.Center) {
-                                    val colour = Color(0xFF000000L or hex.drop(1).toLong(16))
-                                    Box(Modifier.size(36.dp).background(colour, CircleShape).border(1.dp, MaterialTheme.colorScheme.outline, CircleShape),
-                                        Alignment.Center) {
-                                        if (isSelected) Icon(Icons.Default.Check, null, Modifier.size(20.dp), tint = inkOn(colour))
-                                    }
-                                }
-                            }
-                        }
+                        quickColours()
                     }
                 }
             },
@@ -167,7 +191,7 @@ private val accentSwatches = listOf(
 )
 
 @Composable
-private fun SaturationValueField(hsv: AccentHsv, onChange: (Float, Float) -> Unit) {
+private fun SaturationValueField(hsv: AccentHsv, modifier: Modifier, onChange: (Float, Float) -> Unit) {
     val shadeLabel = localizedSettingsOption(menuString(R.string.settings_option_colour_shade))
     val colourState = menuString(R.string.settings_colour_state, (hsv.saturation * 100).roundToInt(), (hsv.value * 100).roundToInt())
     val moreSaturated = localizedSettingsOption(menuString(R.string.settings_option_more_saturated))
@@ -179,7 +203,7 @@ private fun SaturationValueField(hsv: AccentHsv, onChange: (Float, Float) -> Uni
     val hueColour = Color(AccentHsv(hsv.hue, 1f, 1f).toArgb())
     val outline = if (focused) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant
     val shape = RoundedCornerShape(8.dp)
-    Canvas(Modifier.fillMaxWidth().aspectRatio(1.25f)
+    Canvas(modifier
         .testTag("custom-accent-field")
         .clip(shape)
         .border(if (focused) 2.dp else 1.dp, outline, shape)

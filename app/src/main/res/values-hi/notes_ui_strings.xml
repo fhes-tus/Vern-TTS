@@ -4,6 +4,5 @@
     <string name="notes_empty_detail">आपके नोट, चेकलिस्ट और वॉइस मेमो यहाँ रखे जाएँगे।</string>
     <string name="notes_highlights_empty_title">अभी कोई हाइलाइट नहीं</string>
     <string name="notes_highlights_empty_detail">पढ़ते समय कोई अंश हाइलाइट करें, वह यहाँ अपनी किताब के नीचे रहेगा।</string>
-    <string name="notes_menu_hint">"किसी नोट को चुनने के लिए उसे दबाकर रखें। एक नोट चुना हो तो «और» से उसे पिन करें, रंग दें या साझा करें।"</string>
     <string name="notes_voice_memo_number">वॉइस मेमो %1$s</string>
 </resources>

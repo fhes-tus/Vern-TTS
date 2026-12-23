@@ -74,21 +74,11 @@
     <string name="l10n_capture_one_good_idea" formatted="false">"Notez une bonne idée"</string>
     <string name="l10n_make_a_little_space_to_begin" formatted="false">"Faites de la place pour commencer"</string>
     <string name="l10n_ideas_become_clearer_when_you_give_them_a_little_room_keep_the_wo" formatted="false">"Les idées s’éclaircissent quand on leur donne de l’espace.\nGardez les mots qui comptent pour vous.\n\nLaissez une place à la prochaine pensée."</string>
-    <string name="l10n_pinch_in_out" formatted="false">"Pincer pour zoomer"</string>
-    <string name="l10n_quickly_resize_reading_text" formatted="false">"Changer rapidement la taille du texte"</string>
-    <string name="l10n_double_tap_sentence" formatted="false">"Toucher deux fois une phrase"</string>
-    <string name="l10n_start_voice_reading_from_that_exact_line" formatted="false">"Démarrer la voix à cette ligne précise"</string>
-    <string name="l10n_long_press_text" formatted="false">"Appuyer longtemps sur le texte"</string>
-    <string name="l10n_select_words_for_translation_notes_or_search" formatted="false">"Sélectionner des mots pour traduire, noter ou rechercher"</string>
     <string name="l10n_ai_study_tools" formatted="false">"Outils d’étude IA"</string>
     <string name="l10n_smart_outline" formatted="false">"Plan intelligent"</string>
     <string name="l10n_bookmarked" formatted="false">"Signet ajouté"</string>
     <string name="l10n_neon" formatted="false">"Néon"</string>
     <string name="l10n_in_progress" formatted="false">"En cours"</string>
-    <string name="l10n_manual_entry" formatted="false">"Saisie manuelle"</string>
-    <string name="l10n_excluded_from_totals" formatted="false">"Exclu des totaux"</string>
-    <string name="l10n_your_reading_shelf" formatted="false">"Votre étagère de lecture"</string>
     <string name="l10n_books" formatted="false">"Livres"</string>
-    <string name="l10n_with_activity" formatted="false">"Avec activité"</string>
     <string name="l10n_reading_timer" formatted="false">"Chronomètre de lecture"</string>
 </resources>

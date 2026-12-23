@@ -7,7 +7,6 @@
     <string name="iv_streak_days">"Racha de %1$s días"</string>
     <string name="iv_restore_streak">"Recuperar racha"</string>
     <string name="iv_restores_left">"Quedan %1$s este mes"</string>
-    <string name="iv_goal">"Tu meta"</string>
     <string name="iv_set_goal">"Fijar una meta de lectura"</string>
     <string name="iv_goal_books_year">"Libros este año"</string>
     <string name="iv_goal_books_month">"Libros este mes"</string>
@@ -15,7 +14,6 @@
     <string name="iv_on_track">"Al día"</string>
     <string name="iv_behind">"Atrasado"</string>
     <string name="iv_reached">"Lograda"</string>
-    <string name="iv_remove_goal">"Quitar meta"</string>
     <string name="iv_review_month">"Tu mes de lectura"</string>
     <string name="iv_review_year">"Tu año de lectura"</string>
     <string name="iv_review_read">"leído"</string>
@@ -31,7 +29,6 @@
     <string name="iv_when_you_read">"Cuándo lees"</string>
     <string name="iv_books_in_period">"Libros de este periodo"</string>
     <string name="iv_app_time">"Tiempo en Vern esta semana: %1$s"</string>
-    <string name="iv_calendar">"Calendario"</string>
     <string name="iv_up_on_last_month">"▲ %1$s más que el mes pasado"</string>
     <string name="iv_down_on_last_month">"▼ %1$s menos que el mes pasado"</string>
     <string name="iv_up_on_last_year">"▲ %1$s más que el año pasado"</string>

@@ -1,25 +1,23 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="vern_setup_welcome">欢迎使用 Vern</string>
-    <string name="vern_setup_welcome_body">阅读你的书籍、PDF 和文章，也可以让 Vern 朗读给你听。</string>
-    <string name="vern_setup_reading_body">选择你最常读的类别。</string>
-    <string name="vern_setup_listen">设置朗读速度</string>
-    <string name="vern_setup_listen_body">播放示例，试几种速度再选定。</string>
+    <string name="vern_setup_welcome_body">"自己读书，或让书读给你听。"</string>
+    <string name="vern_setup_reading_body">"选一个你最常读的。"</string>
+    <string name="vern_setup_listen">"找到你的节奏"</string>
+    <string name="vern_setup_listen_body">"先播放，再调整速度。"</string>
     <string name="vern_setup_study">边读边做笔记</string>
-    <string name="vern_setup_study_body">高亮一段文字、写下笔记，或制作卡片留待复习。</string>
+    <string name="vern_setup_study_body">"高亮一句话、写笔记或制作卡片。"</string>
     <string name="vern_setup_assistant">AI 助手</string>
-    <string name="vern_setup_assistant_body">选择使用「询问 AI」时 Vern 会打开的应用。</string>
-    <string name="vern_setup_ready">你的书库已准备就绪</string>
-    <string name="vern_setup_ready_body">从首页打开「第一章」，添加读物、调整朗读速度、为段落加书签并写下笔记。</string>
+    <string name="vern_setup_ready">"怎么称呼你？"</string>
+    <string name="vern_setup_ready_body">"名字会显示在首页，也可以留空。"</string>
     <string name="vern_setup_preview_script">人为朋友舍弃自己的生命，没有比这更大的爱了。</string>
     <string name="vern_setup_begin">开始</string>
-    <string name="vern_setup_open">完成设置</string>
+    <string name="vern_setup_open">"打开我的书库"</string>
     <string name="vern_setup_opening">正在打开书库…</string>
     <string name="vern_setup_choose_assistant">分享时选择</string>
-    <string name="vern_setup_speed">朗读速度</string>
     <string name="vern_setup_relaxed">舒缓</string>
     <string name="vern_setup_natural">自然</string>
-    <string name="vern_setup_faster">更快</string>
+    <string name="vern_setup_faster">"快速"</string>
     <string name="vern_setup_audio_unavailable">目前无法试听语音。你仍然可以选择语速并继续。</string>
     <string name="vern_chapter_title">第一章</string>
     <string name="vern_chapter_progress">已完成 %1$d 项，共 %2$d 项</string>
@@ -27,7 +25,6 @@
     <string name="vern_chapter_finish_body">书库、朗读速度、书签和笔记都已准备好，等着你开始下一篇阅读。</string>
     <string name="vern_chapter_done">任务已完成</string>
     <string name="vern_chapter_tour">了解 Vern</string>
-    <string name="vern_chapter_tour_body">从首页打开「第一章」即可体验四个简短活动并查看进度。</string>
     <string name="vern_chapter_hide">从首页隐藏</string>
     <string name="vern_chapter_close">完成</string>
     <string name="vern_chapter_import">带一本想读的来</string>
@@ -48,4 +45,8 @@
     <string name="vern_chapter_note_action">写笔记</string>
     <string name="vern_setup_reading">你平时读什么？</string>
     <string name="vern_chapter_prompt">点按「第一章」即可开始。</string>
+    <string name="vern_setup_kind_pdf">"PDF 和论文"</string>
+    <string name="vern_setup_kind_books">"书籍和小说"</string>
+    <string name="vern_setup_kind_web">"网页文章"</string>
+    <string name="vern_setup_kind_study">"学习资料"</string>
 </resources>

@@ -7,7 +7,6 @@
     <string name="iv_streak_days">"%1$s일 연속"</string>
     <string name="iv_restore_streak">"연속 기록 복구"</string>
     <string name="iv_restores_left">"이번 달 %1$s회 남음"</string>
-    <string name="iv_goal">"내 목표"</string>
     <string name="iv_set_goal">"독서 목표 정하기"</string>
     <string name="iv_goal_books_year">"올해 읽은 책"</string>
     <string name="iv_goal_books_month">"이번 달 읽은 책"</string>
@@ -15,7 +14,6 @@
     <string name="iv_on_track">"순조로움"</string>
     <string name="iv_behind">"뒤처짐"</string>
     <string name="iv_reached">"달성"</string>
-    <string name="iv_remove_goal">"목표 삭제"</string>
     <string name="iv_review_month">"이번 달 독서"</string>
     <string name="iv_review_year">"올해 독서"</string>
     <string name="iv_review_read">"읽음"</string>
@@ -31,7 +29,6 @@
     <string name="iv_when_you_read">"읽는 시간대"</string>
     <string name="iv_books_in_period">"이 기간의 책"</string>
     <string name="iv_app_time">"이번 주 Vern 사용 시간: %1$s"</string>
-    <string name="iv_calendar">"캘린더"</string>
     <string name="iv_up_on_last_month">"지난달보다 ▲ %1$s"</string>
     <string name="iv_down_on_last_month">"지난달보다 ▼ %1$s"</string>
     <string name="iv_up_on_last_year">"작년보다 ▲ %1$s"</string>

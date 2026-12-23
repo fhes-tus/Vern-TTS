@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="ins_week">"Week"</string>
+    <string name="ins_later">"Later"</string>
+    <string name="ins_up_on_before">"▲ %1$s on the one before"</string>
+    <string name="ins_down_on_before">"▼ %1$s on the one before"</string>
+    <string name="ins_same_point">"Compared up to the same day"</string>
+    <string name="ins_goals">"Goals"</string>
+    <string name="ins_long_goal">"Long-term goal"</string>
+    <string name="ins_fewer">"Less"</string>
+    <string name="ins_more">"More"</string>
+    <string name="ins_rest_day">"Rest day, streak kept"</string>
+    <string name="ins_restored_day">"Restored day, streak kept"</string>
+    <string name="ins_books_count">"Books: %1$s · Finished: %2$s"</string>
+    <string name="ins_sort_recent">"Read recently"</string>
+    <string name="ins_sort_time">"Most time"</string>
+    <string name="ins_no_books_match">"No books here"</string>
+    <string name="ins_all_sessions">"See all"</string>
+    <string name="ins_not_finished">"Mark as not finished"</string>
+    <string name="ins_finish_date">"Change the finish date"</string>
+    <string name="ins_timer_on">"Timer on: %1$s"</string>
+    <string name="ins_edited">"edited"</string>
+    <string name="ins_by_hand">"added by hand"</string>
+    <string name="ins_not_counted">"not counted"</string>
+    <string name="ins_yesterday">"Yesterday"</string>
+    <string name="ins_day">"Day"</string>
+    <string name="ins_history_empty">"Nothing here yet. Reading and listening show up after a minute."</string>
+    <string name="ins_change_time">"Change the time"</string>
+    <string name="ins_minutes">"Minutes"</string>
+    <string name="ins_leave_out">"Leave out of totals"</string>
+    <string name="ins_use_measured">"Use the measured time again: %1$s"</string>
+    <string name="ins_delete_session">"Delete this session"</string>
+    <string name="ins_add_session">"Add a session"</string>
+    <string name="ins_timer_settings">"Timer settings"</string>
+    <string name="ins_timer_only">"Count reading only with a timer"</string>
+    <string name="ins_timer_only_detail">"Start a timer from a book in Books. Listening always counts."</string>
+    <string name="ins_idle">"Stop counting after"</string>
+    <string name="ins_idle_detail">"This is how long a page can stay open without a touch. Choose more if your pages are long."</string>
+    <string name="recently_opened">"Recently opened"</string>
+    <string name="ins_shelf_note">"The taller the book, the more time you gave it."</string>
+    <string name="ins_last_days">"Last 7 days"</string>
+</resources>

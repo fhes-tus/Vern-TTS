@@ -913,10 +913,6 @@ class DocumentRepository(context: Context, internal val dbHelper: VeritasDatabas
         return prefs.getString(KEY_USER_NAME, "")?.trim().orEmpty()
     }
 
-    fun saveUserName(name: String) {
-        prefs.edit { putString(KEY_USER_NAME, name.trim().take(48)) }
-    }
-
     fun loadReadingInterest(): String {
         return prefs.getString(KEY_READING_INTEREST, "Books & Novels") ?: "Books & Novels"
     }
@@ -1185,10 +1181,10 @@ class DocumentRepository(context: Context, internal val dbHelper: VeritasDatabas
         setHeroContinueDismissed(false)
         if (documentId == getDismissedHeroDocId()) setDismissedHeroDocId(null)
         dbHelper.updateDocumentProgress(documentId, currentIndex, System.currentTimeMillis())
-        // Reading to the last sentence finishes a book, as Listen reaching the end always did.
+        // Reading to the last sentence finishes a book, as Listen reaching the end does.
         val book = known?.takeIf { it.id == documentId && it.chunkCount > 0 } ?: dbHelper.getDocumentById(documentId, docsDir)
         book?.takeIf { ReaderTrackerMath.reachesEnd(currentIndex, it.chunkCount) }
-            ?.let { recordDocumentCompletion(it.id, it.title, System.currentTimeMillis()) }
+            ?.let { recordEndReached(it) }
         scheduleReadingWidgetRefresh(appContext)
     }
 

@@ -1,25 +1,23 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="vern_setup_welcome">Willkommen bei Vern</string>
-    <string name="vern_setup_welcome_body">Lies deine Bücher, PDFs und Artikel oder lass sie dir von Vern vorlesen.</string>
-    <string name="vern_setup_reading_body">Wähle die Kategorie, die du am häufigsten liest.</string>
-    <string name="vern_setup_listen">Stell dein Vorlesetempo ein</string>
-    <string name="vern_setup_listen_body">Spiele die Hörprobe ab und probiere mehrere Geschwindigkeiten aus.</string>
+    <string name="vern_setup_welcome_body">"Lies deine Bücher oder lass sie dir vorlesen."</string>
+    <string name="vern_setup_reading_body">"Wähle, was du am meisten liest."</string>
+    <string name="vern_setup_listen">"Finde dein Tempo"</string>
+    <string name="vern_setup_listen_body">"Spiel es ab und ändere dann das Tempo."</string>
     <string name="vern_setup_study">Mach dir beim Lesen Notizen</string>
-    <string name="vern_setup_study_body">Markiere eine Passage, schreibe eine Notiz oder erstelle Lernkarten zum Wiederholen.</string>
+    <string name="vern_setup_study_body">"Markiere eine Zeile, schreib eine Notiz oder mach Lernkarten."</string>
     <string name="vern_setup_assistant">KI-Assistent</string>
-    <string name="vern_setup_assistant_body">Wähle die App, die Vern öffnet, wenn du die KI fragst.</string>
-    <string name="vern_setup_ready">Deine Bibliothek ist bereit</string>
-    <string name="vern_setup_ready_body">Öffne Erstes Kapitel auf der Startseite. Dort kannst du Lektüre hinzufügen, das Vorlesetempo ändern, ein Lesezeichen setzen und eine Notiz schreiben.</string>
+    <string name="vern_setup_ready">"Wie sollen wir dich nennen?"</string>
+    <string name="vern_setup_ready_body">"Dein Name erscheint auf der Startseite. Du kannst das Feld leer lassen."</string>
     <string name="vern_setup_preview_script">Niemand hat größere Liebe als die, dass ein Mensch sein Leben für seine Freunde hingibt.</string>
     <string name="vern_setup_begin">Loslegen</string>
-    <string name="vern_setup_open">Einrichtung abschließen</string>
+    <string name="vern_setup_open">"Meine Bibliothek öffnen"</string>
     <string name="vern_setup_opening">Bibliothek wird geöffnet…</string>
     <string name="vern_setup_choose_assistant">Beim Teilen auswählen</string>
-    <string name="vern_setup_speed">Vorlesetempo</string>
     <string name="vern_setup_relaxed">Entspannt</string>
     <string name="vern_setup_natural">Natürlich</string>
-    <string name="vern_setup_faster">Schneller</string>
+    <string name="vern_setup_faster">"Schnell"</string>
     <string name="vern_setup_audio_unavailable">Die Hörprobe ist nicht verfügbar. Du kannst ein Tempo wählen und fortfahren.</string>
     <string name="vern_chapter_title">Erstes Kapitel</string>
     <string name="vern_chapter_progress">%1$d von %2$d erledigt</string>
@@ -27,7 +25,6 @@
     <string name="vern_chapter_finish_body">Deine Bibliothek, dein Vorlesetempo, dein Lesezeichen und deine Notiz warten auf dich.</string>
     <string name="vern_chapter_done">Aufgabe erledigt</string>
     <string name="vern_chapter_tour">Vern-Rundgang starten</string>
-    <string name="vern_chapter_tour_body">Öffne Erstes Kapitel auf der Startseite, um vier kurze Aufgaben und deinen Fortschritt zu sehen.</string>
     <string name="vern_chapter_hide">Auf der Startseite ausblenden</string>
     <string name="vern_chapter_close">Fertig</string>
     <string name="vern_chapter_import">Füge etwas zum Lesen hinzu</string>
@@ -48,4 +45,8 @@
     <string name="vern_chapter_note_action">Notiz schreiben</string>
     <string name="vern_setup_reading">Was liest du normalerweise?</string>
     <string name="vern_chapter_prompt">Tippe auf Erstes Kapitel, um loszulegen.</string>
+    <string name="vern_setup_kind_pdf">"PDFs und Fachtexte"</string>
+    <string name="vern_setup_kind_books">"Bücher und Romane"</string>
+    <string name="vern_setup_kind_web">"Webartikel"</string>
+    <string name="vern_setup_kind_study">"Lernstoff"</string>
 </resources>

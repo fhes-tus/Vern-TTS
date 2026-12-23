@@ -125,8 +125,7 @@ fun ClassicsCatalogContent(
             }
         }
         if (headerState == null) item("search") {
-            Row(Modifier.padding(horizontal = PageMargin).fillMaxWidth()
-                .onGloballyPositioned { com.veritas.reader.ui.OnboardingController.updateBounds("classics_shelves", it) },
+            Row(Modifier.padding(horizontal = PageMargin).fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 LibrarySearchField(controls.query, { controls.query = it }, menuString(com.veritas.reader.R.string.filter_search_classics), Modifier.weight(1f).testTag("classics_search"))
                 IconButton({ focusManager.clearFocus(); controls.listMode = !controls.listMode; scope.launch { listState.scrollToItem(0) } },

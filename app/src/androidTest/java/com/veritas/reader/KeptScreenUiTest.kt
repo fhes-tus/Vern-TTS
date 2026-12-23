@@ -139,7 +139,7 @@ class KeptScreenUiTest {
         context.getSharedPreferences("veritas_reader_library", 0).edit().putBoolean("battery_unrestricted_never_ask", true).commit()
         val book = repository.createDocument("Harbour road", (1..80).joinToString(" ") { "Sentence $it walks slowly to the harbour." }, "TXT")
         try {
-            rule.setContent { VeritasReaderApp(null, false) }
+            rule.setContent { VeritasReaderApp(null) }
             val model = androidx.lifecycle.ViewModelProvider(rule.activity)[com.veritas.reader.ui.ReaderViewModel::class.java]
             fun libraryTab() = rule.onNodeWithContentDescription("Library")
             fun exists(tag: String) = rule.onAllNodesWithTag(tag).fetchSemanticsNodes().isNotEmpty()

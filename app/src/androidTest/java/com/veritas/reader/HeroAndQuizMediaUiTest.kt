@@ -8,8 +8,6 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
@@ -55,9 +53,9 @@ class HeroAndQuizMediaUiTest {
         listOf(false to false, true to false, true to true).forEach { (night, reduce) ->
             rule.runOnIdle { dark = night; reduced = reduce }
             rule.onNodeWithText("Continue reading").assertIsDisplayed()
-            rule.onAllNodesWithText("The Complete Sherlock Holmes").assertCountEquals(2)
+            rule.onAllNodesWithText("The Complete Sherlock Holmes").assertCountEquals(1)
             // Index 16 is the seventeenth sentence in the 100-sentence fixture.
-            rule.onNodeWithText("17% through").performScrollTo().assertIsDisplayed()
+            rule.onNodeWithText("PDF · 17% through").performScrollTo().assertIsDisplayed()
             rule.onNodeWithText("Continue", useUnmergedTree = true).performScrollTo().performClick()
             val buttonText = mutableListOf<androidx.compose.ui.text.TextLayoutResult>()
             rule.onNodeWithText("Continue", useUnmergedTree = true).performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.GetTextLayoutResult) { it(buttonText) }

@@ -1,5 +1,6 @@
 package com.veritas.reader.ui.screens
 
+import androidx.compose.foundation.layout.Row
 import com.veritas.reader.ui.animateVeritasItem
 import androidx.compose.foundation.gestures.detectVerticalDragGestures
 import androidx.compose.foundation.layout.Arrangement
@@ -7,26 +8,14 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.safeDrawing
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.LibraryBooks
 import androidx.compose.material.icons.automirrored.filled.List
 import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.GridView
-import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -44,11 +33,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalLayoutDirection
-import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.veritas.reader.SavedDocument
-import com.veritas.reader.VeritasPackStyle
 import com.veritas.reader.trackerDateKey
 import com.veritas.reader.ui.OnboardingController
 import com.veritas.reader.ui.OnboardingStep
@@ -57,25 +43,6 @@ import java.util.Calendar
 import kotlinx.coroutines.delay
 import com.veritas.reader.ui.kit.Card
 import com.veritas.reader.ui.kit.TextButton
-
-/**
- * Responsive Home layout thresholds derived from minimum comfortable card widths:
- * - Featured Hero Card minimum width: 360.dp
- * - Compact Weekly Reading / Insights Card minimum width: 320.dp
- * - Inter-column gap: 16.dp
- * - Minimum horizontal outer gutters: 2 * 22.dp = 44.dp
- * Total two-column usable width threshold = 360 + 320 + 16 + 44 = 740.dp.
- * (Accommodates Samsung Galaxy A17 in landscape at ~800-860.dp usable width after cutout insets.)
- */
-private val HOME_MIN_HERO_CARD_WIDTH = 360.dp
-private val HOME_MIN_INSIGHTS_CARD_WIDTH = 320.dp
-private val HOME_TWO_COLUMN_GAP = 16.dp
-private val HOME_WIDE_MIN_GUTTER = 22.dp
-internal val HOME_TWO_COLUMN_BREAKPOINT: Dp =
-    HOME_MIN_HERO_CARD_WIDTH + HOME_MIN_INSIGHTS_CARD_WIDTH + HOME_TWO_COLUMN_GAP + (HOME_WIDE_MIN_GUTTER * 2)
-private val HOME_TWO_COLUMN_MAX_CONTENT_WIDTH = 1080.dp
-private val HOME_PORTRAIT_PHONE_THRESHOLD = 480.dp
-private val HOME_SINGLE_COLUMN_LANDSCAPE_MAX_WIDTH = 640.dp
 
 @Composable
 internal fun LibraryHomeTab(
@@ -163,51 +130,12 @@ internal fun LibraryHomeTab(
     )
 
     var lastRefreshAt by remember { mutableLongStateOf(0L) }
-    val layoutDirection = LocalLayoutDirection.current
-    val safeDrawingPadding = WindowInsets.safeDrawing.asPaddingValues()
-    val horizontalSafeInset = safeDrawingPadding.calculateLeftPadding(layoutDirection) +
-            safeDrawingPadding.calculateRightPadding(layoutDirection)
-
     BoxWithConstraints(modifier = modifier.fillMaxSize()) {
-        // Measure actual usable window width in dp (accounting for any horizontal cutout/navigation insets)
-        val usableWidth = (maxWidth - horizontalSafeInset).coerceAtLeast(320.dp)
-        val useTwoColumnFeatured = usableWidth >= HOME_TWO_COLUMN_BREAKPOINT
+        val baseGutter = com.veritas.reader.ui.kit.contentGutter(maxWidth, PageMargin, com.veritas.reader.ui.kit.homeWidth())
+        val twoCards = maxWidth >= 840.dp && showTodayCard
 
-        // Derive bounded content width and horizontal gutters:
-        // 1. Portrait phones (<= 480.dp): standard 18.dp horizontal padding.
-        // 2. Narrower landscape / small tablet fallback (480.dp .. < 740.dp): one balanced, centered
-        //    landscape-width column (~88% of usable width, capped at 640.dp, min 20.dp side gutters).
-        // 3. Wide / Galaxy A17 landscape & tablets (>= 740.dp): two-column featured layout bounded to 1080.dp max width.
-        val targetContentMaxWidth = when {
-            useTwoColumnFeatured -> HOME_TWO_COLUMN_MAX_CONTENT_WIDTH
-            usableWidth > HOME_PORTRAIT_PHONE_THRESHOLD ->
-                (usableWidth * 0.88f).coerceAtMost(HOME_SINGLE_COLUMN_LANDSCAPE_MAX_WIDTH)
-            else -> usableWidth
-        }
-        val baseGutter = when {
-            useTwoColumnFeatured -> HOME_WIDE_MIN_GUTTER
-            usableWidth > HOME_PORTRAIT_PHONE_THRESHOLD ->
-                ((usableWidth - targetContentMaxWidth) / 2f).coerceAtLeast(20.dp)
-            else -> PageMargin
-        }
-
-        val classicsIndex = (if (useTwoColumnFeatured) 1 else 2) +
-            (if (recentBooks.isNotEmpty()) 1 else 0) + (if (firstChapter != null) 1 else 0)
-        val reduceMotion = com.veritas.reader.ui.VeritasMotion.scheme.reduceMotion
-        LaunchedEffect(OnboardingController.activeStep, classicsIndex, firstChapter != null, homeVisible, uiState.showFirstChapterPrompt) {
-            if (!homeVisible) return@LaunchedEffect
-            if (uiState.showFirstChapterPrompt && firstChapter != null) {
-                homeListState.scrollToItem(0)
-                return@LaunchedEffect
-            }
-            when (OnboardingController.activeStep) {
-                OnboardingStep.CHECKLIST_SPOTLIGHT -> if (firstChapter != null) homeListState.scrollToItem(0)
-                OnboardingStep.CLASSICS_SPOTLIGHT -> {
-                    if (reduceMotion) homeListState.scrollToItem(classicsIndex)
-                    else homeListState.animateScrollToItem(classicsIndex)
-                }
-                else -> Unit
-            }
+        LaunchedEffect(firstChapter != null, homeVisible, uiState.showFirstChapterPrompt) {
+            if (homeVisible && uiState.showFirstChapterPrompt && firstChapter != null) homeListState.scrollToItem(0)
         }
 
         LazyColumn(
@@ -232,117 +160,57 @@ internal fun LibraryHomeTab(
                         },
                         onDragCancel = { pull = 0f }
                     )
-                }
-                .padding(horizontal = baseGutter),
+                },
             state = homeListState,
             // Room above the first card for its relief, which the list would otherwise cut off.
-            contentPadding = PaddingValues(top = 16.dp, bottom = floatingBottomPadding + 24.dp),
+            contentPadding = PaddingValues(start = baseGutter, end = baseGutter, top = 16.dp, bottom = floatingBottomPadding + 24.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
             if (firstChapter != null) {
                 item(key = "first-chapter") {
-                    Box(Modifier.widthIn(max = targetContentMaxWidth)) { firstChapter() }
+                    firstChapter()
                 }
             }
 
-            if (useTwoColumnFeatured) {
-                // Wide layout (including Galaxy A17 landscape & tablets):
-                // Two-column top section with Hero Card alongside compact Insights Card.
-                // Both cards size naturally from Alignment.Top without forced equal height inflation.
-                item(key = "continue") {
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .widthIn(max = targetContentMaxWidth),
-                        horizontalArrangement = Arrangement.spacedBy(HOME_TWO_COLUMN_GAP),
-                        verticalAlignment = Alignment.Top
-                    ) {
-                        Column(
-                            modifier = Modifier
-                                .weight(0.54f)
-                                .staggeredEntrance(1)
-                        ) {
-                            VeritasHomeHeroCard(
-                                continueDocument,
-                                weeklyBook.takeIf { showWeeklyPick },
-                                heroColors,
-                                onOpenDocument,
-                                onClearContinueDocument,
-                                onShowImportSheet,
-                                onPreviewClassic = { previewClassicBook = it },
-                                onShowDetails = onShowDetails
-                            )
-                        }
-                        Column(
-                            modifier = Modifier
-                                .weight(0.46f)
-                                .staggeredEntrance(2)
-                        ) {
-                            if (showTodayCard) {
-                                HomeTodayLine(
-                                    todayMillis = todayMillis,
-                                    goalMinutes = goalMinutes,
-                                    currentStreak = tracker.currentStreak,
-                                    onEditGoal = { showGoalPicker = true },
-                                    onOpenInsights = onShowReadingStatsHome
-                                )
-                            } else {
-                                TextButton(
-                                    onClick = { showGoalPicker = true },
-                                    modifier = Modifier.fillMaxWidth()
-                                ) {
-                                    Text(com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.ui_set_a_daily_reading_goal))
-                                }
-                            }
-                        }
-                    }
+            item(key = "continue") {
+                Row(Modifier.fillMaxWidth().staggeredEntrance(1), Arrangement.spacedBy(16.dp)) {
+                    Column(Modifier.weight(1.5f)) { VeritasHomeHeroCard(
+                        continueDocument,
+                        weeklyBook.takeIf { showWeeklyPick },
+                        heroColors,
+                        onOpenDocument,
+                        onClearContinueDocument,
+                        onShowImportSheet,
+                        onPreviewClassic = { previewClassicBook = it },
+                        onShowDetails = onShowDetails
+                    ) }
+                    if (twoCards) Box(Modifier.weight(1f)) { ReaderTrackerSidebarCard(tracker, onShowReadingStatsHome, inset = false) }
                 }
-            } else {
-                // Single-column layout (portrait phones & balanced centered narrower landscape fallback)
-                item(key = "continue") {
-                    Column(
+            }
+            if (showTodayCard) {
+                item(key = "today") {
+                    Box(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .widthIn(max = targetContentMaxWidth)
-                            .staggeredEntrance(1)
                     ) {
-                        VeritasHomeHeroCard(
-                            continueDocument,
-                            weeklyBook.takeIf { showWeeklyPick },
-                            heroColors,
-                            onOpenDocument,
-                            onClearContinueDocument,
-                            onShowImportSheet,
-                            onPreviewClassic = { previewClassicBook = it },
-                            onShowDetails = onShowDetails
+                        HomeTodayLine(
+                            todayMillis = todayMillis,
+                            goalMinutes = goalMinutes,
+                            currentStreak = tracker.currentStreak,
+                            onEditGoal = { showGoalPicker = true },
+                            onOpenInsights = onShowReadingStatsHome,
+                            modifier = Modifier.staggeredEntrance(2)
                         )
                     }
                 }
-                if (showTodayCard) {
-                    item(key = "today") {
-                        Box(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .widthIn(max = targetContentMaxWidth)
-                        ) {
-                            HomeTodayLine(
-                                todayMillis = todayMillis,
-                                goalMinutes = goalMinutes,
-                                currentStreak = tracker.currentStreak,
-                                onEditGoal = { showGoalPicker = true },
-                                onOpenInsights = onShowReadingStatsHome,
-                                modifier = Modifier.staggeredEntrance(2)
-                            )
-                        }
-                    }
-                } else {
-                    item(key = "goal-prompt") {
-                        Box(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .widthIn(max = targetContentMaxWidth)
-                        ) {
+            } else {
+                item(key = "goal-prompt") {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                    ) {
+                        TeachButton(VernTip.DAILY_GOAL) {
                             TextButton(
                                 onClick = { showGoalPicker = true },
                                 modifier = Modifier.fillMaxWidth()
@@ -356,7 +224,7 @@ internal fun LibraryHomeTab(
 
             if (recentBooks.isNotEmpty()) {
                 item(key = "recent-books") {
-                    Column(Modifier.fillMaxWidth().widthIn(max = targetContentMaxWidth)) {
+                    Column(Modifier.fillMaxWidth()) {
                         SectionHeader(menuString(com.veritas.reader.R.string.ui_recent_books), action = menuString(com.veritas.reader.R.string.ui_see_all_2941c5c)) {
                             onNavigateToTab(VeritasHomeTab.LIBRARY)
                         }
@@ -378,10 +246,9 @@ internal fun LibraryHomeTab(
             }
 
             item(key = "classics") {
-                Box(Modifier.fillMaxWidth().widthIn(max = targetContentMaxWidth).staggeredEntrance(4)) {
+                Box(Modifier.fillMaxWidth().staggeredEntrance(4)) {
                     SheetGroup {
                         SheetItem(menuString(com.veritas.reader.R.string.l10n_explore_the_classics), menuString(com.veritas.reader.R.string.l10n_find_your_next_read),
-                            Modifier.onGloballyPositioned { OnboardingController.updateBounds("classics_catalog_card", it) },
                             leading = { ColourfulIcon(Icons.AutoMirrored.Filled.LibraryBooks, 0) }, onClick = onOpenClassicsCatalog)
                         if (documents.isNotEmpty() || showWeeklyPick) SheetItem(menuString(com.veritas.reader.R.string.ui_add_a_book_or_document),
                             leading = { ColourfulIcon(Icons.Filled.Add, 2) }, onClick = onShowImportSheet)

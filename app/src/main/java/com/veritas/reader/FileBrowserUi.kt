@@ -9,7 +9,6 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -34,7 +33,6 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.List
 import androidx.compose.material.icons.filled.Check
-import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.GridView
 import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material.icons.filled.KeyboardArrowUp
@@ -78,7 +76,6 @@ import androidx.compose.ui.window.DialogWindowProvider
 import com.veritas.reader.VernDialog as Dialog
 import com.veritas.reader.ui.kit.Button
 import com.veritas.reader.ui.kit.DropdownMenu
-import com.veritas.reader.ui.kit.FilledTonalButton
 import com.veritas.reader.ui.kit.FilterChip
 import com.veritas.reader.ui.kit.TextButton
 import com.veritas.reader.ui.kit.vernWell
@@ -284,11 +281,11 @@ internal fun FileBrowserDialog(
             contentAlignment = Alignment.TopCenter
         ) {
                 BoxWithConstraints(
-                    modifier.widthIn(max = 960.dp).fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing)
+                    modifier.widthIn(max = com.veritas.reader.ui.kit.gridWidth()).fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing)
                 ) {
-                val columnCount = when { maxWidth >= 840.dp -> 4; maxWidth >= 600.dp -> 3; else -> 2 }
+                val columnCount = when { maxWidth >= 900.dp -> 5; maxWidth >= 600.dp -> 3; else -> 2 }
                 val density = LocalDensity.current
-                val headerHeightLimit = maxHeight * .5f
+                val headerHeightLimit = maxHeight * if (com.veritas.reader.ui.kit.isShortWindow()) .65f else .5f
                 var browseHeight by remember { mutableIntStateOf(0) }
                 val browseClearance = with(density) { browseHeight.toDp() } + 44.dp
                 Column(

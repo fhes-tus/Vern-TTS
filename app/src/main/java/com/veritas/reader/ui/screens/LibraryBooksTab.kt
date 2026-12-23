@@ -196,6 +196,7 @@ internal fun LibraryBooksTab(
     val reduceMotion = VeritasMotion.scheme.reduceMotion
     val haptic = LocalHapticFeedback.current
     val reorder = rememberLibraryReorderState()
+    val tipContext = androidx.compose.ui.platform.LocalContext.current
     LaunchedEffect(visibleDocuments) { onVisibleDocumentIds(visibleDocuments.map { it.id }) }
     var localDocuments by remember(visibleDocuments) { mutableStateOf(visibleDocuments) }
 
@@ -232,7 +233,7 @@ internal fun LibraryBooksTab(
                                                     if (from < 0 || to < 0 || !canReorderLibraryDocuments(localDocuments[from], localDocuments[to])) false
                                                     else { localDocuments = localDocuments.toMutableList().apply { add(to, removeAt(from)) }; true }
                                                 },
-                                                onDrop = { onReorderDocuments(localDocuments) })
+                                                onDrop = { VernTips.markSeen(tipContext, VernTip.ARRANGE); onReorderDocuments(localDocuments) })
                                             .pointerInput(libraryListState) {
                                                 var pullDistance = 0f
                                                 detectVerticalDragGestures(
@@ -338,14 +339,7 @@ internal fun LibraryBooksTab(
                                 onSetCollection = { onSetCollection(doc) },
                                 onShowDetails = { onShowDetails(doc) },
                                 modifier = Modifier.width(tileWidth)
-                                    .libraryReorderItem(reorder, doc.id, localDocuments.indexOf(doc), reduceMotion)
-                                    .then(
-                                        if (doc == localDocuments.firstOrNull()) {
-                                            Modifier.onGloballyPositioned { OnboardingController.updateBounds("document_card_0", it) }
-                                        } else {
-                                            Modifier
-                                        }
-                                    ),
+                                    .libraryReorderItem(reorder, doc.id, localDocuments.indexOf(doc), reduceMotion),
                                 onManageLists = { onManageLists(doc) },
                                 sharedTransitionScope = sharedTransitionScope,
                                 animatedVisibilityScope = animatedVisibilityScope
@@ -382,14 +376,7 @@ internal fun LibraryBooksTab(
                         onShowDetails = { onShowDetails(doc) },
                         onManageLists = { onManageLists(doc) },
                         modifier = Modifier
-                            .libraryReorderItem(reorder, doc.id, localDocuments.indexOf(doc), reduceMotion)
-                            .then(
-                                if (doc == localDocuments.firstOrNull()) {
-                                    Modifier.onGloballyPositioned { OnboardingController.updateBounds("document_card_0", it) }
-                                } else {
-                                    Modifier
-                                }
-                            ),
+                            .libraryReorderItem(reorder, doc.id, localDocuments.indexOf(doc), reduceMotion),
                         sharedTransitionScope = sharedTransitionScope,
                         animatedVisibilityScope = animatedVisibilityScope
                     )

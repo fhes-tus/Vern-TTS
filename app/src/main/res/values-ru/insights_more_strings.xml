@@ -7,7 +7,6 @@
     <string name="iv_streak_days">"Серия: %1$s дн."</string>
     <string name="iv_restore_streak">"Восстановить серию"</string>
     <string name="iv_restores_left">"Осталось в этом месяце: %1$s"</string>
-    <string name="iv_goal">"Ваша цель"</string>
     <string name="iv_set_goal">"Поставить цель"</string>
     <string name="iv_goal_books_year">"Книг в этом году"</string>
     <string name="iv_goal_books_month">"Книг в этом месяце"</string>
@@ -15,7 +14,6 @@
     <string name="iv_on_track">"По плану"</string>
     <string name="iv_behind">"Отстаёте"</string>
     <string name="iv_reached">"Достигнута"</string>
-    <string name="iv_remove_goal">"Убрать цель"</string>
     <string name="iv_review_month">"Ваш месяц чтения"</string>
     <string name="iv_review_year">"Ваш год чтения"</string>
     <string name="iv_review_read">"прочитано"</string>
@@ -31,7 +29,6 @@
     <string name="iv_when_you_read">"Когда вы читаете"</string>
     <string name="iv_books_in_period">"Книги за этот период"</string>
     <string name="iv_app_time">"Время в Vern на этой неделе: %1$s"</string>
-    <string name="iv_calendar">"Календарь"</string>
     <string name="iv_up_on_last_month">"▲ на %1$s больше, чем в прошлом месяце"</string>
     <string name="iv_down_on_last_month">"▼ на %1$s меньше, чем в прошлом месяце"</string>
     <string name="iv_up_on_last_year">"▲ на %1$s больше, чем в прошлом году"</string>

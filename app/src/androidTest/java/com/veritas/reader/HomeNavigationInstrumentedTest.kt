@@ -88,7 +88,7 @@ class HomeNavigationInstrumentedTest {
                 awaitSelected(label)
                 org.junit.Assert.assertEquals("Swiping must retain the page viewport", viewportHeight,
                     compose.onNodeWithTag("home_pager").fetchSemanticsNode().boundsInRoot.height, 1f)
-                if (index == 0) awaitLibrarySection("Added")
+                if (index == 0) awaitLibrarySection("My books")
                 if (index == 1) awaitLibrarySection("Discover")
             }
             compose.onAllNodes(isDialog()).assertCountEquals(0)
@@ -107,8 +107,8 @@ class HomeNavigationInstrumentedTest {
             awaitSelected("Home")
             tab("Library").performClick()
             awaitSelected("Library")
-            compose.onNode(librarySection("Added")).performClick()
-            awaitLibrarySection("Added")
+            compose.onNode(librarySection("My books")).performClick()
+            awaitLibrarySection("My books")
             val viewportHeight = compose.onNodeWithTag("home_pager").fetchSemanticsNode().boundsInRoot.height
             compose.onNodeWithTag("home_pager").performTouchInput {
                 down(androidx.compose.ui.geometry.Offset(right - 10, centerY))

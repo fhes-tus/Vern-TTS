@@ -18,11 +18,6 @@
     <string name="language_explanation" formatted="false">"Choisissez la langue des menus et des commandes."</string>
     <string name="language_follow_device" formatted="false">"Utiliser la langue du téléphone"</string>
     <string name="language_preview_notice" formatted="false">"Ces traductions préliminaires peuvent contenir de l’anglais. La langue des livres et des voix reste indépendante."</string>
-    <string name="reading_goal_target">"Objectif : %1$s"</string>
-    <string name="reading_less_than_minute" formatted="false">"Moins d’une minute"</string>
-    <string name="reading_next_statistic" formatted="false">"Statistique de lecture suivante"</string>
-    <string name="reading_previous_statistic" formatted="false">"Statistique de lecture précédente"</string>
-    <string name="reading_statistic_position">"Statistique %1$d sur %2$d"</string>
     <string name="ui_a_new_classic_every_monday" formatted="false">"Un nouveau classique chaque lundi"</string>
     <string name="ui_about" formatted="false">"À propos"</string>
     <string name="ui_accessibility" formatted="false">"Accessibilité"</string>
@@ -65,7 +60,6 @@
     <string name="ui_daily_reading_goal" formatted="false">"Objectif quotidien de lecture"</string>
     <string name="ui_dark" formatted="false">"Sombre"</string>
     <string name="ui_data_backup" formatted="false">"Données et sauvegarde"</string>
-    <string name="ui_days_with_reading" formatted="false">"Jours de lecture"</string>
     <string name="ui_default" formatted="false">"Par défaut"</string>
     <string name="ui_delete" formatted="false">"Supprimer"</string>
     <string name="ui_delete_note" formatted="false">"Supprimer la note"</string>
@@ -74,7 +68,6 @@
     <string name="ui_discard" formatted="false">"Abandonner"</string>
     <string name="ui_dismiss" formatted="false">"Fermer"</string>
     <string name="ui_dismiss_continue_reading" formatted="false">"Masquer la reprise de lecture"</string>
-    <string name="ui_dismiss_tour" formatted="false">"Fermer la visite"</string>
     <string name="ui_display_theme" formatted="false">"Thème d’affichage"</string>
     <string name="ui_done" formatted="false">"Terminé"</string>
     <string name="ui_download" formatted="false">"Télécharger"</string>
@@ -86,7 +79,6 @@
     <string name="ui_export_audio" formatted="false">"Exporter l’audio"</string>
     <string name="ui_favorites" formatted="false">"Favoris"</string>
     <string name="ui_file_browser" formatted="false">"Explorateur de fichiers"</string>
-    <string name="ui_finish" formatted="false">"Terminer"</string>
     <string name="ui_finished" formatted="false">"Terminé"</string>
     <string name="ui_flashcards" formatted="false">"Fiches de révision"</string>
     <string name="ui_font" formatted="false">"Police"</string>
@@ -139,13 +131,11 @@
     <string name="ui_queue" formatted="false">"File d’attente"</string>
     <string name="ui_quizzes" formatted="false">"Quiz"</string>
     <string name="ui_read" formatted="false">"Lire"</string>
-    <string name="ui_read_at_your_own_pace" formatted="false">"Lisez à votre rythme"</string>
     <string name="ui_reading" formatted="false">"Lecture"</string>
     <string name="ui_reading_goal_reduce_motion_contrast" formatted="false">"Objectif de lecture, animations et contraste"</string>
     <string name="ui_ready_to_begin" formatted="false">"Prêt à commencer"</string>
     <string name="ui_recent_books" formatted="false">"Livres récents"</string>
     <string name="ui_record_sound_file" formatted="false">"Créer un fichier audio"</string>
-    <string name="ui_recorded_reading_time" formatted="false">"Temps de lecture enregistré"</string>
     <string name="ui_remove" formatted="false">"Retirer"</string>
     <string name="ui_remove_from_queue_3d2dc52" formatted="false">"Retirer de la file"</string>
     <string name="ui_rename" formatted="false">"Renommer"</string>
@@ -181,24 +171,16 @@
     <string name="ui_text_size" formatted="false">"Taille du texte"</string>
     <string name="ui_this_week" formatted="false">"Cette semaine"</string>
     <string name="ui_title" formatted="false">"Titre"</string>
-    <string name="ui_to_your_target" formatted="false">"Avant votre objectif"</string>
     <string name="ui_today" formatted="false">"Aujourd’hui"</string>
-    <string name="ui_today_s_reading" formatted="false">"Lecture du jour"</string>
-    <string name="ui_today_s_target_complete" formatted="false">"Objectif du jour atteint"</string>
-    <string name="ui_try_again" formatted="false">"Réessayer"</string>
     <string name="ui_tutorial" formatted="false">"Tutoriel"</string>
     <string name="ui_unpin" formatted="false">"Désépingler"</string>
-    <string name="ui_user_manual" formatted="false">"Manuel d’utilisation"</string>
     <string name="ui_vocabulary" formatted="false">"Vocabulaire"</string>
     <string name="ui_voice_3091c84" formatted="false">"Voix"</string>
     <string name="ui_voice_audio" formatted="false">"Voix et audio"</string>
     <string name="ui_voice_studio" formatted="false">"Studio vocal"</string>
     <string name="ui_voices" formatted="false">"Voix"</string>
-    <string name="ui_weekly_reading" formatted="false">"Lecture de la semaine"</string>
-    <string name="ui_with_recorded_reading" formatted="false">"Avec une lecture enregistrée"</string>
     <string name="ui_write_note_96dcbf1" formatted="false">"Écrire une note"</string>
     <string name="ui_your_next_read_starts_here" formatted="false">"Votre prochaine lecture commence ici"</string>
-    <string name="ui_your_reading_today" formatted="false">"Votre lecture aujourd’hui"</string>
     <string name="widget_ready" formatted="false">"Prêt"</string>
     <string name="play_update_available">Mise à jour disponible sur Google Play</string>
     <string name="play_update_description">Une nouvelle version de Vern est disponible. Ouvrez Google Play pour la mettre à jour.</string>

@@ -134,10 +134,6 @@
     <string name="highlight_sheet_title_existing">बुकमार्क विकल्प</string>
     <string name="highlight_pick_colour">हाइलाइट का रंग चुनें</string>
     <string name="colour_pink">गुलाबी</string>
-    <string name="listen_hint_title">सुनने के इशारे</string>
-    <string name="listen_hint_cover">• पाठ पर जाने के लिए कवर पर टैप करें\n• साथ सुनने के लिए चलाएँ दबाएँ</string>
-    <string name="listen_hint_text">• एक बार टैप: किताब का कवर दिखाएँ\n• दो बार टैप: उस वाक्य से चलाएँ\n• दबाकर रखें: साझा करने के लिए वाक्य चुनें</string>
-    <string name="listen_hint_got_it">समझ गया</string>
     <string name="listen_narration_mode">कथा मोड</string>
     <string name="listen_select_for_quote">उद्धरण के लिए चुनें</string>
     <string name="toast_voice_start_failed">यह आवाज़ शुरू नहीं हो सकी। मेमोरी खाली करने के लिए दूसरे ऐप बंद करें, फिर कोशिश करें।</string>
@@ -164,7 +160,6 @@
     <string name="palette_snow">बर्फ़</string>
     <string name="review_share_title">अपनी समीक्षा साझा करें</string>
     <string name="review_choose_colour">कार्ड का रंग</string>
-    <string name="insights_corrected_original">सुधारा गया · मूल %1$s</string>
     <string name="insights_export_history">पढ़ने का इतिहास निर्यात करें</string>
     <string name="insights_export_failed">पढ़ने का इतिहास निर्यात नहीं हो सका।</string>
     <string name="storage_phone_free">इस फ़ोन पर %1$s खाली</string>

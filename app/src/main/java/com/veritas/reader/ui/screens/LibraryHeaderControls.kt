@@ -44,21 +44,24 @@ internal fun LibraryHeaderActions(
     classics: ClassicsHeaderState, searchExpanded: Boolean, onSearch: () -> Unit,
     onReadingLists: () -> Unit, onReadingHistory: () -> Unit
 ) {
+    val context = androidx.compose.ui.platform.LocalContext.current
     var viewMenu by remember { mutableStateOf(false) }
     LaunchedEffect(section) { viewMenu = false }
     Box {
-        IconButton({ if (section == LibrarySection.CLASSICS) classics.listMode = !classics.listMode else viewMenu = true },
-            Modifier.testTag(if (section == LibrarySection.CLASSICS) "classics_view_mode" else "library_view_mode")) {
-            val grid = if (section == LibrarySection.CLASSICS) !classics.listMode else viewMode == LibraryViewMode.TILES
-            Icon(if (grid) Icons.Default.GridView else Icons.AutoMirrored.Filled.List, com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.ui_view_mode), Modifier.size(20.dp))
+        TeachButton(VernTip.COLLECTIONS, here = section == LibrarySection.MY_LIBRARY, menu = true) {
+            IconButton({ if (section == LibrarySection.CLASSICS) classics.listMode = !classics.listMode else viewMenu = true },
+                Modifier.testTag(if (section == LibrarySection.CLASSICS) "classics_view_mode" else "library_view_mode")) {
+                val grid = if (section == LibrarySection.CLASSICS) !classics.listMode else viewMode == LibraryViewMode.TILES
+                Icon(if (grid) Icons.Default.GridView else Icons.AutoMirrored.Filled.List, com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.ui_view_mode), Modifier.size(20.dp))
+            }
         }
         DropdownMenu(viewMenu, { viewMenu = false }) {
             LibraryViewMode.entries.forEach { mode ->
                 DropdownMenuItem({ Text(com.veritas.reader.ui.screens.localizedCatalogLabel(mode.label)) }, { onViewMode(mode); viewMenu = false })
             }
             Spacer(Modifier.height(8.dp))
-            DropdownMenuItem({ Text(com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.ui_collections)) }, { viewMenu = false; onReadingLists() })
-            DropdownMenuItem({ Text(com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.ui_reading_history)) }, { viewMenu = false; onReadingHistory() })
+            DropdownMenuItem({ Text(com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.ui_collections)) }, { viewMenu = false; VernTips.markSeen(context, VernTip.COLLECTIONS); onReadingLists() })
+            DropdownMenuItem({ Text(com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.recently_opened)) }, { viewMenu = false; onReadingHistory() })
         }
     }
     IconButton(onSearch, Modifier.testTag("library_search_toggle")) {
@@ -136,7 +139,9 @@ internal fun LibrarySortControl(sort: String, onSort: (String) -> Unit) {
     var expanded by remember { mutableStateOf(false) }
     Row(horizontalArrangement = Arrangement.End) {
         Box {
-            TextButton({ expanded = true }) { Text(menuString(com.veritas.reader.R.string.l10n_dynamic_090, localizedCatalogLabel(sort))) }
+            TeachButton(VernTip.SORT, VernTip.ARRANGE) {
+                TextButton({ expanded = true }) { Text(menuString(com.veritas.reader.R.string.l10n_dynamic_090, localizedCatalogLabel(sort))) }
+            }
             DropdownMenu(expanded, { expanded = false }) {
                 listOf("Updated", "Newest", "Title", "Progress", "Type").forEach { value ->
                     DropdownMenuItem({ Text(localizedCatalogLabel(value)) }, { onSort(value); expanded = false })

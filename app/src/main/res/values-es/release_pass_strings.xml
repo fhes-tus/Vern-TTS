@@ -134,10 +134,6 @@
     <string name="highlight_sheet_title_existing">Opciones del marcador</string>
     <string name="highlight_pick_colour">Elige un color de resaltado</string>
     <string name="colour_pink">Rosa</string>
-    <string name="listen_hint_title">Gestos de escucha</string>
-    <string name="listen_hint_cover">• Toca la portada para ver el texto\n• Toca Reproducir para escuchar</string>
-    <string name="listen_hint_text">• Un toque: ver la portada\n• Dos toques: reproducir desde esa frase\n• Mantener pulsado: elegir una frase para compartir</string>
-    <string name="listen_hint_got_it">Entendido</string>
     <string name="listen_narration_mode">Modo de narración</string>
     <string name="listen_select_for_quote">Seleccionar para una cita</string>
     <string name="toast_voice_start_failed">Esta voz no pudo iniciarse. Cierra otras apps para liberar memoria e inténtalo de nuevo.</string>
@@ -164,7 +160,6 @@
     <string name="palette_snow">Nieve</string>
     <string name="review_share_title">Comparte tu resumen</string>
     <string name="review_choose_colour">Color de la tarjeta</string>
-    <string name="insights_corrected_original">Corregido · original %1$s</string>
     <string name="insights_export_history">Exportar historial de lectura</string>
     <string name="insights_export_failed">No se pudo exportar el historial de lectura.</string>
     <string name="storage_phone_free">%1$s libres en este teléfono</string>

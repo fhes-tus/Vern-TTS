@@ -1,5 +1,6 @@
 package com.veritas.reader.ui.screens
 
+import androidx.compose.foundation.layout.navigationBarsPadding
 import com.veritas.reader.readerTextFontId
 
 import android.app.Activity
@@ -208,7 +209,6 @@ fun ReaderScreen(
     onShareToAi: (ShareScope, ReaderTextSelection?, IntRange?, Boolean) -> Unit = { _, _, _, _ -> },
     showShareToAi: Boolean = false,
     onDismissShareToAi: () -> Unit = {},
-    onDismissGestureTipsPermanently: () -> Unit = {},
     sharedTransitionScope: androidx.compose.animation.SharedTransitionScope? = null,
     animatedVisibilityScope: androidx.compose.animation.AnimatedVisibilityScope? = null,
     onReadingSettingsChange: (com.veritas.reader.ReaderSettings) -> Unit = {}
@@ -273,8 +273,6 @@ fun ReaderScreen(
     TrackReaderOverlay(if (showAudioMode) "listen" else "main",
         showTools || showDocumentDetails || showBookmarks || showOutline || showJumpToPageDialog ||
             showShareToAiSheet || colorPaletteTargetIndexes != null)
-    var sessionGestureTipsDismissed by rememberSaveable(document.id) { mutableStateOf(false) }
-    val showGestureTips = readerSettings.showGestureTips && !sessionGestureTipsDismissed
     var interactionTrigger by remember { mutableLongStateOf(0L) }
     LaunchedEffect(showShareToAi) {
         if (showShareToAi) {
@@ -378,10 +376,11 @@ fun ReaderScreen(
     val currentPageNumber = remember(readerModel.sentences, currentIndex) {
         readerModel.sentences.getOrNull(currentIndex)?.pageNumber ?: 1
     }
+    val twoPages = showsTwoPages(readerSettings)
     val pagerState = rememberPagerState(
-        initialPage = (pageItems.indexOfFirst { it.pageNumber == currentPageNumber }.takeIf { it >= 0 } ?: (currentPageNumber - 1))
-            .coerceIn(0, (pageItems.size - 1).coerceAtLeast(0))
-    ) { pageItems.size.coerceAtLeast(1) }
+        initialPage = leftPage((pageItems.indexOfFirst { it.pageNumber == currentPageNumber }.takeIf { it >= 0 } ?: (currentPageNumber - 1))
+            .coerceIn(0, (pageItems.size - 1).coerceAtLeast(0)), twoPages)
+    ) { pagerPages(pageItems.size, twoPages) }
     val continuous = readerSettings.readingLayout == "scroll"
     val continuousState = rememberLazyListState(initialFirstVisibleItemIndex = pagerState.currentPage)
     var manualScrollSentence by remember(document.id) { mutableStateOf<Int?>(null) }
@@ -389,6 +388,7 @@ fun ReaderScreen(
     val coroutineScope = rememberCoroutineScope()
 
     val latestIsPlaying = rememberUpdatedState(isPlaying)
+    val latestTwoPages = rememberUpdatedState(twoPages)
     val latestCurrentIndex = rememberUpdatedState(currentIndex)
     val latestPageItems = rememberUpdatedState(pageItems)
     val latestSentences = rememberUpdatedState(readerModel.sentences)
@@ -397,14 +397,14 @@ fun ReaderScreen(
             onSentenceClick(idx)
         }
     }
-    val handleJumpToDestination: (Int?, Int) -> Unit = remember(onSentenceClick) {
+    val handleJumpToDestination: (Int?, Int) -> Unit = remember(onSentenceClick, continuous, twoPages) {
         { targetPageNum, targetSentenceIdx ->
             if (targetPageNum != null) {
                 val pageIdx = (latestPageItems.value.indexOfFirst { it.pageNumber == targetPageNum }
                     .takeIf { it >= 0 } ?: (targetPageNum - 1))
                     .coerceIn(0, (latestPageItems.value.size - 1).coerceAtLeast(0))
                 coroutineScope.launch {
-                    if (continuous) continuousState.scrollToItem(pageIdx) else pagerState.scrollToPage(pageIdx)
+                    if (continuous) continuousState.scrollToItem(pageIdx) else pagerState.scrollToPage(leftPage(pageIdx, twoPages))
                 }
             }
             onSentenceClick(targetSentenceIdx)
@@ -417,13 +417,14 @@ fun ReaderScreen(
         }
     }
 
-    val curlPages = readerSettings.pageTurnStyle == "flip" && !readerSettings.reduceMotion
+    val curlPages = readerSettings.pageTurnStyle == "flip" && !readerSettings.reduceMotion && !twoPages
     val pageSyncMotion = VeritasMotion.spatialSlow<Float>()
     // The page curl follows the finger from where it takes the page (CornerPageCurl.kt, owner 21 December 2026).
     val cornerCurl = rememberCornerCurlState(pagerState)
     val readerRtl = androidx.compose.ui.platform.LocalLayoutDirection.current == androidx.compose.ui.unit.LayoutDirection.Rtl
 
-    suspend fun navigateReaderPage(target: Int) {
+    suspend fun navigateReaderPage(page: Int) {
+        val target = leftPage(page, twoPages)
         when {
             readerSettings.reduceMotion || readerSettings.pageTurnStyle == "none" ->
                 pagerState.scrollToPage(target)
@@ -440,10 +441,15 @@ fun ReaderScreen(
         }
     }
 
-    LaunchedEffect(currentPageNumber, pageItems.size, selectedTextSelection != null, continuous) {
+    // Turning the tablet to its side can find an odd page at the left.
+    LaunchedEffect(twoPages) {
+        if (twoPages && pagerState.currentPage % 2 != 0) pagerState.scrollToPage(leftPage(pagerState.currentPage, true))
+    }
+
+    LaunchedEffect(currentPageNumber, pageItems.size, selectedTextSelection != null, continuous, twoPages) {
         if (selectedTextSelection != null || selectedTextView?.hasSelection() == true) return@LaunchedEffect
-        val targetPage = (pageItems.indexOfFirst { it.pageNumber == currentPageNumber }.takeIf { it >= 0 } ?: (currentPageNumber - 1))
-            .coerceIn(0, (pageItems.size - 1).coerceAtLeast(0))
+        val targetPage = leftPage((pageItems.indexOfFirst { it.pageNumber == currentPageNumber }.takeIf { it >= 0 } ?: (currentPageNumber - 1))
+            .coerceIn(0, (pageItems.size - 1).coerceAtLeast(0)), twoPages)
         if (continuous) {
             if (manualScrollSentence != currentIndex) continuousState.scrollToItem(targetPage)
             return@LaunchedEffect
@@ -503,7 +509,9 @@ fun ReaderScreen(
     val spokenPageIdx = (pageItems.indexOfFirst { it.pageNumber == currentPageNumber }.takeIf { it >= 0 } ?: (currentPageNumber - 1))
         .coerceIn(0, (pageItems.size - 1).coerceAtLeast(0))
     val fingerPage = if (continuous) continuousState.firstVisibleItemIndex else pagerState.currentPage
-    val returnTarget = returnToPlaceTarget(isPlaying, fingerPage, spokenPageIdx, restingPage)
+    // Counted in turns: a pair of pages is one.
+    val perTurn = if (twoPages) 2 else 1
+    val returnTarget = returnToPlaceTarget(isPlaying, fingerPage / perTurn, spokenPageIdx / perTurn, restingPage?.div(perTurn))?.times(perTurn)
         ?.takeIf { selectedTextSelection == null && pageItems.size > 1 }
     val returnToPlace: () -> Unit = {
         val target = returnTarget
@@ -535,7 +543,11 @@ fun ReaderScreen(
         androidx.compose.runtime.snapshotFlow { pagerState.settledPage to pagerState.isScrollInProgress }
             .collect { (pageIdx, scrolling) ->
                 if (!scrolling) {
-                    val targetPageItem = latestPageItems.value.getOrNull(pageIdx)
+                    val pages = latestPageItems.value
+                    // Of an open pair, either page may hold the place.
+                    val targetPageItem = pages.getOrNull(pageIdx + 1)?.takeIf {
+                        latestTwoPages.value && latestCurrentIndex.value in it.sentenceStartIndex until it.sentenceEndIndexExclusive
+                    } ?: pages.getOrNull(pageIdx)
                     val hasOwnSentences = targetPageItem != null && targetPageItem.sentenceRanges.isNotEmpty()
                     if (!continuous && targetPageItem != null && hasOwnSentences && !latestIsPlaying.value) {
                         val activeIdx = latestCurrentIndex.value
@@ -715,6 +727,7 @@ fun ReaderScreen(
                                     state = state,
                                     readerSettings = readerSettings,
                                     pagerState = pagerState,
+                                    twoPages = twoPages,
                                     selectedTextView = selectedTextView,
                                     selectedTextSelection = selectedTextSelection,
                                     readerModel = readerModel,
@@ -785,26 +798,30 @@ fun ReaderScreen(
                                 // steps aside by itself when a second finger lands (owner, 21 December 2026).
                                 Box(Modifier.fillMaxSize().cornerCurlGestures(cornerCurl,
                                     curlPages && selectedTextSelection == null, readerRtl)) {
+                                val pairMotion = VeritasMotion.spatial<Float>()
                                 HorizontalPager(
                                     state = pagerState,
                                     modifier = Modifier.fillMaxSize(),
                                     // With the curl on, the curl takes the drags and the pager only holds the page.
                                     userScrollEnabled = !curlPages && selectedTextSelection == null && !pinchInProgress,
-                                    flingBehavior = androidx.compose.foundation.pager.PagerDefaults.flingBehavior(
+                                    pageSize = if (twoPages) HalfWidthPage else androidx.compose.foundation.pager.PageSize.Fill,
+                                    flingBehavior = if (twoPages) remember(pagerState, density, pairMotion) { PairTurn(pagerState, density, pairMotion) }
+                                    else androidx.compose.foundation.pager.PagerDefaults.flingBehavior(
                                         state = pagerState,
                                         snapAnimationSpec = VeritasMotion.spatial<Float>()
                                     ),
                                     pageSpacing = 0.dp,
                                     // The curl needs the next and previous pages drawn, even on low-memory phones.
-                                    beyondViewportPageCount = if (com.veritas.reader.AppMemory.lowRam && !curlPages) 0 else 1,
+                                    beyondViewportPageCount = if (com.veritas.reader.AppMemory.lowRam && !curlPages) 0 else if (twoPages) 2 else 1,
                                     key = { pageItems.getOrNull(it)?.pageNumber ?: it }
                                 ) { pageIndex ->
-                                    if (curlPages) {
+                                    if (pageIndex > pageItems.lastIndex) Box(Modifier.fillMaxSize())
+                                    else if (curlPages) {
                                         CurlPage(cornerCurl, pageIndex) {
                                             renderReadingPage(pageIndex)
                                         }
                                     } else {
-                                    val flip = readerSettings.pageTurnStyle == "hinge" && !readerSettings.reduceMotion && pagerState.isScrollInProgress
+                                    val flip = readerSettings.pageTurnStyle == "hinge" && !twoPages && !readerSettings.reduceMotion && pagerState.isScrollInProgress
                                     Box(
                                         Modifier
                                             .fillMaxSize()
@@ -1023,25 +1040,13 @@ fun ReaderScreen(
                         )
                     }
 
-                // 3.1 Gesture tips popup on the screen, decoupled from the playback bar
-                if (showGestureTips && !isPlaying) {
-                    Box(
-                        modifier = Modifier
-                            .fillMaxSize()
-                            .padding(horizontal = 24.dp)
-                            .zIndex(10f),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        ReaderGestureTipsBanner(
-                            visible = true,
-                            onDismissCurrent = { sessionGestureTipsDismissed = true },
-                            onDismissPermanently = {
-                                sessionGestureTipsDismissed = true
-                                onDismissGestureTipsPermanently()
-                            },
-                            modifier = Modifier.widthIn(max = 420.dp)
-                        )
-                    }
+                // Only the first of these that applies shows. The sentence card and search need the same place.
+                Box(Modifier.align(Alignment.BottomCenter).navigationBarsPadding()
+                    .padding(bottom = if (dockRail) 0.dp else 88.dp, end = if (dockRail) DockRailSpace else 0.dp).zIndex(5f)) {
+                    val clear = selectedTextSelection == null && !showSearch
+                    VernTipCard(VernTip.READER, readerSettings.showGestureTips, used = pinchInProgress || selectedTextSelection != null)
+                    VernTipCard(VernTip.PAGE_CURL, curlPages && clear)
+                    VernTipCard(VernTip.RETURN_PILL, returnTarget != null && clear)
                 }
 
                 // 4. Floating Search Panel (Anchored cleanly to IME keyboard)

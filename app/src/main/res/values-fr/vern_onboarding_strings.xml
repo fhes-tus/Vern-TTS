@@ -1,25 +1,23 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="vern_setup_welcome">Bienvenue dans Vern</string>
-    <string name="vern_setup_welcome_body">Lisez vos livres, PDF et articles, ou laissez Vern vous les lire à voix haute.</string>
-    <string name="vern_setup_reading_body">Choisissez la catégorie que vous lisez le plus.</string>
-    <string name="vern_setup_listen">Réglez la vitesse de lecture audio</string>
-    <string name="vern_setup_listen_body">Écoutez l’extrait et essayez plusieurs vitesses avant de choisir.</string>
+    <string name="vern_setup_welcome_body">"Lisez vos livres, ou faites-vous les lire."</string>
+    <string name="vern_setup_reading_body">"Choisissez ce que vous lisez le plus."</string>
+    <string name="vern_setup_listen">"Trouvez votre rythme"</string>
+    <string name="vern_setup_listen_body">"Écoutez, puis changez la vitesse."</string>
     <string name="vern_setup_study">Prenez des notes en lisant</string>
-    <string name="vern_setup_study_body">Surlignez un passage, écrivez une note ou créez des cartes pour réviser plus tard.</string>
+    <string name="vern_setup_study_body">"Surlignez une ligne, écrivez une note ou créez des cartes."</string>
     <string name="vern_setup_assistant">Assistant IA</string>
-    <string name="vern_setup_assistant_body">Choisissez l’application que Vern ouvre lorsque vous utilisez Demander à l’IA.</string>
-    <string name="vern_setup_ready">Votre bibliothèque est prête</string>
-    <string name="vern_setup_ready_body">Ouvrez Premier chapitre sur l’accueil pour ajouter une lecture, régler la vitesse, mettre un marque-page et écrire une note.</string>
+    <string name="vern_setup_ready">"Comment vous appeler ?"</string>
+    <string name="vern_setup_ready_body">"Votre nom s’affiche sur l’accueil. Vous pouvez laisser vide."</string>
     <string name="vern_setup_preview_script">Il n’y a pas de plus grand amour que de donner sa vie pour ses amis.</string>
     <string name="vern_setup_begin">Commencer</string>
-    <string name="vern_setup_open">Terminer la configuration</string>
+    <string name="vern_setup_open">"Ouvrir ma bibliothèque"</string>
     <string name="vern_setup_opening">Ouverture de la bibliothèque…</string>
     <string name="vern_setup_choose_assistant">Choisir à chaque partage</string>
-    <string name="vern_setup_speed">Vitesse de lecture audio</string>
     <string name="vern_setup_relaxed">Tranquille</string>
     <string name="vern_setup_natural">Naturelle</string>
-    <string name="vern_setup_faster">Plus rapide</string>
+    <string name="vern_setup_faster">"Rapide"</string>
     <string name="vern_setup_audio_unavailable">L’aperçu vocal est indisponible. Vous pouvez choisir une vitesse et continuer.</string>
     <string name="vern_chapter_title">Premier chapitre</string>
     <string name="vern_chapter_progress">%1$d sur %2$d terminées</string>
@@ -27,7 +25,6 @@
     <string name="vern_chapter_finish_body">Votre bibliothèque, votre vitesse, votre marque-page et votre note vous attendent pour la suite.</string>
     <string name="vern_chapter_done">Étape terminée</string>
     <string name="vern_chapter_tour">Faire le tour de Vern</string>
-    <string name="vern_chapter_tour_body">Ouvrez Premier chapitre depuis l’accueil pour découvrir quatre activités rapides et suivre votre progression.</string>
     <string name="vern_chapter_hide">Masquer de l’accueil</string>
     <string name="vern_chapter_close">Terminé</string>
     <string name="vern_chapter_import">Ajoutez une lecture</string>
@@ -48,4 +45,8 @@
     <string name="vern_chapter_note_action">Écrire une note</string>
     <string name="vern_setup_reading">Que lisez-vous le plus souvent ?</string>
     <string name="vern_chapter_prompt">Touchez Premier chapitre pour commencer.</string>
+    <string name="vern_setup_kind_pdf">"PDF et articles savants"</string>
+    <string name="vern_setup_kind_books">"Livres et romans"</string>
+    <string name="vern_setup_kind_web">"Articles du web"</string>
+    <string name="vern_setup_kind_study">"Cours et révisions"</string>
 </resources>

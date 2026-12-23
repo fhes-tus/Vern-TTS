@@ -5,8 +5,6 @@ import android.content.pm.ActivityInfo
 import android.content.res.Configuration
 import android.graphics.Bitmap
 import android.graphics.Rect
-import android.os.SystemClock
-import android.view.MotionEvent
 import android.view.ViewGroup
 import android.widget.FrameLayout
 import androidx.core.graphics.Insets
@@ -112,16 +110,9 @@ class EdgeToEdgeInsetsInstrumentedTest {
                 activity.buildLayout("Insets check")
                 val root = content.getChildAt(0) as ViewGroup
                 repeat(2) { ViewCompat.dispatchApplyWindowInsets(root, insets) }
-                with(activity) {
-                    val toolbar = requireNotNull(toolbarChrome)
-                    val deck = requireNotNull(bottomChrome)
-                    assertEquals(8.dp + 90, toolbar.paddingLeft)
-                    assertEquals(100 + 14.dp, toolbar.paddingTop)
-                    assertEquals(6.dp + 110, toolbar.paddingRight)
-                    assertEquals(20.dp + 90, deck.paddingLeft)
-                    assertEquals(20.dp + 110, deck.paddingRight)
-                    assertEquals(80 + 10.dp, deck.paddingBottom)
-                }
+                // The bars are Compose and inset themselves; the views holding them must not add padding of their own.
+                for (bar in listOf(requireNotNull(activity.toolbarChrome), requireNotNull(activity.bottomChrome)))
+                    assertEquals(listOf(0, 0, 0, 0), listOf(bar.paddingLeft, bar.paddingTop, bar.paddingRight, bar.paddingBottom))
                 // Theme changes update one background layer instead of stacking overlays.
                 val protection = content.getChildAt(1)
                 repeat(3) { activity.configureSystemBars() }

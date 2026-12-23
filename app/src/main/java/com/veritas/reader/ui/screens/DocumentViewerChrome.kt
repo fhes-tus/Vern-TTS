@@ -109,6 +109,8 @@ internal fun ViewerTopBar(
     onToggleOrientation: () -> Unit,
     onSearch: (() -> Unit)?,
     onMore: () -> Unit,
+    onText: () -> Unit,
+    onTextSettings: () -> Unit,
     modifier: Modifier = Modifier,
     /** The page's colour; in Liquid Glass the bar is glass tinted from it (see [tintedGlassBar]). */
     pageColor: Color = Color.Unspecified
@@ -147,6 +149,16 @@ internal fun ViewerTopBar(
                 }
                 BarCircle(chrome, menuString(R.string.ui_more), "viewer-more", onMore) {
                     Icon(Icons.Outlined.Pending, null, Modifier.size(20.dp), tint = scheme.onSurface)
+                }
+                // Landscape only, set a little apart, as in the reader (owner, 23 December 2026).
+                if (isLandscape) {
+                    androidx.compose.foundation.layout.Spacer(Modifier.width(4.dp))
+                    BarCircle(chrome, menuString(R.string.ui_text), "viewer-text", onText) {
+                        Icon(painterResource(R.drawable.ic_m3_book), null, Modifier.size(20.dp), tint = scheme.onSurface)
+                    }
+                    BarCircle(chrome, menuString(R.string.reader_dock_tools), "viewer-tt", onTextSettings) {
+                        Icon(Icons.Outlined.TextFields, null, Modifier.size(20.dp), tint = scheme.onSurface)
+                    }
                 }
             }
         }
@@ -192,7 +204,7 @@ internal fun ViewerDock(
     onText: () -> Unit,
     onTextSettings: () -> Unit,
     modifier: Modifier = Modifier,
-    /** Landscape: the buttons stand upright at the right edge (owner, 16 December 2026). */
+    /** Landscape: the dock stands upright at the right edge, with Text and Tt in the top bar ([ViewerTopBar]). */
     vertical: Boolean = false,
     /** "12/40" for the upright dock's narrow page capsule. */
     compactPageLabel: String = pageLabel
@@ -203,7 +215,6 @@ internal fun ViewerDock(
     if (vertical) {
         DockRail(isPlaying || isPreparing, compactPageLabel, canGoPrevious, canGoNext, onPrevious, onNext, chrome,
             modifier.testTag("viewer-dock")) {
-            DockPlayButton(isPlaying, isPreparing, chrome, onPlayPause, Modifier.testTag("viewer-play"))
             UprightModePill(
                 position = 0f,
                 first = Triple(androidx.compose.ui.graphics.vector.rememberVectorPainter(androidx.compose.material.icons.Icons.Outlined.Description),
@@ -214,12 +225,7 @@ internal fun ViewerDock(
                 modifier = Modifier.width(48.dp).height(112.dp),
                 tags = "viewer-mode-original" to "viewer-mode-listen"
             )
-            DockCircle(onText, chrome, menuString(R.string.ui_text), Modifier.testTag("viewer-text")) {
-                Icon(painterResource(R.drawable.ic_m3_book), null, tint = onDock, modifier = Modifier.size(20.dp))
-            }
-            DockCircle(onTextSettings, chrome, menuString(R.string.reader_dock_tools), Modifier.testTag("viewer-tt")) {
-                Icon(Icons.Outlined.TextFields, null, tint = onDock, modifier = Modifier.size(20.dp))
-            }
+            DockPlayButton(isPlaying, isPreparing, chrome, onPlayPause, Modifier.testTag("viewer-play"))
         }
         return
     }

@@ -184,7 +184,7 @@ internal fun OfflineDictionaryPanel(initialQuery: String = "", anchor: Dictionar
         confirmButton = { TextButton({ context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(EnglishDictionaryPack.LICENSE))) }) { Text(menuString(R.string.dict_license)) } },
         dismissButton = { TextButton({ showSource = false }) { Text(menuString(R.string.dict_done)) } })
 
-    Column(modifier.widthIn(max = 760.dp).fillMaxWidth().testTag("offline-dictionary"), verticalArrangement = Arrangement.spacedBy(18.dp)) {
+    Column(modifier.widthIn(max = com.veritas.reader.ui.kit.ContentWidth).fillMaxWidth().testTag("offline-dictionary"), verticalArrangement = Arrangement.spacedBy(18.dp)) {
         if (!packChecked) {
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.dp)

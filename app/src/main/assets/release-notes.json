@@ -1,4 +1,12 @@
 {
+  "3.2.0": [
+    "Reading insights rebuilt: a clearer Overview, your books with the time you gave each, and a history you can add to and correct.",
+    "Tablets and phones on their side: a side rail, book details and notes beside the list, and two pages at once like an open book.",
+    "A new welcome, a short tour of the app, and small tips that point at buttons you may have missed. Settings, Help brings them back.",
+    "Smoother motion: things answer as you touch them, and Liquid Glass lights up and stretches under your finger.",
+    "Text, Markdown, web page and subtitle files open again. They failed to import in 3.1.0.",
+    "The system voice no longer stops at the end of a page, and PDFs let you change the voice without closing the book."
+  ],
   "3.1.0": [
     "A redesigned app: one look on every screen, with Neumorphic, Liquid Glass, Material You and One UI theme packs.",
     "A new reader: a page curl that follows your finger, real aged paper, page tone swatches, justified text and a way back to your place.",

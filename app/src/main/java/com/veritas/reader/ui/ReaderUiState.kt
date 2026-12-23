@@ -125,7 +125,6 @@ data class ReaderUiState(
     val showBackupTools: Boolean = false,
     val showPdfImportTools: Boolean = false,
     val showSettingsHub: Boolean = false,
-    val showUserManual: Boolean = false,
     val showSyncCenter: Boolean = false,
     val showAiCenter: Boolean = false,
     val showAppHealth: Boolean = false,

@@ -9,7 +9,7 @@ package com.veritas.reader
 internal object ImportTextCleanup {
     private val SUBTITLE_TIME = Regex("""^\s*(\d{1,2}:)?\d{1,2}:\d{2}[.,]\d{1,3}\s*-->\s*(\d{1,2}:)?\d{1,2}:\d{2}[.,]\d{1,3}.*$""")
     private val CUE_NUMBER = Regex("""^\s*\d+\s*$""")
-    private val SUBTITLE_TAG = Regex("""</?[a-zA-Z][^>]*>|\{\\[^}]*}""")
+    private val SUBTITLE_TAG = Regex("""</?[a-zA-Z][^>]*>|\{\\[^}]*\}""")
 
     /** Subtitles (.srt, .vtt): the spoken lines only, a paragraph per pause. */
     fun subtitles(raw: String): String {

@@ -1,5 +1,9 @@
 package com.veritas.reader.ui
 
+import androidx.compose.ui.unit.LayoutDirection
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.infiniteRepeatable
@@ -14,7 +18,7 @@ import androidx.compose.runtime.State
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
@@ -57,25 +61,62 @@ internal fun closedByCover(onDismissRequest: () -> Unit): Boolean {
     return true
 }
 
-/** Full-screen dialogs that are open, and how many of them the current content sits in. */
-private var openPages by mutableIntStateOf(0)
-private val LocalPageDepth = staticCompositionLocalOf { 0 }
+/** A full-screen dialog that is open. [slides] is false for the side menu: it comes from the other side and pushes nothing. */
+private class OpenPage(val slides: Boolean)
+
+/**
+ * The open pages, lowest first. Order, not nesting, says what covers what: Voice settings opens over Settings
+ * without being inside it, and counting nesting took both of them for the lower page.
+ */
+private val openPages = mutableStateListOf<OpenPage>()
+private val LocalOpenPage = staticCompositionLocalOf<OpenPage?> { null }
+
+/** The pages above [page]; every open page is above the app's own screens, which have none. */
+private fun pagesAbove(page: OpenPage?): List<OpenPage> =
+    if (page == null) openPages else openPages.indexOf(page).let { if (it < 0) emptyList() else openPages.subList(it + 1, openPages.size) }
 
 /** Wraps the content of a full-screen dialog, so the loops on the pages behind it can rest. */
 @Composable
-internal fun PageLayer(content: @Composable () -> Unit) {
-    DisposableEffect(Unit) {
-        openPages++
-        onDispose { openPages-- }
+internal fun PageLayer(slides: Boolean = true, content: @Composable () -> Unit) {
+    val page = remember(slides) { OpenPage(slides) }
+    DisposableEffect(page) {
+        openPages += page
+        onDispose { openPages -= page }
     }
-    CompositionLocalProvider(LocalPageDepth provides LocalPageDepth.current + 1, content = content)
+    CompositionLocalProvider(LocalOpenPage provides page) {
+        Box(Modifier.givesWayToPages(), propagateMinConstraints = true) { content() }
+    }
+}
+
+/** How far, as a part of the width, a page is pushed aside by the one that slides over it. */
+internal const val PageGiveWay = .24f
+
+/**
+ * A page gives way a little as another slides over it and comes back as that one leaves, so the two move as one stack.
+ * The times and curve are those of the page's window (vern_page_enter and vern_page_exit), or they would drift apart.
+ */
+@Composable
+internal fun Modifier.givesWayToPages(): Modifier {
+    if (VeritasMotion.scheme.reduceMotion) return this
+    val under = rememberPageOver()
+    val aside = animateFloatAsState(if (under) 1f else 0f, tween(if (under) 300 else 240, easing = VernEaseDrawer), label = "pageGivesWay")
+    val towardsStart = if (LocalLayoutDirection.current == LayoutDirection.Rtl) 1f else -1f
+    return graphicsLayer { translationX = towardsStart * PageGiveWay * size.width * aside.value }
+}
+
+/** True while a full-screen page that slides, so not the side menu or the contents, lies over this content. */
+@Composable
+internal fun rememberPageOver(): Boolean {
+    val page = LocalOpenPage.current
+    val over by remember(page) { derivedStateOf { pagesAbove(page).any { it.slides } } }
+    return over
 }
 
 /** False while a full-screen page lies over this content. */
 @Composable
 internal fun rememberPageOnTop(): Boolean {
-    val depth = LocalPageDepth.current
-    val onTop by remember(depth) { derivedStateOf { openPages <= depth } }
+    val page = LocalOpenPage.current
+    val onTop by remember(page) { derivedStateOf { pagesAbove(page).isEmpty() } }
     return onTop
 }
 

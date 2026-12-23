@@ -74,21 +74,11 @@
     <string name="l10n_capture_one_good_idea" formatted="false">"एक अच्छा विचार सहेजें"</string>
     <string name="l10n_make_a_little_space_to_begin" formatted="false">"शुरू करने के लिए जगह बनाएं"</string>
     <string name="l10n_ideas_become_clearer_when_you_give_them_a_little_room_keep_the_wo" formatted="false">"विचारों को जगह देने पर वे स्पष्ट होते हैं।\nअपने लिए मायने रखने वाले शब्द सहेजें।\n\nअगले विचार के लिए जगह छोड़ें।"</string>
-    <string name="l10n_pinch_in_out" formatted="false">"पिंच करके आकार बदलें"</string>
-    <string name="l10n_quickly_resize_reading_text" formatted="false">"टेक्स्ट का आकार जल्दी बदलें"</string>
-    <string name="l10n_double_tap_sentence" formatted="false">"वाक्य पर दो बार दबाएं"</string>
-    <string name="l10n_start_voice_reading_from_that_exact_line" formatted="false">"उसी पंक्ति से वाचन शुरू करें"</string>
-    <string name="l10n_long_press_text" formatted="false">"टेक्स्ट देर तक दबाएं"</string>
-    <string name="l10n_select_words_for_translation_notes_or_search" formatted="false">"अनुवाद, नोट्स या खोज के लिए शब्द चुनें"</string>
     <string name="l10n_ai_study_tools" formatted="false">"AI अध्ययन उपकरण"</string>
     <string name="l10n_smart_outline" formatted="false">"स्मार्ट रूपरेखा"</string>
     <string name="l10n_bookmarked" formatted="false">"बुकमार्क किया"</string>
     <string name="l10n_neon" formatted="false">"नियोन"</string>
     <string name="l10n_in_progress" formatted="false">"जारी है"</string>
-    <string name="l10n_manual_entry" formatted="false">"मैन्युअल प्रविष्टि"</string>
-    <string name="l10n_excluded_from_totals" formatted="false">"कुल से बाहर"</string>
-    <string name="l10n_your_reading_shelf" formatted="false">"आपकी पठन शेल्फ"</string>
     <string name="l10n_books" formatted="false">"किताबें"</string>
-    <string name="l10n_with_activity" formatted="false">"गतिविधि के साथ"</string>
     <string name="l10n_reading_timer" formatted="false">"पठन टाइमर"</string>
 </resources>

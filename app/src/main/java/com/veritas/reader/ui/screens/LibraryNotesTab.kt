@@ -255,7 +255,7 @@ internal fun LibraryNotesTab(
                         allNotes.isEmpty() -> NotesEmptyState(menuString(R.string.notes_empty_title), menuString(R.string.notes_empty_detail)) { WriteNoteButton(onWriteGeneralNote) }
                         else -> NotesEmptyState(menuString(R.string.ui_no_notes_found), menuString(R.string.ui_try_another_filter_or_create_a_note)) { WriteNoteButton(onWriteGeneralNote) }
                     }
-                } else if (!showTrash) item("notes_menu_hint") { NoteMenuHint() }
+                }
 
                 if (pinned.isNotEmpty()) {
                     // The Pinned filter already says what these are.
@@ -409,20 +409,6 @@ private fun NoteFilters(uiState: ReaderUi, selected: String, onSelect: (String) 
         items(options, key = { it.first }) { (label, value) ->
             FilterChip(selected == value, { onSelect(value) }, label = { Text(localizedCatalogLabel(label)) },
                 modifier = Modifier.testTag("note_filter_$label"))
-        }
-    }
-}
-
-/** Pinning, colour and sharing sit behind a long press, which nothing on a card shows. */
-@Composable
-private fun NoteMenuHint() {
-    val context = LocalContext.current
-    var visible by remember { mutableStateOf(!VernActionHintManager.isDismissed(context, "notes_menu_hint")) }
-    if (visible) Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-        Text(menuString(R.string.notes_menu_hint), Modifier.weight(1f), style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant)
-        IconButton(onClick = { VernActionHintManager.dismissPermanently(context, "notes_menu_hint"); visible = false }) {
-            Icon(Icons.Filled.Close, menuString(R.string.ui_dismiss), Modifier.size(18.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
         }
     }
 }

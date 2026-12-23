@@ -138,30 +138,23 @@ internal fun VeritasPdfViewerActivity.showJumpToPageDialog() {
     }
 
     internal fun VeritasPdfViewerActivity.adjustPlayback(rate: Float = PlaybackStateStore.rate, pitch: Float = PlaybackStateStore.pitch) {
-        val voiceSettings = repository.loadVoiceSettings()
-        val newRate = rate.coerceIn(0.5f, 2.0f)
-        val newPitch = pitch.coerceIn(0.7f, 1.4f)
-        PlaybackStateStore.rate = newRate
-        PlaybackStateStore.pitch = newPitch
-        repository.saveVoiceSettings(
-            voiceSettings.copy(preferredRate = newRate, preferredPitch = newPitch)
-        )
+        saveViewerVoice(repository.loadVoiceSettings().copy(
+            preferredRate = rate.coerceIn(0.5f, 2.0f), preferredPitch = pitch.coerceIn(0.7f, 1.4f)))
+    }
+
+    /** Saves the voice and has anything being read aloud carry on in it. */
+    internal fun VeritasPdfViewerActivity.saveViewerVoice(update: VoiceSettings) {
+        val saved = repository.saveVoiceSettings(update)
+        PlaybackStateStore.rate = saved.preferredRate
+        PlaybackStateStore.pitch = saved.preferredPitch
         if (PlaybackStateStore.isForegroundActive || PlaybackStateStore.activeDocumentId != null) {
             sendPlaybackIntent(
                 this,
                 PlaybackActions.ACTION_UPDATE_PLAYBACK_SETTINGS,
-                rate = newRate,
-                pitch = newPitch
+                rate = saved.preferredRate,
+                pitch = saved.preferredPitch
             )
         }
-    }
-
-    internal fun VeritasPdfViewerActivity.openVoiceAndLanguage() {
-        startActivity(
-            Intent(this, MainActivity::class.java)
-                .putExtra(MainActivity.EXTRA_OPEN_VOICE_STUDIO, true)
-                .addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP)
-        )
     }
 
     internal fun VeritasPdfViewerActivity.showMenu(

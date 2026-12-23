@@ -61,7 +61,7 @@ class CustomizationAndListenUiTest {
             rule.onNodeWithText("Vern").assertIsDisplayed()
             capture("about-dark")
             rule.runOnIdle { screen = 2 }
-            rule.onNodeWithText("Comfort comes first").assertIsDisplayed()
+            rule.onNodeWithText(InstrumentationRegistry.getInstrumentation().targetContext.getString(R.string.ax_read)).assertIsDisplayed()
             capture("accessibility-dark")
             rule.runOnIdle { VeritasThemeState.themeId = "light" }
             capture("accessibility-light")
@@ -69,7 +69,7 @@ class CustomizationAndListenUiTest {
             capture("accessibility-contrast")
             rule.runOnIdle { VeritasThemeState.themeId = "dark"; screen = 3 }
             capture("customization-dark")
-            rule.onNodeWithText("Startup animation").performScrollTo().assertIsDisplayed()
+            rule.onNodeWithText("Opening animation").performScrollTo().assertIsDisplayed()
         } finally {
             VeritasThemeState.themeId = oldTheme
             VeritasThemeState.reduceMotion = oldMotion

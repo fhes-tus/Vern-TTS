@@ -20,6 +20,7 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import com.veritas.reader.tts.PageContinuation
 import java.util.UUID
 
 @OptIn(UnstableApi::class)
@@ -174,6 +175,7 @@ class PlaybackService : MediaSessionService() {
     internal var queuedChunkSpeechText = ""
     internal var queuedChunkBaseOffset = 0
     internal var queuedSpokenText: SpokenText? = null
+    internal var queuedRunOn: SpeechRunOn? = null
     internal var activeChunkUtteranceId: String? = null
     internal var activeChunkIndex = -1
     /**
@@ -205,6 +207,12 @@ class PlaybackService : MediaSessionService() {
     internal var activeChunkSpeechText = ""
     internal var activeChunkBaseOffset = 0
     internal var activeSpokenText: SpokenText? = null
+    /** The rest of the active sentence on the next page, in the same utterance; null once the voice is in it. */
+    internal var activeRunOn: SpeechRunOn? = null
+    /** Where [activeSpokenText] starts in its utterance; above 0 only inside a joined sentence's second piece. */
+    internal var activeSpokenShift = 0
+    /** Null until the engine shows whether it reports words. Without them the highlight cannot cross a join. */
+    internal var engineReportsWords: Boolean? = null
     internal var speechParts: SpeechPartSequence? = null
     internal var pendingPartStart: (() -> Unit)? = null
     private var skippedSectionAdvance: Runnable? = null
@@ -562,7 +570,7 @@ class PlaybackService : MediaSessionService() {
     private fun maybePrequeueNext(currentIndex: Int) {
         if (speechParts != null) return // Finish every part of this sentence before queuing another.
         if (!PlaybackStateStore.isPlaying || chunks.isEmpty()) return
-        val nextIndex = currentIndex + 1
+        val nextIndex = (activeRunOn?.index ?: currentIndex) + 1
         if (nextIndex > chunks.lastIndex) return
         if (leadingSilenceMsFor(nextIndex) > 0L) return
 
@@ -593,15 +601,55 @@ class PlaybackService : MediaSessionService() {
             return
         }
 
+        val runOn = runOnAfter(nextIndex, speakNextText, nextVoice, nextRate, nextPitch)
         val nextUtteranceId = "$CHUNK_UTTERANCE_PREFIX${UUID.randomUUID()}"
-        val result = tts?.speak(speakNextText, TextToSpeech.QUEUE_ADD, ttsParams(nextUtteranceId), nextUtteranceId)
+        val result = tts?.speak(runOn?.text ?: speakNextText, TextToSpeech.QUEUE_ADD, ttsParams(nextUtteranceId), nextUtteranceId)
         if (result == TextToSpeech.SUCCESS) {
             queuedChunkUtteranceId = nextUtteranceId
             queuedChunkIndex = nextIndex
             queuedChunkSpeechText = rawNextText
             queuedChunkBaseOffset = 0
             queuedSpokenText = mappedNext
+            queuedRunOn = runOn
         }
+    }
+
+    /** The next piece, when it carries on the sentence [spokenText] began and the same voice reads both alike. */
+    private fun runOnAfter(index: Int, spokenText: String, voice: VoiceSettings, rate: Float, pitch: Float): SpeechRunOn? {
+        val next = index + 1
+        if (engineReportsWords == false || next > chunks.lastIndex || !PageContinuation.endsOpen(spokenText) ||
+            leadingSilenceMsFor(next) > 0L || PlaybackStateStore.sleepTimerStopAtEndOfSection) return null
+        val narration = narrationSettings()
+        val segment = SpeechPlan.segments(activeDocument?.id.orEmpty(), speechContentRevision, next, chunks[next],
+            playbackVoiceSettings(), narration, PlaybackStateStore.rate, PlaybackStateStore.pitch,
+            repository.compiledPronunciationRules(), narrationCues.getOrNull(next),
+            stripSpeakerLabel = curatedSpeakerLabels || (narration.enabled && narration.dialogueDetection)).singleOrNull() ?: return null
+        if (segment.family != SpeechEngineFamily.ANDROID || segment.sourceStart != 0 || segment.rate != rate || segment.pitch != pitch ||
+            segment.voice.voiceName != voice.voiceName || segment.voice.enginePackage != voice.enginePackage ||
+            !PageContinuation.continues(spokenText, segment.spoken.text)) return null
+        return SpeechRunOn(spokenText, next, chunks[next], segment.spoken)
+            .takeIf { it.text.length <= TextToSpeech.getMaxSpeechInputLength() }
+    }
+
+    /** The voice has crossed the page edge inside a joined sentence: the second piece becomes the sentence being read. */
+    private fun enterRunOn() {
+        val next = activeRunOn ?: return
+        activeRunOn = null
+        activeChunkIndex = next.index
+        activeChunkSpeechText = next.source
+        activeChunkBaseOffset = 0
+        activeSpokenText = next.spoken
+        activeSpokenShift = next.shift
+        spokenCharOffset = 0
+        spokenWordCount = 0
+        updateCurrentSentenceBounds(0)
+        val utterance = activeChunkUtteranceId
+        activeDocument?.let { if (utterance != null) ReadingSessionTracker.get(applicationContext).audioStarted(it.id, next.index, utterance) }
+        PlaybackStateStore.currentIndex = next.index
+        persistProgress(next.index)
+        updateMediaSessionMetadata()
+        updateMediaSessionState()
+        refreshForegroundNotification()
     }
 
     internal fun attachListener() {
@@ -647,6 +695,11 @@ class PlaybackService : MediaSessionService() {
                         return@post
                     }
                     if (PlaybackStateStore.isPlaying) {
+                        if (utteranceId == activeChunkUtteranceId && activeRunOn != null) {
+                            // Both pieces were spoken, but no word was reported past the page edge.
+                            if (engineReportsWords == null) engineReportsWords = false
+                            enterRunOn()
+                        }
                         // Audio end suspends the measured listening session before preparation.
                         recordListeningEnded(utteranceId)
                         // clearResumePoint() nulls activeChunkUtteranceId AND calls
@@ -658,6 +711,7 @@ class PlaybackService : MediaSessionService() {
                         val promotedSpeechText = queuedChunkSpeechText
                         val promotedBaseOffset = queuedChunkBaseOffset
                         val promotedSpokenText = queuedSpokenText
+                        val promotedRunOn = queuedRunOn
 
                         clearResumePoint()
 
@@ -669,6 +723,7 @@ class PlaybackService : MediaSessionService() {
                             activeChunkSpeechText = promotedSpeechText
                             activeChunkBaseOffset = promotedBaseOffset
                             activeSpokenText = promotedSpokenText
+                            activeRunOn = promotedRunOn
                             spokenCharOffset = promotedBaseOffset
                             spokenWordCount = wordCountBefore(promotedSpeechText, promotedBaseOffset)
                             updateCurrentSentenceBounds(promotedBaseOffset)
@@ -694,6 +749,7 @@ class PlaybackService : MediaSessionService() {
             override fun onRangeStart(utteranceId: String?, start: Int, end: Int, frame: Int) {
                 mainHandler.post {
                     if (!PlaybackStateStore.isPlaying) return@post
+                    engineReportsWords = true
                     if (PlaybackStateStore.isPlaying && (utteranceId == activeChunkUtteranceId || utteranceId == queuedChunkUtteranceId))
                         speechMeter.align(utteranceId, frame)
                     if (utteranceId == queuedChunkUtteranceId && queuedChunkUtteranceId != null) {
@@ -703,6 +759,7 @@ class PlaybackService : MediaSessionService() {
                         val promotedSpeechText = queuedChunkSpeechText
                         val promotedBaseOffset = queuedChunkBaseOffset
                         val promotedSpokenText = queuedSpokenText
+                        val promotedRunOn = queuedRunOn
                         clearQueuedChunk()
 
                         retireUtterance(activeChunkUtteranceId)
@@ -711,6 +768,8 @@ class PlaybackService : MediaSessionService() {
                         activeChunkSpeechText = promotedSpeechText
                         activeChunkBaseOffset = promotedBaseOffset
                         activeSpokenText = promotedSpokenText
+                        activeRunOn = promotedRunOn
+                        activeSpokenShift = 0
 
                         PlaybackStateStore.currentIndex = promotedIndex
                         PlaybackStateStore.activeTableColumnIndex = if (SpeechSanitizer.isTableRow(promotedSpeechText)) 0 else -1
@@ -722,10 +781,14 @@ class PlaybackService : MediaSessionService() {
                         maybePrequeueNext(promotedIndex)
                     }
 
+                    if (utteranceId == activeChunkUtteranceId && activeRunOn?.reachedBy(start) == true) enterRunOn()
+
                     if (utteranceId == activeChunkUtteranceId && activeChunkSpeechText.isNotBlank()) {
-                        val absoluteStart = (activeChunkBaseOffset + (activeSpokenText?.sourceOffset(start) ?: start)).coerceIn(0, activeChunkSpeechText.length)
+                        val from = start - activeSpokenShift
+                        val to = end - activeSpokenShift
+                        val absoluteStart = (activeChunkBaseOffset + (activeSpokenText?.sourceOffset(from) ?: from)).coerceIn(0, activeChunkSpeechText.length)
                         activeDocument?.let { doc ->
-                            val absoluteEnd = (activeChunkBaseOffset + (activeSpokenText?.sourceEndOffset(end) ?: end))
+                            val absoluteEnd = (activeChunkBaseOffset + (activeSpokenText?.sourceEndOffset(to) ?: to))
                                 .coerceIn(absoluteStart, activeChunkSpeechText.length)
                             PlaybackStateStore.speechPosition = SpeechPosition(doc.id, activeChunkIndex, absoluteStart,
                                 absoluteEnd, SpeechPositionTiming.WORD_RANGE, utteranceId.orEmpty())
@@ -968,6 +1031,9 @@ class PlaybackService : MediaSessionService() {
             activeChunkSpeechText = rawChunkText
             activeChunkBaseOffset = resumeOffset
             activeSpokenText = mappedSpeech
+            activeRunOn = if (!usesCloudVoice() && speechParts == null && segment.family == SpeechEngineFamily.ANDROID)
+                runOnAfter(index, speakText, segment.voice, effectiveRate, effectivePitch) else null
+            activeSpokenShift = 0
             spokenCharOffset = (resumeOffset + mappedSpeech.sourceOffset(0)).coerceIn(0, rawChunkText.length)
             spokenOffsetEstimated = false
             spokenWordCount = wordCountBefore(rawChunkText, spokenCharOffset)
@@ -1088,7 +1154,8 @@ class PlaybackService : MediaSessionService() {
             silenceMs, TextToSpeech.QUEUE_FLUSH, "silence-${UUID.randomUUID()}"
         ) == TextToSpeech.SUCCESS
         val queueMode = if (silenceQueued || continuation) TextToSpeech.QUEUE_ADD else TextToSpeech.QUEUE_FLUSH
-        val result = tts?.speak(speakText, queueMode, ttsParams(utterance), utterance)
+        val joined = activeRunOn?.takeIf { !selection }?.text
+        val result = tts?.speak(joined ?: speakText, queueMode, ttsParams(utterance), utterance)
             ?: TextToSpeech.ERROR
         if (result == TextToSpeech.ERROR) {
             handleTtsFailure(pbText(R.string.pb_passage_rejected), utterance)
@@ -1184,7 +1251,7 @@ class PlaybackService : MediaSessionService() {
             speakCurrent()
         } else {
             val completedId = activeDocument?.id
-            activeDocument?.let { repository.recordDocumentCompletion(it.id, it.title, System.currentTimeMillis()) }
+            activeDocument?.let { repository.recordEndReached(it) }
             persistProgress(current)
             if (PlaybackStateStore.autoPlayQueue) {
                 playNextQueuedOrFinish(completedId, completedCurrent = true)

@@ -1,5 +1,7 @@
 package com.veritas.reader
 
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
 import androidx.core.content.edit
 import org.json.JSONArray
 import java.text.SimpleDateFormat
@@ -15,15 +17,16 @@ fun DocumentRepository.recordAppOpen(nowMillis: Long = System.currentTimeMillis(
         val current = updated[key] ?: ReaderTrackerDay(dateKey = key)
         updated[key] = current.copy(appOpenCount = maxOf(current.appOpenCount, 1))
         saveTrackerDays(updated.values)
-        // Books already read to the end before reading counted as finishing them.
-        val stored = loadTrackerCompletions()
-        val documents = loadDocumentsForTracker()
-        // Once only, so a real finish can never be mistaken for a guessed one later.
-        val fixDates = !prefs.getBoolean("finish_dates_fixed_v1", false)
-        val known = if (fixDates) ReaderTrackerMath.undateGuessedFinishes(stored, documents) else stored
-        val missing = ReaderTrackerMath.missingCompletions(documents, known)
-        if (missing.isNotEmpty() || known != stored) saveTrackerCompletions(known + missing)
-        if (fixDates) prefs.edit { putBoolean("finish_dates_fixed_v1", true) }
+        // Books already read to the end before reading counted as finishing them. Once only, so a real finish is never
+        // taken for a guessed one, and a book the reader marked as not finished stays that way.
+        if (!prefs.getBoolean("finish_dates_fixed_v1", false)) {
+            val stored = loadTrackerCompletions()
+            val documents = loadDocumentsForTracker()
+            val known = ReaderTrackerMath.undateGuessedFinishes(stored, documents)
+            val missing = ReaderTrackerMath.missingCompletions(documents, known)
+            if (missing.isNotEmpty() || known != stored) saveTrackerCompletions(known + missing)
+            prefs.edit { putBoolean("finish_dates_fixed_v1", true) }
+        }
     }
     return loadReaderTrackerSnapshot(nowMillis) // Only reads, and takes long with years of sessions.
 }
@@ -106,6 +109,7 @@ fun DocumentRepository.loadReaderTrackerSnapshot(nowMillis: Long = System.curren
     val readThisWeek = (sessions.filter { datesOf.getValue(it.id).any { (date, duration) -> date in weekKeys && duration > 0 } }
         .map { it.documentId } + weekKeys.flatMap { key -> daysByKey[key]?.readDocumentIds.orEmpty() }).toSet().size
     val completions = loadTrackerCompletions()
+    FinishedBooks.ids = completions.mapTo(HashSet()) { it.documentId }
     val completedThisMonth = ReaderTrackerMath.monthCompletionCount(
         completions = completions,
         monthPrefix = trackerDateKey(nowMillis).take(7),
@@ -143,9 +147,9 @@ fun DocumentRepository.loadReaderTrackerSnapshot(nowMillis: Long = System.curren
     )
 }
 
-private const val STREAK_RESTORED_DAYS = "streak_restored_days"
-private const val STREAK_RESTORES = "streak_restores"
-private const val READING_GOAL = "reading_goal"
+internal const val STREAK_RESTORED_DAYS = "streak_restored_days"
+internal const val STREAK_RESTORES = "streak_restores"
+internal const val READING_GOAL = "reading_goal"
 internal const val STREAK_RESTORES_PER_MONTH = 2
 
 internal fun DocumentRepository.loadRestoredStreakDays(): Set<String> = prefs.getStringSet(STREAK_RESTORED_DAYS, emptySet()).orEmpty()
@@ -180,22 +184,34 @@ fun DocumentRepository.saveReadingGoal(goal: ReadingGoal?) {
 }
 
 /** A month ("2026-12") or a year ("2026") of reading for the review card. */
-fun DocumentRepository.readingReview(period: String): ReadingReview {
-    val snapshot = loadReaderTrackerSnapshot()
+fun DocumentRepository.readingReview(period: String, snapshot: ReaderTrackerSnapshot): ReadingReview {
     return ReadingReviews.build(period, snapshot.sessions, snapshot.activeDateKeys, loadTrackerCompletions(),
         legacyMillisByDate = snapshot.legacyReadingMillisByDate)
 }
 
-internal fun DocumentRepository.recordDocumentCompletion(documentId: String, title: String, nowMillis: Long) {
-    if (documentId.isBlank()) return
-    val completions = loadTrackerCompletions().toMutableList()
-    // A book read again later counts again (it counted once, ever): a new finish more than 30 days after the last.
-    val last = completions.filter { it.documentId == documentId }.maxOfOrNull { it.completedAt }
-    if (last == null || nowMillis - last > 30L * 86_400_000L) {
-        completions.add(ReaderTrackerCompletion(documentId = documentId, title = title, completedAt = nowMillis))
-        saveTrackerCompletions(completions)
-    }
+/**
+ * The last sentence of [document] was reached, read or heard. It counts as finishing the book only when enough time was
+ * spent in it, so jumping to the end does not. A book read again counts again, more than 30 days after the last finish.
+ */
+internal fun DocumentRepository.recordEndReached(document: SavedDocument, nowMillis: Long = System.currentTimeMillis()) = synchronized(DocumentRepository.LIBRARY_WRITE_LOCK) {
+    val completions = loadTrackerCompletions()
+    val last = completions.filter { it.documentId == document.id }.maxOfOrNull { it.completedAt }
+    if (last != null && nowMillis - last <= 30L * 86_400_000L) return@synchronized
+    val spent = loadReadingSessions().filter { it.documentId == document.id && it.startedAt > (last ?: 0L) }.sumOf { it.activeMillis }
+    // With only a hand-started timer most reading is never measured, so time says nothing.
+    if (loadReadingTimerSettings().explicitOnly || ReaderTrackerMath.readRatherThanSkipped(spent, document.charCount))
+        saveTrackerCompletions(completions + ReaderTrackerCompletion(document.id, document.title, nowMillis))
 }
+
+/** Marks a book finished at [finishedAt], replacing its latest finish, or not finished at all when that is null. */
+internal fun DocumentRepository.setFinished(documentId: String, title: String, finishedAt: Long?) = synchronized(DocumentRepository.LIBRARY_WRITE_LOCK) {
+    val (own, others) = loadTrackerCompletions().partition { it.documentId == documentId }
+    saveTrackerCompletions(others + if (finishedAt == null) emptyList()
+        else own.sortedBy { it.completedAt }.dropLast(1) + ReaderTrackerCompletion(documentId, title, finishedAt))
+}
+
+/** Books with a recorded finish, for the word "Finished" on the shelves. */
+object FinishedBooks { var ids by androidx.compose.runtime.mutableStateOf(emptySet<String>()) }
 
 fun DocumentRepository.loadTrackerDays(): Map<String, ReaderTrackerDay> {
     val raw = prefs.getString(DocumentRepository.KEY_TRACKER_DAYS, "[]") ?: "[]"
@@ -237,6 +253,7 @@ internal fun DocumentRepository.saveTrackerCompletions(completions: List<ReaderT
         .take(DocumentRepository.MAX_TRACKER_COMPLETIONS)
         .forEach { array.put(it.toJson()) }
     prefs.edit { putString(DocumentRepository.KEY_TRACKER_COMPLETIONS, array.toString()) }
+    FinishedBooks.ids = completions.mapTo(HashSet()) { it.documentId }
     updateVeritasWidgets(appContext)
 }
 

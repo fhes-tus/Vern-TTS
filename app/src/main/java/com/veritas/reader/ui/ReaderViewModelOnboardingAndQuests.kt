@@ -17,21 +17,6 @@ fun ReaderViewModel.finishTutorial() {
     finishOnboarding(uiState.value.userName)
 }
 
-fun ReaderViewModel.updateUserNameInMemory(name: String) {
-    _uiState.update { it.copy(userName = name) }
-}
-
-fun ReaderViewModel.saveUserName(name: String) {
-    val cleanName = name.trim().ifBlank { "Reader" }
-    viewModelScope.launch(Dispatchers.IO) {
-        repository.saveUserName(cleanName)
-        val savedName = repository.loadUserName()
-        withContext(Dispatchers.Main) {
-            _uiState.update { it.copy(userName = savedName) }
-        }
-    }
-}
-
 fun ReaderViewModel.finishOnboarding(name: String) {
     val cleanName = name.trim().ifBlank { "Reader" }
     viewModelScope.launch(Dispatchers.IO) {
@@ -101,22 +86,22 @@ fun ReaderViewModel.completeRevampedOnboarding(
 }
 
 fun ReaderViewModel.resetQuestProgress() {
+    _uiState.update {
+        it.withVisibility(VeritasScreen.TUTORIAL, true).copy(
+            questTourDone = false,
+            questImportDone = false,
+            questSpeedDone = false,
+            questBookmarkDone = false,
+            questNoteDone = false,
+            questChecklistDismissed = false,
+            showFirstChapterPrompt = false,
+            showConfetti = false,
+            hasCompletedOnboarding = false
+        )
+    }
     viewModelScope.launch {
         repository.saveQuestProgress(tour = false, import = false, speed = false, bookmark = false)
         repository.resetOnboardingState()
-        _uiState.update {
-            it.withVisibility(VeritasScreen.TUTORIAL, true).copy(
-                questTourDone = false,
-                questImportDone = false,
-                questSpeedDone = false,
-                questBookmarkDone = false,
-                questNoteDone = false,
-                questChecklistDismissed = false,
-                showFirstChapterPrompt = false,
-                showConfetti = false,
-                hasCompletedOnboarding = false
-            )
-        }
     }
 }
 

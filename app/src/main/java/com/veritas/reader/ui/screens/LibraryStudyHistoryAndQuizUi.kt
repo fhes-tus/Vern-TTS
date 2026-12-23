@@ -122,25 +122,21 @@ internal fun LazyListScope.studyHistorySection(
     item {
         var confirmClearHistory by remember { mutableStateOf(false) }
         if (confirmClearHistory) {
-            AlertDialog(
-                onDismissRequest = { confirmClearHistory = false },
-                title = { Text(menuString(R.string.clear_history_title)) },
-                text = { Text(menuString(R.string.clear_history_message)) },
-                confirmButton = {
-                    TextButton(onClick = { confirmClearHistory = false; onClearReadingHistory() }, colors = dangerTextColors()) { Text(menuString(R.string.action_clear)) }
-                },
-                dismissButton = {
-                    TextButton(onClick = { confirmClearHistory = false }) { Text(menuString(R.string.action_cancel)) }
-                }
-            )
+            ClearHistoryDialog({ confirmClearHistory = false; onClearReadingHistory() }) { confirmClearHistory = false }
         }
-        SectionHeader(menuString(R.string.ui_reading_history), action = menuString(R.string.ui_clear_all)) { confirmClearHistory = true }
+        TeachButton(VernTip.SWIPE_HISTORY, menu = true) {
+            SectionHeader(menuString(R.string.recently_opened), action = menuString(R.string.ui_clear_all)) { confirmClearHistory = true }
+        }
     }
     items(readingHistory, key = { "history-entry-${it.documentId}-${it.openedAt}" }) { entry ->
         val doc = documents.firstOrNull { it.id == entry.documentId }
         val dismissState = rememberSwipeToDismissBoxState()
+        val tipContext = androidx.compose.ui.platform.LocalContext.current
         LaunchedEffect(dismissState.currentValue) {
-            if (dismissState.currentValue == SwipeToDismissBoxValue.EndToStart) onRemoveReadingHistoryEntry(entry.documentId)
+            if (dismissState.currentValue == SwipeToDismissBoxValue.EndToStart) {
+                VernTips.markSeen(tipContext, VernTip.SWIPE_HISTORY)
+                onRemoveReadingHistoryEntry(entry.documentId)
+            }
         }
 
         // Buzz the moment the swipe passes the point of no return, so the
@@ -183,3 +179,12 @@ internal fun LazyListScope.studyHistorySection(
         }
     }
 }
+
+@Composable
+internal fun ClearHistoryDialog(onClear: () -> Unit, onDismiss: () -> Unit) = AlertDialog(
+    onDismissRequest = onDismiss,
+    title = { Text(menuString(R.string.clear_history_title)) },
+    text = { Text(menuString(R.string.clear_history_message)) },
+    confirmButton = { TextButton(onClick = onClear, colors = dangerTextColors()) { Text(menuString(R.string.action_clear)) } },
+    dismissButton = { TextButton(onClick = onDismiss) { Text(menuString(R.string.action_cancel)) } }
+)

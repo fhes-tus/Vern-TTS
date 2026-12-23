@@ -1,5 +1,6 @@
 package com.veritas.reader.ui.screens
 
+import androidx.compose.foundation.layout.offset
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.automirrored.filled.List
 import androidx.compose.material.icons.filled.Favorite
@@ -337,24 +338,12 @@ fun LibraryScreen(
             }
         }
     }
-    // the hamburger lives on the HOME tab, the FAB and document cards on LIBRARY.
-    OnboardingController.activeStep != null
     var showHomeSidebar by remember { mutableStateOf(false) }
     var showImportSheet by remember { mutableStateOf(false) }
     var importSheetMode by remember { mutableStateOf(ImportSheetMode.MENU) }
     var showReadingStatsHome by remember { mutableStateOf(false) }
     LaunchedEffect(showReadingStatsHome) {
         if (showReadingStatsHome) onRefreshInsights()
-    }
-    // During the insights onboarding step the dashboard opens itself so the tour can
-    // describe it in place; it closes again when the tour moves on.
-    val activeOnboardingStep = OnboardingController.activeStep
-    LaunchedEffect(activeOnboardingStep) {
-        if (activeOnboardingStep == OnboardingStep.INSIGHTS_PAGE_SPOTLIGHT) {
-            showReadingStatsHome = true
-        } else if (activeOnboardingStep != null) {
-            showReadingStatsHome = false
-        }
     }
     var selectedAnnotationKeys by remember { mutableStateOf<Set<String>>(emptySet()) }
     var confirmAnnotationDelete by remember { mutableStateOf(false) }
@@ -494,18 +483,11 @@ fun LibraryScreen(
         if (explicitTarget != null) onClearTargetHomeTab()
     }
 
-    // Handle onboarding tour steps:
-    LaunchedEffect(activeOnboardingStep) {
-        when (activeOnboardingStep) {
-            OnboardingStep.CLASSICS_SPOTLIGHT -> navigateToPage(VeritasHomeTab.LIBRARY, LibrarySection.CLASSICS, true)
-            OnboardingStep.CHECKLIST_SPOTLIGHT,
-            OnboardingStep.INSIGHTS_SPOTLIGHT,
-            OnboardingStep.INSIGHTS_PAGE_SPOTLIGHT -> navigateToTab(VeritasHomeTab.HOME)
-            OnboardingStep.NOTES_TAB_SPOTLIGHT -> navigateToTab(VeritasHomeTab.NOTES)
-            OnboardingStep.STUDY_TAB_SPOTLIGHT -> navigateToTab(VeritasHomeTab.STUDY)
-            null -> Unit
-            else -> navigateToPage(VeritasHomeTab.LIBRARY, librarySection, true)
-        }
+    // Each step of the tour lights a button on its own tab.
+    LaunchedEffect(OnboardingController.activeStep) {
+        val tab = OnboardingController.activeStep?.tab ?: return@LaunchedEffect
+        showReadingStatsHome = false
+        if (tab == VeritasHomeTab.LIBRARY) navigateToPage(tab, LibrarySection.MY_LIBRARY, true) else navigateToTab(tab)
     }
 
     val activeNavTab = currentDestination.tab
@@ -699,10 +681,27 @@ fun LibraryScreen(
     val landscape = androidx.compose.ui.platform.LocalConfiguration.current.orientation ==
         android.content.res.Configuration.ORIENTATION_LANDSCAPE
     val railEndInset = WindowInsets.safeDrawing.only(WindowInsetsSides.End)
+    val tablet = com.veritas.reader.ui.kit.isTablet()
+    val framePlace = remember { WindowPlace() }
+    val pagePlace = remember { WindowPlace() }
+    val twoPanes = com.veritas.reader.ui.kit.hasTwoPanes()
+    val windowWidth = androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp.dp
+    val paneOpen = twoPanes && (uiState.detailsTarget != null || uiState.showGeneralNotesEditor)
+    var tabletMenuOpen by remember { mutableStateOf(libraryPrefs.getBoolean("tablet_menu_open", false)) }
+    // On a smaller tablet the menu, the list and the open thing do not all fit, so the menu waits.
+    val tabletMenuShown = tabletMenuOpen && !(paneOpen && windowWidth < 1200.dp)
+    val sideTarget = if (!tablet) 0.dp else if (tabletMenuShown) TabletMenuWidth else NavRailSpace
+    val paneTarget = if (paneOpen) detailPaneWidth() else 0.dp
+    val sideWidth by androidx.compose.animation.core.animateDpAsState(sideTarget, VeritasMotion.spatial(), label = "tabletMenu")
+    val paneWidth by androidx.compose.animation.core.animateDpAsState(paneTarget, VeritasMotion.spatial(), label = "detailPane")
+    // Where there is room, the player and the Add button share the bottom line instead of standing on each other.
+    val wide = landscape || tablet
+    val sharesLine = wide && windowWidth - (if (tablet) sideTarget else NavRailSpace) - paneTarget >= 560.dp
     com.veritas.reader.VeritasBackdropProvider(effectiveBackdrop) {
     Box(modifier = Modifier.fillMaxSize().background(VeritasPackStyle.backgroundBrush(MaterialTheme.colorScheme))) {
         Scaffold(
-            modifier = if (landscape) Modifier.windowInsetsPadding(railEndInset).consumeWindowInsets(railEndInset).padding(end = NavRailSpace)
+            modifier = if (tablet) Modifier.padding(start = sideWidth.coerceAtLeast(0.dp), end = paneWidth.coerceAtLeast(0.dp))
+                else if (landscape) Modifier.windowInsetsPadding(railEndInset).consumeWindowInsets(railEndInset).padding(end = NavRailSpace)
                 else Modifier,
             containerColor = Color.Transparent,
             contentWindowInsets = androidx.compose.foundation.layout.WindowInsets(0, 0, 0, 0),
@@ -746,7 +745,9 @@ fun LibraryScreen(
                             containerColor = if (glassEnabled) Color.Transparent else MaterialTheme.colorScheme.primary,
                             contentColor = if (glassEnabled) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onPrimary,
                             modifier = actionSemantics
-                                .padding(bottom = playerClearance * playerExpansion)
+                                .padding(bottom = if (sharesLine) 0.dp else playerClearance * playerExpansion)
+                                // Level with the player's middle.
+                                .offset(y = if (sharesLine && playingDocument != null) 11.dp else 0.dp)
                                 .veritasGlassBackdrop(VeritasPackStyle.compactShape(), glassEnabled, surfaceOpacity = .36f)
                                 .onGloballyPositioned { OnboardingController.updateBounds("add_fab", it) }
                         ) {
@@ -759,7 +760,7 @@ fun LibraryScreen(
             },
 
             bottomBar = {
-                if (landscape) Spacer(Modifier.fillMaxWidth().windowInsetsBottomHeight(WindowInsets.navigationBars))
+                if (wide) Spacer(Modifier.fillMaxWidth().windowInsetsBottomHeight(WindowInsets.navigationBars))
                 else LibraryBottomNavBar(
                     activeNavTab = activeNavTab,
                     showNavLabels = uiState.readerSettings.showNavLabels,
@@ -782,17 +783,18 @@ fun LibraryScreen(
                     modifier = Modifier
                         .fillMaxSize()
                         .recordVeritasBackdrop(effectiveBackdrop, isTransitionSettled && glassEnabled)
-                        .background(VeritasPackStyle.backgroundBrush(MaterialTheme.colorScheme)),
+                        .tracksPlace(framePlace)
+                        .windowBackground(VeritasPackStyle.backgroundBrush(MaterialTheme.colorScheme), framePlace),
                     contentAlignment = Alignment.TopCenter
                 ) {
                 // Nothing inside the recorded page may sample that recording: it would draw itself without end
                 // (Notes selection bar crash, 21 December 2026). Glass in here takes its solid look.
                 androidx.compose.runtime.CompositionLocalProvider(com.veritas.reader.LocalVeritasBackdrop provides null) {
-                val contentWidth = 760.dp
-                BoxWithConstraints(Modifier.widthIn(max = contentWidth).fillMaxSize().statusBarsPadding().testTag("library-content")) {
+                val contentWidth = com.veritas.reader.ui.kit.gridWidth()
+                BoxWithConstraints(Modifier.widthIn(max = contentWidth).fillMaxSize().statusBarsPadding().tracksPlace(pagePlace).testTag("library-content")) {
                 // Use the capped content column, including after a live window resize.
                 // Three books across a phone: a cover needs about 100 dp to be recognised.
-                val columnCount = ((maxWidth - PageMargin * 2 + 16.dp) / 116.dp).toInt().coerceIn(2, 6)
+                val columnCount = ((maxWidth - PageMargin * 2 + 16.dp) / if (tablet) 148.dp else 116.dp).toInt().coerceIn(2, 7)
                 Column(
                     modifier = Modifier
                         .fillMaxSize(),
@@ -847,7 +849,7 @@ fun LibraryScreen(
                                         if (rtl) -1f else 1f else 0f
                                     alpha = if (arriving) tabArrival.floatValue else 1f
                                 }
-                                .background(tabBackground)
+                                .windowBackground(tabBackground, pagePlace)
                                 .then(if (isCurrentPage) Modifier else Modifier.clearAndSetSemantics {})
                         ) {
                             Column(
@@ -939,14 +941,17 @@ fun LibraryScreen(
 
                     AnimatedVisibility(destination.section != null && showPageSearch,
                         enter = expandVertically(VeritasMotion.spatial()) + fadeIn(chromeEffects), exit = shrinkVertically(VeritasMotion.spatial()) + fadeOut(chromeEffects)) {
-                        LibrarySearchField(
-                            if (pageLibrarySection == LibrarySection.CLASSICS) classicsHeaderState.query else libraryQuery,
-                            { if (pageLibrarySection == LibrarySection.CLASSICS) classicsHeaderState.query = it else libraryQuery = it },
-                            menuString(if (pageLibrarySection == LibrarySection.CLASSICS) com.veritas.reader.R.string.filter_search_classics
-                                else com.veritas.reader.R.string.ui_search_library),
-                            Modifier.fillMaxWidth().padding(horizontal = PageMargin, vertical = 8.dp)
-                                .testTag(if (pageLibrarySection == LibrarySection.CLASSICS) "classics_search" else "library_search"),
-                            onDone = { searchExpanded = false; headerFocus.clearFocus() })
+                        Column {
+                            LibrarySearchField(
+                                if (pageLibrarySection == LibrarySection.CLASSICS) classicsHeaderState.query else libraryQuery,
+                                { if (pageLibrarySection == LibrarySection.CLASSICS) classicsHeaderState.query = it else libraryQuery = it },
+                                menuString(if (pageLibrarySection == LibrarySection.CLASSICS) com.veritas.reader.R.string.filter_search_classics
+                                    else com.veritas.reader.R.string.ui_search_library),
+                                Modifier.fillMaxWidth().padding(horizontal = PageMargin, vertical = 8.dp)
+                                    .testTag(if (pageLibrarySection == LibrarySection.CLASSICS) "classics_search" else "library_search"),
+                                onDone = { searchExpanded = false; headerFocus.clearFocus() })
+                            if (pageLibrarySection == LibrarySection.CLASSICS) VernTipCard(VernTip.DISCOVER_SEARCH, here = showPageSearch && classicsHeaderState.query.isBlank())
+                        }
                     }
 
                             }
@@ -1031,7 +1036,8 @@ fun LibraryScreen(
                                         showBatchCollectionDialog = true
                                     },
                                     onConfirmBatchDelete = { confirmBatchDelete = true },
-                                    onOpenDocument = onOpenDocument,
+                                    // Beside the list a tap shows the book; a second tap, or Read, opens it.
+                                    onOpenDocument = { if (twoPanes && uiState.detailsTarget?.id != it.id) onShowDetails(it) else onOpenDocument(it) },
                                     onDeleteDocument = onDeleteDocument,
                                     onToggleQueue = onToggleQueue,
                                     onMoveQueueUp = onMoveQueueUp,
@@ -1152,6 +1158,16 @@ fun LibraryScreen(
                     }
                 }
 }
+                Box(Modifier.align(Alignment.BottomCenter).zIndex(1f).padding(bottom = navigationClearance + playerClearance +
+                    // Clear of Add and Note, which float in the corner.
+                    if (activeNavTab == VeritasHomeTab.STUDY) 0.dp else 64.dp)) {
+                    val open = !covered && !showImportSheet && !showHomeSidebar
+                    VernTipCard(VernTip.LIBRARY, open && activeNavTab == VeritasHomeTab.LIBRARY && activeLibrarySection == LibrarySection.MY_LIBRARY &&
+                        documents.isNotEmpty(), used = selectionMode)
+                    VernTipCard(VernTip.NOTES, open && activeNavTab == VeritasHomeTab.NOTES && !showNotesTrash && uiState.generalNotes.isNotEmpty(),
+                        used = selectedNoteIds.isNotEmpty())
+                    VernTipCard(VernTip.STUDY, open && activeNavTab == VeritasHomeTab.STUDY)
+                }
                 BatchImportFloater(
                     visible = uiState.isBatchImporting,
                     current = uiState.batchImportCurrent,
@@ -1167,9 +1183,11 @@ fun LibraryScreen(
                 var shownPlaying by remember { mutableStateOf(playingDocument) }
                 if (playingDocument != null) shownPlaying = playingDocument
                 val playerMotion = com.veritas.reader.ui.VeritasMotion.scheme
+                val addRoom by androidx.compose.animation.core.animateDpAsState(if (sharesLine && activeNavTab == VeritasHomeTab.LIBRARY &&
+                    activeLibrarySection == LibrarySection.MY_LIBRARY) 132.dp else 0.dp, VeritasMotion.spatial(), label = "playerBesideAdd")
                 androidx.compose.animation.AnimatedVisibility(
                     visible = playingDocument != null && activeNavTab != VeritasHomeTab.NOTES && !covered,
-                    modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = navigationClearance),
+                    modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = navigationClearance, end = addRoom.coerceAtLeast(0.dp)),
                     enter = androidx.compose.animation.slideInVertically(playerMotion.defaultSpatial()) { it } +
                         androidx.compose.animation.fadeIn(playerMotion.fastEffects()),
                     exit = androidx.compose.animation.slideOutVertically(playerMotion.fastSpatial()) { it } +
@@ -1187,13 +1205,22 @@ fun LibraryScreen(
                             onPlayPause = { onPlayPauseContinue(player) },
                             collapsed = playerCollapsed,
                             expansion = playerExpansion,
-                            onToggleCollapsed = { playerCollapsed = !playerCollapsed }
+                            onToggleCollapsed = { playerCollapsed = !playerCollapsed },
+                            widest = if (wide) 480.dp else 728.dp
                         )
                     }
                 }
             }
         }
-        if (landscape) LibraryNavRail(
+        if (tablet) TabletRail(activeNavTab, uiState.readerSettings.showNavLabels, tabletMenuShown, sideWidth,
+            onToggle = {
+                tabletMenuOpen = !tabletMenuShown
+                libraryPrefs.edit().putBoolean("tablet_menu_open", tabletMenuOpen).apply()
+            },
+            onNavigateToTab = navigateToTab, modifier = Modifier.align(Alignment.CenterStart)) {
+            TabletMenuLinks(uiState.readerTrackerSnapshot, { showReadingStatsHome = true }, onOpenReadingHistory, onOpenSyncCenter)
+        }
+        else if (landscape) LibraryNavRail(
             activeNavTab = activeNavTab,
             showNavLabels = uiState.readerSettings.showNavLabels,
             onNavigateToTab = navigateToTab,

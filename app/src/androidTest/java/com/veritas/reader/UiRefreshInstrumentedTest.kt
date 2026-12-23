@@ -70,7 +70,7 @@ class UiRefreshInstrumentedTest {
     @Test fun libraryHeaderStaysFixedAndSearchKeepsSeparateSectionQueries() {
         launch().use { scenario ->
             awaitTab("Home"); tab("Library").performClick(); awaitTab("Library")
-            compose.onNodeWithText("Added").assertIsSelected()
+            compose.onNodeWithText("My books").assertIsSelected()
             val before = compose.onNodeWithTag("shared_home_header").fetchSemanticsNode().boundsInRoot
             compose.onNodeWithTag("home_pager").performTouchInput {
                 swipe(androidx.compose.ui.geometry.Offset(right - 12, centerY), androidx.compose.ui.geometry.Offset(left + 12, centerY))
@@ -82,7 +82,7 @@ class UiRefreshInstrumentedTest {
             compose.onNodeWithTag("classics_search").performTextInput("Meditations")
             compose.onNodeWithTag("classics_search").performImeAction()
             compose.onNodeWithTag("classics_search").assertDoesNotExist()
-            compose.onNodeWithText("Added").performClick()
+            compose.onNodeWithText("My books").performClick()
             compose.onNodeWithTag("library_search_toggle").performClick()
             compose.onNodeWithTag("library_search").assertTextContains("")
             compose.onNodeWithTag("library_search").performTextInput("Separate library query")
@@ -120,7 +120,7 @@ class UiRefreshInstrumentedTest {
             scenario.recreate(); awaitTab("Notes")
             compose.onNodeWithTag("note_link_preview", useUnmergedTree = true).assertDoesNotExist()
             assertFalse(NotesSettingsStore.load(context).showRichLinkPreviews)
-            assertEquals(listOf(fixture), repository.loadGeneralNotes())
+            assertEquals(listOf(fixture), repository.loadGeneralNotes().map { it.copy(attachments = emptyList()) })
             compose.onNodeWithText("Reflection").performClick()
             compose.onAllNodesWithTag("note_link_preview").assertCountEquals(0)
         }
@@ -182,8 +182,8 @@ class UiRefreshInstrumentedTest {
             capture("followup-navigation-tear-midpoint")
             compose.mainClock.advanceTimeBy(500)
             compose.mainClock.autoAdvance = true
-            val main = compose.onNodeWithTag("navigation_main_surface", useUnmergedTree = true).fetchSemanticsNode().boundsInRoot
-            val notes = compose.onNodeWithTag("navigation_notes_surface", useUnmergedTree = true).fetchSemanticsNode().boundsInRoot
+            val main = compose.onNodeWithTag("navigation-main-capsule", useUnmergedTree = true).fetchSemanticsNode().boundsInRoot
+            val notes = compose.onNodeWithTag("navigation-notes-capsule", useUnmergedTree = true).fetchSemanticsNode().boundsInRoot
             assertTrue(notes.left > main.right)
             capture("followup-navigation-tear-settled")
         }
@@ -213,7 +213,7 @@ class UiRefreshInstrumentedTest {
                 scenario.recreate(); awaitTab("Notes")
                 compose.onNodeWithText("Photo reflection").assertExists()
                 compose.onNodeWithText("Missing video reflection").assertExists()
-                assertEquals(setOf(valid, missing), repository.loadGeneralNotes().toSet())
+                assertEquals(setOf(valid, missing), repository.loadGeneralNotes().map { it.copy(attachments = emptyList()) }.toSet())
                 capture("followup-thumbnail-notes")
             }
         } finally { photo.delete() }
@@ -280,8 +280,8 @@ class UiRefreshInstrumentedTest {
             awaitTab("Notes")
             compose.onNodeWithTag("live_playback_floater").assertDoesNotExist()
             compose.onNodeWithContentDescription("Write note").assertExists()
-            val main = compose.onNodeWithTag("navigation_main_surface", useUnmergedTree = true).fetchSemanticsNode().boundsInRoot
-            val notes = compose.onNodeWithTag("navigation_notes_surface", useUnmergedTree = true).fetchSemanticsNode().boundsInRoot
+            val main = compose.onNodeWithTag("navigation-main-capsule", useUnmergedTree = true).fetchSemanticsNode().boundsInRoot
+            val notes = compose.onNodeWithTag("navigation-notes-capsule", useUnmergedTree = true).fetchSemanticsNode().boundsInRoot
             assertTrue(notes.left > main.right)
             assertEquals(doc.id, PlaybackStateStore.activeDocumentId)
             assertEquals(1, PlaybackStateStore.currentIndex)

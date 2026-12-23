@@ -135,7 +135,22 @@ internal val LocalFoldingTitle = staticCompositionLocalOf<FoldingTitleState?> { 
 
 @Composable
 internal fun rememberFoldingTitle(): FoldingTitleState? =
-    if (com.veritas.reader.VeritasPackStyle.currentPackId() == "one_ui" && !VernMaterial.highContrast) remember { FoldingTitleState() } else null
+    if (com.veritas.reader.VeritasPackStyle.currentPackId() == "one_ui" && !VernMaterial.highContrast && !com.veritas.reader.ui.kit.isShortWindow()) remember { FoldingTitleState() } else null
+
+/** The largest size, from [max] down to [wrapAt], that keeps the text on one line; at [wrapAt] it may wrap, and shrink on to 16. */
+internal data class OneLineFirst(val max: Float, val wrapAt: Float = 22f) : androidx.compose.foundation.text.TextAutoSize {
+    override fun androidx.compose.foundation.text.modifiers.TextAutoSizeLayoutScope.getFontSize(
+        constraints: Constraints, text: androidx.compose.ui.text.AnnotatedString
+    ): androidx.compose.ui.unit.TextUnit {
+        var size = max
+        while (size > 16f) {
+            val layout = performLayout(constraints, text, size.sp)
+            if (!layout.hasVisualOverflow && (layout.lineCount == 1 || size <= wrapAt)) break
+            size -= 1f
+        }
+        return size.sp
+    }
+}
 
 @Composable
 internal fun PageHeader(title: String, modifier: Modifier = Modifier, titleModifier: Modifier = Modifier, actions: @Composable RowScope.() -> Unit = {}) {
@@ -156,8 +171,10 @@ internal fun PageHeader(title: String, modifier: Modifier = Modifier, titleModif
                 val shown = (placeable.height - folding.offsetPx).toInt().coerceIn(0, placeable.height)
                 layout(placeable.width, shown) { placeable.place(0, shown - placeable.height) }
             }) {
-                Text(title, style = MaterialTheme.typography.displaySmall, textAlign = TextAlign.Center, maxLines = 2,
-                    overflow = TextOverflow.Ellipsis, color = MaterialTheme.colorScheme.onBackground,
+                val large = MaterialTheme.typography.displaySmall
+                androidx.compose.foundation.text.BasicText(title, maxLines = 2, overflow = TextOverflow.Ellipsis,
+                    style = large.copy(color = MaterialTheme.colorScheme.onBackground, textAlign = TextAlign.Center, lineHeight = large.fontSize * 1.15f),
+                    autoSize = OneLineFirst(large.fontSize.value),
                     modifier = titleModifier.fillMaxWidth().padding(start = PageMargin, end = PageMargin, top = 20.dp, bottom = 36.dp)
                         .graphicsLayer { alpha = 1f - folding.progress * 1.4f }
                         .semantics { if (folding.progress < .5f) heading() })
@@ -166,13 +183,13 @@ internal fun PageHeader(title: String, modifier: Modifier = Modifier, titleModif
         return
     }
     Row(modifier.fillMaxWidth().heightIn(min = 60.dp).padding(start = PageMargin, end = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-        // A long name in the greeting shrinks to fit instead of being cut off (owner, 15 December 2026): first smaller on
-        // one line, then onto a second line, down to 18 sp; it always keeps a gap before the buttons.
+        // A long name in the greeting shrinks on one line, and wraps only once it is down to [OneLineFirst]'s cap
+        // (owner, 23 December 2026); it always keeps a gap before the buttons.
         val titleStyle = MaterialTheme.typography.headlineLarge
         androidx.compose.foundation.text.BasicText(title, style = titleStyle.copy(color = MaterialTheme.colorScheme.onBackground,
             lineHeight = titleStyle.fontSize * 1.15f), maxLines = 2,
             overflow = TextOverflow.Ellipsis,
-            autoSize = androidx.compose.foundation.text.TextAutoSize.StepBased(minFontSize = 18.sp, maxFontSize = titleStyle.fontSize, stepSize = 1.sp),
+            autoSize = OneLineFirst(titleStyle.fontSize.value),
             modifier = titleModifier.weight(1f).padding(end = 12.dp).semantics { heading() })
         CompositionLocalProvider(LocalContentColor provides MaterialTheme.colorScheme.onBackground) {
             if (VernMaterial.glass()) Row(Modifier.padding(end = PageMargin - 8.dp).glassPane(CircleShape, lift = 4.dp), verticalAlignment = Alignment.CenterVertically) { actions() }

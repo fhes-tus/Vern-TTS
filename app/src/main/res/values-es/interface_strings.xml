@@ -18,11 +18,6 @@
     <string name="language_explanation" formatted="false">"Elige el idioma de los menús y controles."</string>
     <string name="language_follow_device" formatted="false">"Usar idioma del dispositivo"</string>
     <string name="language_preview_notice" formatted="false">"Estas traducciones preliminares pueden incluir inglés. Los libros y las voces conservan su propio idioma."</string>
-    <string name="reading_goal_target">"Meta: %1$s"</string>
-    <string name="reading_less_than_minute" formatted="false">"Menos de un minuto"</string>
-    <string name="reading_next_statistic" formatted="false">"Siguiente estadística de lectura"</string>
-    <string name="reading_previous_statistic" formatted="false">"Estadística de lectura anterior"</string>
-    <string name="reading_statistic_position">"Estadística %1$d de %2$d"</string>
     <string name="ui_a_new_classic_every_monday" formatted="false">"Un nuevo clásico cada lunes"</string>
     <string name="ui_about" formatted="false">"Acerca de"</string>
     <string name="ui_accessibility" formatted="false">"Accesibilidad"</string>
@@ -65,7 +60,6 @@
     <string name="ui_daily_reading_goal" formatted="false">"Meta diaria de lectura"</string>
     <string name="ui_dark" formatted="false">"Oscuro"</string>
     <string name="ui_data_backup" formatted="false">"Datos y copias de seguridad"</string>
-    <string name="ui_days_with_reading" formatted="false">"Días con lectura"</string>
     <string name="ui_default" formatted="false">"Predeterminado"</string>
     <string name="ui_delete" formatted="false">"Eliminar"</string>
     <string name="ui_delete_note" formatted="false">"Eliminar nota"</string>
@@ -74,7 +68,6 @@
     <string name="ui_discard" formatted="false">"Descartar"</string>
     <string name="ui_dismiss" formatted="false">"Descartar"</string>
     <string name="ui_dismiss_continue_reading" formatted="false">"Ocultar continuar leyendo"</string>
-    <string name="ui_dismiss_tour" formatted="false">"Cerrar recorrido"</string>
     <string name="ui_display_theme" formatted="false">"Tema de pantalla"</string>
     <string name="ui_done" formatted="false">"Listo"</string>
     <string name="ui_download" formatted="false">"Descargar"</string>
@@ -86,7 +79,6 @@
     <string name="ui_export_audio" formatted="false">"Exportar audio"</string>
     <string name="ui_favorites" formatted="false">"Favoritos"</string>
     <string name="ui_file_browser" formatted="false">"Explorador de archivos"</string>
-    <string name="ui_finish" formatted="false">"Finalizar"</string>
     <string name="ui_finished" formatted="false">"Terminado"</string>
     <string name="ui_flashcards" formatted="false">"Tarjetas de estudio"</string>
     <string name="ui_font" formatted="false">"Fuente"</string>
@@ -139,13 +131,11 @@
     <string name="ui_queue" formatted="false">"Cola"</string>
     <string name="ui_quizzes" formatted="false">"Cuestionarios"</string>
     <string name="ui_read" formatted="false">"Leer"</string>
-    <string name="ui_read_at_your_own_pace" formatted="false">"Lee a tu ritmo"</string>
     <string name="ui_reading" formatted="false">"Lectura"</string>
     <string name="ui_reading_goal_reduce_motion_contrast" formatted="false">"Meta de lectura, movimiento y contraste"</string>
     <string name="ui_ready_to_begin" formatted="false">"Todo listo para empezar"</string>
     <string name="ui_recent_books" formatted="false">"Libros recientes"</string>
     <string name="ui_record_sound_file" formatted="false">"Crear archivo de audio"</string>
-    <string name="ui_recorded_reading_time" formatted="false">"Tiempo de lectura registrado"</string>
     <string name="ui_remove" formatted="false">"Quitar"</string>
     <string name="ui_remove_from_queue_3d2dc52" formatted="false">"Quitar de la cola"</string>
     <string name="ui_rename" formatted="false">"Renombrar"</string>
@@ -181,24 +171,16 @@
     <string name="ui_text_size" formatted="false">"Tamaño del texto"</string>
     <string name="ui_this_week" formatted="false">"Esta semana"</string>
     <string name="ui_title" formatted="false">"Título"</string>
-    <string name="ui_to_your_target" formatted="false">"Para alcanzar tu meta"</string>
     <string name="ui_today" formatted="false">"Hoy"</string>
-    <string name="ui_today_s_reading" formatted="false">"Lectura de hoy"</string>
-    <string name="ui_today_s_target_complete" formatted="false">"Meta de hoy completada"</string>
-    <string name="ui_try_again" formatted="false">"Intentar de nuevo"</string>
     <string name="ui_tutorial" formatted="false">"Tutorial"</string>
     <string name="ui_unpin" formatted="false">"Desfijar"</string>
-    <string name="ui_user_manual" formatted="false">"Manual de usuario"</string>
     <string name="ui_vocabulary" formatted="false">"Vocabulario"</string>
     <string name="ui_voice_3091c84" formatted="false">"Voz"</string>
     <string name="ui_voice_audio" formatted="false">"Voz y audio"</string>
     <string name="ui_voice_studio" formatted="false">"Estudio de voz"</string>
     <string name="ui_voices" formatted="false">"Voces"</string>
-    <string name="ui_weekly_reading" formatted="false">"Lectura semanal"</string>
-    <string name="ui_with_recorded_reading" formatted="false">"Con lectura registrada"</string>
     <string name="ui_write_note_96dcbf1" formatted="false">"Escribir nota"</string>
     <string name="ui_your_next_read_starts_here" formatted="false">"Tu próxima lectura empieza aquí"</string>
-    <string name="ui_your_reading_today" formatted="false">"Tu lectura de hoy"</string>
     <string name="widget_ready" formatted="false">"Listo"</string>
     <string name="play_update_available">Actualización disponible en Google Play</string>
     <string name="play_update_description">Hay una nueva versión de Vern. Abre Google Play para actualizar.</string>

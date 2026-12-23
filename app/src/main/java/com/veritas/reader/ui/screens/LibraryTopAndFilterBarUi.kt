@@ -98,12 +98,14 @@ internal fun LibraryTopAndFilterBar(
 ) {
     Surface(color = VeritasPackStyle.headerColor(MaterialTheme.colorScheme), modifier = modifier.fillMaxWidth().testTag("shared_home_header")) {
         Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
-            Column(Modifier.widthIn(max = 760.dp).fillMaxWidth().then(if (includeStatusBar) Modifier.statusBarsPadding() else Modifier)) {
+            Column(Modifier.widthIn(max = if (activeNavTab == VeritasHomeTab.HOME) com.veritas.reader.ui.kit.homeWidth() else if (activeNavTab == VeritasHomeTab.STUDY) com.veritas.reader.ui.kit.ContentWidth
+                else com.veritas.reader.ui.kit.gridWidth()).fillMaxWidth().then(if (includeStatusBar) Modifier.statusBarsPadding() else Modifier)) {
                 if (selectionHeader != null) selectionHeader() else PageHeader(
                     title = titleOverride ?: if (activeNavTab == VeritasHomeTab.HOME) homeTitle(uiState.userName) else menuString(activeNavTab.labelResource),
                     titleModifier = if (activeNavTab == VeritasHomeTab.STUDY) Modifier.testTag("study-title") else Modifier
                 ) {
-                    if (activeNavTab == VeritasHomeTab.HOME) IconButton(onClick = onOpenHomeSidebar,
+                    // On a tablet the menu opens from the rail.
+                    if (activeNavTab == VeritasHomeTab.HOME && !com.veritas.reader.ui.kit.isTablet()) IconButton(onClick = onOpenHomeSidebar,
                         modifier = Modifier.onGloballyPositioned { if (isActiveHeader) OnboardingController.updateBounds("insights_trigger", it) }) {
                         Icon(Icons.Filled.Menu, menuString(com.veritas.reader.R.string.ui_menu))
                     }

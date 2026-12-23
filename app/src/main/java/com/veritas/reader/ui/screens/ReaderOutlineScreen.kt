@@ -1,5 +1,6 @@
 package com.veritas.reader.ui.screens
 
+import com.veritas.reader.ui.kit.centredContent
 import android.animation.ValueAnimator
 import android.view.View
 import androidx.activity.compose.BackHandler
@@ -165,7 +166,7 @@ internal fun ReaderOutlineScreen(
         ) {
             BoxWithConstraints(Modifier.fillMaxSize().safeDrawingPadding().imePadding()) {
             val headerLimit = maxHeight * .55f
-            Column(Modifier.fillMaxSize()) {
+            Column(Modifier.fillMaxSize().centredContent()) {
             Column(Modifier.fillMaxWidth().heightIn(max = headerLimit).verticalScroll(rememberScrollState()).testTag("outline-header")) {
                 Row(Modifier.fillMaxWidth().padding(horizontal = 4.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
                     IconButton(onClick = { close(onDismiss) }) { Icon(Icons.AutoMirrored.Filled.ArrowBack, com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.ui_back_to_reader)) }

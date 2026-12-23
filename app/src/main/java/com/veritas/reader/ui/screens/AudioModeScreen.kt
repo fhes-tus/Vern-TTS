@@ -1,5 +1,7 @@
 package com.veritas.reader.ui.screens
 
+import androidx.compose.foundation.layout.wrapContentHeight
+import androidx.compose.ui.zIndex
 import android.app.Activity
 import android.content.Context
 import android.graphics.BitmapFactory
@@ -176,20 +178,6 @@ import com.veritas.reader.ui.kit.Surface
 import com.veritas.reader.ui.kit.TextButton
 import androidx.compose.material3.LocalContentColor
 import com.veritas.reader.ui.kit.VernMaterial
-
-private const val LISTEN_HINTS_PREFS_NAME = "vern_listening_nav_hints"
-private const val PREF_HIDE_COVER_TAP_HINT = "hide_cover_tap_hint_permanently"
-private const val PREF_HIDE_GALLERY_RETURN_HINT = "hide_gallery_return_hint_permanently"
-
-/**
- * Holds session-scoped dismissal state for the Listening Player <-> Read discoverability hints.
- * Selecting "Remove" suppresses that hint for the remainder of the current app session without
- * writing to persistent storage; selecting "Don't show again" persists across app launches.
- */
-internal object ListenNavigationHintSessionState {
-    var coverTapHintDismissedThisSession by mutableStateOf(false)
-    var galleryReturnHintDismissedThisSession by mutableStateOf(false)
-}
 
 internal object AudioCoverCache {
     private val memoryCache = object : android.util.LruCache<String, Pair<android.graphics.Bitmap, androidx.palette.graphics.Palette?>>(16) {}
@@ -452,25 +440,8 @@ fun AudioModeScreen(
     val preparing = PlaybackStateStore.isPreparingFor(documentId)
     val context = LocalContext.current
 
-    // Independent persistent preference flags for the two first-time navigation hints
-    val hintPrefs = remember(context) {
-        context.getSharedPreferences(LISTEN_HINTS_PREFS_NAME, Context.MODE_PRIVATE)
-    }
     var browsing by rememberSaveable(documentId) { mutableStateOf(false) }
     val following = !browsing && scrub == null
-    var coverHintHiddenPermanently by remember(hintPrefs) {
-        mutableStateOf(hintPrefs.getBoolean(PREF_HIDE_COVER_TAP_HINT, false))
-    }
-    var galleryHintHiddenPermanently by remember(hintPrefs) {
-        mutableStateOf(hintPrefs.getBoolean(PREF_HIDE_GALLERY_RETURN_HINT, false))
-    }
-    val showCoverTapHint = !showRead &&
-        !ListenNavigationHintSessionState.coverTapHintDismissedThisSession &&
-        !coverHintHiddenPermanently
-    val showGalleryReturnHint = showRead &&
-        !fullScreenRead &&
-        !ListenNavigationHintSessionState.galleryReturnHintDismissedThisSession &&
-        !galleryHintHiddenPermanently
 
     // Synchronize Android system bars with fullScreenRead (immersive Listening Read mode)
     val view = LocalView.current
@@ -610,13 +581,15 @@ fun AudioModeScreen(
                             onClick = { onReaderModeChange(com.veritas.reader.ReaderMode.ORIGINAL) }
                         )
                         Box {
-                            ListenControl(
-                                Icons.Outlined.Pending,
-                                com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.ui_more_options_86c0a35),
-                                glass,
-                                Modifier.size(48.dp),
-                                onClick = { toolsExpanded = true }
-                            )
+                            TeachButton(VernTip.QUOTE, VernTip.LISTEN_LOOK, here = !fullScreenRead, menu = true) {
+                                ListenControl(
+                                    Icons.Outlined.Pending,
+                                    com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.ui_more_options_86c0a35),
+                                    glass,
+                                    Modifier.size(48.dp),
+                                    onClick = { toolsExpanded = true }
+                                )
+                            }
                             DropdownMenu(toolsExpanded, { toolsExpanded = false }) {
                                 DropdownMenuItem(
                                     text = { Text(com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.ui_share_quote)) },
@@ -624,6 +597,7 @@ fun AudioModeScreen(
                                     enabled = quoteChunks.getOrNull(index)?.isNotBlank() == true,
                                     onClick = {
                                         toolsExpanded = false
+                                        VernTips.markSeen(context, VernTip.QUOTE)
                                         showRead = true
                                         if (quoteSelection.isEmpty()) selectQuoteSentence(index)
                                     }
@@ -634,6 +608,7 @@ fun AudioModeScreen(
                                     modifier = Modifier.testTag("listen-look"),
                                     onClick = {
                                         toolsExpanded = false
+                                        VernTips.markSeen(context, VernTip.LISTEN_LOOK)
                                         showLookSheet = true
                                     }
                                 )
@@ -667,36 +642,113 @@ fun AudioModeScreen(
                     }
                 }
 
-                // Discreet First-Time Discoverability Hints (independent session "Remove" vs persistent "Don't show again")
-                if (showCoverTapHint) {
-                    ListenNavigationDiscoveryHint(
-                        message = menuString(R.string.listen_hint_cover),
-                        testTagPrefix = "listen-cover-hint",
-                        onRemoveForSession = {
-                            ListenNavigationHintSessionState.coverTapHintDismissedThisSession = true
-                        },
-                        onDontShowAgain = {
-                            ListenNavigationHintSessionState.coverTapHintDismissedThisSession = true
-                            coverHintHiddenPermanently = true
-                            hintPrefs.edit().putBoolean(PREF_HIDE_COVER_TAP_HINT, true).apply()
-                        }
-                    )
-                } else if (showGalleryReturnHint) {
-                    ListenNavigationDiscoveryHint(
-                        message = menuString(R.string.listen_hint_text),
-                        testTagPrefix = "listen-read-hint",
-                        onRemoveForSession = {
-                            ListenNavigationHintSessionState.galleryReturnHintDismissedThisSession = true
-                        },
-                        onDontShowAgain = {
-                            ListenNavigationHintSessionState.galleryReturnHintDismissedThisSession = true
-                            galleryHintHiddenPermanently = true
-                            hintPrefs.edit().putBoolean(PREF_HIDE_GALLERY_RETURN_HINT, true).apply()
-                        }
-                    )
-                }
-
                 if (isLandscapeSplit && !fullScreenRead) {
+                    val panes = com.veritas.reader.ui.kit.hasTwoPanes()
+                    val words = @Composable {
+                        Column(Modifier.fillMaxSize()) {
+                            Box(Modifier.weight(1f).fillMaxWidth()) {
+                                ListenSentenceList(
+                                    glass = glass,
+                                    chunks = quoteChunks,
+                                    currentIndex = index,
+                                    following = following,
+                                    onBrowse = { browsing = true },
+                                    onReturnToPlayback = { browsing = false },
+                                    onSentenceClick = { sentence ->
+                                        if (quoteSelection.isNotEmpty()) selectQuoteSentence(sentence)
+                                    },
+                                    onSentenceDoubleClick = { sentence ->
+                                        if (quoteSelection.isEmpty()) onSentenceClick(sentence)
+                                    },
+                                    onReturnToCover = handleReturnToPlayerFromRead,
+                                    fontSizeSp = fontSizeSp,
+                                    quoteSelection = quoteSelection,
+                                    onSentenceLongClick = { sentence ->
+                                        haptics.select()
+                                        selectQuoteSentence(sentence)
+                                    }
+                                )
+                            }
+                            if (quoteSelection.isNotEmpty()) {
+                                ListenSelectionActionCard(
+                                    selectedCount = quoteSelection.size,
+                                    quoteText = quoteText,
+                                    onPreviewQuote = { showQuotePreview = true },
+                                    onReadFromHere = {
+                                        quoteSelection.firstOrNull()?.let { onSentenceClick(it) }
+                                        quoteSelection = emptyList()
+                                    },
+                                    onCancel = { quoteSelection = emptyList(); showQuotePreview = false }
+                                )
+                            }
+                        }
+                    }
+                    val art = @Composable {
+                        ListenArtwork(
+                            title = title,
+                            documentId = documentId,
+                            coverFile = coverFile,
+                            progress = if (totalChunks > 0) (index + 1f) / totalChunks else 0f,
+                            // On a tablet the words are already beside the cover, so it opens them over the whole screen.
+                            onOpenRead = { handleEnterReadFromCover(); if (panes) fullScreenRead = true },
+                            onNext = { haptics.select(); onNext() },
+                            onPrevious = { haptics.select(); onPrevious() }
+                        )
+                    }
+                    val controls = @Composable {
+                        Column(
+                            modifier = Modifier
+                                .widthIn(max = 390.dp)
+                                .fillMaxWidth(),
+                            verticalArrangement = Arrangement.Center,
+                            horizontalAlignment = Alignment.CenterHorizontally
+                        ) {
+                            ListenPlayerControlsPanel(
+                                title = title,
+                                index = index,
+                                totalChunks = totalChunks,
+                                lastIndex = lastIndex,
+                                position = position,
+                                onScrubChange = { scrub = it },
+                                onScrubFinished = {
+                                    scrub?.let { onSentenceClick(it.roundToInt().coerceIn(0, lastIndex)) }
+                                    scrub = null
+                                },
+                                showRead = showRead && !panes,
+                                onReturnToPlayer = handleReturnToPlayerFromRead,
+                                isBookmarked = isBookmarked,
+                                onToggleBookmark = onToggleBookmark,
+                                onEnterFullScreenRead = {
+                                    showRead = true
+                                    fullScreenRead = true
+                                },
+                                onOpenTextSize = { showTextSize = true },
+                                isPlaying = isPlaying,
+                                preparing = preparing,
+                                onPlayPause = {
+                                    haptics.toggle(!isPlaying)
+                                    onPlayPause()
+                                },
+                                onPrevious = {
+                                    haptics.select()
+                                    onPrevious()
+                                },
+                                onNext = {
+                                    haptics.select()
+                                    onNext()
+                                },
+                                rate = rate,
+                                ratesExpanded = ratesExpanded,
+                                onRatesExpandedChange = { if (it) showSpeedSheet = true },
+                                onRateChange = onRateChange,
+                                onOpenVoiceStudio = { showVoiceSheet = true },
+                                onOpenSleepTimer = onOpenSleepTimer,
+                                onSentenceClick = onSentenceClick,
+                                glass = glass,
+                                compactVertical = !panes
+                            )
+                        }
+                    }
                     // Balanced Landscape 2-Column Layout for BOTH Player (Cover) and Read (Lyrics) view:
                     // Left column: Cover artwork OR scrolling sentences (lyrics view)
                     // Right column: Natural-width playback controls panel (not stretched)
@@ -715,7 +767,11 @@ fun AudioModeScreen(
                                 .fillMaxHeight(),
                             contentAlignment = Alignment.Center
                         ) {
-                            AnimatedContent(
+                            if (panes) Column(Modifier.fillMaxSize(), Arrangement.spacedBy(16.dp), Alignment.CenterHorizontally) {
+                                Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) { art() }
+                                controls()
+                            }
+                            else AnimatedContent(
                                 targetState = showRead,
                                 transitionSpec = {
                                     (fadeIn(effects) + slideInVertically(spatial) { it / 14 }) togetherWith
@@ -724,53 +780,9 @@ fun AudioModeScreen(
                                 label = "landscapeListenContentTransition"
                             ) { readModeActive ->
                                 if (readModeActive) {
-                                    Column(Modifier.fillMaxSize()) {
-                                        Box(Modifier.weight(1f).fillMaxWidth()) {
-                                            ListenSentenceList(
-                                                glass = glass,
-                                                chunks = quoteChunks,
-                                                currentIndex = index,
-                                                following = following,
-                                                onBrowse = { browsing = true },
-                                                onReturnToPlayback = { browsing = false },
-                                                onSentenceClick = { sentence ->
-                                                    if (quoteSelection.isNotEmpty()) selectQuoteSentence(sentence)
-                                                },
-                                                onSentenceDoubleClick = { sentence ->
-                                                    if (quoteSelection.isEmpty()) onSentenceClick(sentence)
-                                                },
-                                                onReturnToCover = handleReturnToPlayerFromRead,
-                                                fontSizeSp = fontSizeSp,
-                                                quoteSelection = quoteSelection,
-                                                onSentenceLongClick = { sentence ->
-                                                    haptics.select()
-                                                    selectQuoteSentence(sentence)
-                                                }
-                                            )
-                                        }
-                                        if (quoteSelection.isNotEmpty()) {
-                                            ListenSelectionActionCard(
-                                                selectedCount = quoteSelection.size,
-                                                quoteText = quoteText,
-                                                onPreviewQuote = { showQuotePreview = true },
-                                                onReadFromHere = {
-                                                    quoteSelection.firstOrNull()?.let { onSentenceClick(it) }
-                                                    quoteSelection = emptyList()
-                                                },
-                                                onCancel = { quoteSelection = emptyList(); showQuotePreview = false }
-                                            )
-                                        }
-                                    }
+                                    words()
                                 } else {
-                                    ListenArtwork(
-                                        title = title,
-                                        documentId = documentId,
-                                        coverFile = coverFile,
-                                        progress = if (totalChunks > 0) (index + 1f) / totalChunks else 0f,
-                                        onOpenRead = handleEnterReadFromCover,
-                                        onNext = { haptics.select(); onNext() },
-                                        onPrevious = { haptics.select(); onPrevious() }
-                                    )
+                                    art()
                                 }
                             }
                         }
@@ -782,60 +794,11 @@ fun AudioModeScreen(
                                 .fillMaxHeight(),
                             contentAlignment = Alignment.Center
                         ) {
-                            Column(
-                                modifier = Modifier
-                                    .widthIn(max = 390.dp)
-                                    .fillMaxWidth(),
-                                verticalArrangement = Arrangement.Center,
-                                horizontalAlignment = Alignment.CenterHorizontally
-                            ) {
-                                ListenPlayerControlsPanel(
-                                    title = title,
-                                    index = index,
-                                    totalChunks = totalChunks,
-                                    lastIndex = lastIndex,
-                                    position = position,
-                                    onScrubChange = { scrub = it },
-                                    onScrubFinished = {
-                                        scrub?.let { onSentenceClick(it.roundToInt().coerceIn(0, lastIndex)) }
-                                        scrub = null
-                                    },
-                                    showRead = showRead,
-                                    onReturnToPlayer = handleReturnToPlayerFromRead,
-                                    isBookmarked = isBookmarked,
-                                    onToggleBookmark = onToggleBookmark,
-                                    onEnterFullScreenRead = {
-                                        showRead = true
-                                        fullScreenRead = true
-                                    },
-                                    onOpenTextSize = { showTextSize = true },
-                                    isPlaying = isPlaying,
-                                    preparing = preparing,
-                                    onPlayPause = {
-                                        haptics.toggle(!isPlaying)
-                                        onPlayPause()
-                                    },
-                                    onPrevious = {
-                                        haptics.select()
-                                        onPrevious()
-                                    },
-                                    onNext = {
-                                        haptics.select()
-                                        onNext()
-                                    },
-                                    rate = rate,
-                                    ratesExpanded = ratesExpanded,
-                                    onRatesExpandedChange = { if (it) showSpeedSheet = true },
-                                    onRateChange = onRateChange,
-                                    onOpenVoiceStudio = { showVoiceSheet = true },
-                                    onOpenSleepTimer = onOpenSleepTimer,
-                                    onSentenceClick = onSentenceClick,
-                                    glass = glass,
-                                    compactVertical = true
-                                )
-                            }
+                            if (panes) words() else controls()
                         }
                     }
+                    VernTipCard(VernTip.LISTEN, here = true, Modifier.zIndex(1f).align(if (panes) Alignment.End else Alignment.Start)
+                        .fillMaxWidth(.5f).height(0.dp).wrapContentHeight(Alignment.Bottom, unbounded = true), used = showRead)
                 } else {
                     // Portrait Player & Read (or Immersive FullScreen Read)
                     AnimatedContent(
@@ -941,6 +904,11 @@ fun AudioModeScreen(
                             onCancel = { quoteSelection = emptyList(); showQuotePreview = false }
                         )
                     }
+
+                    // No height of its own: it lies over the foot of the cover, clear of the controls, and moves nothing.
+                    VernTipCard(VernTip.LISTEN, here = !fullScreenRead,
+                        Modifier.zIndex(1f).align(Alignment.CenterHorizontally).height(0.dp).wrapContentHeight(Alignment.Bottom, unbounded = true),
+                        used = showRead)
 
                     AnimatedVisibility(
                         visible = !isLandscapeSplit && !fullScreenRead && quoteSelection.isEmpty(),
@@ -1111,15 +1079,17 @@ private fun ListenPlayerControlsPanel(
                         Modifier.size(48.dp),
                         onClick = onToggleBookmark
                     )
-                    ListenControl(
-                        Icons.Default.Fullscreen,
-                        com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.ui_full_screen_reading),
-                        glass,
-                        Modifier
-                            .size(48.dp)
-                            .testTag("listen-fullscreen"),
-                        onClick = onEnterFullScreenRead
-                    )
+                    TeachButton(VernTip.FULL_SCREEN) {
+                        ListenControl(
+                            Icons.Default.Fullscreen,
+                            com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.ui_full_screen_reading),
+                            glass,
+                            Modifier
+                                .size(48.dp)
+                                .testTag("listen-fullscreen"),
+                            onClick = onEnterFullScreenRead
+                        )
+                    }
                     ListenControl(
                         Icons.Default.FormatSize,
                         com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.ui_text_size),
@@ -1200,7 +1170,7 @@ private fun ListenPlayerControlsPanel(
             glass = { shape -> if (glass && !LocalListenOnArtwork.current) Modifier.veritasGlassBackdrop(shape, true, surfaceOpacity = .28f) else Modifier }
         )
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            Box(Modifier.weight(1f)) {
+            TeachButton(VernTip.LISTEN_SPEED, modifier = Modifier.weight(1f)) {
                 ListenControl(
                     Icons.Outlined.Speed,
                     com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.l10n_playback_speed),
@@ -1212,16 +1182,18 @@ private fun ListenPlayerControlsPanel(
                     onClick = { onRatesExpandedChange(true) }
                 )
             }
-            ListenControl(
-                Icons.Outlined.RecordVoiceOver,
-                com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.l10n_voice_language),
-                glass,
-                Modifier
-                    .weight(1f)
-                    .height(if (compactVertical) 44.dp else 48.dp),
-                label = com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.ui_voice_3091c84),
-                onClick = onOpenVoiceStudio
-            )
+            TeachButton(VernTip.VOICE_LIST, modifier = Modifier.weight(1f)) {
+                ListenControl(
+                    Icons.Outlined.RecordVoiceOver,
+                    com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.l10n_voice_language),
+                    glass,
+                    Modifier
+                        .fillMaxWidth()
+                        .height(if (compactVertical) 44.dp else 48.dp),
+                    label = com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.ui_voice_3091c84),
+                    onClick = onOpenVoiceStudio
+                )
+            }
             ListenControl(
                 Icons.Outlined.Timer,
                 com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.ui_sleep_timer),
@@ -1236,119 +1208,6 @@ private fun ListenPlayerControlsPanel(
     }
 }
 
-@Composable
-private fun ListenNavigationDiscoveryHint(
-    message: String,
-    testTagPrefix: String,
-    onRemoveForSession: () -> Unit,
-    onDontShowAgain: () -> Unit,
-    modifier: Modifier = Modifier
-) {
-    val scheme = MaterialTheme.colorScheme
-    Card(
-        modifier = modifier
-            .fillMaxWidth()
-            .testTag("$testTagPrefix-banner"),
-        shape = RoundedCornerShape(18.dp),
-        colors = CardDefaults.cardColors(
-            containerColor = VernCard.color(scheme.background),
-            contentColor = scheme.onSurfaceVariant
-        )) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(14.dp)
-        ) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.SpaceBetween
-            ) {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    Surface(
-                        shape = RoundedCornerShape(8.dp),
-                        color = scheme.primaryContainer,
-                        modifier = Modifier.size(28.dp)
-                    ) {
-                        Icon(
-                            imageVector = Icons.Outlined.Lightbulb,
-                            contentDescription = null,
-                            tint = scheme.onPrimaryContainer,
-                            modifier = Modifier
-                                .padding(5.dp)
-                                .size(18.dp)
-                        )
-                    }
-                    Text(
-                        text = menuString(R.string.listen_hint_title),
-                        style = MaterialTheme.typography.titleSmall,
-                        fontWeight = FontWeight.SemiBold,
-                        color = scheme.onSurface
-                    )
-                }
-
-                IconButton(
-                    onClick = onRemoveForSession,
-                    modifier = Modifier.size(24.dp).testTag("$testTagPrefix-remove")
-                ) {
-                    Icon(
-                        imageVector = Icons.Filled.Close,
-                        contentDescription = "Dismiss",
-                        tint = scheme.onSurfaceVariant.copy(alpha = 0.70f),
-                        modifier = Modifier.size(18.dp)
-                    )
-                }
-            }
-
-            Spacer(modifier = Modifier.height(8.dp))
-
-            val lines = message.split("\n").filter { it.isNotBlank() }
-            lines.forEachIndexed { idx, line ->
-                if (idx > 0) Spacer(modifier = Modifier.height(4.dp))
-                Text(
-                    text = line,
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = scheme.onSurfaceVariant
-                )
-            }
-
-            Spacer(modifier = Modifier.height(8.dp))
-
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.End,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                TextButton(
-                    onClick = onDontShowAgain,
-                    contentPadding = PaddingValues(horizontal = 8.dp, vertical = 2.dp),
-                    modifier = Modifier.testTag("$testTagPrefix-dont-show-again")
-                ) {
-                    Text(
-                        text = com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.ui_don_t_show_again),
-                        style = MaterialTheme.typography.labelMedium,
-                        color = VernMaterial.ink()
-                    )
-                }
-                Spacer(modifier = Modifier.width(4.dp))
-                TextButton(
-                    onClick = onRemoveForSession,
-                    contentPadding = PaddingValues(horizontal = 8.dp, vertical = 2.dp)
-                ) {
-                    Text(
-                        text = menuString(R.string.listen_hint_got_it),
-                        style = MaterialTheme.typography.labelMedium,
-                        fontWeight = FontWeight.Bold,
-                        color = VernMaterial.ink()
-                    )
-                }
-            }
-        }
-    }
-}
 
 @Composable
 private fun ListenArtwork(

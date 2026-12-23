@@ -6,6 +6,8 @@ import androidx.compose.material.icons.filled.StayCurrentPortrait
 import androidx.compose.material.icons.outlined.EditNote
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
@@ -142,17 +144,23 @@ internal fun ReaderTopAppBar(
                 val actions: @Composable () -> Unit = {
                     // Orientation sits here and Tt in the bottom dock (owner, 21 December 2026; Tt was here from 15 December).
                     val orientation = rememberOrientationToggle()
-                    BarCircle(chrome, menuString(if (orientation.first) com.veritas.reader.R.string.ui_switch_to_portrait
-                        else com.veritas.reader.R.string.ui_switch_to_landscape), "reader-dock-orientation", orientation.second) {
-                        Icon(if (orientation.first) Icons.Filled.StayCurrentPortrait else Icons.Filled.StayCurrentLandscape, null,
-                            Modifier.size(20.dp), tint = ink)
+                    TeachButton(VernTip.ROTATE, here = topBarVisible) {
+                        BarCircle(chrome, menuString(if (orientation.first) com.veritas.reader.R.string.ui_switch_to_portrait
+                            else com.veritas.reader.R.string.ui_switch_to_landscape), "reader-dock-orientation", orientation.second) {
+                            Icon(if (orientation.first) Icons.Filled.StayCurrentPortrait else Icons.Filled.StayCurrentLandscape, null,
+                                Modifier.size(20.dp), tint = ink)
+                        }
                     }
-                    BarCircle(chrome, menuString(com.veritas.reader.R.string.ui_search), "reader-header-search", { onToggleSearch(!showSearch) }) {
-                        Icon(Icons.Outlined.Search, null, Modifier.size(20.dp), tint = ink)
+                    TeachButton(VernTip.SEARCH, here = topBarVisible) {
+                        BarCircle(chrome, menuString(com.veritas.reader.R.string.ui_search), "reader-header-search", { onToggleSearch(!showSearch) }) {
+                            Icon(Icons.Outlined.Search, null, Modifier.size(20.dp), tint = ink)
+                        }
                     }
                     Box {
-                        BarCircle(chrome, menuString(com.veritas.reader.R.string.ui_more), "reader-header-more", { internalShowTools = true; onShowToolsChange(true) }) {
-                            Icon(Icons.Outlined.Pending, null, Modifier.size(20.dp), tint = ink)
+                        TeachButton(VernTip.SLEEP_TIMER, VernTip.TRANSLATE, VernTip.JUMP, VernTip.FIX_TEXT, VernTip.EXPORT_AUDIO, here = topBarVisible, menu = true) {
+                            BarCircle(chrome, menuString(com.veritas.reader.R.string.ui_more), "reader-header-more", { internalShowTools = true; onShowToolsChange(true) }) {
+                                Icon(Icons.Outlined.Pending, null, Modifier.size(20.dp), tint = ink)
+                            }
                         }
                         ReaderToolsMenu(
                             readerSettings = state.readerSettings,
@@ -201,14 +209,30 @@ onOpenAskAi = onOpenAskAi,
                             onOpenBookmarks = onOpenBookmarks
                         )
                     }
+                    // Landscape only, set a little apart: the upright dock keeps Read | Listen and Play (owner, 22 December 2026).
+                    if (dockAsRail()) {
+                        Spacer(Modifier.width(12.dp))
+                        TeachButton(VernTip.ORIGINAL_BUTTON, here = topBarVisible) {
+                            BarCircle(chrome, menuString(com.veritas.reader.R.string.ui_original), "reader-dock-original", { onReaderModeChange(ReaderMode.ORIGINAL) }) {
+                                Icon(Icons.Outlined.Description, null, Modifier.size(20.dp), tint = ink)
+                            }
+                        }
+                        TeachButton(VernTip.TOOLS, VernTip.FONTS, VernTip.PAGE_EFFECTS, VernTip.SPEED_READER, here = topBarVisible) {
+                            BarCircle(chrome, menuString(com.veritas.reader.R.string.reader_dock_tools), "reader-dock-tools", onOpenTextSettings) {
+                                Icon(Icons.Outlined.TextFields, null, Modifier.size(20.dp), tint = ink)
+                            }
+                        }
+                    }
                 }
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 BarCircle(chrome, menuString(com.veritas.reader.R.string.ui_back), "reader-header-back", onBackToLibrary) {
                     Icon(Icons.AutoMirrored.Filled.ArrowBack, null, Modifier.size(20.dp), tint = ink)
                 }
-                BarCircle(chrome, menuString(com.veritas.reader.R.string.ui_outline), "reader-header-outline", onOpenOutline,
-                    Modifier.outlineRevealAnchor(onOutlinePositioned)) {
-                    Icon(painterResource(id = R.drawable.ic_m3_toc), null, Modifier.size(20.dp), tint = ink)
+                TeachButton(VernTip.CONTENTS, here = topBarVisible) {
+                    BarCircle(chrome, menuString(com.veritas.reader.R.string.ui_outline), "reader-header-outline", onOpenOutline,
+                        Modifier.outlineRevealAnchor(onOutlinePositioned)) {
+                        Icon(painterResource(id = R.drawable.ic_m3_toc), null, Modifier.size(20.dp), tint = ink)
+                    }
                 }
                 Text(
                     document.title,

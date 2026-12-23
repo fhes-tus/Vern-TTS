@@ -9,7 +9,7 @@ internal fun ReaderUiState.coversReader(): Boolean =
         showAiCenter || showAskAiSettings || showTranslationTools || showSleepTimerDialog ||
         showReadingLists || showReadingHistory || showDocumentNotes || showSettingsHub ||
         showBackupTools || showSyncCenter || showAppHealth || (showTutorial && !hasCompletedOnboarding) ||
-        showGeneralNotesEditor || showUserManual || showAccessibilitySettings || showNotesSettings ||
+        showGeneralNotesEditor || showAccessibilitySettings || showNotesSettings ||
         showUpdateDialog || showReleaseNotesDialog || showWidgetReadingInsights || showClassicsCatalog ||
         showOceanOfPdfBrowser || showBookBrowser || showExitConfirmationDialog || pendingImport != null ||
         deleteTarget != null || renameTarget != null || collectionTarget != null || detailsTarget != null ||
@@ -44,7 +44,6 @@ internal fun ReaderUiState.withVisibility(screen: VeritasScreen, visible: Boolea
         VeritasScreen.TUTORIAL -> copy(showTutorial = visible, navStack = stack)
         VeritasScreen.CANVAS_VIEW -> copy(showCanvasView = visible, navStack = stack)
         VeritasScreen.GENERAL_NOTES_EDITOR -> copy(showGeneralNotesEditor = visible, navStack = stack)
-        VeritasScreen.USER_MANUAL -> copy(showUserManual = visible, navStack = stack)
         VeritasScreen.ACCESSIBILITY_SETTINGS -> copy(showAccessibilitySettings = visible, navStack = stack)
         VeritasScreen.NOTES_SETTINGS -> copy(showNotesSettings = visible, navStack = stack)
     }

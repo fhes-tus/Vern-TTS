@@ -53,7 +53,7 @@ class DarkReaderColorsUiTest {
             save(bitmap, "drawer-$value-${if (black) "amoled" else "dark"}")
             bitmap.recycle()
             val layouts = mutableListOf<TextLayoutResult>()
-            rule.onNodeWithText("7-Day Flame").performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.GetTextLayoutResult) { it(layouts) }
+            rule.onNodeWithText("7-Day Flame", substring = true).performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.GetTextLayoutResult) { it(layouts) }
             assertTrue(layouts.single().layoutInput.style.color.luminance() > .7f)
         }
     }
@@ -119,6 +119,7 @@ class DarkReaderColorsUiTest {
                 }
             }
         }
+        var agedPixel = 0
         for (black in listOf(false, true)) for (paper in PaperToneMode.entries) {
             rule.runOnIdle { amoled = black; tone = paper }
             rule.onNodeWithTag("reader-paper-1", useUnmergedTree = true).assertIsDisplayed()
@@ -128,7 +129,10 @@ class DarkReaderColorsUiTest {
             assertTrue((maxOf(labelInk.luminance(), expectedPaper.luminance()) + .05f) /
                 (minOf(labelInk.luminance(), expectedPaper.luminance()) + .05f) >= 4.5f)
             val bitmap = rule.onNodeWithTag("reader-paper-1", useUnmergedTree = true).captureToImage().asAndroidBitmap()
-            assertPixel(expectedPaper, bitmap.getPixel(bitmap.width / 2, bitmap.height / 2))
+            val pixel = bitmap.getPixel(bitmap.width / 2, bitmap.height / 2)
+            // Aged paper has a printed grain, so it is held to itself rather than to its flat colour.
+            if (paper != PaperToneMode.AGED_PAPER) assertPixel(expectedPaper, pixel)
+            else if (black) assertPixel(Color(agedPixel), pixel) else agedPixel = pixel
             save(bitmap, "reader-${if (black) "amoled" else "dark"}-$paper")
             bitmap.recycle()
         }

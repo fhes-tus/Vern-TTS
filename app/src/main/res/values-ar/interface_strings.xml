@@ -18,11 +18,6 @@
     <string name="language_explanation" formatted="false">"اختر لغة القوائم وعناصر التحكم."</string>
     <string name="language_follow_device" formatted="false">"استخدام لغة الجهاز"</string>
     <string name="language_preview_notice" formatted="false">"قد تتضمن الترجمات التجريبية نصوصًا بالإنجليزية. تبقى لغة الكتب وأصوات القراءة مستقلة."</string>
-    <string name="reading_goal_target">"الهدف: %1$s"</string>
-    <string name="reading_less_than_minute" formatted="false">"أقل من دقيقة"</string>
-    <string name="reading_next_statistic" formatted="false">"إحصاء القراءة التالي"</string>
-    <string name="reading_previous_statistic" formatted="false">"إحصاء القراءة السابق"</string>
-    <string name="reading_statistic_position">"الإحصاء %1$d من %2$d"</string>
     <string name="ui_a_new_classic_every_monday" formatted="false">"كتاب كلاسيكي جديد كل اثنين"</string>
     <string name="ui_about" formatted="false">"حول التطبيق"</string>
     <string name="ui_accessibility" formatted="false">"إمكانية الوصول"</string>
@@ -65,7 +60,6 @@
     <string name="ui_daily_reading_goal" formatted="false">"هدف القراءة اليومي"</string>
     <string name="ui_dark" formatted="false">"داكن"</string>
     <string name="ui_data_backup" formatted="false">"البيانات والنسخ الاحتياطي"</string>
-    <string name="ui_days_with_reading" formatted="false">"أيام القراءة"</string>
     <string name="ui_default" formatted="false">"الافتراضي"</string>
     <string name="ui_delete" formatted="false">"حذف"</string>
     <string name="ui_delete_note" formatted="false">"حذف الملاحظة"</string>
@@ -74,7 +68,6 @@
     <string name="ui_discard" formatted="false">"تجاهل"</string>
     <string name="ui_dismiss" formatted="false">"تجاهل"</string>
     <string name="ui_dismiss_continue_reading" formatted="false">"إخفاء متابعة القراءة"</string>
-    <string name="ui_dismiss_tour" formatted="false">"إغلاق الجولة"</string>
     <string name="ui_display_theme" formatted="false">"سمة العرض"</string>
     <string name="ui_done" formatted="false">"تم"</string>
     <string name="ui_download" formatted="false">"تنزيل"</string>
@@ -86,7 +79,6 @@
     <string name="ui_export_audio" formatted="false">"تصدير الصوت"</string>
     <string name="ui_favorites" formatted="false">"المفضلة"</string>
     <string name="ui_file_browser" formatted="false">"متصفح الملفات"</string>
-    <string name="ui_finish" formatted="false">"إنهاء"</string>
     <string name="ui_finished" formatted="false">"مكتملة"</string>
     <string name="ui_flashcards" formatted="false">"بطاقات المراجعة"</string>
     <string name="ui_font" formatted="false">"الخط"</string>
@@ -139,13 +131,11 @@
     <string name="ui_queue" formatted="false">"قائمة الانتظار"</string>
     <string name="ui_quizzes" formatted="false">"الاختبارات"</string>
     <string name="ui_read" formatted="false">"قراءة"</string>
-    <string name="ui_read_at_your_own_pace" formatted="false">"اقرأ بالوتيرة التي تناسبك"</string>
     <string name="ui_reading" formatted="false">"القراءة"</string>
     <string name="ui_reading_goal_reduce_motion_contrast" formatted="false">"هدف القراءة وتقليل الحركة والتباين"</string>
     <string name="ui_ready_to_begin" formatted="false">"جاهز للبدء"</string>
     <string name="ui_recent_books" formatted="false">"الكتب الأخيرة"</string>
     <string name="ui_record_sound_file" formatted="false">"إنشاء ملف صوتي"</string>
-    <string name="ui_recorded_reading_time" formatted="false">"وقت القراءة المسجل"</string>
     <string name="ui_remove" formatted="false">"إزالة"</string>
     <string name="ui_remove_from_queue_3d2dc52" formatted="false">"إزالة من قائمة الانتظار"</string>
     <string name="ui_rename" formatted="false">"إعادة التسمية"</string>
@@ -181,24 +171,16 @@
     <string name="ui_text_size" formatted="false">"حجم النص"</string>
     <string name="ui_this_week" formatted="false">"هذا الأسبوع"</string>
     <string name="ui_title" formatted="false">"العنوان"</string>
-    <string name="ui_to_your_target" formatted="false">"حتى هدفك"</string>
     <string name="ui_today" formatted="false">"اليوم"</string>
-    <string name="ui_today_s_reading" formatted="false">"قراءة اليوم"</string>
-    <string name="ui_today_s_target_complete" formatted="false">"اكتمل هدف اليوم"</string>
-    <string name="ui_try_again" formatted="false">"حاول مجددًا"</string>
     <string name="ui_tutorial" formatted="false">"البرنامج التعليمي"</string>
     <string name="ui_unpin" formatted="false">"إلغاء التثبيت"</string>
-    <string name="ui_user_manual" formatted="false">"دليل الاستخدام"</string>
     <string name="ui_vocabulary" formatted="false">"المفردات"</string>
     <string name="ui_voice_3091c84" formatted="false">"الصوت"</string>
     <string name="ui_voice_audio" formatted="false">"الصوت والنطق"</string>
     <string name="ui_voice_studio" formatted="false">"استوديو الصوت"</string>
     <string name="ui_voices" formatted="false">"الأصوات"</string>
-    <string name="ui_weekly_reading" formatted="false">"القراءة الأسبوعية"</string>
-    <string name="ui_with_recorded_reading" formatted="false">"مع قراءة مسجلة"</string>
     <string name="ui_write_note_96dcbf1" formatted="false">"كتابة ملاحظة"</string>
     <string name="ui_your_next_read_starts_here" formatted="false">"قراءتك القادمة تبدأ هنا"</string>
-    <string name="ui_your_reading_today" formatted="false">"قراءتك اليوم"</string>
     <string name="widget_ready" formatted="false">"جاهز"</string>
     <string name="play_update_available">يتوفر تحديث على Google Play</string>
     <string name="play_update_description">يتوفر إصدار جديد من Vern. افتح Google Play للتحديث.</string>

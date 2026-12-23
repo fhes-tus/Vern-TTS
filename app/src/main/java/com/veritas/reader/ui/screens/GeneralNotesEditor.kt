@@ -543,6 +543,7 @@ fun GeneralNotesEditor(
     fun performSave() {
         if (mediaManager.isImporting) {
             Toast.makeText(context, com.veritas.reader.AppText.get(context, com.veritas.reader.R.string.toast_wait_attachment), Toast.LENGTH_SHORT).show()
+            OpenNote.next = null
             return
         }
         if (mediaManager.isRecording) mediaManager.onToggleRecording()
@@ -570,6 +571,7 @@ fun GeneralNotesEditor(
     }
 
     BackHandler { performSave() }
+    LaunchedEffect(OpenNote.next) { if (OpenNote.next != null) performSave() }
 
     CompositionLocalProvider(LocalVernCardBase provides cardBgColor) {
     Scaffold(
@@ -715,7 +717,7 @@ fun GeneralNotesEditor(
         Box(Modifier.fillMaxSize().padding(padding), contentAlignment = Alignment.TopCenter) {
         Column(
             modifier = Modifier
-                .widthIn(max = 900.dp)
+                .widthIn(max = com.veritas.reader.ui.kit.ContentWidth)
                 .fillMaxSize()
                 .verticalScroll(rememberScrollState())
                 .padding(horizontal = PageMargin, vertical = 8.dp),

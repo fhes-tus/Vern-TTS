@@ -1,5 +1,10 @@
 package com.veritas.reader.ui
 
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.ui.graphics.graphicsLayer
+import com.veritas.reader.ui.kit.onHeld
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
@@ -78,6 +83,9 @@ fun VeritasSleekSlider(
     val progress = ((value - valueRange.start) / span).coerceIn(0f, 1f)
 
     val latestFinished by rememberUpdatedState(onValueChangeFinished)
+    // The knob grows under the finger, so it is seen round it and is known to be caught.
+    var held by remember { mutableStateOf(false) }
+    val grip = animateFloatAsState(if (held && enabled && !VeritasMotion.scheme.reduceMotion) 1f else 0f, VeritasMotion.spatialFast(), label = "sliderGrip")
 
     val showWave = wavy && !VeritasMotion.scheme.reduceMotion
     val wavePhase by rememberPlaybackWavePhase(showWave && isPlaying && enabled)
@@ -108,6 +116,7 @@ fun VeritasSleekSlider(
         modifier = modifier
             .fillMaxWidth()
             .height(sliderHeight)
+            .onHeld { held = it }
             .pointerInput(enabled, valueRange, steps, stepIncrement) {
                 if (!enabled) return@pointerInput
                 detectTapGestures { offset ->
@@ -277,11 +286,13 @@ fun VeritasSleekSlider(
         if (glass) {
             val drop = DpSize(maxOf(34.dp, thumbSize), maxOf(20.dp, thumbSize))
             Box(Modifier.offset { IntOffset(((trackWidthPx - drop.width.toPx()) * progress).roundToInt(), 0) }.size(drop)
+                .graphicsLayer { scaleX = 1f + .22f * grip.value; scaleY = 1f + .22f * grip.value }
                 .glassPane(CircleShape, if (enabled) Color.White else MaterialTheme.colorScheme.outline, strength = 1.25f, lift = 2.dp))
         } else Box(
             modifier = Modifier
                 .offset { IntOffset(thumbOffsetXPx, 0) }
                 .size(thumbSize)
+                .graphicsLayer { scaleX = 1f + .25f * grip.value; scaleY = 1f + .25f * grip.value }
                 .then(if (soft) Modifier.softRaised(CircleShape, MaterialTheme.colorScheme.surfaceBright, 2.dp, VernMaterial.page())
                     else Modifier.shadow(elevation = 2.dp, shape = CircleShape)
                         .background(if (enabled) thumbColor else MaterialTheme.colorScheme.outline, CircleShape)),

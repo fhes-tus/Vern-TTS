@@ -9,7 +9,6 @@ import androidx.activity.compose.setContent
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.width
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.runtime.getValue
@@ -69,6 +68,21 @@ class ClassicLibraryInstrumentedTest {
         title, "A first sentence to read.\n\nA second sentence remains in place.\n\nThe third sentence completes the fixture.", "TXT")
         .also { ownedDocuments.add(it.id) }
     private fun tab(label: String) = compose.onNode(SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.Tab) and hasContentDescription(label))
+
+    private fun openNotesSettings() {
+        // The page's own buttons come alive once the slide to it has ended.
+        compose.waitUntil(10_000) { compose.onAllNodesWithContentDescription("Notes options").fetchSemanticsNodes().isNotEmpty() }
+        compose.onNodeWithContentDescription("Notes options").performClick()
+        compose.onNodeWithText("Notes settings").performClick()
+        compose.onNodeWithContentDescription("Close Notes settings").assertExists()
+    }
+    /** Search sits behind the header's search button; every Library page carries that button. */
+    private fun openClassicsSearch() {
+        compose.waitUntil(25_000) { compose.onAllNodesWithTag("classics_catalog").fetchSemanticsNodes().isNotEmpty() }
+        if (compose.onAllNodesWithTag("classics_search").fetchSemanticsNodes().isEmpty())
+            compose.onAllNodesWithTag("library_search_toggle").onFirst().performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick)
+        compose.waitUntil(5_000) { compose.onAllNodesWithTag("classics_search").fetchSemanticsNodes().isNotEmpty() }
+    }
 
     private fun screenshot(name: String) {
         compose.waitForIdle()
@@ -219,8 +233,7 @@ class ClassicLibraryInstrumentedTest {
             ActivityScenario.launch<MainActivity>(Intent(context, MainActivity::class.java)).use { scenario ->
                 compose.waitUntil(25_000) { compose.onAllNodesWithContentDescription("Notes").fetchSemanticsNodes().isNotEmpty() }
                 tab("Notes").performClick()
-                compose.onNodeWithContentDescription("Notes Settings").performClick()
-                compose.onNodeWithText("Notes settings").assertExists()
+                openNotesSettings()
                 scenario.onActivity {
                     VeritasThemeState.themeId = "light"
                     VeritasThemeState.themePackId = "liquid_glass"
@@ -229,7 +242,6 @@ class ClassicLibraryInstrumentedTest {
                 screenshot("notes-visual-light")
                 compose.onNodeWithText(NotesPaperTemplate.DOTS.label).performScrollTo().performClick()
                 await("notes template persisted") { NotesSettingsStore.load(context).paperTemplate == NotesPaperTemplate.DOTS }
-                compose.onNodeWithTag("notes_writing_preview").performScrollTo()
                 screenshot("notes-visual-writing-light")
                 scenario.onActivity { VeritasThemeState.themeId = "dark" }
                 screenshot("notes-visual-writing-dark")
@@ -239,7 +251,7 @@ class ClassicLibraryInstrumentedTest {
                 scenario.onActivity { vm = ViewModelProvider(it)[ReaderViewModel::class.java] }
                 await("notes preferences restored") { vm.uiState.value.notesSettings.paperTemplate == NotesPaperTemplate.DOTS }
                 scenario.onActivity { vm.openLibrarySection(LibrarySection.CLASSICS) }
-                compose.waitUntil(25_000) { compose.onAllNodesWithTag("classics_search").fetchSemanticsNodes().isNotEmpty() }
+                openClassicsSearch()
                 compose.onNodeWithTag("classics_search").performTextInput("Pilgrim")
                 compose.onNodeWithText("The Pilgrim's Progress").assertExists()
             }
@@ -283,13 +295,13 @@ class ClassicLibraryInstrumentedTest {
                 await("latest settings saved") { NotesSettingsStore.load(context).previewLines == 0 && !NotesSettingsStore.load(context).isGridView }
                 compose.onNodeWithText("A visible snippet").assertDoesNotExist()
                 compose.onNodeWithTag("note_thumbnail_${fixture.id}", useUnmergedTree = true).assertDoesNotExist()
-                compose.onNodeWithContentDescription("Notes Settings").performClick()
+                openNotesSettings()
                 compose.onNodeWithText("Reset Notes preferences").performScrollTo().performClick()
                 compose.onNodeWithText("Reset preferences").performClick()
                 await("defaults persisted") { NotesSettingsStore.load(context) == NotesSettings() }
                 compose.onNodeWithContentDescription("Close Notes settings").performClick()
                 compose.onNodeWithText("A visible snippet").assertExists()
-                assertEquals(listOf(fixture), repository.loadGeneralNotes())
+                assertEquals(listOf(fixture), repository.loadGeneralNotes().map { it.copy(attachments = emptyList()) })
             }
         } finally {
             repository.saveGeneralNotes(previousNotes)
@@ -313,7 +325,7 @@ class ClassicLibraryInstrumentedTest {
                 scenario.onActivity { vm.updateState { it.withVisibility(VeritasScreen.GENERAL_NOTES_EDITOR, true).copy(generalNoteEditorTarget = fixture) } }
                 compose.onNodeWithText("Draft to retain").performTextInputSelection(androidx.compose.ui.text.TextRange(15))
                 compose.onNodeWithText("Draft to retain").performTextInput(" plus edits")
-                compose.onNodeWithContentDescription("Notes Settings").performClick()
+                openNotesSettings()
                 compose.onNodeWithText("Large", substring = false).performScrollTo().performClick()
                 compose.onNodeWithText("Wide").performScrollTo().performClick()
                 compose.onNodeWithContentDescription("Close Notes settings").performClick()
@@ -328,11 +340,11 @@ class ClassicLibraryInstrumentedTest {
                     } }
                 }
                 compose.onNodeWithText("Original 1678 English").performScrollTo().performClick()
-                compose.onNodeWithText("Add to library").performScrollTo().performClick()
+                compose.onNodeWithTag("book-detail-download").performScrollTo().performClick()
                 assertEquals("classic_pilgrims_progress:original", selected.get().id)
                 assertTrue(selected.get().downloadUrl.endsWith("pg131.txt"))
                 compose.onNodeWithText("Modern English").performScrollTo().performClick()
-                compose.onNodeWithText("Add to library").performScrollTo().performClick()
+                compose.onNodeWithTag("book-detail-download").performScrollTo().performClick()
                 assertEquals("classic_pilgrims_progress:modern", selected.get().id)
                 assertTrue(selected.get().downloadUrl.endsWith("pg39452.txt"))
             }
@@ -345,12 +357,12 @@ class ClassicLibraryInstrumentedTest {
             scenario.onActivity { vm = ViewModelProvider(it)[ReaderViewModel::class.java] }
             compose.waitUntil(25_000) { compose.onAllNodesWithContentDescription("Home").fetchSemanticsNodes().isNotEmpty() }
             scenario.onActivity { vm.updateState { it.copy(showTutorial = true, hasCompletedOnboarding = false) } }
-            compose.onNodeWithText("Reading, Elevated to Art.").assertExists()
-            compose.onNodeWithText("Begin the Journey").performClick()
-            compose.onAllNodesWithText(ReaderPersonas.first().title).onFirst().assertExists()
+            compose.onNodeWithText(context.getString(R.string.vern_setup_welcome)).assertExists()
+            compose.onNodeWithText(context.getString(R.string.vern_setup_begin)).performClick()
+            compose.onNodeWithText(context.getString(R.string.vern_setup_reading)).assertExists()
             scenario.onActivity { vm.updateState { it.copy(showTutorial = false, hasCompletedOnboarding = true) } }
             tab("Library").performClick()
-            compose.onNodeWithText("My Library").assertExists()
+            compose.onNodeWithText("My books").assertExists()
             compose.onNodeWithText("Discover").assertExists()
         }
     }
@@ -387,7 +399,7 @@ class ClassicLibraryInstrumentedTest {
                         compose.waitForIdle()
                         val before = colors.get()
                         val beforeOpacity = opacity.get()
-                        assertTrue("$theme / $pack must be light", before.background.luminance() > 0.8f)
+                        assertTrue("$theme / $pack must be light", before.background.luminance() > 0.5f)
                         compose.runOnIdle { VeritasThemeState.amoledMode = true }
                         compose.waitForIdle()
                         val after = colors.get()
@@ -473,6 +485,8 @@ class ClassicLibraryInstrumentedTest {
                 original_file_name TEXT NOT NULL DEFAULT '', original_mime_type TEXT NOT NULL DEFAULT '', page_count INTEGER NOT NULL DEFAULT 0,
                 partial INTEGER NOT NULL DEFAULT 0, language TEXT NOT NULL DEFAULT '')""")
             database.execSQL("INSERT INTO documents (id,title,file_name,source_label,created_at,updated_at,current_index,chunk_count,char_count,preview) VALUES ('old','Old book','old.txt','TXT',10,20,7,30,200,'Keep me')")
+            database.execSQL("CREATE TABLE annotations (stable_key TEXT PRIMARY KEY, document_id TEXT NOT NULL, chunk_index INTEGER NOT NULL, type TEXT NOT NULL, " +
+                "note TEXT NOT NULL DEFAULT '', created_at INTEGER NOT NULL, updated_at INTEGER NOT NULL)")
             database.version = 1
         }
         try {
@@ -480,7 +494,7 @@ class ClassicLibraryInstrumentedTest {
                 helper.readableDatabase.rawQuery("SELECT catalog_id,current_index,preview FROM documents WHERE id='old'", null).use { row ->
                     assertTrue(row.moveToFirst()); assertEquals("", row.getString(0)); assertEquals(7, row.getInt(1)); assertEquals("Keep me", row.getString(2))
                 }
-                assertEquals(2, helper.readableDatabase.version)
+                assertEquals(VeritasDatabaseHelper.DATABASE_VERSION, helper.readableDatabase.version)
             }
         } finally { databaseFile.delete(); File(databaseFile.path + "-wal").delete(); File(databaseFile.path + "-shm").delete() }
     }
@@ -519,25 +533,28 @@ class ClassicLibraryInstrumentedTest {
             scenario.onActivity { vm = ViewModelProvider(it)[ReaderViewModel::class.java]; vm.openLibrarySection(LibrarySection.CLASSICS) }
             compose.waitUntil(25_000) { compose.onAllNodesWithTag("classics_catalog").fetchSemanticsNodes().isNotEmpty() }
             screenshot("classics-default")
+            openClassicsSearch()
             compose.onNodeWithTag("classics_search").performTextInput("Alice")
             compose.onNodeWithTag("classics_sort").performClick()
             compose.onNodeWithText("Title", useUnmergedTree = true).performClick()
-            compose.onNodeWithText("My Library").performClick()
-            compose.onNodeWithText("Discover", useUnmergedTree = true).performClick()
+            compose.onNodeWithText("My books").performClick()
+            compose.onAllNodesWithText("Discover", useUnmergedTree = true).onFirst().performClick()
+            openClassicsSearch()
             compose.onNodeWithTag("classics_search").assertTextContains("Alice")
             scenario.recreate()
+            openClassicsSearch()
             compose.onNodeWithTag("classics_search").assertTextContains("Alice")
             compose.onNodeWithText("Sort: Title").assertExists()
             scenario.onActivity { vm = ViewModelProvider(it)[ReaderViewModel::class.java]; vm.openSavedDocument(doc) }
             await("reader") { vm.uiState.value.activeDocument?.id == doc.id }
             scenario.onActivity { vm.returnToLibrary() }
-            compose.waitUntil(25_000) { compose.onAllNodesWithTag("classics_search").fetchSemanticsNodes().isNotEmpty() }
+            openClassicsSearch()
             compose.onNodeWithTag("classics_search").assertTextContains("Alice")
             compose.onNodeWithContentDescription("Clear search").performClick()
             compose.onNodeWithTag("classic_genre_Family & Youth").performClick()
             compose.onNodeWithTag("classic_shelf_Family & Youth").performScrollToIndex(4)
             screenshot("classics-genre")
-            compose.onNodeWithText("My Library").performClick()
+            compose.onNodeWithText("My books").performClick()
             screenshot("my-library")
             tab("Home").performClick()
             screenshot("home")

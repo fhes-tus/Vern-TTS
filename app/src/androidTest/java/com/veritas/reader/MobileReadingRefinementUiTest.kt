@@ -36,7 +36,7 @@ class MobileReadingRefinementUiTest {
         assertEquals(settings, ReaderSettings.fromJson(settings.toJson()))
     }
 
-    @Test fun decksPrecedeCompactNavigationAndActionsStillWork() {
+    @Test fun reviewPrecedesStudyMaterialAndActionsStillWork() {
         val cards = listOf(FlashcardProgress("refine", front = "Question", back = "Answer"))
         var selected = ""
         rule.setContent { MaterialTheme {
@@ -45,10 +45,10 @@ class MobileReadingRefinementUiTest {
                     StudyReviewSummary(cards, 0), { selected = it }, {}, {}, {}, {}, {}, {})
             }
         } }
-        val decks = rule.onNodeWithText("Your decks").fetchSemanticsNode().boundsInRoot
+        val review = rule.onNodeWithTag("study-review-panel").fetchSemanticsNode().boundsInRoot
         val material = rule.onNodeWithText("Your study material").fetchSemanticsNode().boundsInRoot
-        assertTrue(decks.top < material.top)
-        rule.onNodeWithText("Vocabulary").performScrollTo().performClick()
+        assertTrue(review.top < material.top)
+        rule.onNodeWithTag("study-material-Vocab").performScrollTo().performClick()
         assertEquals("Vocab", selected)
         capture("study-refined")
     }
@@ -74,12 +74,11 @@ class MobileReadingRefinementUiTest {
         rule.onNodeWithContentDescription("Add bookmark").performClick()
         assertEquals(1, bookmarks)
         rule.onNodeWithTag("listen-text-size").performClick()
-        rule.onNodeWithContentDescription("Reading text size")
-            .performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.SetProgress) { it(24f) }
-        rule.onNodeWithText("Done").performClick()
-        assertEquals(24, font)
-        rule.onNodeWithText("Read", useUnmergedTree = true).performClick()
-        rule.onNodeWithTag("listen-collapse-controls").assertDoesNotExist()
+        rule.onNodeWithContentDescription(InstrumentationRegistry.getInstrumentation().targetContext.getString(R.string.reader_dock_text_larger)).performClick()
+        assertEquals(19, font)
+        androidx.test.espresso.Espresso.pressBack()
+        rule.onNodeWithTag("listen-artwork").performClick()
+        rule.onNodeWithTag("listen-sentences").assertIsDisplayed()
         rule.onNodeWithTag("listen-fullscreen").performClick()
         rule.onNodeWithTag("listen-exit-fullscreen").assertIsDisplayed().performClick()
         capture("listen-refined")

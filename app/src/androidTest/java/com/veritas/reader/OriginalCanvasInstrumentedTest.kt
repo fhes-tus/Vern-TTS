@@ -31,11 +31,11 @@ class OriginalCanvasInstrumentedTest {
         rule.runOnIdle { assertEquals("Title 1", selected) }
         rule.onNodeWithText("Notes").performClick()
         rule.onNodeWithText("Notes for slide 1").assertIsDisplayed()
-        rule.onNodeWithContentDescription("Next slide").performClick()
+        // Pages turn by swipe or from the viewer's bar, so the canvas only has to follow its page.
+        rule.runOnIdle { current.intValue = 2 }
         rule.onNodeWithText("Title 2").assertIsDisplayed()
         rule.onNodeWithText("Notes for slide 2").assertIsDisplayed()
-        rule.onNodeWithContentDescription("Next slide").assertIsNotEnabled()
-        rule.onNodeWithContentDescription("Previous slide").performClick()
+        rule.runOnIdle { current.intValue = 1 }
         rule.onNodeWithText("Title 1").assertIsDisplayed()
     }
 
@@ -50,7 +50,7 @@ class OriginalCanvasInstrumentedTest {
         } }
         rule.onNode(hasScrollToIndexAction()).performScrollToIndex(29)
         rule.onNodeWithText("Paragraph 29:", substring = true).assertIsDisplayed()
-        rule.onNodeWithContentDescription("Next Page").performClick()
+        rule.runOnIdle { current.intValue = 2 }
         rule.onNodeWithText("Second page heading").assertIsDisplayed()
         rule.onNodeWithText("Column one").assertIsDisplayed()
     }

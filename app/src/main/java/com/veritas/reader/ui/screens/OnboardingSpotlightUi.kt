@@ -1,470 +1,161 @@
 package com.veritas.reader.ui.screens
 
-import androidx.compose.animation.core.EaseInOutSine
-import androidx.compose.animation.core.RepeatMode
-import androidx.compose.animation.core.Spring
-import androidx.compose.animation.core.animateDpAsState
-import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.VectorConverter
 import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.infiniteRepeatable
-import androidx.compose.animation.core.rememberInfiniteTransition
-import androidx.compose.animation.core.spring
-import androidx.compose.animation.core.tween
-import androidx.compose.foundation.Canvas
-import androidx.compose.foundation.background
-import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.offset
-import androidx.compose.foundation.layout.absoluteOffset
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.safeDrawing
-import androidx.compose.foundation.layout.ime
-import androidx.compose.foundation.layout.union
-import androidx.compose.foundation.layout.windowInsetsPadding
-import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.automirrored.filled.ArrowForward
-import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.filled.Info
-import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.AbsoluteAlignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.CornerRadius
-import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.BlendMode
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.Paint
-import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
+import androidx.compose.ui.graphics.CompositingStrategy
+import androidx.compose.ui.graphics.TransformOrigin
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.graphics.withSaveLayer
-import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInRoot
-import androidx.compose.ui.layout.onSizeChanged
-import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
-import com.veritas.reader.BrandMark
+import com.veritas.reader.R
+import com.veritas.reader.VeritasPackStyle
 import com.veritas.reader.ui.OnboardingController
 import com.veritas.reader.ui.OnboardingStep
+import com.veritas.reader.ui.VeritasMotion
 import com.veritas.reader.ui.kit.Button
-import com.veritas.reader.ui.kit.Card
-import com.veritas.reader.ui.kit.OutlinedTextField
 import com.veritas.reader.ui.kit.TextButton
-import com.veritas.reader.ui.kit.VernMaterial
+import kotlin.math.roundToInt
 
-/**
- * Spotlight overlay that highlights UI elements during the guided onboarding tour.
- */
+/** The tour: the page dims, a light glides to the button of [step], and a bubble points at it. Tapping the lit button goes on. */
 @Composable
-fun OnboardingSpotlightOverlay(
-    step: OnboardingStep,
-    userName: String,
-    onUserNameChanged: (String) -> Unit,
-    onNext: () -> Unit,
-    onBack: () -> Unit,
-    onDismiss: () -> Unit,
-    isTransitioning: Boolean = false
-) {
-    val targetBounds = OnboardingController.componentBounds[step.targetKey ?: ""]
-    var overlayOrigin by remember { mutableStateOf(Offset.Zero) }
-
-    var lastNonNullBounds by remember { mutableStateOf<Rect?>(null) }
-    LaunchedEffect(targetBounds) {
-        if (targetBounds != null) {
-            lastNonNullBounds = targetBounds
-        }
-    }
-
-    val baseBounds = (targetBounds ?: lastNonNullBounds)?.translate(-overlayOrigin)
-    val hasTarget = step.targetKey != null && baseBounds != null
-
-    // Animate the cutout alpha to fade out during step transitions
-    val cutoutAlpha by animateFloatAsState(
-        targetValue = if (isTransitioning) 0f else 1f,
-        animationSpec = tween(durationMillis = 250),
-        label = "cutoutAlpha"
-    )
-
-    // Animate the cutout coordinates to slide smoothly between locations
-    val animatedLeft = animateFloatAsState(
-        targetValue = if (hasTarget) baseBounds.left else 0f,
-        animationSpec = spring(stiffness = Spring.StiffnessMediumLow),
-        label = "left"
-    )
-    val animatedTop = animateFloatAsState(
-        targetValue = if (hasTarget) baseBounds.top else 0f,
-        animationSpec = spring(stiffness = Spring.StiffnessMediumLow),
-        label = "top"
-    )
-    val animatedRight = animateFloatAsState(
-        targetValue = if (hasTarget) baseBounds.right else 0f,
-        animationSpec = spring(stiffness = Spring.StiffnessMediumLow),
-        label = "right"
-    )
-    val animatedBottom = animateFloatAsState(
-        targetValue = if (hasTarget) baseBounds.bottom else 0f,
-        animationSpec = spring(stiffness = Spring.StiffnessMediumLow),
-        label = "bottom"
-    )
-
-    val animBounds = if (hasTarget) {
-        Rect(
-            left = animatedLeft.value,
-            top = animatedTop.value,
-            right = animatedRight.value,
-            bottom = animatedBottom.value
-        )
-    } else {
-        null
-    }
-
+fun OnboardingSpotlightOverlay(step: OnboardingStep, onNext: () -> Unit, onBack: () -> Unit, onDismiss: () -> Unit) {
     val density = LocalDensity.current
+    val halo = with(density) { 8.dp.toPx() }
+    var origin by remember { mutableStateOf(Offset.Zero) }
+    fun lit(of: OnboardingStep): Rect? = OnboardingController.componentBounds[of.targetKey]?.translate(-origin)?.inflate(halo)
 
-    // Convert dimensions outside the canvas to be safe
-    val paddingPx = with(density) { 8.dp.toPx() }
-    val cornerRadiusPx = with(density) { 16.dp.toPx() }
-    val cardSpacingPx = with(density) { 20.dp.toPx() }
+    val target = lit(step)
+    val light = remember { Animatable(Rect.Zero, Rect.VectorConverter) }
+    val glide = VeritasMotion.spatialSlow<Rect>()
+    LaunchedEffect(target) {
+        if (target != null) if (light.value == Rect.Zero) light.snapTo(target) else light.animateTo(target, glide)
+    }
+    var open by remember { mutableStateOf(false) }
+    LaunchedEffect(Unit) { open = true }
+    val dim = animateFloatAsState(if (open) 1f else 0f, VeritasMotion.effectsSlow(), label = "tour dim")
+    val go by rememberUpdatedState(onNext)
+    val ring = MaterialTheme.colorScheme.primary
 
-    // Pulsing cutout glow effect
-    val infiniteTransition = rememberInfiniteTransition(label = "glow")
-    val pulseScale by infiniteTransition.animateFloat(
-        initialValue = 1.0f,
-        targetValue = 1.06f,
-        animationSpec = infiniteRepeatable(
-            animation = tween(1200, easing = EaseInOutSine),
-            repeatMode = RepeatMode.Reverse
-        ),
-        label = "pulse"
-    )
-
-    Box(
-        modifier = Modifier.fillMaxSize().onGloballyPositioned { overlayOrigin = it.positionInRoot() }
+    BoxWithConstraints(
+        Modifier.fillMaxSize().onGloballyPositioned { origin = it.positionInRoot() }
+            // Takes every touch, so nothing under the tour is pressed by accident.
+            .pointerInput(Unit) { detectTapGestures { if (light.value.contains(it)) go() } }
+            .graphicsLayer { alpha = dim.value; compositingStrategy = CompositingStrategy.Offscreen }
+            .drawBehind {
+                drawRect(Color.Black.copy(alpha = .66f))
+                val at = light.value
+                if (at.isEmpty) return@drawBehind
+                val corner = CornerRadius(minOf(20.dp.toPx(), at.height / 2))
+                drawRoundRect(Color.Black, at.topLeft, at.size, corner, blendMode = BlendMode.Clear)
+                drawRoundRect(ring, at.topLeft, at.size, corner, style = Stroke(2.dp.toPx()))
+            },
+        contentAlignment = AbsoluteAlignment.TopLeft
     ) {
-        // Fullscreen touch barrier to prevent clicks from bleeding through to underlying home screen tabs and buttons
-        Box(
-            modifier = Modifier
-                .fillMaxSize()
-                .clickable(
-                    interactionSource = remember { androidx.compose.foundation.interaction.MutableInteractionSource() },
-                    indication = null
-                ) {
-                    // Consume background taps so underlying UI cannot be accidentally pressed
-                }
-        )
-
-        // Transparent black layer with a clear cutout
-        Canvas(
-            modifier = Modifier.fillMaxSize()
-        ) {
-            val canvasWidth = size.width
-            val canvasHeight = size.height
-
-            drawIntoCanvas { canvas ->
-                canvas.withSaveLayer(
-                    bounds = Rect(0f, 0f, canvasWidth, canvasHeight),
-                    paint = Paint()
-                ) {
-                    // Dark dimming overlay
-                    drawRect(color = Color.Black.copy(alpha = 0.76f))
-
-                    if (animBounds != null) {
-                        val rect = animBounds.inflate(paddingPx)
-
-                        // Clear the shape where the view lies
-                        drawRoundRect(
-                            color = Color.Transparent,
-                            topLeft = rect.topLeft,
-                            size = rect.size,
-                            cornerRadius = CornerRadius(cornerRadiusPx, cornerRadiusPx),
-                            blendMode = BlendMode.Clear
-                        )
-
-                        // Fade the cutout to dark when transitioning
-                        if (cutoutAlpha < 1f) {
-                            drawRoundRect(
-                                color = Color.Black.copy(alpha = (1f - cutoutAlpha) * 0.76f),
-                                topLeft = rect.topLeft,
-                                size = rect.size,
-                                cornerRadius = CornerRadius(cornerRadiusPx, cornerRadiusPx)
-                            )
+        val windowWidth = constraints.maxWidth.toFloat()
+        val windowHeight = constraints.maxHeight.toFloat()
+        val direction = LocalLayoutDirection.current
+        val insets = WindowInsets.safeDrawing
+        val top = insets.getTop(density) + halo
+        val bottom = windowHeight - insets.getBottom(density) - halo
+        val left = insets.getLeft(density, direction) + halo * 2
+        val right = windowWidth - insets.getRight(density, direction) - halo * 2
+        val grow = VeritasMotion.spatial<Float>()
+        val reduce = VeritasMotion.scheme.reduceMotion
+        val effects = VeritasMotion.effects<Float>()
+        val effectsFast = VeritasMotion.effectsFast<Float>()
+        AnimatedContent(step, Modifier.fillMaxSize(), label = "tour bubble", transitionSpec = {
+            val button = lit(targetState)?.center
+            val from = if (button == null) TransformOrigin.Center else TransformOrigin(button.x / windowWidth, button.y / windowHeight)
+            ((if (reduce) fadeIn(effects) else fadeIn(effects) + scaleIn(grow, .8f, from)) togetherWith fadeOut(effectsFast)).using(null)
+        }) { shown ->
+            val button = lit(shown)
+            val width = minOf(with(density) { 340.dp.toPx() }, right - left)
+            val x = if (button == null) (windowWidth - width) / 2 else (button.center.x - width / 2).coerceIn(left, right - width)
+            val below = button == null || button.center.y < windowHeight / 2
+            Box(Modifier.fillMaxSize(), contentAlignment = AbsoluteAlignment.TopLeft) {
+                BubbleCard(
+                    if (button == null) VeritasPackStyle.cardShape() else PointerShape(VeritasPackStyle.cardShape(), button.center.x - x, below),
+                    Modifier.layout { measurable, limits ->
+                        val room = when {
+                            button == null -> bottom - top
+                            below -> bottom - button.bottom
+                            else -> button.top - top
+                        }.coerceAtLeast(0f).roundToInt()
+                        val card = measurable.measure(limits.copy(minWidth = 0, minHeight = 0, maxHeight = room))
+                        layout(card.width, card.height) {
+                            card.place(x.roundToInt(), when {
+                                button == null -> ((windowHeight - card.height) / 2).roundToInt()
+                                below -> button.bottom.roundToInt()
+                                else -> button.top.roundToInt() - card.height
+                            })
                         }
-                    }
-                }
-            }
-        }
-
-        // Draw glowing neon stroke overlay on top of canvas for visual feedback
-        if (animBounds != null) {
-            val baseRect = animBounds.inflate(paddingPx)
-            val glowWidth = baseRect.width * pulseScale
-            val glowHeight = baseRect.height * pulseScale
-            val dx = (glowWidth - baseRect.width) / 2
-            val dy = (glowHeight - baseRect.height) / 2
-
-            Box(
-                modifier = Modifier
-                    .absoluteOffset(
-                        x = with(density) { (baseRect.left - dx).toDp() },
-                        y = with(density) { (baseRect.top - dy).toDp() }
-                    )
-                    .size(
-                        width = with(density) { glowWidth.toDp() },
-                        height = with(density) { glowHeight.toDp() }
-                    )
-                    .graphicsLayer { alpha = cutoutAlpha }
-                    .border(
-                        width = 2.5.dp,
-                        brush = Brush.sweepGradient(
-                            listOf(
-                                MaterialTheme.colorScheme.primary,
-                                MaterialTheme.colorScheme.tertiary,
-                                MaterialTheme.colorScheme.primary
-                            )
-                        ),
-                        shape = RoundedCornerShape(16.dp)
-                    )
-            )
-        }
-
-        // Measure the actual safe viewport and card; anchors are recorded in root coordinates.
-        var safeOrigin by remember { mutableStateOf(Offset.Zero) }
-        BoxWithConstraints(
-            modifier = Modifier
-                .fillMaxSize()
-                .windowInsetsPadding(WindowInsets.safeDrawing.union(WindowInsets.ime))
-                .padding(horizontal = 24.dp, vertical = 10.dp)
-                .onGloballyPositioned { safeOrigin = it.positionInRoot() },
-            contentAlignment = Alignment.TopCenter
-        ) {
-            val heightPx = constraints.maxHeight.toFloat()
-            val localTarget = animBounds?.translate(overlayOrigin - safeOrigin)
-            val above = ((localTarget?.top ?: 0f) - cardSpacingPx).coerceIn(0f, heightPx)
-            val below = (heightPx - (localTarget?.bottom ?: heightPx) - cardSpacingPx).coerceIn(0f, heightPx)
-            val belowTarget = below >= above
-            val availableSide = maxOf(above, below)
-            // If neither side provides a useful reading area, use the whole safe viewport.
-            val heightLimitPx = if (localTarget != null && availableSide >= with(density) { 240.dp.toPx() }) availableSide else heightPx
-            var cardHeight by remember(step, maxWidth, density.fontScale) { mutableIntStateOf(0) }
-            val maxY = (heightPx - cardHeight).coerceAtLeast(0f)
-            val targetY = when {
-                localTarget == null -> maxY / 2f
-                belowTarget -> localTarget.bottom + cardSpacingPx
-                else -> localTarget.top - cardSpacingPx - cardHeight
-            }.coerceIn(0f, maxY)
-            val yOffset by animateDpAsState(
-                targetValue = with(density) { targetY.toDp() },
-                animationSpec = spring(stiffness = Spring.StiffnessMediumLow),
-                label = "yOffset"
-            )
-
-            Box(
-                modifier = Modifier
-                    .widthIn(max = 380.dp)
-                    .fillMaxWidth()
-                    .heightIn(max = with(density) { heightLimitPx.toDp() })
-                    .offset { IntOffset(0, yOffset.roundToPx().coerceIn(0, maxY.toInt())) }
-                    .onSizeChanged { cardHeight = it.height }
-                    .graphicsLayer { alpha = if (cardHeight > 0) cutoutAlpha else 0f }
-                    .testTag("spotlight-card")
-            ) {
-                OnboardingInfoCard(
-                    step = step,
-                    userName = userName,
-                    onUserNameChanged = onUserNameChanged,
-                    onNext = onNext,
-                    onBack = onBack,
-                    onDismiss = onDismiss,
-                    showLiveTip = step.targetKey != null && targetBounds == null,
-                    isTransitioning = isTransitioning
-                )
+                    }.width(with(density) { width.toDp() }).testTag("spotlight-card")
+                ) { TourWords(shown, onNext, onBack, onDismiss) }
             }
         }
     }
 }
 
-/**
- * Information card displayed alongside highlighted components in the tour.
- */
 @Composable
-fun OnboardingInfoCard(
-    step: OnboardingStep,
-    userName: String,
-    onUserNameChanged: (String) -> Unit,
-    onNext: () -> Unit,
-    onBack: () -> Unit,
-    onDismiss: () -> Unit,
-    showLiveTip: Boolean,
-    isTransitioning: Boolean = false
-) {
-    Card(
-        modifier = Modifier
-            .widthIn(max = 380.dp)
-            .fillMaxWidth()
-            .shadow(16.dp, RoundedCornerShape(24.dp)),
-        shape = RoundedCornerShape(24.dp),
-        colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.surfaceContainerHigh
-        )) {
-        Column(
-            modifier = Modifier
-                .verticalScroll(rememberScrollState())
-                .padding(24.dp)
-                .fillMaxWidth()
-        ) {
-            if (step == OnboardingStep.WELCOME) {
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(bottom = 16.dp),
-                    contentAlignment = Alignment.Center
-                ) {
-                    BrandMark(compact = false)
-                }
-            }
-
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Text(
-                    text = menuString(step.titleRes),
-                    modifier = Modifier.weight(1f),
-                    style = MaterialTheme.typography.titleMedium,
-                    color = VernMaterial.ink()
-                )
-                IconButton(
-                    onClick = onDismiss,
-                    modifier = Modifier.size(48.dp)
-                ) {
-                    Icon(
-                        imageVector = Icons.Default.Close,
-                        contentDescription = com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.ui_dismiss_tour),
-                        tint = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                }
-            }
-
-            Spacer(modifier = Modifier.height(10.dp))
-
-            Text(
-                text = menuString(step.bodyRes),
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurface
-            )
-
-            if (step == OnboardingStep.NAME_INPUT) {
-                Spacer(modifier = Modifier.height(12.dp))
-                OutlinedTextField(
-                    value = userName,
-                    onValueChange = onUserNameChanged,
-                    label = { Text(com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.ui_your_name)) },
-                    placeholder = { Text(com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.ui_enter_your_name)) },
-                    singleLine = true,
-                    modifier = Modifier.fillMaxWidth()
-                )
-            }
-
-            if (showLiveTip) {
-                Spacer(modifier = Modifier.height(10.dp))
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .background(
-                            color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.4f),
-                            shape = RoundedCornerShape(8.dp)
-                        )
-                        .padding(8.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(6.dp)
-                ) {
-                    Icon(
-                        imageVector = Icons.Default.Info,
-                        contentDescription = com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.ui_tip),
-                        tint = MaterialTheme.colorScheme.primary,
-                        modifier = Modifier.size(16.dp)
-                    )
-                    Text(
-                        text = com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.ui_tip_open_a_reading_to_see_this_live_in_the_reader),
-                        style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.onPrimaryContainer)
-                }
-            }
-
-            Spacer(modifier = Modifier.height(20.dp))
-
-            androidx.compose.foundation.layout.FlowRow(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalArrangement = Arrangement.spacedBy(4.dp)
-            ) {
-                // Back button
-                if (step != OnboardingStep.WELCOME) {
-                    TextButton(
-                        onClick = onBack,
-                        enabled = !isTransitioning
-                    ) {
-                        Icon(
-                            imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                            contentDescription = com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.ui_back),
-                            modifier = Modifier.size(16.dp)
-                        )
-                        Spacer(modifier = Modifier.width(4.dp))
-                        Text(com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.ui_back), style = MaterialTheme.typography.labelMedium)
-                    }
-                } else {
-                    Spacer(modifier = Modifier.width(1.dp))
-                }
-
-                // Next / Finish button
-                Button(
-                    onClick = onNext,
-                    modifier = Modifier.testTag("spotlight-next"),
-                    enabled = !isTransitioning) {
-                    val label = menuString(if (step == OnboardingStep.CONGRATULATIONS) com.veritas.reader.R.string.ui_finish else com.veritas.reader.R.string.ui_next)
-                    Text(label, style = MaterialTheme.typography.labelMedium)
-                    if (step != OnboardingStep.CONGRATULATIONS) {
-                        Spacer(modifier = Modifier.width(4.dp))
-                        Icon(
-                            imageVector = Icons.AutoMirrored.Filled.ArrowForward,
-                            contentDescription = com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.ui_next),
-                            modifier = Modifier.size(16.dp)
-                        )
-                    }
-                }
+internal fun TourWords(step: OnboardingStep, onNext: () -> Unit, onBack: () -> Unit, onDismiss: () -> Unit) {
+    val count = OnboardingStep.entries.size
+    Column(Modifier.verticalScroll(rememberScrollState()).padding(start = 20.dp, top = 16.dp, end = 12.dp, bottom = 10.dp)) {
+        Text(menuString(step.titleRes), Modifier.semantics { heading() }, style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurface)
+        Text(menuString(step.bodyRes), Modifier.padding(top = 4.dp, end = 8.dp, bottom = 8.dp), style = MaterialTheme.typography.bodyMedium)
+        FlowRow(Modifier.fillMaxWidth(), Arrangement.SpaceBetween, itemVerticalAlignment = Alignment.CenterVertically) {
+            Text(menuString(R.string.l10n_dynamic_127, localizedUiValue(step.ordinal + 1), localizedUiValue(count)), style = MaterialTheme.typography.labelMedium)
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(4.dp), itemVerticalAlignment = Alignment.CenterVertically) {
+                val last = step.ordinal == count - 1
+                if (!last) TextButton(onDismiss, Modifier.testTag("spotlight-skip")) { Text(menuString(R.string.ui_skip)) }
+                if (step.ordinal > 0) TextButton(onBack) { Text(menuString(R.string.ui_back)) }
+                Button(onNext, Modifier.testTag("spotlight-next")) { Text(menuString(if (last) R.string.ui_done else R.string.ui_next)) }
             }
         }
     }

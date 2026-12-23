@@ -33,7 +33,6 @@ import java.io.File
 class ResponsiveBoundsUiTest {
     @get:Rule val rule = createComposeRule()
     private var pixelsPerDp = 1f
-    private val dismissLabel get() = InstrumentationRegistry.getInstrumentation().targetContext.getString(R.string.ui_dismiss_tour)
 
     @Before fun requireIsolatedProfile() {
         val packageName = InstrumentationRegistry.getInstrumentation().targetContext.packageName
@@ -118,7 +117,7 @@ class ResponsiveBoundsUiTest {
                         Box(Modifier.align(if (targetAtTop) Alignment.TopEnd else Alignment.BottomEnd)
                             .padding(16.dp).size(56.dp).testTag("target")
                             .onGloballyPositioned { OnboardingController.updateBounds("add_fab", it) })
-                        OnboardingSpotlightOverlay(OnboardingStep.FAB_SPOTLIGHT, "", {}, {}, {}, {})
+                        OnboardingSpotlightOverlay(OnboardingStep.ADD, {}, {}, {})
                     }
                 }
             }
@@ -147,16 +146,15 @@ class ResponsiveBoundsUiTest {
         var dismissed = 0
         rule.setContent {
             Frame(320.dp, 568.dp, 2f) {
-                OnboardingSpotlightOverlay(OnboardingStep.FAB_SPOTLIGHT, "", {}, { next++ }, {}, { dismissed++ })
+                OnboardingSpotlightOverlay(OnboardingStep.ADD, { next++ }, {}, { dismissed++ })
             }
         }
         inside(bounds("spotlight-card"), bounds("fixture"))
-        rule.onNodeWithContentDescription(dismissLabel).assertIsDisplayed()
         capture("spotlight-short-font2-top")
         rule.onNodeWithTag("spotlight-next").performScrollTo().assertIsDisplayed().performClick()
         assertEquals(1, next)
         capture("spotlight-short-font2-actions")
-        rule.onNodeWithContentDescription(dismissLabel).performScrollTo().performClick()
+        rule.onNodeWithTag("spotlight-skip").performScrollTo().performClick()
         assertEquals(1, dismissed)
     }
 
@@ -173,8 +171,8 @@ class ResponsiveBoundsUiTest {
                     onOpenSleepTimer = { timers++ }, contentWindowInsets = WindowInsets(0, 0, 0, 0))
             }
         }
-        rule.onNodeWithText("Original").assertIsDisplayed()
-        rule.onNodeWithText("Read", useUnmergedTree = true).performClick()
+        rule.onNodeWithTag("listen-original").assertIsDisplayed()
+        rule.onNodeWithTag("listen-artwork").performClick()
         rule.onNodeWithText(sentences[1]).assertIsSelected().assertIsDisplayed()
         assertTrue(bounds("listen-sentences").height >= 150 * pixelsPerDp)
         capture("listen-short-read")
@@ -187,7 +185,7 @@ class ResponsiveBoundsUiTest {
         rule.onNodeWithText(sentences[2]).assertIsSelected().assertIsDisplayed()
         rule.runOnIdle { fontScale = 2f }
         capture("listen-short-font2-before-layout-check")
-        rule.onNodeWithText("Original").assertIsDisplayed().performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.GetTextLayoutResult) { action ->
+        rule.onNodeWithText("Listen", useUnmergedTree = true).assertIsDisplayed().performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.GetTextLayoutResult) { action ->
             val layouts = mutableListOf<androidx.compose.ui.text.TextLayoutResult>()
             action(layouts)
             val layout = layouts.single()
@@ -201,7 +199,7 @@ class ResponsiveBoundsUiTest {
             assertFalse(layout.isLineEllipsized(0))
             assertTrue("Whole mode label must fit its measured box", layout.getLineRight(0) <= layout.size.width + 1f)
         }
-        inside(rule.onNodeWithText("Original").fetchSemanticsNode().boundsInRoot, bounds("listen-mode-toggle"))
+        inside(bounds("listen-original"), bounds("fixture"))
         rule.onNodeWithTag("listen-sentences").performScrollTo().assertIsDisplayed()
         capture("listen-short-font2-read")
         rule.onNodeWithContentDescription("Sleep timer").performScrollTo().assertIsDisplayed().performClick()
@@ -221,8 +219,7 @@ class ResponsiveBoundsUiTest {
             }
         }
         rule.onNodeWithTag("listen-artwork").assertIsDisplayed()
-        assertTrue(bounds("listen-mode-toggle").width <= 360 * pixelsPerDp + 1)
-        rule.onNodeWithText("Read", useUnmergedTree = true).performClick()
+        rule.onNodeWithTag("listen-artwork").performClick()
         rule.onNodeWithText(sentences[0]).assertIsSelected().assertIsDisplayed()
         val transcript = bounds("listen-sentences")
         val play = rule.onNodeWithContentDescription("Play").performScrollTo().fetchSemanticsNode().boundsInRoot

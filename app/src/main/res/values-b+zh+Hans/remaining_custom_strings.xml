@@ -74,21 +74,11 @@
     <string name="l10n_capture_one_good_idea" formatted="false">"记下一条好想法"</string>
     <string name="l10n_make_a_little_space_to_begin" formatted="false">"留一点空间开始"</string>
     <string name="l10n_ideas_become_clearer_when_you_give_them_a_little_room_keep_the_wo" formatted="false">"给想法一点空间，它们会变得更清晰。\n留下对你重要的文字。\n\n为下一个念头留些余地。"</string>
-    <string name="l10n_pinch_in_out" formatted="false">"双指缩放"</string>
-    <string name="l10n_quickly_resize_reading_text" formatted="false">"快速调整阅读字号"</string>
-    <string name="l10n_double_tap_sentence" formatted="false">"双击句子"</string>
-    <string name="l10n_start_voice_reading_from_that_exact_line" formatted="false">"从该行开始语音朗读"</string>
-    <string name="l10n_long_press_text" formatted="false">"长按文本"</string>
-    <string name="l10n_select_words_for_translation_notes_or_search" formatted="false">"选词以翻译、记笔记或搜索"</string>
     <string name="l10n_ai_study_tools" formatted="false">"AI 学习工具"</string>
     <string name="l10n_smart_outline" formatted="false">"智能大纲"</string>
     <string name="l10n_bookmarked" formatted="false">"已添加书签"</string>
     <string name="l10n_neon" formatted="false">"霓虹"</string>
     <string name="l10n_in_progress" formatted="false">"进行中"</string>
-    <string name="l10n_manual_entry" formatted="false">"手动输入"</string>
-    <string name="l10n_excluded_from_totals" formatted="false">"不计入总计"</string>
-    <string name="l10n_your_reading_shelf" formatted="false">"你的阅读书架"</string>
     <string name="l10n_books" formatted="false">"书籍"</string>
-    <string name="l10n_with_activity" formatted="false">"有活动"</string>
     <string name="l10n_reading_timer" formatted="false">"阅读计时器"</string>
 </resources>

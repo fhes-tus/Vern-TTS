@@ -1,5 +1,6 @@
 package com.veritas.reader.ui.screens
 
+import com.veritas.reader.ui.kit.glassTravel
 import com.veritas.reader.ui.kit.glassPane
 import androidx.compose.material.icons.outlined.Description
 import androidx.compose.material.icons.filled.Headphones
@@ -94,6 +95,7 @@ import androidx.compose.ui.unit.sp
 import com.veritas.reader.PaperToneMode
 import com.veritas.reader.PlaybackControlIcon
 import com.veritas.reader.R
+import com.veritas.reader.vernActivity
 import com.veritas.reader.ReaderMode
 import com.veritas.reader.ReaderSettings
 import com.veritas.reader.TtsVoiceOption
@@ -181,14 +183,9 @@ internal fun ReaderDock(
             canGoPrevious = canGoPrevious, canGoNext = canGoNext, onPrevious = onPrevious, onNext = onNext,
             chrome = chrome, modifier = modifier.testTag("reader-dock-rail")
         ) {
-            DockPlayButton(isPlaying, isPreparing, chrome, onPlayPause, Modifier.testTag("reader-dock-play"))
-            ReadListenPill(readerMode, onModeChange, Modifier.width(48.dp).height(112.dp), chrome, vertical = true)
-            DockCircle({ onModeChange(ReaderMode.ORIGINAL) }, chrome, menuString(R.string.ui_original), Modifier.testTag("reader-dock-original")) {
-                Icon(Icons.Outlined.Description, contentDescription = null, tint = onDock, modifier = Modifier.size(20.dp))
-            }
-            DockCircle(onOpenTools, chrome, menuString(R.string.reader_dock_tools), Modifier.testTag("reader-dock-tools")) {
-                Icon(Icons.Outlined.TextFields, contentDescription = null, tint = onDock, modifier = Modifier.size(20.dp))
-            }
+            // Owner, 22 December 2026: Play under Read | Listen; Original and Tt are in the top bar (ReaderTopAppBar).
+            TeachButton(VernTip.READ_LISTEN) { ReadListenPill(readerMode, onModeChange, Modifier.width(48.dp).height(112.dp), chrome, vertical = true) }
+            TeachButton(VernTip.PLAY) { DockPlayButton(isPlaying, isPreparing, chrome, onPlayPause, Modifier.testTag("reader-dock-play")) }
         }
         return
     }
@@ -273,38 +270,37 @@ internal fun ReaderDock(
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(48.dp)
-                    .onGloballyPositioned { OnboardingController.updateBounds("player_panel_header", it) },
+                    .height(48.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 // Play is the dock's own circle with the icon in the theme's accent (owner, 15 December 2026;
                 // it was an accent circle with a light icon).
-                DockPlayButton(isPlaying, isPreparing, chrome, onPlayPause, Modifier.testTag("reader-dock-play"))
+                TeachButton(VernTip.PLAY) { DockPlayButton(isPlaying, isPreparing, chrome, onPlayPause, Modifier.testTag("reader-dock-play")) }
 
-                ReadListenToggle(
-                    readerMode = readerMode,
-                    onModeChange = onModeChange,
-                    chrome = chrome
-                )
+                TeachButton(VernTip.READ_LISTEN, modifier = Modifier.weight(1f).fillMaxHeight()) { ReadListenPill(readerMode, onModeChange, chrome = chrome) }
 
                 // Owner, 21 December 2026: Original here, Tt in the last slot, orientation in the top bar.
-                DockCircle(
-                    onClick = { onModeChange(ReaderMode.ORIGINAL) },
-                    chrome = chrome,
-                    contentDescription = menuString(R.string.ui_original),
-                    modifier = Modifier.testTag("reader-dock-original")
-                ) {
-                    Icon(Icons.Outlined.Description, contentDescription = null, tint = onDock, modifier = Modifier.size(20.dp))
+                TeachButton(VernTip.ORIGINAL_BUTTON) {
+                    DockCircle(
+                        onClick = { onModeChange(ReaderMode.ORIGINAL) },
+                        chrome = chrome,
+                        contentDescription = menuString(R.string.ui_original),
+                        modifier = Modifier.testTag("reader-dock-original")
+                    ) {
+                        Icon(Icons.Outlined.Description, contentDescription = null, tint = onDock, modifier = Modifier.size(20.dp))
+                    }
                 }
 
-                DockCircle(
-                    onClick = onOpenTools,
-                    chrome = chrome,
-                    contentDescription = menuString(R.string.reader_dock_tools),
-                    modifier = Modifier.testTag("reader-dock-tools")
-                ) {
-                    Icon(Icons.Outlined.TextFields, contentDescription = null, tint = onDock, modifier = Modifier.size(20.dp))
+                TeachButton(VernTip.TOOLS, VernTip.FONTS, VernTip.PAGE_EFFECTS, VernTip.SPEED_READER) {
+                    DockCircle(
+                        onClick = onOpenTools,
+                        chrome = chrome,
+                        contentDescription = menuString(R.string.reader_dock_tools),
+                        modifier = Modifier.testTag("reader-dock-tools")
+                    ) {
+                        Icon(Icons.Outlined.TextFields, contentDescription = null, tint = onDock, modifier = Modifier.size(20.dp))
+                    }
                 }
             }
         }
@@ -314,11 +310,50 @@ internal fun ReaderDock(
 /** (is landscape, switch to the other orientation) for the reader's orientation button. */
 @Composable
 internal fun rememberOrientationToggle(): Pair<Boolean, () -> Unit> {
-    val context = LocalContext.current
-    val isLandscape = LocalConfiguration.current.orientation == android.content.res.Configuration.ORIENTATION_LANDSCAPE
-    return isLandscape to {
-        (context as? android.app.Activity)?.requestedOrientation = if (isLandscape)
-            android.content.pm.ActivityInfo.SCREEN_ORIENTATION_PORTRAIT else android.content.pm.ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE
+    val now = LocalConfiguration.current.orientation
+    return (now == android.content.res.Configuration.ORIENTATION_LANDSCAPE) to { bookOrientation = turnedOver(now) }
+}
+
+/** What a rotate button asks for when the screen stands as [now]. */
+internal fun turnedOver(now: Int): Int {
+    if (turnedFrom == null) turnedFrom = now
+    return if (now == android.content.res.Configuration.ORIENTATION_LANDSCAPE)
+        android.content.pm.ActivityInfo.SCREEN_ORIENTATION_PORTRAIT else android.content.pm.ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE
+}
+
+/** How the reader turned the open book with its rotate button. */
+private var bookOrientation by androidx.compose.runtime.mutableIntStateOf(android.content.pm.ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED)
+
+/** How the screen stood before a rotate button here or in the PDF viewer turned it. */
+private var turnedFrom: Int? = null
+
+/**
+ * The rotate button turns the open book only (owner, 23 December 2026). The phone's own rotation rules every other
+ * screen: while a full page such as Settings lies over the book, and from the moment the book closes.
+ */
+@Composable
+internal fun BookOrientationEffect(bookOpen: Boolean) {
+    val activity = LocalContext.current.vernActivity() ?: return
+    val covered = com.veritas.reader.ui.rememberPageOver()
+    val free = android.content.pm.ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
+    // The PDF viewer is an activity of its own, so coming back from it counts too.
+    val inFront = androidx.lifecycle.compose.LocalLifecycleOwner.current.lifecycle.currentStateFlow.collectAsState().value
+        .isAtLeast(androidx.lifecycle.Lifecycle.State.RESUMED)
+    LaunchedEffect(bookOpen, covered, bookOrientation, inFront) {
+        if (!inFront) return@LaunchedEffect
+        if (!bookOpen) bookOrientation = free
+        if (!covered && bookOrientation != free) {
+            activity.requestedOrientation = bookOrientation
+            return@LaunchedEffect
+        }
+        // Only let go, a phone lying flat stays turned: Android has no direction to go by. So it is turned back first.
+        val from = turnedFrom ?: return@LaunchedEffect
+        activity.requestedOrientation = if (from == android.content.res.Configuration.ORIENTATION_LANDSCAPE)
+            android.content.pm.ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE else android.content.pm.ActivityInfo.SCREEN_ORIENTATION_PORTRAIT
+        kotlinx.coroutines.withTimeoutOrNull(1000) { while (activity.resources.configuration.orientation != from) kotlinx.coroutines.delay(50) }
+        kotlinx.coroutines.delay(500)
+        activity.requestedOrientation = free
+        if (bookOrientation == free) turnedFrom = null
     }
 }
 
@@ -454,23 +489,6 @@ internal fun DockCircle(
     ) { content() }
 }
 
-@Composable
-private fun RowScope.ReadListenToggle(
-    readerMode: ReaderMode,
-    onModeChange: (ReaderMode) -> Unit,
-    chrome: DockChrome
-) {
-    ReadListenPill(
-        readerMode = readerMode,
-        onModeChange = onModeChange,
-        chrome = chrome,
-        modifier = Modifier
-            .weight(1f)
-            .fillMaxHeight()
-            .onGloballyPositioned { OnboardingController.updateBounds("reader_mode_toggle", it) }
-    )
-}
-
 /**
  * Read | Listen segmented pill shared by the reader dock and the Listen page's top bar.
  * The accent indicator slides between the halves on the standard spatial spring.
@@ -510,6 +528,7 @@ internal fun ReadListenPill(
                 .width(half)
                 .fillMaxHeight()
                 .graphicsLayer { translationX = position * half.toPx() }
+                .then(if (com.veritas.reader.ui.kit.VernMaterial.glass()) Modifier.glassTravel { position } else Modifier)
                 .clip(CircleShape)
                 .background(scheme.primary)
         )
@@ -644,7 +663,7 @@ internal fun ReaderControlsSheet(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceEvenly
             ) {
-                SheetIcon(Icons.Outlined.Bolt, hueIndex = 4, label = menuString(R.string.ui_rsvp_speed_reader)) { closeThen(onOpenRsvp) }
+                SheetIcon(Icons.Outlined.Bolt, hueIndex = 4, label = menuString(R.string.ui_rsvp_speed_reader)) { VernTips.markSeen(context, VernTip.SPEED_READER); closeThen(onOpenRsvp) }
                 SheetIcon(Icons.Outlined.Palette, hueIndex = 1, label = menuString(R.string.ui_appearance)) { closeThen(onOpenAppearance) }
                 SheetIcon(Icons.Outlined.BookmarkBorder, hueIndex = 3, label = menuString(R.string.ui_bookmarks)) { closeThen(onOpenBookmarks) }
                 SheetIcon(Icons.Outlined.EditNote, hueIndex = 2, label = menuString(R.string.reader_dock_book_notes)) { closeThen(onOpenBookNotes) }
@@ -677,7 +696,7 @@ internal fun ReaderControlsSheet(
                     // Page effects only apply to paged reading, so the card dims while scrolling.
                     var effectsOpen by remember { mutableStateOf(false) }
                     SheetRow(menuString(R.string.reader_dock_page_effects), Modifier.weight(1f).fillMaxHeight(),
-                        enabled = !scrolling, onClick = { effectsOpen = true }) {
+                        enabled = !scrolling, onClick = { VernTips.markSeen(context, VernTip.PAGE_EFFECTS); effectsOpen = true }) {
                         Box {
                             SheetChevron()
                             DropdownMenu(expanded = effectsOpen, onDismissRequest = { effectsOpen = false }) {
@@ -697,7 +716,13 @@ internal fun ReaderControlsSheet(
                         }
                     }
                 }
-                FontSheetRow(readerSettings.readerTextFontId()) { closeThen(onOpenFonts) }
+                if (canShowTwoPages()) {
+                    val turnPair = { onReadingSettingsChange(readerSettings.copy(twoPages = !readerSettings.twoPages)) }
+                    SheetRow(menuString(R.string.reader_two_pages), enabled = readerSettings.readingLayout != "scroll", onClick = turnPair) {
+                        Switch(readerSettings.twoPages, { turnPair() }, enabled = readerSettings.readingLayout != "scroll")
+                    }
+                }
+                FontSheetRow(readerSettings.readerTextFontId()) { VernTips.markSeen(context, VernTip.FONTS); closeThen(onOpenFonts) }
             }
 
             SpeedPitchGroup(rate, pitch, onRateChange, onPitchChange)
@@ -1243,7 +1268,7 @@ private fun SheetSlider(
                 value = value.coerceIn(range.start, range.endInclusive),
                 onValueChange = { onValueChange(snap(it)) },
                 valueRange = range,
-                modifier = Modifier.weight(1f)
+                modifier = Modifier.weight(1f).semantics { contentDescription = label }
             )
             IconButton(onClick = { onValueChange(snap(value + 0.01f)) }, modifier = Modifier.size(36.dp)) {
                 Icon(Icons.Filled.Add, contentDescription = "$label +0.01", modifier = Modifier.size(18.dp))

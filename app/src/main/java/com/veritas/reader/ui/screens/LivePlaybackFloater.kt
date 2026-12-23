@@ -47,7 +47,7 @@ import com.veritas.reader.ui.kit.VernBar
 
 @Composable
 internal fun LivePlaybackFloater(document: SavedDocument, onOpen: () -> Unit, onPlayPause: () -> Unit,
-    collapsed: Boolean = false, expansion: Float = 1f, onToggleCollapsed: () -> Unit = {}) {
+    collapsed: Boolean = false, expansion: Float = 1f, onToggleCollapsed: () -> Unit = {}, widest: androidx.compose.ui.unit.Dp = 728.dp) {
     val context = LocalContext.current
     val playing = PlaybackStateStore.isPlaying
     val count = PlaybackStateStore.chunkCount
@@ -63,7 +63,7 @@ internal fun LivePlaybackFloater(document: SavedDocument, onOpen: () -> Unit, on
     val isLiquidGlass = VeritasPackStyle.glassChromeEnabled() && isGlassCapable
     BoxWithConstraints(Modifier.fillMaxWidth().windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal))
         .padding(horizontal = 16.dp, vertical = 4.dp)) {
-    val fullWidth = minOf(maxWidth, 728.dp)
+    val fullWidth = minOf(maxWidth, widest)
     val regularStart = (maxWidth - fullWidth) / 2f
     val compactDock = regularStart >= 52.dp
     val packCorner = packShape.topStart.toPx(androidx.compose.ui.geometry.Size(

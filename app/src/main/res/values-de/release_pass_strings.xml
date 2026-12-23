@@ -134,10 +134,6 @@
     <string name="highlight_sheet_title_existing">Lesezeichen-Optionen</string>
     <string name="highlight_pick_colour">Markierungsfarbe wählen</string>
     <string name="colour_pink">Rosa</string>
-    <string name="listen_hint_title">Gesten beim Zuhören</string>
-    <string name="listen_hint_cover">• Tippe auf das Cover, um zum Text zu wechseln\n• Tippe auf Wiedergabe, um mitzuhören</string>
-    <string name="listen_hint_text">• Einmal tippen: Buchcover zeigen\n• Zweimal tippen: ab diesem Satz abspielen\n• Gedrückt halten: Satz zum Teilen auswählen</string>
-    <string name="listen_hint_got_it">Verstanden</string>
     <string name="listen_narration_mode">Erzählmodus</string>
     <string name="listen_select_for_quote">Für ein Zitat auswählen</string>
     <string name="toast_voice_start_failed">Diese Stimme konnte nicht starten. Schließe andere Apps, um Speicher freizugeben, und versuche es erneut.</string>
@@ -164,7 +160,6 @@
     <string name="palette_snow">Schnee</string>
     <string name="review_share_title">Rückblick teilen</string>
     <string name="review_choose_colour">Kartenfarbe</string>
-    <string name="insights_corrected_original">Korrigiert · ursprünglich %1$s</string>
     <string name="insights_export_history">Leseverlauf exportieren</string>
     <string name="insights_export_failed">Der Leseverlauf konnte nicht exportiert werden.</string>
     <string name="storage_phone_free">%1$s frei auf diesem Telefon</string>

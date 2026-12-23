@@ -1,5 +1,8 @@
 package com.veritas.reader.ui.kit
 
+import com.veritas.reader.ui.VeritasMotion
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.animation.core.Animatable
 import android.graphics.ComposeShader
 import android.graphics.LinearGradient
 import android.graphics.Paint
@@ -116,11 +119,16 @@ internal fun Modifier.windowGlass(shape: Shape, tint: Float = .66f, blurDp: Floa
     if (behind == null || LocalGlassBehindUnavailable.current) return background(surface.copy(alpha = .96f), shape).glassPane(shape, surface, strength = 2.4f)
     val density = LocalDensity.current
     val corner = (shape as? CornerBasedShape)?.topStart?.toPx(Size(4000f, 4000f), density) ?: 0f
+    // Glass arrives by thickening, not by fading in: what is behind it goes from nearly sharp to frosted.
+    val still = VeritasMotion.scheme.reduceMotion
+    val thickness = remember { Animatable(if (still) 1f else .3f) }
+    val thicken = VeritasMotion.effectsSlow<Float>()
+    LaunchedEffect(Unit) { thickness.animateTo(1f, thicken) }
     return drawBackdrop(
         backdrop = behind.backdrop, shape = { shape }, highlight = { Highlight(width = 1.dp) }, shadow = { null },
         effects = {
             vibrancy()
-            blur(with(density) { blurDp.dp.toPx() })
+            blur(with(density) { blurDp.dp.toPx() } * thickness.value)
             // The bent edge that makes it read as a thick sheet of glass. Needs Android 13.
             // A sheet leaves it out: along its open bottom edge the bend pulls in the page unblurred, so text showed through.
             if (bentEdge && corner > 0f) runCatching { lens(corner * .55f, corner, depthEffect = true) }

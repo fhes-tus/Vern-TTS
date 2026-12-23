@@ -261,7 +261,8 @@ internal fun LibraryStudyTab(
 
                                 BoxWithConstraints(modifier.fillMaxSize()) {
                                 // Decks are rows, so a phone shows one column of them.
-                                val columns = vernCollectionColumns(maxWidth.value - PageMargin.value * 2, 236f, LocalDensity.current.fontScale, gapDp = 24f)
+                                val gutter = com.veritas.reader.ui.kit.contentGutter(maxWidth, PageMargin)
+                                val columns = vernCollectionColumns((maxWidth - gutter * 2).value, 236f, LocalDensity.current.fontScale, gapDp = 24f)
                                 LazyColumn(
                                     modifier = Modifier
                                         .fillMaxSize()
@@ -284,10 +285,9 @@ internal fun LibraryStudyTab(
                                                 },
                                                 onDragCancel = { pullDistance = 0f }
                                             )
-                                        }
-                                        .padding(horizontal = PageMargin),
+                                        },
                                     state = studyListState,
-                                    contentPadding = PaddingValues(top = 8.dp, bottom = floatingBottomPadding + 24.dp),
+                                    contentPadding = PaddingValues(start = gutter, end = gutter, top = 8.dp, bottom = floatingBottomPadding + 24.dp),
                                     verticalArrangement = Arrangement.spacedBy(8.dp)
                                 ) {
                                     if (uiState.isGeneratingAiStudy) {

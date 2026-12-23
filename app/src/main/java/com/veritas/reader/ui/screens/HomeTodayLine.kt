@@ -60,8 +60,8 @@ internal fun HomeTodayLine(
     Column(modifier.fillMaxWidth().testTag("home-today-line")) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            Row(
-                Modifier.weight(1f).heightIn(min = 48.dp).clip(RoundedCornerShape(8.dp))
+            TeachButton(VernTip.DAILY_GOAL, modifier = Modifier.weight(1f)) { Row(
+                Modifier.heightIn(min = 48.dp).clip(RoundedCornerShape(8.dp))
                     .clickable(onClickLabel = menuString(if (hasGoal) R.string.ui_edit_goal else R.string.ui_set_a_goal), onClick = onEditGoal),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(10.dp)
@@ -76,7 +76,7 @@ internal fun HomeTodayLine(
                     Text(menuString(R.string.ui_set_a_goal), style = MaterialTheme.typography.labelLarge,
                         color = com.veritas.reader.blendColors(scheme.primary, scheme.onSurface, .3f), maxLines = 1)
                 }
-            }
+            } }
             if (currentStreak >= 2) {
                 Box(
                     Modifier.heightIn(min = 48.dp).clip(RoundedCornerShape(8.dp))

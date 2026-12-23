@@ -1,25 +1,23 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="vern_setup_welcome">Boas-vindas ao Vern</string>
-    <string name="vern_setup_welcome_body">Leia seus livros, PDFs e artigos ou deixe que o Vern os leia em voz alta.</string>
-    <string name="vern_setup_reading_body">Escolha a categoria que você mais lê.</string>
-    <string name="vern_setup_listen">Ajuste a velocidade da narração</string>
-    <string name="vern_setup_listen_body">Ouça a amostra e teste algumas velocidades antes de escolher.</string>
+    <string name="vern_setup_welcome_body">"Leia seus livros ou ouça-os."</string>
+    <string name="vern_setup_reading_body">"Escolha o que você mais lê."</string>
+    <string name="vern_setup_listen">"Encontre seu ritmo"</string>
+    <string name="vern_setup_listen_body">"Ouça e depois mude a velocidade."</string>
     <string name="vern_setup_study">Faça anotações enquanto lê</string>
-    <string name="vern_setup_study_body">Destaque um trecho, escreva uma nota ou faça cartões para revisar depois.</string>
+    <string name="vern_setup_study_body">"Destaque uma linha, escreva uma nota ou crie cartões."</string>
     <string name="vern_setup_assistant">Assistente de IA</string>
-    <string name="vern_setup_assistant_body">Escolha o aplicativo que o Vern abre quando você usa Perguntar à IA.</string>
-    <string name="vern_setup_ready">Sua biblioteca está pronta</string>
-    <string name="vern_setup_ready_body">Abra Primeiro capítulo na tela inicial para adicionar uma leitura, ajustar a velocidade, marcar um trecho e escrever uma nota.</string>
+    <string name="vern_setup_ready">"Como devemos chamar você?"</string>
+    <string name="vern_setup_ready_body">"Seu nome aparece no Início. Você pode deixar em branco."</string>
     <string name="vern_setup_preview_script">Ninguém tem maior amor do que este: dar a própria vida pelos amigos.</string>
     <string name="vern_setup_begin">Começar</string>
-    <string name="vern_setup_open">Concluir configuração</string>
+    <string name="vern_setup_open">"Abrir minha biblioteca"</string>
     <string name="vern_setup_opening">Abrindo a biblioteca…</string>
     <string name="vern_setup_choose_assistant">Escolher ao compartilhar</string>
-    <string name="vern_setup_speed">Velocidade da narração</string>
     <string name="vern_setup_relaxed">Tranquila</string>
     <string name="vern_setup_natural">Natural</string>
-    <string name="vern_setup_faster">Mais rápida</string>
+    <string name="vern_setup_faster">"Rápida"</string>
     <string name="vern_setup_audio_unavailable">A amostra de voz está indisponível. Você ainda pode escolher uma velocidade e continuar.</string>
     <string name="vern_chapter_title">Primeiro capítulo</string>
     <string name="vern_chapter_progress">%1$d de %2$d concluídas</string>
@@ -27,7 +25,6 @@
     <string name="vern_chapter_finish_body">Sua biblioteca, velocidade de narração, marcador e nota estão prontos para a próxima leitura.</string>
     <string name="vern_chapter_done">Atividade concluída</string>
     <string name="vern_chapter_tour">Fazer um tour pelo Vern</string>
-    <string name="vern_chapter_tour_body">Abra Primeiro capítulo na tela inicial para experimentar quatro atividades rápidas e acompanhar o progresso.</string>
     <string name="vern_chapter_hide">Ocultar da tela inicial</string>
     <string name="vern_chapter_close">Concluído</string>
     <string name="vern_chapter_import">Traga algo para ler</string>
@@ -48,4 +45,8 @@
     <string name="vern_chapter_note_action">Escrever uma nota</string>
     <string name="vern_setup_reading">O que você costuma ler?</string>
     <string name="vern_chapter_prompt">Toque em Primeiro capítulo para começar.</string>
+    <string name="vern_setup_kind_pdf">"PDFs e trabalhos"</string>
+    <string name="vern_setup_kind_books">"Livros e romances"</string>
+    <string name="vern_setup_kind_web">"Artigos da web"</string>
+    <string name="vern_setup_kind_study">"Material de estudo"</string>
 </resources>

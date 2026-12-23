@@ -36,7 +36,7 @@ class ReadingSessionsInstrumentedTest {
             assertEquals(120_000L, repository.loadReadingSessions().single { it.id == original.id }.measuredMillis)
             repository.recordDocumentProgress(doc.copy(currentIndex = doc.chunkCount - 1), now)
             assertFalse(repository.loadTrackerCompletions().any { it.documentId == doc.id })
-            repository.recordDocumentCompletion(doc.id, doc.title, now)
+            repository.setFinished(doc.id, doc.title, now)
             assertTrue(repository.loadReaderTrackerSnapshot(now).completionDates.containsKey(doc.id))
         } finally {
             repository.deleteDocument(doc.id)

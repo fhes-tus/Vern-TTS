@@ -1,5 +1,8 @@
 package com.veritas.reader.ui.screens
 
+import androidx.compose.material.icons.outlined.Lightbulb
+import com.veritas.reader.ui.kit.isShortWindow
+import com.veritas.reader.ui.kit.centredContent
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.Color
@@ -49,7 +52,6 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.List
-import androidx.compose.material.icons.automirrored.outlined.HelpOutline
 import androidx.compose.material.icons.filled.ArrowDropDown
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Close
@@ -148,13 +150,13 @@ fun SettingsHubDialog(
     onOpenFileBrowser: () -> Unit,
     onOpenSleepTimer: () -> Unit,
     onOpenReadingLists: () -> Unit,
-    onOpenUserManual: () -> Unit,
     onOpenStorage: () -> Unit = {},
     onOpenAccessibility: () -> Unit = {},
     onCheckForUpdates: () -> Unit = {},
     onSaveCustomization: (ReaderSettings) -> Unit = {}
 ) {
     val context = LocalContext.current
+    val tipsBack = menuString(R.string.tips_back)
     val selectedAppLanguage = rememberAppLanguageSelection()
     val documentCount = uiState.documents.size
     val hasActiveDocument = uiState.activeDocument != null
@@ -179,17 +181,14 @@ fun SettingsHubDialog(
     var showListenLook by remember { mutableStateOf(false) }
     val batteryExempt = rememberBatteryOptimizationIgnored()
 
-    SettingsPage(menuString(R.string.ui_settings), onDismiss, overlay = {
-        // The tour card sits inside this dialog's own window.
-        if (OnboardingController.activeStep == OnboardingStep.SETTINGS_SPOTLIGHT) SettingsTourCard(onDismiss)
-    }) {
+    SettingsPage(menuString(R.string.ui_settings), onDismiss) {
         SettingsTranslationStatus(showBadge = false)
         SettingsHubSection(R.string.ui_voice_audio, listOf(
             featureRowSpec(settingsFeature(VeritasFeatureId.VOICE_STUDIO), menuString(R.string.vc_title), "",
                 Icons.Outlined.RecordVoiceOver, onOpenVoiceStudio),
             SettingsRowSpec(menuString(R.string.ui_narration_studio), "", Icons.Outlined.TheaterComedy, onOpenNarrationStudio),
             featureRowSpec(settingsFeature(VeritasFeatureId.PRONUNCIATION_RULES), menuString(R.string.ui_pronunciation), "",
-                Icons.Outlined.Spellcheck, onOpenPronunciationRules),
+                Icons.Outlined.Spellcheck, onOpenPronunciationRules).copy(tip = VernTip.PRONUNCIATION),
             featureRowSpec(settingsFeature(VeritasFeatureId.SLEEP_TIMER), menuString(R.string.ui_sleep_timer), "",
                 Icons.Outlined.Timer, onOpenSleepTimer),
             featureRowSpec(settingsFeature(VeritasFeatureId.QUEUE_AUDIO_EXPORT), menuString(R.string.ui_record_sound_file), "",
@@ -230,8 +229,12 @@ fun SettingsHubDialog(
         ))
         SettingsHubSection(R.string.ui_help, listOf(
             SettingsRowSpec(menuString(R.string.ui_check_for_updates), uiState.updateStatusMessage.orEmpty(), Icons.Filled.Sync, onCheckForUpdates),
-            SettingsRowSpec(menuString(R.string.ui_user_manual), "", Icons.AutoMirrored.Outlined.HelpOutline, onOpenUserManual),
             SettingsRowSpec(menuString(R.string.ui_tutorial), "", Icons.Outlined.School, onOpenTutorial),
+            SettingsRowSpec(menuString(R.string.tips_again), "", Icons.Outlined.Lightbulb, {
+                VernTips.showAgain(context)
+                onSaveCustomization(uiState.readerSettings.copy(showGestureTips = true))
+                android.widget.Toast.makeText(context, tipsBack, android.widget.Toast.LENGTH_SHORT).show()
+            }),
             SettingsRowSpec(menuString(R.string.ui_about), "", Icons.Outlined.Info, { showAboutDialog = true })
         ))
     }
@@ -249,38 +252,6 @@ fun SettingsHubDialog(
             onCheckForUpdates = onCheckForUpdates,
             onDismiss = { showAboutDialog = false }
         )
-    }
-}
-
-@Composable
-private fun BoxScope.SettingsTourCard(onDismiss: () -> Unit) {
-    Card(
-        modifier = Modifier.align(Alignment.BottomCenter).padding(PageMargin).navigationBarsPadding().widthIn(max = 420.dp).fillMaxWidth()
-            .shadow(16.dp, VeritasPackStyle.cardShape()),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHigh)
-    ) {
-        Column(Modifier.padding(start = 20.dp, end = 8.dp, top = 8.dp, bottom = 12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(menuString(OnboardingStep.SETTINGS_SPOTLIGHT.titleRes), Modifier.weight(1f), style = MaterialTheme.typography.titleLarge)
-                IconButton(onClick = {
-                    OnboardingController.activeStep = null
-                    onDismiss()
-                }) {
-                    Icon(Icons.Default.Close, menuString(R.string.ui_dismiss_tour), tint = MaterialTheme.colorScheme.onSurfaceVariant)
-                }
-            }
-            Text(menuString(OnboardingStep.SETTINGS_SPOTLIGHT.bodyRes), Modifier.padding(end = 12.dp), style = MaterialTheme.typography.bodyMedium)
-            Row(Modifier.fillMaxWidth().padding(end = 12.dp), Arrangement.spacedBy(8.dp, Alignment.End), Alignment.CenterVertically) {
-                TextButton(onClick = {
-                    onDismiss()
-                    OnboardingController.activeStep = OnboardingStep.STUDY_TAB_SPOTLIGHT
-                }) { Text(menuString(R.string.ui_back)) }
-                Button(onClick = {
-                    onDismiss()
-                    OnboardingController.activeStep = OnboardingStep.DOCUMENT_SPOTLIGHT
-                }) { Text(menuString(R.string.ui_next)) }
-            }
-        }
     }
 }
 
@@ -529,16 +500,18 @@ internal fun InfoItem(label: String, value: String) {
 }
 
 /** One row of the main settings list. An empty [subtitle] leaves the title to speak for itself. */
-data class SettingsRowSpec(
+internal data class SettingsRowSpec(
     val title: String,
     val subtitle: String,
     val icon: ImageVector,
     val onClick: () -> Unit,
     val enabled: Boolean = true,
-    val disabledReason: String? = null
+    val disabledReason: String? = null,
+    /** Taught by a bubble on this row. */
+    val tip: VernTip? = null
 )
 
-fun featureRowSpec(
+internal fun featureRowSpec(
     feature: ResolvedVeritasFeature,
     title: String,
     subtitle: String,
@@ -554,22 +527,25 @@ private fun SettingsHubSection(@StringRes title: Int, rows: List<SettingsRowSpec
     Box(Modifier.vernScatteredCard("settings-$title", amount = .35f)) {
         SheetGroup {
             rows.forEachIndexed { index, row ->
-                SheetItem(
-                    row.title, row.disabledReason?.let { localizedSettingsOption(it) } ?: row.subtitle, enabled = row.enabled, onClick = row.onClick,
-                    leading = {
-                        // Every row its own colour, in every pack (owner, 15 December 2026); One UI draws the icon bare,
-                        // the other packs keep their tile, tinted to match. High contrast stays in the theme's colours.
-                        val hues = if (MaterialTheme.colorScheme.background.luminance() > .5f) oneUiIcons else oneUiIconsDark
-                        val hue = hues[(index + (title and 0xff)) % hues.size]
-                        if (VernMaterial.highContrast) Box(Modifier.size(40.dp).background(MaterialTheme.colorScheme.primaryContainer, VeritasPackStyle.compactShape()), Alignment.Center) {
-                            Icon(row.icon, null, Modifier.size(22.dp), tint = MaterialTheme.colorScheme.onPrimaryContainer)
-                        } else if (VeritasPackStyle.currentPackId() == "one_ui") {
-                            Icon(row.icon, null, Modifier.size(26.dp), tint = hue)
-                        } else Box(Modifier.size(40.dp).background(hue.copy(alpha = .16f), VeritasPackStyle.compactShape()), Alignment.Center) {
-                            Icon(row.icon, null, Modifier.size(22.dp), tint = hue)
+                val item = @Composable {
+                    SheetItem(
+                        row.title, row.disabledReason?.let { localizedSettingsOption(it) } ?: row.subtitle, enabled = row.enabled, onClick = row.onClick,
+                        leading = {
+                            // Every row its own colour, in every pack (owner, 15 December 2026); One UI draws the icon bare,
+                            // the other packs keep their tile, tinted to match. High contrast stays in the theme's colours.
+                            val hues = if (MaterialTheme.colorScheme.background.luminance() > .5f) oneUiIcons else oneUiIconsDark
+                            val hue = hues[(index + (title and 0xff)) % hues.size]
+                            if (VernMaterial.highContrast) Box(Modifier.size(40.dp).background(MaterialTheme.colorScheme.primaryContainer, VeritasPackStyle.compactShape()), Alignment.Center) {
+                                Icon(row.icon, null, Modifier.size(22.dp), tint = MaterialTheme.colorScheme.onPrimaryContainer)
+                            } else if (VeritasPackStyle.currentPackId() == "one_ui") {
+                                Icon(row.icon, null, Modifier.size(26.dp), tint = hue)
+                            } else Box(Modifier.size(40.dp).background(hue.copy(alpha = .16f), VeritasPackStyle.compactShape()), Alignment.Center) {
+                                Icon(row.icon, null, Modifier.size(22.dp), tint = hue)
+                            }
                         }
-                    }
-                )
+                    )
+                }
+                if (row.tip != null) TeachButton(row.tip, content = item) else item()
             }
         }
     }
@@ -598,14 +574,15 @@ internal fun SettingsPage(
             LocalVernCardEntrance provides remember(title) { SystemClock.uptimeMillis() }
         ) {
             val scroll = rememberScrollState()
+            val short = isShortWindow()
             // Both systems open a page on a large title that folds into the bar once you scroll. Samsung centres it lower down.
-            val large = VeritasPackStyle.currentPackId().takeIf { scrollable && (it == "one_ui" || it == "material_you") && !VernMaterial.highContrast }
+            val large = VeritasPackStyle.currentPackId().takeIf { scrollable && (it == "one_ui" || it == "material_you") && !VernMaterial.highContrast && !short }
             val threshold = with(LocalDensity.current) { (if (large == "one_ui") 96.dp else 44.dp).roundToPx() }
             val folded by remember(threshold) { derivedStateOf { scroll.value > threshold } }
             Box(Modifier.fillMaxSize().background(scheme.background).background(VeritasPackStyle.backgroundBrush(scheme))) {
-                Column(Modifier.align(Alignment.TopCenter).then(modifier).widthIn(max = 840.dp).fillMaxSize()
+                Column(Modifier.align(Alignment.TopCenter).then(modifier).fillMaxSize()
                     .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal))) {
-                    Row(Modifier.fillMaxWidth().statusBarsPadding().heightIn(min = 60.dp).padding(horizontal = 8.dp),
+                    Row(Modifier.centredContent().statusBarsPadding().heightIn(min = 60.dp).padding(horizontal = 8.dp),
                         Arrangement.spacedBy(4.dp), Alignment.CenterVertically) {
                         IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, menuString(R.string.ui_back)) }
                         if (large == null || folded) Text(title, style = MaterialTheme.typography.headlineMedium, maxLines = 1, overflow = TextOverflow.Ellipsis,
@@ -613,10 +590,11 @@ internal fun SettingsPage(
                         else Spacer(Modifier.weight(1f))
                         actions()
                     }
-                    Box(Modifier.padding(horizontal = PageMargin)) { AppMenuTranslationBadge() }
+                    Box(Modifier.centredContent().padding(horizontal = PageMargin)) { AppMenuTranslationBadge() }
                     Column(
                         modifier = Modifier.fillMaxSize().testTag("settings-content")
                             .then(if (scrollable) Modifier.verticalScroll(scroll) else Modifier)
+                            .centredContent()
                             .padding(start = PageMargin, end = PageMargin, top = 8.dp, bottom = if (scrollable) 32.dp else 8.dp)
                             .navigationBarsPadding().imePadding(),
                         verticalArrangement = Arrangement.spacedBy(if (scrollable) 24.dp else 12.dp)

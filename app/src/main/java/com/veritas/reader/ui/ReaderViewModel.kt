@@ -931,7 +931,6 @@ class ReaderViewModel(application: Application) : AndroidViewModel(application) 
                         VeritasScreen.APP_HEALTH -> it.withVisibility(VeritasScreen.APP_HEALTH, false)
                         VeritasScreen.CANVAS_VIEW -> it.withVisibility(VeritasScreen.CANVAS_VIEW, false)
                         VeritasScreen.GENERAL_NOTES_EDITOR -> it.withVisibility(VeritasScreen.GENERAL_NOTES_EDITOR, false)
-                        VeritasScreen.USER_MANUAL -> it.withVisibility(VeritasScreen.USER_MANUAL, false)
                         VeritasScreen.ACCESSIBILITY_SETTINGS -> it.withVisibility(VeritasScreen.ACCESSIBILITY_SETTINGS, false)
                         VeritasScreen.NOTES_SETTINGS -> it.withVisibility(VeritasScreen.NOTES_SETTINGS, false)
                     }

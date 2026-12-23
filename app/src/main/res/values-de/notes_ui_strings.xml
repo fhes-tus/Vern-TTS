@@ -4,6 +4,5 @@
     <string name="notes_empty_detail">Hier werden deine Notizen, Checklisten und Sprachmemos aufbewahrt.</string>
     <string name="notes_highlights_empty_title">Noch keine Markierungen</string>
     <string name="notes_highlights_empty_detail">Markiere beim Lesen eine Stelle, dann findest du sie hier unter ihrem Buch.</string>
-    <string name="notes_menu_hint">"Halte eine Notiz gedrückt, um sie auszuwählen. Ist nur eine ausgewählt, kannst du sie unter „Mehr“ anheften, einfärben oder teilen."</string>
     <string name="notes_voice_memo_number">Sprachmemo %1$s</string>
 </resources>

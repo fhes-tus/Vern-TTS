@@ -134,10 +134,6 @@
     <string name="highlight_sheet_title_existing">Options du signet</string>
     <string name="highlight_pick_colour">Choisissez une couleur de surlignage</string>
     <string name="colour_pink">Rose</string>
-    <string name="listen_hint_title">Gestes d’écoute</string>
-    <string name="listen_hint_cover">• Touchez la couverture pour voir le texte\n• Touchez Lecture pour écouter</string>
-    <string name="listen_hint_text">• Un appui : afficher la couverture\n• Deux appuis : lire à partir de cette phrase\n• Appui long : choisir une phrase à partager</string>
-    <string name="listen_hint_got_it">Compris</string>
     <string name="listen_narration_mode">Mode narration</string>
     <string name="listen_select_for_quote">Sélectionner pour une citation</string>
     <string name="toast_voice_start_failed">Cette voix n’a pas pu démarrer. Fermez d’autres apps pour libérer de la mémoire, puis réessayez.</string>
@@ -164,7 +160,6 @@
     <string name="palette_snow">Neige</string>
     <string name="review_share_title">Partager votre bilan</string>
     <string name="review_choose_colour">Couleur de la carte</string>
-    <string name="insights_corrected_original">Corrigé · à l’origine %1$s</string>
     <string name="insights_export_history">Exporter l’historique de lecture</string>
     <string name="insights_export_failed">Impossible d’exporter l’historique de lecture.</string>
     <string name="storage_phone_free">%1$s libres sur ce téléphone</string>

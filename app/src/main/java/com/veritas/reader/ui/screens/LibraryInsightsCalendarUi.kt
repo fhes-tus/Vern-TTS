@@ -61,11 +61,24 @@ internal data class MonthData(
     val days: List<DayData?>
 )
 
+/** How strongly a reading day is filled: under 10 minutes, under 30, under an hour, more. Unknown time reads as medium. */
+private fun dayStrength(millis: Long?): Float = when {
+    millis == null || millis <= 0L -> .7f
+    millis < 10 * 60_000L -> .25f
+    millis < 30 * 60_000L -> .45f
+    millis < 60 * 60_000L -> .7f
+    else -> 1f
+}
+
 @Composable
 internal fun CalendarHeatMap(
     activeDateKeys: Set<String>,
     openedDateKeys: Set<String> = emptySet(),
     readingMillisByDate: Map<String, Long> = emptyMap(),
+    /** Days without reading that still kept the streak: free rest days, and days the reader restored. */
+    restDateKeys: Set<String> = emptySet(),
+    restoredDateKeys: Set<String> = emptySet(),
+    day: (@Composable (String) -> Unit)? = null,
     summary: (@Composable (List<String>, String) -> Unit)? = null
 ) {
     val currentCal = remember { Calendar.getInstance() }
@@ -228,14 +241,16 @@ internal fun CalendarHeatMap(
                                     val isFuture = day.dateKey > todayKey
                                     val isSelected = selectedDayData?.dateKey == day.dateKey
 
+                                    val strength = dayStrength(readingMillisByDate[day.dateKey])
+                                    val kept = day.dateKey in restDateKeys || day.dateKey in restoredDateKeys
                                     val cellBg = when {
-                                        isActive -> scheme.primary
+                                        isActive -> scheme.primary.copy(alpha = strength)
                                         isOpened -> scheme.primary.copy(alpha = 0.28f)
                                         else -> Color.Transparent
                                     }
 
                                     val textColor = when {
-                                        isActive -> scheme.onPrimary
+                                        isActive && strength >= .7f -> scheme.onPrimary
                                         isFuture -> scheme.onSurfaceVariant.copy(alpha = 0.4f)
                                         else -> scheme.onSurface
                                     }
@@ -243,12 +258,15 @@ internal fun CalendarHeatMap(
                                     val borderStroke = when {
                                         isSelected -> BorderStroke(2.dp, scheme.onSurface)
                                         isToday -> BorderStroke(2.dp, scheme.tertiary) // Shows on a filled day too.
+                                        kept -> BorderStroke(1.dp, scheme.primary)
                                         else -> null
                                     }
 
                                     val activity = when {
                                         isActive -> readingMillisByDate[day.dateKey]?.takeIf { it > 0L }?.let { formatTrackerDuration(it) }
                                             ?: menuString(R.string.ui_reading_recorded_duration_not_available)
+                                        day.dateKey in restoredDateKeys -> menuString(R.string.ins_restored_day)
+                                        day.dateKey in restDateKeys -> menuString(R.string.ins_rest_day)
                                         isOpened -> menuString(R.string.ui_vern_opened)
                                         else -> menuString(R.string.ui_no_reading_activity_recorded)
                                     }
@@ -282,6 +300,16 @@ internal fun CalendarHeatMap(
                     }
                 }
 
+                Row(Modifier.fillMaxWidth().clearAndSetSemantics {}, Arrangement.spacedBy(4.dp, Alignment.End), Alignment.CenterVertically) {
+                    Text(menuString(R.string.ins_fewer), style = MaterialTheme.typography.labelSmall, color = scheme.onSurfaceVariant)
+                    listOf(0L, 10L, 30L, 60L).forEach { Box(Modifier.size(12.dp).clip(RoundedCornerShape(3.dp)).background(scheme.primary.copy(alpha = dayStrength(it * 60_000L + 1)))) }
+                    Text(menuString(R.string.ins_more), style = MaterialTheme.typography.labelSmall, color = scheme.onSurfaceVariant)
+                    if (restDateKeys.isNotEmpty() || restoredDateKeys.isNotEmpty()) {
+                        Box(Modifier.padding(start = 12.dp).size(12.dp).border(1.dp, scheme.primary, RoundedCornerShape(3.dp)))
+                        Text(menuString(R.string.ins_rest_day), style = MaterialTheme.typography.labelSmall, color = scheme.onSurfaceVariant)
+                    }
+                }
+
                 val inspectedDay = selectedDayData ?: validDays.firstOrNull { it.dateKey == todayKey }
                 if (inspectedDay != null && inspectedDay.dateKey.isNotBlank()) {
                     val active = inspectedDay.dateKey in activeDateKeys
@@ -293,6 +321,8 @@ internal fun CalendarHeatMap(
                                 when {
                                     active -> readingMillisByDate[inspectedDay.dateKey]?.takeIf { it > 0L }?.let { menuString(R.string.l10n_dynamic_101, localizedUiValue(it / 60_000L)) }
                                         ?: menuString(R.string.ui_reading_recorded_duration_not_available)
+                                    inspectedDay.dateKey in restoredDateKeys -> menuString(R.string.ins_restored_day)
+                                    inspectedDay.dateKey in restDateKeys -> menuString(R.string.ins_rest_day)
                                     inspectedDay.dateKey in openedDateKeys -> menuString(R.string.ui_vern_opened)
                                     else -> menuString(R.string.ui_no_reading_activity_recorded)
                                 },
@@ -300,6 +330,7 @@ internal fun CalendarHeatMap(
                             )
                         }
                     }
+                    day?.invoke(inspectedDay.dateKey)
                 }
             } else {
                 // Two months to a row, each with its count of reading days. A month opens in the month view.
@@ -323,7 +354,7 @@ internal fun CalendarHeatMap(
                                         week.forEach { day ->
                                             Box(Modifier.weight(1f).aspectRatio(1f).clip(RoundedCornerShape(3.dp)).background(when {
                                                 day == null || day.dateKey > todayKey -> Color.Transparent
-                                                day.dateKey in activeDateKeys -> scheme.primary
+                                                day.dateKey in activeDateKeys -> scheme.primary.copy(alpha = dayStrength(readingMillisByDate[day.dateKey]))
                                                 day.dateKey in openedDateKeys -> scheme.primary.copy(alpha = .28f)
                                                 else -> scheme.outlineVariant.copy(alpha = .5f)
                                             }))

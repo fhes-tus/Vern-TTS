@@ -7,7 +7,6 @@
     <string name="iv_streak_days">"连续 %1$s 天"</string>
     <string name="iv_restore_streak">"恢复连续记录"</string>
     <string name="iv_restores_left">"本月还剩 %1$s 次"</string>
-    <string name="iv_goal">"你的目标"</string>
     <string name="iv_set_goal">"设定阅读目标"</string>
     <string name="iv_goal_books_year">"今年读完的书"</string>
     <string name="iv_goal_books_month">"本月读完的书"</string>
@@ -15,7 +14,6 @@
     <string name="iv_on_track">"进度正常"</string>
     <string name="iv_behind">"落后"</string>
     <string name="iv_reached">"已达成"</string>
-    <string name="iv_remove_goal">"移除目标"</string>
     <string name="iv_review_month">"你的阅读月报"</string>
     <string name="iv_review_year">"你的阅读年报"</string>
     <string name="iv_review_read">"阅读"</string>
@@ -31,7 +29,6 @@
     <string name="iv_when_you_read">"阅读时段"</string>
     <string name="iv_books_in_period">"本期读过的书"</string>
     <string name="iv_app_time">"本周在 Vern 的时间：%1$s"</string>
-    <string name="iv_calendar">"日历"</string>
     <string name="iv_up_on_last_month">"比上月 ▲ %1$s"</string>
     <string name="iv_down_on_last_month">"比上月 ▼ %1$s"</string>
     <string name="iv_up_on_last_year">"比去年 ▲ %1$s"</string>

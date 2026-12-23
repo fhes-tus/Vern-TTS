@@ -7,7 +7,6 @@
     <string name="iv_streak_days">"سلسلة %1$s يوم"</string>
     <string name="iv_restore_streak">"استعادة السلسلة"</string>
     <string name="iv_restores_left">"متبقٍ %1$s هذا الشهر"</string>
-    <string name="iv_goal">"هدفك"</string>
     <string name="iv_set_goal">"حدد هدفًا للقراءة"</string>
     <string name="iv_goal_books_year">"كتب هذا العام"</string>
     <string name="iv_goal_books_month">"كتب هذا الشهر"</string>
@@ -15,7 +14,6 @@
     <string name="iv_on_track">"على المسار"</string>
     <string name="iv_behind">"متأخر"</string>
     <string name="iv_reached">"تحقق"</string>
-    <string name="iv_remove_goal">"إزالة الهدف"</string>
     <string name="iv_review_month">"شهرك في القراءة"</string>
     <string name="iv_review_year">"عامك في القراءة"</string>
     <string name="iv_review_read">"قراءة"</string>
@@ -31,7 +29,6 @@
     <string name="iv_when_you_read">"متى تقرأ"</string>
     <string name="iv_books_in_period">"كتب هذه الفترة"</string>
     <string name="iv_app_time">"الوقت في Vern هذا الأسبوع: %1$s"</string>
-    <string name="iv_calendar">"التقويم"</string>
     <string name="iv_up_on_last_month">"▲ %1$s عن الشهر الماضي"</string>
     <string name="iv_down_on_last_month">"▼ %1$s عن الشهر الماضي"</string>
     <string name="iv_up_on_last_year">"▲ %1$s عن العام الماضي"</string>

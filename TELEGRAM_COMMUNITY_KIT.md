@@ -4,7 +4,7 @@ The channel is `@myreader_veritas`; the bot is `@VernTTS_bot`.
 
 ## Current release
 
-[Vern 3.1.0 release notes](release/v3.1.0/RELEASE_NOTES.md). [Shared content](scripts/telegram_content.json) supplies both bot implementations, profile text, the channel bio and channel announcements.
+[Vern 3.2.0 release notes](release/v3.2.0/RELEASE_NOTES.md). [Shared content](scripts/telegram_content.json) supplies both bot implementations, profile text, the channel bio and channel announcements.
 
 ## Channel bio
 

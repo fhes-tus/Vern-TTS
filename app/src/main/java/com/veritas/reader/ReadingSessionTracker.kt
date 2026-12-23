@@ -33,10 +33,14 @@ internal class ReadingSessionTracker private constructor(context: Context) {
     private var utterance: String? = null
     private var lastAudio: ReadingSessionTarget? = null
     private var explicitDocument: String? = null
+    /** The book with a running timer, for the bar in Reading insights. */
+    val timedDocument = MutableStateFlow<String?>(null)
     private val models = linkedMapOf<String, ReaderTextModel>()
 
     init {
         scope.launch {
+            runCatching { repository.loadTimedDocument()?.takeIf { repository.findDocument(it) != null } }
+                .onSuccess { explicitDocument = it; timedDocument.value = it }
             persistSessions()
             for (command in commands) {
                 try { command() } catch (e: CancellationException) { throw e }
@@ -51,7 +55,10 @@ internal class ReadingSessionTracker private constructor(context: Context) {
         try {
             if (!recoveredInterruptedSessions) {
                 synchronized(DocumentRepository.LIBRARY_WRITE_LOCK) {
-                    val sessions = repository.loadReadingSessions()
+                    val stored = repository.loadReadingSessions()
+                    val sessions = pruneEmptyReadingSessions(stored)
+                    // Older versions kept a row for every stop, even with no time in it.
+                    if (sessions.size < stored.size) ReadingSessionStore.delete(repository, stored.mapTo(HashSet()) { it.id } - sessions.mapTo(HashSet()) { it.id })
                     if (recoveryWritePending || sessions.any { it.closedReason == null }) {
                         // SharedPreferences can expose the new value in memory even when commit fails.
                         recoveryWritePending = true
@@ -177,7 +184,11 @@ internal class ReadingSessionTracker private constructor(context: Context) {
         clock.close("seek", event.wall, event.mono, event.zone)
         reconcile(event, "seek")
     }
-    fun explicitTimer(docId: String?) = send { event -> explicitDocument = docId; reconcile(event, "timer changed") }
+    fun explicitTimer(docId: String?) = send { event ->
+        explicitDocument = docId; timedDocument.value = docId
+        repository.saveTimedDocument(docId)
+        reconcile(event, "timer changed")
+    }
     fun flush() = send { event -> reconcile(event); changes.value++; scope.launch { updateVeritasWidgets(repository.appContext) } }
     companion object {
         @Volatile private var instance: ReadingSessionTracker? = null

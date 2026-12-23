@@ -1,5 +1,6 @@
 package com.veritas.reader
 
+import androidx.compose.foundation.layout.navigationBarsPadding
 import kotlin.math.roundToInt
 import com.veritas.reader.ui.screens.paperTextureOver
 import com.veritas.reader.ui.screens.viewerBarSlide
@@ -68,9 +69,6 @@ import androidx.compose.material.icons.outlined.TouchApp
 import androidx.compose.material.icons.outlined.ZoomIn
 import com.veritas.reader.ui.screens.KeepScreenAwake
 import com.veritas.reader.ui.screens.SmartOutlineDialog
-import com.veritas.reader.ui.screens.VernActionHintManager
-import com.veritas.reader.ui.screens.VernGesturePopupCard
-import com.veritas.reader.ui.screens.VernHintGestureItem
 import com.veritas.reader.ui.screens.monitorReadingActivity
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -216,13 +214,6 @@ internal fun ActualDocumentView(
             kotlinx.coroutines.delay(BARS_AUTO_HIDE_MS)
             topBarVisible = false
             bottomBarVisible = false
-        }
-    }
-
-    DisposableEffect(Unit) {
-        onDispose {
-            (context as? android.app.Activity)?.requestedOrientation =
-                android.content.pm.ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
         }
     }
 
@@ -748,6 +739,7 @@ internal fun ActualDocumentView(
 }
 
         // 2. Top bar and dock drawn like the reader's (owner approved, 15 December 2026): DocumentViewerChrome.kt.
+        val rotate = com.veritas.reader.ui.screens.rememberOrientationToggle().second
         val pageLabel = resources.getString(R.string.reader_dock_page, com.veritas.reader.ui.screens.localizedUiValue(pageIndex + 1), com.veritas.reader.ui.screens.localizedUiValue(pageCount.coerceAtLeast(1)))
         ViewerTopBar(
             title = document.title,
@@ -756,13 +748,14 @@ internal fun ActualDocumentView(
             onContents = { showOutlineDialog = true },
             isLandscape = isLandscape,
             onToggleOrientation = {
-                (context as? android.app.Activity)?.requestedOrientation = if (isLandscape)
-                    android.content.pm.ActivityInfo.SCREEN_ORIENTATION_PORTRAIT else android.content.pm.ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE
+                rotate()
                 zoomScale = 1f
                 zoomOffset = Offset.Zero
             },
             onSearch = null,
             onMore = { showViewerMore = true },
+            onText = onClose,
+            onTextSettings = { showViewerSettings = true },
             modifier = Modifier.align(Alignment.TopCenter).viewerBarSlide(topBarVisible, fromTop = true),
             pageColor = getCanvasColors(paperToneMode).first
         )
@@ -891,50 +884,9 @@ internal fun ActualDocumentView(
             if (original != null) add(ViewerAction(resources.getString(R.string.ui_open_in_external_app), R.drawable.ic_m3_open_in_new, "viewer-open-external", onClick = onOpenExternal))
         }) { showViewerMore = false }
 
-        // 4. Gesture Tips Popup centered on the screen, decoupled from the playback bar
-        val context = LocalContext.current
-        var showDocGestures by remember {
-            mutableStateOf(!VernActionHintManager.isDismissed(context, "actual_doc_gestures_hint"))
-        }
-        if (showDocGestures) {
-            Box(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .padding(24.dp)
-                    .zIndex(10f),
-                contentAlignment = Alignment.Center
-            ) {
-                VernGesturePopupCard(
-                    title = com.veritas.reader.ui.screens.menuString(R.string.hint_document_gestures),
-                    items = listOf(
-                        VernHintGestureItem(
-                            icon = Icons.Outlined.TouchApp,
-                            title = com.veritas.reader.ui.screens.menuString(R.string.hint_single_tap),
-                            description = com.veritas.reader.ui.screens.menuString(R.string.hint_toggle_reading_bars)
-                        ),
-                        VernHintGestureItem(
-                            icon = Icons.Outlined.ZoomIn,
-                            title = com.veritas.reader.ui.screens.menuString(R.string.l10n_pinch_in_out),
-                            description = com.veritas.reader.ui.screens.menuString(R.string.hint_zoom_document)
-                        ),
-                        VernHintGestureItem(
-                            icon = Icons.AutoMirrored.Outlined.MenuBook,
-                            title = com.veritas.reader.ui.screens.menuString(R.string.hint_swipe_horizontally),
-                            description = com.veritas.reader.ui.screens.menuString(R.string.hint_turn_page)
-                        )
-                    ),
-                    onDismissCurrent = {
-                        VernActionHintManager.dismissForSession("actual_doc_gestures_hint")
-                        showDocGestures = false
-                    },
-                    onDismissPermanently = {
-                        VernActionHintManager.dismissPermanently(context, "actual_doc_gestures_hint")
-                        showDocGestures = false
-                    },
-                    modifier = Modifier.widthIn(max = 420.dp)
-                )
-            }
-        }
+        com.veritas.reader.ui.screens.VernTipCard(com.veritas.reader.ui.screens.VernTip.ORIGINAL, here = true,
+            Modifier.align(Alignment.BottomCenter).navigationBarsPadding().padding(bottom = if (isLandscape) 0.dp else 88.dp).zIndex(10f),
+            used = !topBarVisible && !bottomBarVisible)
     }
 }
 }

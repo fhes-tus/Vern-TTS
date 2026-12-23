@@ -13,7 +13,6 @@ import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.unit.dp
 import androidx.test.platform.app.InstrumentationRegistry
 import com.veritas.reader.ui.screens.CalendarHeatMap
-import com.veritas.reader.ui.screens.InsightsStreaksCard
 import org.json.JSONArray
 import org.json.JSONObject
 import org.junit.Assert.*
@@ -77,14 +76,11 @@ class StreakCompatibilityUiTest {
                 MaterialTheme {
                     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())
                         .testTag("legacy-streak-fixture").padding(16.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
-                        InsightsStreaksCard(snapshot, trackerWeekKeys(now))
                         CalendarHeatMap(snapshot.activeDateKeys, snapshot.openedDateKeys, snapshot.readingMillisByDate)
                     }
                 }
             }
             rule.mainClock.advanceTimeBy(1500)
-            rule.onNodeWithText("Current streak").assertIsDisplayed()
-            rule.onAllNodesWithText("3")[0].assertExists()
             val locale = context.resources.configuration.locales[0]
             val spokenDate = DateFormat.getDateInstance(DateFormat.FULL, locale).format(Date(now))
             val noDuration = context.getString(R.string.ui_reading_recorded_duration_not_available)

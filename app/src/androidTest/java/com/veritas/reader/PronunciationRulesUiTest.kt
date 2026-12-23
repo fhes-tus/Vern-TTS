@@ -72,7 +72,7 @@ class PronunciationRulesUiTest {
             ui.onNodeWithTag("speech-rule-preview-panel").performScrollTo()
             ui.onNodeWithTag("speech-rule-audition").assertIsEnabled()
             capture("$name-preview")
-            ui.onNodeWithTag("speech-rule-save").performScrollTo().performClick()
+            ui.onNodeWithTag("speech-rule-save").assertIsDisplayed().performClick()
             val saved = ui.runOnIdle { rules.single().also { assertEquals("w/o", it.find) } }
             val edit = ui.onNodeWithTag("speech-rule-edit-${saved.id}")
             edit.performScrollTo()

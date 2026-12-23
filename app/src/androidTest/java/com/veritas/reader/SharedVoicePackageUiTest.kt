@@ -1,12 +1,13 @@
 package com.veritas.reader
 
-import androidx.compose.runtime.mutableStateOf
+import android.content.ContextWrapper
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.remember
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.junit4.createComposeRule
-import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithTag
-import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.test.platform.app.InstrumentationRegistry
 import com.veritas.reader.tts.OfflineEngineType
@@ -14,6 +15,7 @@ import com.veritas.reader.tts.VoiceModelManager
 import com.veritas.reader.ui.screens.VoiceStudioDialog
 import org.junit.Rule
 import org.junit.Test
+import java.io.File
 import java.text.NumberFormat
 
 class SharedVoicePackageUiTest {
@@ -21,32 +23,33 @@ class SharedVoicePackageUiTest {
 
     @Test fun sharedPackagesShowOneTotalAndNoPerSpeakerDownloadPrice() {
         val context = InstrumentationRegistry.getInstrumentation().targetContext
-        val type = mutableStateOf(OfflineEngineType.KITTEN)
-        fun engine(t: OfflineEngineType) = if (t == OfflineEngineType.KITTEN) VoiceManager.KITTEN else VoiceManager.VERITAS_LITE
+        val engine = VoiceManager.KITTEN
+        val voices = VoiceModelManager.availableVoices.filter { it.engineType == OfflineEngineType.KITTEN }
+        // An empty voice folder, so the row is offered whether or not Kitten is on this phone.
+        val noVoices = File(context.cacheDir, "no-voices").apply { deleteRecursively(); mkdirs() }
         ui.setContent {
-            val selected = type.value
-            val voices = VoiceModelManager.availableVoices.filter { it.engineType == selected }.map {
-                TtsVoiceOption(it.id, it.name, it.localeTag, false, 500, 100, engine(selected))
-            }
-            VeritasTheme {
-                VoiceStudioDialog(
-                    settings = VoiceSettings(enginePackage = engine(selected), localeTag = voices.first().localeTag),
-                    engines = emptyList(), voices = voices, loadingVoices = false,
-                    onRefreshEngines = {}, onLoadVoices = {}, onUseSystemDefault = {}, onEngineSelected = {},
-                    onLanguageSelected = {}, onShowNetworkVoicesChange = {}, onVoiceSelected = {}, onPreviewVoice = {},
-                    onPresetSelected = { _, _, _ -> }, onAddLanguageVoice = {}, onOpenSystemTtsSettings = {}, onDismiss = {}
-                )
+            val activity = LocalContext.current
+            CompositionLocalProvider(LocalContext provides remember(activity) {
+                object : ContextWrapper(activity) { override fun getFilesDir() = noVoices }
+            }) {
+                VeritasTheme {
+                    VoiceStudioDialog(
+                        settings = VoiceSettings(enginePackage = engine, localeTag = voices.first().localeTag),
+                        engines = emptyList(),
+                        voices = voices.map { TtsVoiceOption(it.id, it.name, it.localeTag, false, 500, 100, engine) },
+                        loadingVoices = false,
+                        onRefreshEngines = {}, onLoadVoices = {}, onUseSystemDefault = {}, onEngineSelected = {},
+                        onLanguageSelected = {}, onShowNetworkVoicesChange = {}, onVoiceSelected = {}, onPreviewVoice = {},
+                        onPresetSelected = { _, _, _ -> }, onAddLanguageVoice = {}, onOpenSystemTtsSettings = {}, onDismiss = {}
+                    )
+                }
             }
         }
-        for (selected in listOf(OfflineEngineType.KITTEN)) {
-            ui.runOnIdle { type.value = selected }
-            val voices = VoiceModelManager.availableVoices.filter { it.engineType == selected }
-            val size = NumberFormat.getNumberInstance(context.resources.configuration.locales[0])
-                .apply { maximumFractionDigits = 1 }.format(VoiceModelManager.downloadSizeMb(voices.first()))
-            ui.onNodeWithTag("voice-package-summary-${engine(selected)}", useUnmergedTree = true)
-                .performScrollTo().assertTextEquals(context.getString(R.string.voice_shared_package_size, size, voices.size))
-            // Voices that come together are one row with one price.
-            ui.onNodeWithTag("voice-get-${engine(selected)}").performScrollTo().assertIsDisplayed()
-        }
+        val size = NumberFormat.getNumberInstance(context.resources.configuration.locales[0])
+            .apply { maximumFractionDigits = 1 }.format(VoiceModelManager.downloadSizeMb(voices.first()))
+        ui.onNodeWithTag("voice-package-summary-$engine", useUnmergedTree = true)
+            .performScrollTo().assertTextEquals(context.getString(R.string.voice_shared_package_size, size, voices.size))
+        // Voices that come together are one row with one price.
+        ui.onNodeWithTag("voice-get-$engine").performScrollTo().assertIsDisplayed()
     }
 }

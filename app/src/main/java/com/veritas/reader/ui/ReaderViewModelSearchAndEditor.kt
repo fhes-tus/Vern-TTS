@@ -227,7 +227,5 @@ fun ReaderViewModel.dismissTextEditor() {
 }
 
 fun ReaderViewModel.openTtsDataInstaller() {
-    val intent = Intent(android.speech.tts.TextToSpeech.Engine.ACTION_INSTALL_TTS_DATA)
-    intent.flags = Intent.FLAG_ACTIVITY_NEW_TASK
-    runCatching { getApplication<Application>().startActivity(intent) }
+    com.veritas.reader.openTtsDataInstaller(getApplication())
 }
