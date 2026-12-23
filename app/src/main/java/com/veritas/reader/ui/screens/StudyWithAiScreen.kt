@@ -1,5 +1,6 @@
 package com.veritas.reader.ui.screens
 
+import com.veritas.reader.ui.kit.centredContent
 import android.content.ClipboardManager
 import android.content.Context
 import androidx.compose.foundation.background
@@ -403,6 +404,7 @@ internal fun StudyWithAiScreen(
         Surface(Modifier.fillMaxSize().testTag("study-with-ai"), color = scheme.background) {
             CompositionLocalProvider(LocalVernCardBase provides scheme.background) {
                 Column(Modifier.fillMaxSize().safeDrawingPadding(), horizontalAlignment = Alignment.CenterHorizontally) {
+                    Box(Modifier.centredContent()) {
                     StudyTopBar(
                         bookTitle = document.title,
                         canCopyPrompt = scopeText.isNotBlank(),
@@ -411,9 +413,10 @@ internal fun StudyWithAiScreen(
                         onOpenKeySetup = { showKeySetup = true },
                         onCopyPrompt = ::copyPrompt
                     )
+                    }
                     Column(
                         modifier = Modifier
-                            .widthIn(max = 640.dp)
+                            .widthIn(max = com.veritas.reader.ui.kit.ContentWidth)
                             .fillMaxWidth()
                             .weight(1f)
                             .verticalScroll(rememberScrollState())

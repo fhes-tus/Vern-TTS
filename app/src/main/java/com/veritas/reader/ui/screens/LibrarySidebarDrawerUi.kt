@@ -1,18 +1,20 @@
 package com.veritas.reader.ui.screens
 
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.mutableIntStateOf
+import com.veritas.reader.ui.kit.flickLanding
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.foundation.gestures.Orientation
+import androidx.compose.foundation.gestures.rememberDraggableState
+import androidx.compose.foundation.gestures.draggable
+import kotlinx.coroutines.launch
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.animation.core.Animatable
 import androidx.compose.ui.res.painterResource
 import androidx.compose.material.icons.outlined.Lock
 import androidx.compose.ui.graphics.luminance
 import androidx.annotation.StringRes
-import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.core.MutableTransitionState
-import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.tween
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.slideInHorizontally
-import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -32,7 +34,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.MenuBook
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Insights
 import androidx.compose.material.icons.filled.Sync
@@ -50,7 +51,6 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.platform.testTag
@@ -85,22 +85,24 @@ internal fun HomeSidebarDialog(
     @Suppress("UNUSED_PARAMETER") historyCount: Int? = null,
     @Suppress("UNUSED_PARAMETER") onRestoreStreak: () -> Unit = {}
 ) {
-    val visibility = remember { MutableTransitionState(false).apply { targetState = true } }
-    val startDirection = if (LocalLayoutDirection.current == LayoutDirection.Rtl) 1 else -1
+    // 0 is away, 1 is open. One value moves the panel and its shade, so a finger can take hold of them at any moment.
+    val open = remember { Animatable(0f).apply { updateBounds(0f, 1f) } }
+    val scope = rememberCoroutineScope()
+    val towardsStart = if (LocalLayoutDirection.current == LayoutDirection.Rtl) 1f else -1f
     val latestDismiss = rememberUpdatedState(onDismiss)
-    val closeDrawer = { visibility.targetState = false }
-    val spatial = VeritasMotion.spatial<androidx.compose.ui.unit.IntOffset>()
-    val effects = VeritasMotion.effectsFast<Float>()
-    // A spring can leave the invisible sheet settling while its Dialog still
-    // blocks Home. Finish the exit and scrim together, without a second window fade.
-    val closeDuration = if (VeritasMotion.scheme.reduceMotion) 120 else 180
-    val exitSpatial = if (VeritasMotion.scheme.reduceMotion) snap<androidx.compose.ui.unit.IntOffset>()
-        else tween(closeDuration, easing = com.veritas.reader.ui.VernEaseDrawer) // ease-out: an ease-in exit lags just as you watch
-    val scrimAlpha by animateFloatAsState(if (visibility.targetState) 1f else 0f,
-        tween(closeDuration), label = "sidebarClosingScrim")
-    LaunchedEffect(visibility.isIdle, visibility.currentState, visibility.targetState) {
-        if (visibility.isIdle && !visibility.currentState && !visibility.targetState) latestDismiss.value()
+    val still = VeritasMotion.scheme.reduceMotion
+    val arrive = if (still) tween<Float>(120) else VeritasMotion.spatial()
+    // It ends on reaching the edge, so no spring settles unseen while this window still blocks Home.
+    val leave = if (still) tween<Float>(120) else VeritasMotion.spatialFast()
+    fun settle(toOpen: Boolean, velocity: Float = 0f) {
+        scope.launch {
+            open.animateTo(if (toOpen) 1f else 0f, if (toOpen) arrive else leave, velocity)
+            if (!toOpen) latestDismiss.value()
+        }
     }
+    var panelWidth by remember { mutableIntStateOf(1) }
+    val closeDrawer = { settle(false) }
+    LaunchedEffect(Unit) { settle(true) }
     Dialog(
         onDismissRequest = closeDrawer,
         properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false),
@@ -115,7 +117,7 @@ internal fun HomeSidebarDialog(
             Box(
                 modifier = Modifier
                     .fillMaxSize()
-                    .graphicsLayer { alpha = scrimAlpha }
+                    .graphicsLayer { alpha = open.value }
                     .background(MaterialTheme.colorScheme.scrim.copy(alpha = 0.60f))
                     .clickable(
                         interactionSource = remember { MutableInteractionSource() },
@@ -124,17 +126,19 @@ internal fun HomeSidebarDialog(
             )
 
             // Animated Drawer Sheet
-            AnimatedVisibility(
-                visibleState = visibility,
-                enter = slideInHorizontally(
-                    initialOffsetX = { startDirection * it },
-                    animationSpec = spatial
-                ), // A panel that slides needs no fade as well; the scrim behind it fades.
-                exit = slideOutHorizontally(
-                    targetOffsetX = { startDirection * it },
-                    animationSpec = exitSpatial
-                ),
-                modifier = Modifier.align(Alignment.CenterStart)
+            Box(
+                Modifier.align(Alignment.CenterStart)
+                    .graphicsLayer { if (still) alpha = open.value else translationX = towardsStart * (1f - open.value) * size.width }
+                    .onSizeChanged { panelWidth = it.width.coerceAtLeast(1) }
+                    // Swiped away the way it came; let go early and it goes back.
+                    .draggable(
+                        rememberDraggableState { moved -> scope.launch { open.snapTo(open.value - moved * towardsStart / panelWidth) } },
+                        Orientation.Horizontal,
+                        onDragStopped = { speed ->
+                            val pace = -speed * towardsStart / panelWidth
+                            settle(flickLanding(open.value, pace, 1) == 1, pace)
+                        }
+                    )
             ) {
                 VernBar(
                     shape = RoundedCornerShape(
@@ -191,6 +195,19 @@ internal fun HomeSidebarDialog(
         }
     }
 
+/** What the tablet's rail holds below its tabs once it is widened. */
+@Composable
+internal fun TabletMenuLinks(snapshot: ReaderTrackerSnapshot, onOpenStats: () -> Unit, onOpenReadingHistory: () -> Unit, onOpenSyncCenter: () -> Unit) {
+    Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
+        SheetGroup {
+            SidebarItem(R.string.ui_reading_insights, androidx.compose.ui.graphics.vector.rememberVectorPainter(Icons.Filled.Insights), 1, onOpenStats)
+            SidebarItem(R.string.l10n_reading_history, androidx.compose.ui.graphics.vector.rememberVectorPainter(Icons.Outlined.History), 2, onOpenReadingHistory)
+            SidebarItem(R.string.l10n_sync_backup, androidx.compose.ui.graphics.vector.rememberVectorPainter(Icons.Filled.Sync), 3, onOpenSyncCenter)
+        }
+        ReaderTrackerSidebarCard(snapshot, onOpenStats, inset = false)
+    }
+}
+
 // The Settings hues (owner liked them, 15 December 2026), so the menu and Settings read as one set.
 private val menuHues = listOf(0xFF1A5FD0, 0xFF7A4BE0, 0xFF0D8578, 0xFFC2336B).map { androidx.compose.ui.graphics.Color(it) }
 private val menuHuesDark = listOf(0xFF6FA3FF, 0xFFB79BFF, 0xFF5FD0C2, 0xFFFF8DB5).map { androidx.compose.ui.graphics.Color(it) }
@@ -209,7 +226,7 @@ private fun SidebarItem(@StringRes title: Int, icon: androidx.compose.ui.graphic
 
 /** The week's reading, drawn on the page: the streak, how many books, and the chart. */
 @Composable
-internal fun ReaderTrackerSidebarCard(snapshot: ReaderTrackerSnapshot, onOpenStats: () -> Unit) {
+internal fun ReaderTrackerSidebarCard(snapshot: ReaderTrackerSnapshot, onOpenStats: () -> Unit, inset: Boolean = true) {
     val streak = snapshot.currentStreak
     val tier = when {
         streak >= 30 -> R.string.insights_master_reader
@@ -219,7 +236,7 @@ internal fun ReaderTrackerSidebarCard(snapshot: ReaderTrackerSnapshot, onOpenSta
         else -> R.string.insights_daily_habit
     }
     // On a soft card of its own, so the week reads as one thing apart from the menu.
-    Box(Modifier.padding(horizontal = PageMargin)) { InsightsDetailCard(cardKey = "side-rhythm") {
+    Box(Modifier.padding(horizontal = if (inset) PageMargin else 0.dp)) { InsightsDetailCard(cardKey = "side-rhythm") {
     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
         SectionHeader(menuString(R.string.ui_reading_rhythm), action = menuString(R.string.ui_insights), onAction = onOpenStats)
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {

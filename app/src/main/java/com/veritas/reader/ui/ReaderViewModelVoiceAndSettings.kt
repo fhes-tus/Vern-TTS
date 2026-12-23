@@ -26,6 +26,9 @@ import com.veritas.reader.loadPronunciationRules
 import com.veritas.reader.removePronunciationRule
 import com.veritas.reader.sendPlaybackIntent
 import com.veritas.reader.togglePronunciationRule
+import com.veritas.reader.withEngine
+import com.veritas.reader.withSystemVoice
+import com.veritas.reader.withVoice
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
@@ -80,6 +83,18 @@ fun ReaderViewModel.reloadReaderSettings() {
         val loaded = repository.loadReaderSettings()
         withContext(Dispatchers.Main) {
             if (revision == readerSettingsSaveRevision) _uiState.update { it.copy(readerSettings = loaded) }
+        }
+    }
+}
+
+/** The PDF viewer saves voice, speed and pitch on its own; take them up on return, so they are not saved over. */
+fun ReaderViewModel.reloadVoiceSettings() {
+    val revision = voiceSettingsSaveRevision
+    if (PlaybackStateStore.pendingVoiceSettings) return
+    viewModelScope.launch(Dispatchers.IO) {
+        val loaded = repository.loadVoiceSettings()
+        withContext(Dispatchers.Main) {
+            if (revision == voiceSettingsSaveRevision) _uiState.update { it.copy(voiceSettings = loaded) }
         }
     }
 }
@@ -299,111 +314,21 @@ fun ReaderViewModel.loadVoicesForEngine(enginePackage: String = uiState.value.vo
     }
 }
 
-fun ReaderViewModel.previewVoice(voice: TtsVoiceOption) {
-    val enginePackage = VoiceManager.engineForVoice(voice.name) ?: voice.enginePackage
-    VoiceManager.previewVoice(
-        context = getApplication(),
-        enginePackage = enginePackage,
-        voiceName = voice.name,
-        text = "There is surely a future for you, and your hope will not be cut off",
-        voiceShaping = uiState.value.voiceSettings.voiceShaping,
-        rate = 1.0f,
-        pitch = 1.0f
-    )
-}
+fun ReaderViewModel.previewVoice(voice: TtsVoiceOption) =
+    com.veritas.reader.previewVoiceOption(getApplication(), voice, uiState.value.voiceSettings.voiceShaping)
 
-fun ReaderViewModel.previewActiveVoiceWithPreset(rate: Float, pitch: Float) {
-    val settings = uiState.value.voiceSettings
-    val voiceName = settings.voiceName
-    val detectedEngine = VoiceManager.engineForVoice(voiceName)
-    val enginePackage = if (detectedEngine != null) {
-        detectedEngine
-    } else if (VoiceManager.isVeritasEngine(settings.enginePackage)) {
-        ""
-    } else {
-        settings.enginePackage
-    }
-    val sampleText = "Brethren, whatever things are true, noble, just, pure, lovely, whatever things are of good report, - if anything is excellent or praiseworthy, - think about such things"
-    VoiceManager.previewVoice(
-        context = getApplication(),
-        enginePackage = enginePackage,
-        voiceName = voiceName,
-        text = sampleText,
-        voiceShaping = settings.voiceShaping,
-        rate = SpeechDelivery.userRate(rate),
-        pitch = SpeechDelivery.userPitch(pitch)
-    )
-}
+fun ReaderViewModel.previewActiveVoiceWithPreset(rate: Float, pitch: Float) =
+    com.veritas.reader.previewVoiceSettings(getApplication(), uiState.value.voiceSettings, rate, pitch)
 
-fun ReaderViewModel.openSystemTtsSettings() {
-    val intent = Intent("com.android.settings.TTS_SETTINGS").apply { flags = Intent.FLAG_ACTIVITY_NEW_TASK }
-    val fallback = Intent(android.provider.Settings.ACTION_SETTINGS).apply { flags = Intent.FLAG_ACTIVITY_NEW_TASK }
-    runCatching { getApplication<Application>().startActivity(intent) }.onFailure {
-        runCatching { getApplication<Application>().startActivity(fallback) }
-    }
-}
+fun ReaderViewModel.openSystemTtsSettings() = com.veritas.reader.openSystemTtsSettings(getApplication())
 
+fun ReaderViewModel.selectVoice(voice: TtsVoiceOption) =
+    saveVoiceSettings(uiState.value.let { it.voiceSettings.withVoice(voice, it.ttsEngines) })
 
-/*
- * Voice choices shared by Voice & language and the reader/Listen voice lists, so
- * every screen saves the same VoiceSettings the same way.
- */
-fun ReaderViewModel.selectVoice(voice: TtsVoiceOption) {
-    val state = uiState.value
-    val targetEngine = VoiceManager.engineForVoice(voice.name) ?: voice.enginePackage
-    val targetEngineLabel = when (targetEngine) {
-        VoiceManager.VERITAS_LITE -> "Vern Lite"
-        VoiceManager.KITTEN -> "Kitten"
-        "" -> "System default"
-        else -> state.ttsEngines.firstOrNull { it.packageName == targetEngine }?.label ?: targetEngine
-    }
-    saveVoiceSettings(
-        state.voiceSettings.copy(
-            voiceName = voice.name,
-            voiceLabel = voice.label.ifBlank { voice.name },
-            localeTag = voice.localeTag,
-            enginePackage = targetEngine,
-            engineLabel = targetEngineLabel
-        )
-    )
-}
+fun ReaderViewModel.selectVoiceEngine(engine: com.veritas.reader.TtsEngineOption) =
+    saveVoiceSettings(uiState.value.voiceSettings.withEngine(getApplication(), engine))
 
-fun ReaderViewModel.selectVoiceEngine(engine: com.veritas.reader.TtsEngineOption) {
-    val current = uiState.value.voiceSettings
-    if (VoiceManager.isVeritasEngine(engine.packageName)) {
-        val app = getApplication<Application>()
-        val voices = com.veritas.reader.tts.VoiceModelManager.availableVoices
-        val installed = voices.filter { com.veritas.reader.tts.VoiceModelManager.isVoiceInstalled(app, it.id) }
-            .map { it.id to it.localeTag }
-        val pick = com.veritas.reader.SpeechEngineRouting.voiceForEngine(engine.packageName, installed,
-            current.localeTag.ifBlank { java.util.Locale.getDefault().toLanguageTag() }, current.voiceName)
-        val voice = pick?.let { id -> voices.firstOrNull { it.id == id } }
-        if (voice != null) {
-            saveVoiceSettings(current.copy(enginePackage = engine.packageName, engineLabel = engine.label,
-                voiceName = voice.id, voiceLabel = voice.name, localeTag = voice.localeTag))
-            return
-        }
-    }
-    saveVoiceSettings(
-        uiState.value.voiceSettings.copy(
-            enginePackage = engine.packageName,
-            engineLabel = engine.label,
-            voiceName = "",
-            voiceLabel = "System default voice"
-        )
-    )
-}
-
-fun ReaderViewModel.useSystemDefaultVoice() {
-    saveVoiceSettings(
-        uiState.value.voiceSettings.copy(
-            enginePackage = "",
-            engineLabel = "System default",
-            voiceName = "",
-            voiceLabel = "System default voice"
-        )
-    )
-}
+fun ReaderViewModel.useSystemDefaultVoice() = saveVoiceSettings(uiState.value.voiceSettings.withSystemVoice())
 
 fun ReaderViewModel.refreshVoiceEngines() {
     updateState { it.copy(ttsEngines = VoiceManager.loadInstalledEngines(getApplication())) }

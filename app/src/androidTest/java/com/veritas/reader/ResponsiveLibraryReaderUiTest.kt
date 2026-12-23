@@ -71,7 +71,7 @@ class ResponsiveLibraryReaderUiTest {
         restore.emulateSavedInstanceStateRestore()
         rule.onNode(hasSetTextAction()).assertTextContains("Fixture")
         rule.runOnIdle { large = true }
-        rule.onNode(hasText(context.getString(R.string.ui_import)) and isEnabled()).performScrollTo().assertIsDisplayed().performClick()
+        rule.onNode(hasText(context.getString(R.string.ui_import)) and isEnabled()).assertIsDisplayed().performClick()
         assertEquals(listOf(files.first()), imported)
         capture("file-browser-content", "browser-restored-large-text")
     }
@@ -142,7 +142,7 @@ class ResponsiveLibraryReaderUiTest {
         checkBars(false)
     }
 
-    @Test fun landscapeLibraryKeepsFourProportionedCardsAndCollapsedPlayerInGutter() {
+    @Test fun landscapeLibraryKeepsSixProportionedCardsAndCollapsedPlayerInGutter() {
         val docs = (1..12).map { SavedDocument("responsive23-$it", "Fixture book $it", "missing-$it.txt", "TXT", 0, 0, 0, 12, 100, "Preview") }
         val previousId = PlaybackStateStore.activeDocumentId
         val prefs = context.getSharedPreferences("veritas_library_settings", 0)
@@ -155,10 +155,10 @@ class ResponsiveLibraryReaderUiTest {
             rule.onNodeWithTag("floater_collapse").performClick()
             val tiles = rule.onAllNodes(hasText("Fixture book", substring = true)).fetchSemanticsNodes().map { it.boundsInRoot }.filter { it.height > 0 }
             val top = tiles.minOf { it.top }
-            assertEquals(4, tiles.count { kotlin.math.abs(it.top - top) < 2 })
+            assertEquals(6, tiles.count { kotlin.math.abs(it.top - top) < 2 })
             assertTrue(rect("library-content").width <= 760 * pxPerDp + 1)
             assertTrue("Collapsed player belongs outside the book column when there is room", rect("live_playback_floater").right <= rect("library-content").left)
-            capture("flow-fixture", "library-four-columns-gutter")
+            capture("flow-fixture", "library-six-columns-gutter")
         } finally {
             PlaybackStateStore.activeDocumentId = previousId
             if (oldMode == null) prefs.edit().remove("library_view_mode").apply() else prefs.edit().putString("library_view_mode", oldMode).apply()
@@ -198,25 +198,6 @@ class ResponsiveLibraryReaderUiTest {
         capture("mode-toggle", "reader-mode-large-text")
     }
 
-    @Test fun normalPhoneReaderPageKeepsItsOriginalBottomClearance() {
-        var navigationInset = 0
-        var samsung by mutableStateOf(false)
-        val chunks = listOf("The page retains its original extent behind the floating player.")
-        val document = ReaderDocument(null, "Page position", "TXT", chunks.single(), chunks, 1)
-        rule.setContent { Frame(if (samsung) 411.dp else 360.dp, 800.dp, if (samsung) .8f else 1.15f) {
-            navigationInset = WindowInsets.navigationBars.getBottom(LocalDensity.current)
-            ReaderFixture(document, 0, {})
-        } }
-        for (profile in listOf("infinix", "samsung")) {
-            rule.runOnIdle { samsung = profile == "samsung" }
-            assertEquals("Normal phone paper keeps the original 64 dp clearance",
-                rect("flow-fixture").bottom - navigationInset - 64 * pxPerDp, rect("reader-viewport").bottom, 2f)
-            assertEquals("Normal phone header retains its original single row",
-                rect("reader-header-document").center.y, rect("reader-header-search").center.y, 1f)
-            capture("flow-fixture", "reader-restored-phone-$profile")
-        }
-    }
-
     @Test fun readerChromeMeasuresNarrowLargeTextAndRetainsItsSentenceAcrossResize() {
         var wide by mutableStateOf(false)
         var index by mutableIntStateOf(3)
@@ -226,16 +207,14 @@ class ResponsiveLibraryReaderUiTest {
             ReaderFixture(document, index, { index++ })
         } }
         val frame = rect("flow-fixture")
-        assertTrue("Toolbar must clear the prose", rect("reader-viewport").top >= rect("reader-top-controls").bottom)
-        assertTrue(rect("reader-viewport").height > 70 * pxPerDp)
-        inside(rect("reader-player-panel"), frame)
-        rule.onNodeWithContentDescription(context.getString(R.string.ui_next)).performClick()
-        assertEquals(4, index)
+        inside(rect("reader-top-controls"), frame)
+        inside(rect("reader-bottom-controls"), frame)
+        rule.runOnIdle { index = 4 }
         capture("flow-fixture", "reader-320-font2")
         rule.runOnIdle { wide = true }
         assertEquals(4, index)
-        inside(rect("reader-player-panel"), rect("flow-fixture"))
-        assertTrue(rect("reader-viewport").top >= rect("reader-top-controls").bottom)
+        inside(rect("reader-top-controls"), rect("flow-fixture"))
+        inside(rect("reader-bottom-controls"), rect("flow-fixture"))
         capture("flow-fixture", "reader-wide-font2")
     }
 

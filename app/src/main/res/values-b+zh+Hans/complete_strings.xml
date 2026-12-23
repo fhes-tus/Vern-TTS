@@ -7,7 +7,6 @@
     <string name="ui_a_new_version_of_veritas_reader_is_ready_with_latest_enhancements" formatted="false">"包含最新改进的 Vern 新版本已就绪。"</string>
     <string name="ui_a_notebook_with_this_name_already_exists" formatted="false">"已存在同名笔记本。"</string>
     <string name="ui_actions" formatted="false">"操作"</string>
-    <string name="ui_active_minutes" formatted="false">"活跃分钟"</string>
     <string name="ui_add_a_book_to_start_reading" formatted="false">"添加一本书以开始阅读。"</string>
     <string name="ui_add_a_reading_to_choose_a_passage" formatted="false">"添加读物以选择段落。"</string>
     <string name="ui_add_another_memo" formatted="false">"添加另一条备忘"</string>
@@ -19,7 +18,6 @@
     <string name="ui_add_flashcard_set" formatted="false">"添加抽认卡集"</string>
     <string name="ui_add_image" formatted="false">"添加图片"</string>
     <string name="ui_add_list_item" formatted="false">"添加列表项目"</string>
-    <string name="ui_add_manual_session" formatted="false">"添加手动记录"</string>
     <string name="ui_add_readings_from_the_library_s_action_menu_to_build_a_play_queue" formatted="false">"从书库操作菜单添加读物，建立播放队列。"</string>
     <string name="ui_add_recording" formatted="false">"添加录音"</string>
     <string name="ui_add_something" formatted="false">"添加内容"</string>
@@ -50,13 +48,11 @@
     <string name="ui_audio_attachment" formatted="false">"音频附件"</string>
     <string name="ui_author_or_character_name" formatted="false">"作者或角色姓名"</string>
     <string name="ui_auto_punctuate" formatted="false">"自动添加标点"</string>
-    <string name="ui_automatic_reading_measures_visible_reader_time_after_interaction" formatted="false">"自动阅读记录会在交互后计算阅读器可见时间。它估计的是活动，而非注意力。"</string>
     <string name="ui_back_to_reader" formatted="false">"返回阅读器"</string>
     <string name="ui_back_to_reader_d5e590e" formatted="false">"返回阅读器"</string>
     <string name="ui_back_to_sentence_selection" formatted="false">"返回句子选择"</string>
     <string name="ui_batch_actions" formatted="false">"批量操作"</string>
     <string name="ui_batch_actions_600a251" formatted="false">"批量操作"</string>
-    <string name="ui_best" formatted="false">"最佳"</string>
     <string name="ui_bone" formatted="false">"骨白色"</string>
     <string name="ui_book_summary_details" formatted="false">"书籍摘要与详情"</string>
     <string name="ui_bookmark_options" formatted="false">"书签选项"</string>
@@ -74,7 +70,6 @@
     <string name="ui_choose_book" formatted="false">"选择书籍"</string>
     <string name="ui_choose_how_to_save_or_open_this_content_in_vern" formatted="false">"选择如何在 Vern 中保存或打开此内容："</string>
     <string name="ui_choose_photo" formatted="false">"选择照片"</string>
-    <string name="ui_choose_your_daily_target" formatted="false">"选择每日目标"</string>
     <string name="ui_clear_all" formatted="false">"全部清除"</string>
     <string name="ui_clear_filter" formatted="false">"清除筛选"</string>
     <string name="ui_clear_filters" formatted="false">"清除筛选条件"</string>
@@ -97,8 +92,6 @@
     <string name="ui_copy_path" formatted="false">"复制路径"</string>
     <string name="ui_copy_url" formatted="false">"复制链接"</string>
     <string name="ui_correct" formatted="false">"正确"</string>
-    <string name="ui_correct_duration" formatted="false">"修正时长"</string>
-    <string name="ui_correct_session" formatted="false">"修正记录"</string>
     <string name="ui_could_not_load_history" formatted="false">"无法加载历史记录。"</string>
     <string name="ui_could_not_render_this_page_use_page_navigation_to_try_again" formatted="false">"无法呈现此页。请通过页面导航重试。"</string>
     <string name="ui_countdown" formatted="false">"倒计时"</string>
@@ -108,10 +101,8 @@
     <string name="ui_creating_notebook" formatted="false">"正在创建笔记本…"</string>
     <string name="ui_credit_the_author_narrator_or_character_who_said_it" formatted="false">"注明说出这段话的作者、旁白或角色。"</string>
     <string name="ui_current_reading_is_in_this_list" formatted="false">"当前读物已在此列表中"</string>
-    <string name="ui_current_streak" formatted="false">"当前连续阅读"</string>
     <string name="ui_custom_page_range" formatted="false">"自定义页码范围"</string>
     <string name="ui_dark_slate" formatted="false">"深石板色"</string>
-    <string name="ui_date_yyyy_mm_dd" formatted="false">"日期（YYYY-MM-DD）"</string>
     <string name="ui_default_assistant_app" formatted="false">"默认助手应用"</string>
     <string name="ui_delete_all" formatted="false">"全部删除"</string>
     <string name="ui_delete_all_0817058" formatted="false">"全部删除"</string>
@@ -137,14 +128,12 @@
     <string name="ui_descending_order" formatted="false">"降序排列"</string>
     <string name="ui_deselect_tab" formatted="false">"取消选择标签页"</string>
     <string name="ui_discard_recording" formatted="false">"放弃录音"</string>
-    <string name="ui_dismiss_tip" formatted="false">"关闭提示"</string>
     <string name="ui_document_actions" formatted="false">"文档操作"</string>
     <string name="ui_document_details" formatted="false">"文档详情"</string>
     <string name="ui_document_details_1ae2b40" formatted="false">"文档详情"</string>
     <string name="ui_document_info" formatted="false">"文档信息"</string>
     <string name="ui_document_title" formatted="false">"文档标题"</string>
     <string name="ui_docx" formatted="false">"DOCX"</string>
-    <string name="ui_don_t_show_again" formatted="false">"不再显示"</string>
     <string name="ui_down" formatted="false">"向下"</string>
     <string name="ui_download_and_add_this_book" formatted="false">"下载并添加此书？"</string>
     <string name="ui_download_failed_tap_retry" formatted="false">"下载失败。请点按重试。"</string>
@@ -152,17 +141,14 @@
     <string name="ui_encrypted_sandboxed" formatted="false">"加密并隔离"</string>
     <string name="ui_end_of_document" formatted="false">"文档结束"</string>
     <string name="ui_end_of_section" formatted="false">"章节结束"</string>
-    <string name="ui_enter_your_name" formatted="false">"输入你的姓名"</string>
     <string name="ui_epub" formatted="false">"EPUB"</string>
     <string name="ui_error_loading_image" formatted="false">"加载图片时出错"</string>
     <string name="ui_excellent_understanding" formatted="false">"理解得很棒！"</string>
-    <string name="ui_exclude_this_session_from_totals" formatted="false">"不将此记录计入总计"</string>
     <string name="ui_exit" formatted="false">"退出"</string>
     <string name="ui_exit_card" formatted="false">"退出卡片"</string>
     <string name="ui_exit_vern" formatted="false">"退出 Vern？"</string>
     <string name="ui_expand_all" formatted="false">"全部展开"</string>
     <string name="ui_explanation" formatted="false">"解释"</string>
-    <string name="ui_export_sessions_csv" formatted="false">"导出记录为 CSV"</string>
     <string name="ui_export_study_guide_pdf" formatted="false">"导出学习指南为 PDF"</string>
     <string name="ui_export_text" formatted="false">"导出文本"</string>
     <string name="ui_extract_printed_text_from_a_new_or_existing_photo" formatted="false">"从新拍摄或现有照片中提取印刷文字。"</string>
@@ -193,7 +179,6 @@
     <string name="ui_go_up" formatted="false">"向上"</string>
     <string name="ui_go_up_25874ec" formatted="false">"向上"</string>
     <string name="ui_go_up_one_folder_level" formatted="false">"返回上级文件夹"</string>
-    <string name="ui_goal_reached" formatted="false">"目标已达成"</string>
     <string name="ui_good_effort_keep_reviewing" formatted="false">"努力得不错，继续复习！"</string>
     <string name="ui_google_play" formatted="false">"Google Play"</string>
     <string name="ui_grant_all_files_access" formatted="false">"授予全部文件访问权限"</string>
@@ -225,7 +210,6 @@
     <string name="ui_loading_illustration" formatted="false">"正在加载插图…"</string>
     <string name="ui_make_a_copy" formatted="false">"创建副本"</string>
     <string name="ui_manage_notebooks" formatted="false">"管理笔记本"</string>
-    <string name="ui_manual_session" formatted="false">"手动记录"</string>
     <string name="ui_mark_finished" formatted="false">"标为已读完"</string>
     <string name="ui_mastered" formatted="false">"已掌握"</string>
     <string name="ui_missed" formatted="false">"未完成"</string>
@@ -266,7 +250,6 @@
     <string name="ui_no_matching_manual_sections_found_try_searching_for_voice_dark_mo" formatted="false">"未找到匹配的手册章节。\n试着搜索“声音”“深色模式”“pdf”或“备份”。"</string>
     <string name="ui_no_matching_notes" formatted="false">"没有匹配笔记"</string>
     <string name="ui_no_matching_readings" formatted="false">"没有匹配读物"</string>
-    <string name="ui_no_measured_sessions_yet_earlier_aggregate_totals_remain_preserve" formatted="false">"暂无测量记录。以前的汇总总量仍保留，但其模式和位置未知。"</string>
     <string name="ui_no_notes_found" formatted="false">"未找到笔记"</string>
     <string name="ui_no_outline_is_available_for_this_document" formatted="false">"此文档暂无大纲。"</string>
     <string name="ui_no_outline_matches" formatted="false">"没有匹配的大纲项。"</string>
@@ -344,10 +327,8 @@
     <string name="ui_read_presenter_notes_after_each_slide" formatted="false">"在每张幻灯片后朗读演讲者备注。"</string>
     <string name="ui_read_text_in_slide_images" formatted="false">"读取幻灯片图片中的文本"</string>
     <string name="ui_read_with_tts_narration_word_tracking_and_study_tools" formatted="false">"使用语音朗读、词语跟踪与学习工具阅读"</string>
-    <string name="ui_reader_gestures" formatted="false">"阅读器手势"</string>
     <string name="ui_reader_tools" formatted="false">"阅读工具"</string>
     <string name="ui_reading_activity" formatted="false">"阅读活动"</string>
-    <string name="ui_reading_history" formatted="false">"阅读历史"</string>
     <string name="ui_reading_insights" formatted="false">"阅读统计"</string>
     <string name="ui_reading_progress" formatted="false">"阅读进度"</string>
     <string name="ui_reading_recorded_duration_not_available" formatted="false">"已记录阅读，时长不可用"</string>
@@ -375,7 +356,6 @@
     <string name="ui_reorder" formatted="false">"重新排序"</string>
     <string name="ui_replace_with" formatted="false">"替换为"</string>
     <string name="ui_restart" formatted="false">"重新开始"</string>
-    <string name="ui_restore_original_measurement" formatted="false">"恢复原始测量"</string>
     <string name="ui_restore_this_version" formatted="false">"恢复此版本？"</string>
     <string name="ui_restore_this_version_86a8990" formatted="false">"恢复此版本"</string>
     <string name="ui_results" formatted="false">"结果"</string>
@@ -413,8 +393,6 @@
     <string name="ui_sentence_note" formatted="false">"句子笔记"</string>
     <string name="ui_sentence_notes" formatted="false">"句子笔记"</string>
     <string name="ui_sepia" formatted="false">"棕褐色"</string>
-    <string name="ui_session" formatted="false">"次记录"</string>
-    <string name="ui_sessions" formatted="false">"次记录"</string>
     <string name="ui_set_name" formatted="false">"集合名称"</string>
     <string name="ui_set_name_optional" formatted="false">"集合名称（可选）"</string>
     <string name="ui_set_options" formatted="false">"集合选项"</string>
@@ -439,7 +417,6 @@
     <string name="ui_source_layout" formatted="false">"原始布局"</string>
     <string name="ui_speaker_notes" formatted="false">"演讲者备注"</string>
     <string name="ui_speaker_notes_3d6e76c" formatted="false">"演讲者备注"</string>
-    <string name="ui_start_a_timer_from_books_it_runs_while_that_book_s_reader_is_visi" formatted="false">"从书籍页面启动计时器。仅在该书阅读器可见时计时。"</string>
     <string name="ui_start_quiz" formatted="false">"开始测验"</string>
     <string name="ui_start_timer" formatted="false">"启动计时器"</string>
     <string name="ui_start_with_your_own_cards_or_questions_or_build_a_set_from_a_book" formatted="false">"从自己的卡片或问题开始，也可根据书籍创建集合。"</string>
@@ -456,7 +433,6 @@
     <string name="ui_take_a_pasted_quiz" formatted="false">"参加粘贴的测验"</string>
     <string name="ui_take_photo" formatted="false">"拍照"</string>
     <string name="ui_tap_card_to_flip" formatted="false">"点按卡片翻面"</string>
-    <string name="ui_the_measured_duration_remains_in_the_record_this_correction_chang" formatted="false">"测量时长仍会保留。此修正会更改总计。"</string>
     <string name="ui_this_list_is_empty" formatted="false">"此列表为空。"</string>
     <string name="ui_this_note_will_be_permanently_deleted_its_attachment_files_are_ke" formatted="false">"此笔记将永久删除。附件文件会保留，以免移除其他笔记共享的媒体。"</string>
     <string name="ui_this_quiz_has_missing_questions_or_answers_that_do_not_match_its" formatted="false">"此测验存在缺失问题或答案与选项不符。请为每题提供正确答案后重新导入。"</string>
@@ -466,11 +442,8 @@
     <string name="ui_this_week_s_pick" formatted="false">"本周精选"</string>
     <string name="ui_this_will_permanently_remove_all_vocabulary_words_saved_for_this" formatted="false">"此书保存的所有词汇将永久删除。"</string>
     <string name="ui_time_at_reading_locations" formatted="false">"各阅读位置的时长"</string>
-    <string name="ui_tip" formatted="false">"提示"</string>
-    <string name="ui_tip_open_a_reading_to_see_this_live_in_the_reader" formatted="false">"提示：打开读物即可在阅读器中体验！"</string>
     <string name="ui_to" formatted="false">"至"</string>
     <string name="ui_to_page" formatted="false">"结束页"</string>
-    <string name="ui_today_s_sessions" formatted="false">"今日记录"</string>
     <string name="ui_toggle_layout" formatted="false">"切换布局"</string>
     <string name="ui_tomorrow_morning_9_am" formatted="false">"明天上午（9 点）"</string>
     <string name="ui_trash_is_empty" formatted="false">"回收站为空"</string>
@@ -489,7 +462,6 @@
     <string name="ui_update_now" formatted="false">"立即更新"</string>
     <string name="ui_update_on_google_play" formatted="false">"在 Google Play 更新"</string>
     <string name="ui_update_timer" formatted="false">"更新定时器"</string>
-    <string name="ui_use_an_explicit_timer_only" formatted="false">"仅使用手动计时器"</string>
     <string name="ui_vern_classic" formatted="false">"Vern Classic"</string>
     <string name="ui_vern_has_been_updated_to_the_latest_version_enjoy_the_new_feature" formatted="false">"Vern 已更新到最新版本！欢迎体验新功能与改进。"</string>
     <string name="ui_vern_opened" formatted="false">"Vern 已打开"</string>
@@ -510,9 +482,7 @@
     <string name="ui_you_can_restore_this_note_from_trash" formatted="false">"你可以从回收站恢复此笔记。"</string>
     <string name="ui_your_current_version_will_be_kept_in_history_the_note_keeps_its_c" formatted="false">"当前版本会保留在历史中，笔记仍属于当前笔记本。"</string>
     <string name="ui_your_decks" formatted="false">"你的卡组"</string>
-    <string name="ui_your_first_measured_session_will_appear_here_reading_stops_after" formatted="false">"第一次测量记录会显示在此。闲置后停止阅读计时；播放音频时统计聆听时间。"</string>
     <string name="ui_your_library_stored_locally_vern" formatted="false">"你的本地书库 · Vern"</string>
-    <string name="ui_your_name" formatted="false">"你的姓名"</string>
     <string name="ui_your_name_optional" formatted="false">"你的姓名（可选）"</string>
     <string name="ui_your_next_review" formatted="false">"下次复习"</string>
     <string name="ui_your_own_prompt" formatted="false">"你的提示词"</string>

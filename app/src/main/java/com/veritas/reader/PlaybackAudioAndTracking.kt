@@ -159,6 +159,7 @@ internal fun PlaybackService.clearQueuedChunk() {
     queuedChunkSpeechText = ""
     queuedChunkBaseOffset = 0
     queuedSpokenText = null
+    queuedRunOn = null
 }
 
 internal fun PlaybackService.clearResumePoint() {
@@ -169,6 +170,8 @@ internal fun PlaybackService.clearResumePoint() {
     activeChunkSpeechText = ""
     activeChunkBaseOffset = 0
     activeSpokenText = null
+    activeRunOn = null
+    activeSpokenShift = 0
     spokenCharOffset = 0
     spokenWordCount = 0
     resumeDocumentId = null

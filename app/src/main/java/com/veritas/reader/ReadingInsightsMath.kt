@@ -37,17 +37,24 @@ object ReadingPace {
     }
 }
 
+/**
+ * Adds [session]'s time to the 24 hours of the day, for the spans [counts] accepts. Sessions added by hand have no known
+ * hour (they are stored at noon), and a corrected session counts for its corrected time.
+ */
+private fun LongArray.addHours(session: ReadingSession, counts: (java.time.ZonedDateTime) -> Boolean) {
+    val measured = session.measuredMillis
+    if (session.manual || measured <= 0) return
+    session.spans.forEach { span ->
+        val zone = runCatching { ZoneId.of(span.zone) }.getOrDefault(ZoneId.systemDefault())
+        val at = Instant.ofEpochMilli(span.startedAt).atZone(zone)
+        if (counts(at)) this[at.hour] += (span.durationMillis.toDouble() * session.activeMillis / measured).toLong()
+    }
+}
+
 /** The hour of the day (0–23) with the most reading and listening since [sinceMillis], or null with under an hour in all. */
 fun peakReadingHour(sessions: List<ReadingSession>, sinceMillis: Long): Int? {
     val byHour = LongArray(24)
-    sessions.forEach { session ->
-        if (session.excluded) return@forEach
-        session.spans.forEach { span ->
-            if (span.startedAt < sinceMillis) return@forEach
-            val zone = runCatching { ZoneId.of(span.zone) }.getOrDefault(ZoneId.systemDefault())
-            byHour[Instant.ofEpochMilli(span.startedAt).atZone(zone).hour] += span.durationMillis
-        }
-    }
+    sessions.forEach { session -> byHour.addHours(session) { it.toInstant().toEpochMilli() >= sinceMillis } }
     if (byHour.sum() < 60 * 60_000L) return null
     return byHour.indices.maxBy { byHour[it] }
 }
@@ -138,12 +145,22 @@ object InsightsPeriods {
         InsightsRange.YEAR -> (1..today.lengthOfYear()).map { today.withDayOfYear(it).toString() }
     }
 
-    /** The same period one step back: last week, last month or last year. */
-    fun previousDays(range: InsightsRange, today: LocalDate): List<String> = days(range, when (range) {
-        InsightsRange.WEEK -> today.minusWeeks(1)
-        InsightsRange.MONTH -> today.minusMonths(1)
-        InsightsRange.YEAR -> today.minusYears(1)
-    })
+    /** The day [steps] weeks, months or years before [today]; its period is the one to show. */
+    fun back(range: InsightsRange, today: LocalDate, steps: Int): LocalDate = when (range) {
+        InsightsRange.WEEK -> today.minusWeeks(steps.toLong())
+        InsightsRange.MONTH -> today.minusMonths(steps.toLong())
+        InsightsRange.YEAR -> today.minusYears(steps.toLong())
+    }
+
+    /**
+     * What the period of [day] is compared with: the one before it. While that period still runs it is only the days
+     * before it reached at the same point, so a Tuesday is not measured against a whole week.
+     */
+    fun previousDays(range: InsightsRange, day: LocalDate, today: LocalDate = day): List<String> {
+        val before = days(range, back(range, day, 1))
+        val passed = days(range, day).count { it <= today.toString() }
+        return if (passed == days(range, day).size) before else before.take(passed)
+    }
 
     /** Bars for the period: days of the week, weeks of the month (by their first day), months of the year. */
     fun bars(range: InsightsRange, today: LocalDate, millisByDate: Map<String, Long>): List<Pair<Int, Long>> {
@@ -169,14 +186,7 @@ object InsightsPeriods {
     /** Reading and listening by hour of the day (24 values) over the period's days. */
     fun hours(sessions: List<ReadingSession>, days: Set<String>): LongArray {
         val byHour = LongArray(24)
-        sessions.forEach { session ->
-            if (session.excluded) return@forEach
-            session.spans.forEach { span ->
-                val zone = runCatching { ZoneId.of(span.zone) }.getOrDefault(ZoneId.systemDefault())
-                val at = Instant.ofEpochMilli(span.startedAt).atZone(zone)
-                if (at.toLocalDate().toString() in days) byHour[at.hour] += span.durationMillis
-            }
-        }
+        sessions.forEach { session -> byHour.addHours(session) { it.toLocalDate().toString() in days } }
         return byHour
     }
 
@@ -186,4 +196,63 @@ object InsightsPeriods {
             val millis = items.sumOf { s -> s.millisByDate().filterKeys { it in days }.values.sum() }
             if (millis > 0) Triple(id, items.first().title, millis) else null
         }.sortedByDescending { it.third }
+}
+
+/** Sessions of one book read or heard together: stops shorter than ten minutes do not split a sitting. */
+internal data class ReadingSitting(val sessions: List<ReadingSession>) {
+    /** The latest, whose book, kind and day stand for the sitting. */
+    val last get() = sessions.first()
+    val startedAt get() = sessions.last().startedAt
+    val endedAt get() = sessions.first().let { s -> s.spans.maxOfOrNull { it.startedAt + it.durationMillis } ?: s.checkpointAt }
+    val millis get() = sessions.sumOf { it.activeMillis }
+    /** Time the reader left out of the totals, so the sitting can still be opened and put back. */
+    val left get() = sessions.all { it.excluded }
+    val shownMillis get() = if (left) sessions.sumOf { it.measuredMillis } else millis
+}
+
+internal object ReadingSittings {
+    private const val GAP = 10 * 60_000L
+
+    /** Splits a corrected time over the sitting's sessions in proportion to what each measured. */
+    fun share(millis: Long, sessions: List<ReadingSession>): List<Long> {
+        val measured = sessions.sumOf { it.measuredMillis }.coerceAtLeast(1)
+        val parts = sessions.map { millis * it.measuredMillis / measured }
+        return parts.mapIndexed { i, part -> if (i == 0) part + millis - parts.sum() else part }
+    }
+
+    fun dayOf(session: ReadingSession): LocalDate = session.manualDate
+        ?: Instant.ofEpochMilli(session.startedAt).atZone(session.spans.firstOrNull()?.zone?.let(ZoneId::of) ?: ZoneId.systemDefault()).toLocalDate()
+
+    /** Newest day first, and the newest sitting first in each. Sittings under a minute are only counted in totals. */
+    fun byDay(sessions: List<ReadingSession>): Map<LocalDate, List<ReadingSitting>> =
+        sessions.sortedByDescending { it.startedAt }.groupBy(::dayOf).toSortedMap(reverseOrder()).mapValues { (_, day) ->
+            val open = mutableListOf<MutableList<ReadingSession>>()
+            day.forEach { session ->
+                val sitting = open.lastOrNull { it.last().documentId == session.documentId && it.last().mode == session.mode }
+                val joins = sitting != null && !session.manual && !sitting.last().manual && session.excluded == sitting.last().excluded &&
+                    sitting.last().startedAt - ReadingSitting(listOf(session)).endedAt < GAP
+                if (joins) sitting.add(session) else open += mutableListOf(session)
+            }
+            open.map(::ReadingSitting).filter { it.shownMillis >= 60_000L }
+        }.filterValues { it.isNotEmpty() }
+}
+
+/** Everything Overview adds up for one week, month or year, worked out away from the main thread. */
+internal data class OverviewFigures(
+    val range: InsightsRange, val back: Int, val day: LocalDate, val total: Long, val before: Long, val samePoint: Boolean,
+    val bars: List<Pair<Int, Long>>, val hours: LongArray, val books: List<Triple<String, String, Long>>,
+    val bestDay: Pair<String, Long>?, val bestWeek: Pair<String, Long>?
+) {
+    companion object {
+        fun of(snapshot: ReaderTrackerSnapshot, range: InsightsRange, back: Int, today: LocalDate = LocalDate.now()): OverviewFigures {
+            val day = InsightsPeriods.back(range, today, back)
+            val days = InsightsPeriods.days(range, day)
+            val previous = InsightsPeriods.previousDays(range, day, today)
+            fun sum(keys: List<String>) = keys.sumOf { snapshot.readingMillisByDate[it] ?: 0L }
+            return OverviewFigures(range, back, day, sum(days), sum(previous), days.last() > today.toString(),
+                InsightsPeriods.bars(range, day, snapshot.readingMillisByDate), InsightsPeriods.hours(snapshot.sessions, days.toSet()),
+                InsightsPeriods.books(snapshot.sessions, days.toSet()),
+                InsightsPeriods.bestDay(snapshot.readingMillisByDate), InsightsPeriods.bestWeek(snapshot.readingMillisByDate))
+        }
+    }
 }

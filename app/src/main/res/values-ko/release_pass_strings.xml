@@ -134,10 +134,6 @@
     <string name="highlight_sheet_title_existing">북마크 옵션</string>
     <string name="highlight_pick_colour">하이라이트 색상을 선택하세요</string>
     <string name="colour_pink">분홍</string>
-    <string name="listen_hint_title">듣기 제스처</string>
-    <string name="listen_hint_cover">• 표지를 누르면 텍스트로 전환됩니다\n• 재생을 누르면 함께 들을 수 있습니다</string>
-    <string name="listen_hint_text">• 한 번 누르기: 책 표지 보기\n• 두 번 누르기: 그 문장부터 재생\n• 길게 누르기: 공유할 문장 선택</string>
-    <string name="listen_hint_got_it">확인</string>
     <string name="listen_narration_mode">내레이션 모드</string>
     <string name="listen_select_for_quote">인용문으로 선택</string>
     <string name="toast_voice_start_failed">이 음성을 시작할 수 없습니다. 다른 앱을 닫아 메모리를 확보한 뒤 다시 시도하세요.</string>
@@ -164,7 +160,6 @@
     <string name="palette_snow">스노</string>
     <string name="review_share_title">회고 공유</string>
     <string name="review_choose_colour">카드 색상</string>
-    <string name="insights_corrected_original">수정됨 · 원래 %1$s</string>
     <string name="insights_export_history">읽기 기록 내보내기</string>
     <string name="insights_export_failed">읽기 기록을 내보낼 수 없습니다.</string>
     <string name="storage_phone_free">이 휴대전화의 여유 공간 %1$s</string>

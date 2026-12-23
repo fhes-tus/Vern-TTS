@@ -35,7 +35,7 @@ class QuoteSharingInstrumentedTest {
                 documentChunks = sentences, onSentenceClick = { seeks++ }, onShareQuoteReady = { shared = it })
         } }
         try {
-            rule.onNodeWithText("Read", useUnmergedTree = true).performClick()
+            rule.onNodeWithTag("listen-artwork").performClick()
             rule.onNodeWithTag("listen-sentences").performScrollToIndex(0)
             rule.onNodeWithTag("listen-sentence-0").performTouchInput { longClick() }
             rule.onNodeWithText("1 of 5 selected").assertIsDisplayed()

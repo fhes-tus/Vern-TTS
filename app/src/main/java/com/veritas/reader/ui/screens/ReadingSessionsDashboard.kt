@@ -1,53 +1,77 @@
 package com.veritas.reader.ui.screens
 
-import com.veritas.reader.VernAlertDialog as AlertDialog
-
-
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.selection.toggleable
-import androidx.compose.foundation.verticalScroll
-import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Close
-import androidx.compose.material3.*
-import com.veritas.reader.ui.kit.DropdownMenuItem
-import androidx.compose.runtime.*
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.semantics.LiveRegionMode
-import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.liveRegion
-import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import com.veritas.reader.VernDialog as Dialog
 import androidx.compose.ui.window.DialogProperties
-import com.veritas.reader.*
 import com.veritas.reader.AppText
+import com.veritas.reader.DocumentRepository
+import com.veritas.reader.InsightsRange
+import com.veritas.reader.OverviewFigures
 import com.veritas.reader.R
+import com.veritas.reader.ReaderSettings
+import com.veritas.reader.ReaderTrackerMath
+import com.veritas.reader.ReaderTrackerSnapshot
+import com.veritas.reader.ReadingSessionMode
+import com.veritas.reader.ReadingSessionTracker
+import com.veritas.reader.ReadingSitting
+import com.veritas.reader.ReadingSittings
+import com.veritas.reader.ReadingTimerSettings
+import com.veritas.reader.SavedDocument
+import com.veritas.reader.addManualReadingSession
+import com.veritas.reader.correctSitting
+import com.veritas.reader.deleteManualReadingSession
+import com.veritas.reader.loadReadingTimerSettings
 import com.veritas.reader.restoreStreak
+import com.veritas.reader.runCatchingCancellable
 import com.veritas.reader.saveReadingGoal
-import com.veritas.reader.ui.VeritasSleekSlider
-import kotlinx.coroutines.CancellationException
+import com.veritas.reader.saveReadingTimerSettings
+import com.veritas.reader.setFinished
+import com.veritas.reader.ui.kit.Surface
+import com.veritas.reader.ui.kit.TextButton
+import com.veritas.reader.writeReadingSessionsCsv
+import com.veritas.reader.VernDialog as Dialog
+import java.time.LocalDate
+import java.util.UUID
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import java.time.LocalDate
-import java.time.ZoneId
-import java.time.format.DateTimeFormatter
-import java.util.UUID
-import com.veritas.reader.ui.kit.DropdownMenu
-import com.veritas.reader.ui.kit.FilterChip
-import com.veritas.reader.ui.kit.OutlinedTextField
-import com.veritas.reader.ui.kit.Surface
-import com.veritas.reader.ui.kit.Switch
-import com.veritas.reader.ui.kit.TextButton
 
+/** Reading insights: Overview, Books and History ([insightsOverview], [insightsBooks], [insightsHistory]) and their sheets. */
 @Composable
 internal fun ReadingSessionsDashboardDialog(snapshot: ReaderTrackerSnapshot, documents: List<SavedDocument>,
     readerSettings: ReaderSettings, onGoalMinutesChange: (Int) -> Unit, onDismiss: () -> Unit,
@@ -56,370 +80,165 @@ internal fun ReadingSessionsDashboardDialog(snapshot: ReaderTrackerSnapshot, doc
     val repository = remember { DocumentRepository(context) }
     val tracker = remember { ReadingSessionTracker.get(context) }
     val scope = rememberCoroutineScope()
-    var tab by rememberSaveable { mutableIntStateOf(0) }
-    var edit by remember { mutableStateOf<ReadingSession?>(null) }
-    var manual by remember { mutableStateOf(false) }
-    var savingSession by remember { mutableStateOf(false) }
-    var sessionSaveFailed by remember { mutableStateOf(false) }
-    var timerSettings by remember { mutableStateOf<ReadingTimerSettings?>(null) }
-    var idleDraft by remember { mutableIntStateOf(120) }
-    var savingTimer by remember { mutableStateOf(false) }
-    var timerSaveFailed by remember { mutableStateOf(false) }
-    var retryTimerLoad by remember { mutableIntStateOf(0) }
-    LaunchedEffect(repository, retryTimerLoad) {
-        timerSaveFailed = false
-        try {
-            val settings = withContext(Dispatchers.IO) { repository.loadReadingTimerSettings() }
-            timerSettings = settings
-            idleDraft = settings.idleSeconds
-        } catch (error: CancellationException) {
-            throw error
-        } catch (_: Exception) {
-            timerSaveFailed = true
-        }
-    }
-    fun saveTimerSettings(idleSeconds: Int? = null, explicitOnly: Boolean? = null) {
-        val current = timerSettings ?: return
-        val changed = (idleSeconds ?: current.idleSeconds) != current.idleSeconds ||
-            (explicitOnly ?: current.explicitOnly) != current.explicitOnly
-        if (savingTimer || !changed) return
-        savingTimer = true
-        timerSaveFailed = false
-        scope.launch {
-            try {
-                timerSettings = withContext(Dispatchers.IO) {
-                    repository.saveReadingTimerSettings(idleSeconds, explicitOnly)
-                }
-                tracker.flush()
-            } catch (error: CancellationException) {
-                throw error
-            } catch (_: Exception) {
-                timerSaveFailed = true
-            } finally {
-                idleDraft = timerSettings?.idleSeconds ?: current.idleSeconds
-                savingTimer = false
-            }
-        }
-    }
-    fun dismissEditor() {
-        manual = false
-        edit = null
-        sessionSaveFailed = false
-    }
-    fun saveSession(save: () -> Unit) {
-        if (savingSession) return
-        savingSession = true
-        sessionSaveFailed = false
-        scope.launch {
-            try {
-                withContext(Dispatchers.IO) { save() }
-                tracker.flush()
-                dismissEditor()
-            } catch (error: CancellationException) {
-                throw error
-            } catch (_: Exception) {
-                sessionSaveFailed = true
-            } finally {
-                savingSession = false
-            }
-        }
-    }
-    fun dismissDashboard() {
-        if (!savingSession && !savingTimer) onDismiss()
-    }
-    val today = LocalDate.now()
-    val todayKey = today.toString()
-    val weekStart = today.minusDays(today.dayOfWeek.value.toLong() - 1)
-    val weekKeys = List(7) { weekStart.plusDays(it.toLong()).toString() }
-    val sessions = snapshot.sessions.filterNot { it.excluded }.filter { it.activeMillis > 0 }
-    val locationSummaries = remember(snapshot.sessions) { readingLocationSummaries(snapshot.sessions) }
-    val locationsByBook = remember(sessions, locationSummaries) {
-        sessions.groupBy { it.documentId }.mapValues { (_, items) ->
-            ReadingLocationSummary(items.sumOf { locationSummaries[it.id]?.firstVisitMillis ?: 0 },
-                items.sumOf { locationSummaries[it.id]?.revisitMillis ?: 0 }, items.sumOf { locationSummaries[it.id]?.unknownMillis ?: 0 })
-        }
-    }
-    var csvError by remember { mutableStateOf<String?>(null) }
-    val sessionsByBook = remember(sessions) { sessions.groupBy { it.documentId } }
     val documentsById = remember(documents) { documents.associateBy { it.id } }
-    val historyByDay = remember(snapshot.sessions) {
-        snapshot.sessions.filter { it.measuredMillis > 0 }.sortedByDescending { it.startedAt }
-            .groupBy { it.manualDate ?: java.time.Instant.ofEpochMilli(it.startedAt).atZone(ZoneId.systemDefault()).toLocalDate() }
-            .toSortedMap(reverseOrder())
+    val timedBook = tracker.timedDocument.collectAsState().value?.let(documentsById::get)
+
+    var tab by rememberSaveable { mutableIntStateOf(0) }
+    var range by rememberSaveable { mutableStateOf(InsightsRange.WEEK) }
+    var back by rememberSaveable { mutableIntStateOf(0) }
+    var sort by rememberSaveable { mutableStateOf(InsightsBookSort.RECENT) }
+    var query by rememberSaveable { mutableStateOf<String?>(null) }
+    var historyMode by rememberSaveable { mutableStateOf<ReadingSessionMode?>(null) }
+    var historyBook by rememberSaveable { mutableStateOf<String?>(null) }
+
+    // One sheet at a time.
+    var openBook by remember { mutableStateOf<String?>(null) }
+    var editing by remember { mutableStateOf<ReadingSitting?>(null) }
+    var adding by remember { mutableStateOf<SittingDraft?>(null) }
+    var addingBook by remember { mutableStateOf<String?>(null) }
+    var picking by remember { mutableStateOf(false) }
+    var editingGoals by remember { mutableStateOf(false) }
+    var timerSheet by remember { mutableStateOf(false) }
+    var saving by remember { mutableStateOf(false) }
+    var failed by remember { mutableStateOf(false) }
+
+    // Years of sessions are too much to add up while the page is drawn.
+    val figures by produceState<OverviewFigures?>(null, snapshot, range, back) {
+        value = withContext(Dispatchers.Default) { OverviewFigures.of(snapshot, range, back) }
     }
-    var editingGoal by remember { mutableStateOf(false) }
-    var range by rememberSaveable { mutableStateOf(com.veritas.reader.InsightsRange.WEEK) }
-    var calendarOpen by rememberSaveable { mutableStateOf(false) }
-    fun refreshAfter(write: () -> Unit) {
+    val days by produceState<Map<LocalDate, List<ReadingSitting>>?>(null, snapshot.sessions) {
+        value = withContext(Dispatchers.Default) { ReadingSittings.byDay(snapshot.sessions) }
+    }
+    val restDays by produceState(emptySet<String>(), snapshot.activeDateKeys, snapshot.restoredDateKeys) {
+        value = withContext(Dispatchers.Default) { ReaderTrackerMath.restDays(snapshot.activeDateKeys + snapshot.restoredDateKeys) }
+    }
+    val sessionsByBook = remember(snapshot.sessions) { snapshot.sessions.filter { it.activeMillis > 0 }.groupBy { it.documentId } }
+    val books = remember(documents, sort, query, sessionsByBook, snapshot.completionDates) {
+        sortInsightsBooks(documents, sort, query.orEmpty(), sessionsByBook, snapshot.completionDates)
+    }
+
+    /** Runs [write] off the main thread and reloads the page; the sheet closes only when it worked. */
+    fun save(done: () -> Unit = {}, write: () -> Unit) {
+        if (saving) return
+        saving = true
+        failed = false
         scope.launch {
-            com.veritas.reader.runCatchingCancellable { withContext(Dispatchers.IO + kotlinx.coroutines.NonCancellable) { write() } }
-            tracker.flush() // reloads the snapshot
+            val worked = runCatchingCancellable { withContext(Dispatchers.IO + NonCancellable) { write() } }.isSuccess
+            saving = false
+            failed = !worked
+            if (worked) { tracker.flush(); done() }
         }
     }
-    if (editingGoal) ReadingGoalSheet(snapshot.goal?.goal, onSave = { goal ->
-        editingGoal = false
-        refreshAfter { repository.saveReadingGoal(goal) }
-    }, onDismiss = { editingGoal = false })
-    val overviewScroll = rememberLazyListState()
-    val booksScroll = rememberLazyListState()
-    val historyScroll = rememberLazyListState()
+    fun export() {
+        scope.launch {
+            runCatchingCancellable {
+                val file = withContext(Dispatchers.IO) {
+                    val folder = java.io.File(context.cacheDir, "VernExports").apply { mkdirs() }
+                    java.io.File(folder, "reading_sessions_${UUID.randomUUID()}.csv").apply {
+                        bufferedWriter(Charsets.UTF_8).use { writeReadingSessionsCsv(snapshot.sessions, it) }
+                    }
+                }
+                val uri = com.veritas.reader.SafeFileSharing.uri(context, "${context.packageName}.fileprovider", file)
+                val intent = android.content.Intent(android.content.Intent.ACTION_SEND).setType("text/csv")
+                    .putExtra(android.content.Intent.EXTRA_STREAM, uri).addFlags(android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                intent.clipData = android.content.ClipData.newRawUri("Reading sessions", uri)
+                context.startActivity(android.content.Intent.createChooser(intent, AppText.get(context, R.string.insights_export_history)))
+            }.onFailure {
+                android.util.Log.w("Vern", "Reading history export failed", it)
+                android.widget.Toast.makeText(context, AppText.get(context, R.string.insights_export_failed), android.widget.Toast.LENGTH_LONG).show()
+            }
+        }
+    }
+    fun open(doc: SavedDocument) { onDismiss(); onOpenDocument(doc) }
+    fun edit(sitting: ReadingSitting) { openBook = null; failed = false; editing = sitting }
 
-    Dialog(
-        onDismissRequest = ::dismissDashboard,
-        properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)
-    ) {
+    val scrolls = List(3) { rememberLazyListState() }
+    Dialog(onDismissRequest = onDismiss, properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
         Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
             Box(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
-                Column(
-                    Modifier
-                        .widthIn(max = 760.dp)
-                        .fillMaxSize()
-                        .statusBarsPadding()
-                        .navigationBarsPadding(),
-                    horizontalAlignment = Alignment.CenterHorizontally
-                ) {
-                PageHeader(menuString(R.string.ui_reading_insights)) {
-                    IconButton(onClick = ::dismissDashboard, enabled = !savingSession && !savingTimer) { Icon(Icons.Default.Close, menuString(R.string.ui_close_insights)) }
-                }
-                // Small links: the Overview carries its own Week/Month/Year chips (owner approved, 15 December 2026).
-                Row(Modifier.fillMaxWidth().padding(horizontal = PageMargin - 12.dp)) {
-                    listOf(R.string.filter_overview, R.string.l10n_books, R.string.filter_history).forEachIndexed { index, label ->
-                        com.veritas.reader.ui.kit.TextButton(onClick = { tab = index }, modifier = Modifier.testTag("insights-tab-$index")) {
-                            Text(menuString(label), fontWeight = if (tab == index) androidx.compose.ui.text.font.FontWeight.Bold else androidx.compose.ui.text.font.FontWeight.Normal,
-                                color = if (tab == index) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant)
-                        }
+                Column(Modifier.widthIn(max = com.veritas.reader.ui.kit.ContentWidth).fillMaxSize().statusBarsPadding().navigationBarsPadding(),
+                    horizontalAlignment = Alignment.CenterHorizontally) {
+                    PageHeader(menuString(R.string.ui_reading_insights)) {
+                        IconButton(onClick = onDismiss) { Icon(Icons.Default.Close, menuString(R.string.ui_close_insights)) }
                     }
-                }
-                LazyColumn(Modifier.weight(1f).testTag("insights-content"), state = when (tab) { 0 -> overviewScroll; 1 -> booksScroll; else -> historyScroll }, contentPadding = PaddingValues(horizontal = PageMargin, vertical = 16.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
-                    if (tab == 0) {
-                        insightsOverview(
-                            snapshot = snapshot, documents = documentsById, range = range, onRangeChange = { range = it },
-                            calendarOpen = calendarOpen, onToggleCalendar = { calendarOpen = !calendarOpen },
-                            onRestore = { refreshAfter { repository.restoreStreak() } }, onEditGoal = { editingGoal = true },
-                            onOpenBook = { doc -> onDismiss(); onOpenDocument(doc) },
-                            calendar = { CalendarHeatMap(snapshot.activeDateKeys, readingMillisByDate = snapshot.readingMillisByDate) }
-                        )
-                    } else if (tab == 1) {
-                        item(key = "books-summary") {
-                            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                                SectionHeader(menuString(R.string.l10n_your_reading_shelf))
-                                Row(Modifier.padding(bottom = 8.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                                    CompactStat(localizedUiValue(documents.size), menuString(R.string.l10n_books), Modifier.weight(1f))
-                                    CompactStat(localizedUiValue(documents.count { it.id in snapshot.completionDates }), menuString(R.string.ui_finished), Modifier.weight(1f))
-                                    CompactStat(localizedUiValue(sessionsByBook.keys.count { it in documentsById }), menuString(R.string.l10n_with_activity), Modifier.weight(1f))
-                                }
-                                if (documents.isEmpty()) Text(menuString(R.string.ui_add_a_book_to_start_reading))
-                            }
-                        }
-                        items(documents, key = { "book-${it.id}" }) { doc ->
-                            InsightsBookCard(doc, sessionsByBook[doc.id].orEmpty(), snapshot.completionDates[doc.id],
-                                onContinue = { onDismiss(); onOpenDocument(doc) },
-                                onTimer = { tracker.explicitTimer(doc.id); onDismiss(); onOpenDocument(doc) },
-                                onFinish = { scope.launch(Dispatchers.IO) {
-                                    repository.recordDocumentCompletion(doc.id, doc.title, System.currentTimeMillis()); tracker.flush()
-                                } }, locationSummary = locationsByBook[doc.id])
-                        }
-                    } else {
-                        item {
-                            InsightsDetailCard(menuString(R.string.ui_today)) {
-                                InsightsModeBars(snapshot.measuredReadingMillisByDate[todayKey] ?: 0,
-                                    snapshot.listeningMillisByDate[todayKey] ?: 0, "today")
-                                if ((snapshot.legacyReadingMillisByDate[todayKey] ?: 0) > 0) Text(menuString(R.string.l10n_dynamic_173, localizedUiValue(formatTrackerDuration(snapshot.legacyReadingMillisByDate.getValue(todayKey)))))
-                                if (sessions.isEmpty()) Text(menuString(R.string.ui_your_first_measured_session_will_appear_here_reading_stops_after))
-                            }
-                        }
-                        item {
-                            InsightsDetailCard(menuString(R.string.ui_daily_goal)) {
-                                val todayMillis = snapshot.readingMillisByDate[todayKey] ?: 0
-                                val goal = readerSettings.dailyGoalMinutes
-                                InsightsGoalRing(todayMillis, goal)
-                                androidx.compose.foundation.layout.FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                                    (listOf(0, 15, 30, 45, 60) + listOf(goal).filter { it > 0 }).distinct().sorted().forEach { minutes ->
-                                        FilterChip(selected = goal == minutes, onClick = { onGoalMinutesChange(minutes) },
-                                            label = { Text(if (minutes == 0) menuString(R.string.ui_off) else formatTrackerDuration(minutes * 60_000L)) })
-                                    }
-                                }
-                            }
-                        }
-                        item {
-                            InsightsDetailCard(menuString(R.string.l10n_reading_timer)) {
-                                Text(menuString(R.string.ui_automatic_reading_measures_visible_reader_time_after_interaction), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                                val explicitOnly = timerSettings?.explicitOnly == true
-                                val timerEnabled = timerSettings != null && !savingTimer
-                                Row(Modifier.fillMaxWidth().heightIn(min = 48.dp).toggleable(
-                                    value = explicitOnly, enabled = timerEnabled, role = Role.Switch,
-                                    onValueChange = { saveTimerSettings(explicitOnly = it) }
-                                ), verticalAlignment = Alignment.CenterVertically) {
-                                    Text(menuString(R.string.ui_use_an_explicit_timer_only), modifier = Modifier.weight(1f))
-                                    Switch(checked = explicitOnly, onCheckedChange = null, enabled = timerEnabled)
-                                }
-                                Text(menuString(R.string.l10n_dynamic_174, localizedUiValue(idleDraft / 60), localizedUiValue(idleDraft % 60)))
-                                VeritasSleekSlider(value = idleDraft.toFloat(),
-                                    onValueChange = { idleDraft = it.toInt() }, valueRange = 30f..900f,
-                                    enabled = timerSettings != null && !savingTimer,
-                                    onValueChangeFinished = { saveTimerSettings(idleSeconds = idleDraft) })
-                                if (timerSaveFailed) {
-                                    InsightsSaveError(menuString(R.string.insights_timer_save_failed))
-                                    if (timerSettings == null) {
-                                        TextButton(onClick = { retryTimerLoad++ }) {
-                                            Text(menuString(R.string.ui_try_again))
-                                        }
-                                    }
-                                }
-                                Text(menuString(R.string.ui_start_a_timer_from_books_it_runs_while_that_book_s_reader_is_visi), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                                TextButton(onClick = { tracker.explicitTimer(null) }) { Text(menuString(R.string.ui_stop_reading_timer)) }
-                            }
-                        }
-
-                        item {
-                            val exportSessions: () -> Unit = { scope.launch {
-                                try {
-                                    val file = kotlinx.coroutines.withContext(Dispatchers.IO) {
-                                        val folder = java.io.File(context.cacheDir, "VernExports").apply { mkdirs() }
-                                        val output = java.io.File(folder, "reading_sessions_${java.util.UUID.randomUUID()}.csv")
-                                        output.bufferedWriter(Charsets.UTF_8).use { writeReadingSessionsCsv(snapshot.sessions, it) }
-                                        output
-                                    }
-                                    val uri = com.veritas.reader.SafeFileSharing.uri(context, "${context.packageName}.fileprovider", file)
-                                    val intent = android.content.Intent(android.content.Intent.ACTION_SEND).setType("text/csv")
-                                        .putExtra(android.content.Intent.EXTRA_STREAM, uri)
-                                        .addFlags(android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION)
-                                    intent.clipData = android.content.ClipData.newRawUri("Reading sessions", uri)
-                                    context.startActivity(android.content.Intent.createChooser(intent, AppText.get(context, R.string.insights_export_history)))
-                                } catch (error: Exception) { if (error is kotlinx.coroutines.CancellationException) throw error; android.util.Log.w("Vern", "Reading history export failed", error); csvError = AppText.get(context, R.string.insights_export_failed) }
-                            } }
-                            SheetGroup {
-                                SheetItem(menuString(R.string.ui_add_manual_session), enabled = documents.isNotEmpty(), onClick = { manual = true })
-                                SheetItem(menuString(R.string.ui_export_sessions_csv), enabled = snapshot.sessions.isNotEmpty(), onClick = exportSessions)
-                            }
-                            csvError?.let { Text(it, color = MaterialTheme.colorScheme.error) }
-                        }
-                        if (sessions.isEmpty()) item { Text(menuString(R.string.ui_no_measured_sessions_yet_earlier_aggregate_totals_remain_preserve), color = MaterialTheme.colorScheme.onSurfaceVariant) }
-                        historyByDay.forEach { (date, entries) ->
-                            item(key = "history-date-$date") {
-                                Row(Modifier.fillMaxWidth().padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-                                    Text(if (date == today) menuString(R.string.ui_today_s_sessions) else date.format(DateTimeFormatter.ofPattern("EEE, d MMM yyyy", androidx.compose.ui.platform.LocalConfiguration.current.locales[0])),
-                                        style = MaterialTheme.typography.titleMedium.asBookTitle(), modifier = Modifier.weight(1f))
-                                    Text(localizedUiValue(entries.size), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                                }
-                            }
-                            items(entries, key = { "session-${it.id}" }) { session ->
-                                InsightsSessionCard(session, documentsById[session.documentId], onEdit = { edit = session })
+                    // Small links: the Overview carries its own Week/Month/Year chips (owner approved, 15 December 2026).
+                    Row(Modifier.fillMaxWidth().padding(horizontal = PageMargin - 12.dp)) {
+                        listOf(R.string.filter_overview, R.string.l10n_books, R.string.filter_history).forEachIndexed { index, label ->
+                            TextButton(onClick = { tab = index }, modifier = Modifier.testTag("insights-tab-$index")) {
+                                Text(menuString(label), fontWeight = if (tab == index) FontWeight.Bold else FontWeight.Normal,
+                                    color = if (tab == index) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant)
                             }
                         }
                     }
-                }
-                if (com.veritas.reader.ui.OnboardingController.activeStep == com.veritas.reader.ui.OnboardingStep.INSIGHTS_PAGE_SPOTLIGHT) {
-                    InsightsDetailCard(menuString(R.string.ui_reading_insights)) {
-                        Text(menuString(com.veritas.reader.ui.OnboardingStep.INSIGHTS_PAGE_SPOTLIGHT.bodyRes))
-                        Row {
-                            TextButton(onClick = { onDismiss(); com.veritas.reader.ui.OnboardingController.activeStep = com.veritas.reader.ui.OnboardingStep.INSIGHTS_SPOTLIGHT }) { Text(menuString(R.string.ui_back)) }
-                            TextButton(onClick = { onDismiss(); com.veritas.reader.ui.OnboardingController.activeStep = com.veritas.reader.ui.OnboardingStep.NOTES_TAB_SPOTLIGHT }) { Text(menuString(R.string.ui_next)) }
+                    timedBook?.let { TimerBar(it.title) { tracker.explicitTimer(null) } }
+                    Box(Modifier.weight(1f)) {
+                        LazyColumn(Modifier.fillMaxSize().testTag("insights-content"), state = scrolls[tab],
+                            contentPadding = PaddingValues(horizontal = PageMargin, vertical = 16.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+                            when (tab) {
+                                0 -> figures?.let { shown ->
+                                    insightsOverview(snapshot, documentsById, shown, readerSettings.dailyGoalMinutes,
+                                        onRangeChange = { range = it; back = 0 }, onBack = { back = it.coerceAtLeast(0) },
+                                        onRestore = { save { repository.restoreStreak() } }, onEditGoal = { editingGoals = true }, onOpenBook = ::open,
+                                        calendar = {
+                                            CalendarHeatMap(snapshot.activeDateKeys, readingMillisByDate = snapshot.readingMillisByDate,
+                                                restDateKeys = restDays, restoredDateKeys = snapshot.restoredDateKeys, day = { key ->
+                                                    days?.get(LocalDate.parse(key)).orEmpty().forEach { sitting ->
+                                                        SittingRow(sitting, documentsById[sitting.last.documentId]) { edit(sitting) }
+                                                    }
+                                                })
+                                        })
+                                }
+                                1 -> insightsBooks(documents, books, sessionsByBook, snapshot.completionDates, sort, { sort = it }, query, { query = it }) { openBook = it.id }
+                                else -> days?.let { known ->
+                                    insightsHistory(known, documentsById, historyMode, { historyMode = it },
+                                        historyBook?.takeIf { it in documentsById }, onBook = { picking = true }, onAnyBook = { historyBook = null },
+                                        onTimerSettings = { failed = false; timerSheet = true },
+                                        onAdd = { failed = false; addingBook = historyBook; adding = SittingDraft(null) }.takeIf { documents.isNotEmpty() },
+                                        onExport = ::export.takeIf { snapshot.sessions.isNotEmpty() }, onEdit = ::edit)
+                                }
+                            }
                         }
                     }
                 }
             }
         }
     }
-    }
-    val editedSession = edit
-    if (manual || editedSession != null) {
-        val manualSessionId = remember { UUID.randomUUID().toString() }
-        SessionEditor(documents, editedSession, savingSession, sessionSaveFailed, onDismiss = ::dismissEditor,
-            onAdd = { documentId, mode, date, duration ->
-                saveSession { repository.addManualReadingSession(manualSessionId, documentId, mode, date, duration) }
-            },
-            onCorrect = { duration, excluded ->
-                if (editedSession != null) saveSession {
-                    repository.correctReadingSession(editedSession.id, duration, excluded)
-                }
-            })
-    }
-}
 
-@Composable
-private fun InsightsSaveError(message: String) {
-    Text(message, modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite }, color = MaterialTheme.colorScheme.error)
-}
-
-@Composable
-private fun SessionEditor(
-    documents: List<SavedDocument>,
-    session: ReadingSession?,
-    saving: Boolean,
-    saveFailed: Boolean,
-    onDismiss: () -> Unit,
-    onAdd: (String, ReadingSessionMode, LocalDate, Long) -> Unit,
-    onCorrect: (Long?, Boolean) -> Unit
-) {
-    var bookId by remember { mutableStateOf(documents.firstOrNull()?.id) }
-    val book = documents.firstOrNull { it.id == bookId }
-    var menu by remember { mutableStateOf(false) }
-    var mode by remember { mutableStateOf(session?.mode ?: ReadingSessionMode.READING) }
-    var minutes by remember {
-        mutableStateOf(if (session == null) "20" else ((session.correctedMillis ?: session.measuredMillis) / 60_000.0).toString())
+    openBook?.let(documentsById::get)?.let { doc ->
+        InsightsBookSheet(doc, sessionsByBook[doc.id].orEmpty(), snapshot.completionDates[doc.id], timerOn = timedBook?.id == doc.id,
+            onContinue = { open(doc) },
+            onTimer = { on -> tracker.explicitTimer(doc.id.takeIf { on }); if (on) open(doc) },
+            onFinished = { at -> save { repository.setFinished(doc.id, doc.title, at) } },
+            onAllSessions = { openBook = null; historyMode = null; historyBook = doc.id; tab = 2 },
+            onEdit = ::edit, onDismiss = { openBook = null })
     }
-    val today = LocalDate.now()
-    var date by remember { mutableStateOf(today.toString()) }
-    val duration = minutes.toDoubleOrNull()?.takeIf { it.isFinite() && it in 0.0..1440.0 }
-        ?.let { (it * 60_000).toLong() }?.takeIf { it > 0L }
-    val selectedDate = remember(date) {
-        date.trim().takeIf { it.length == 10 }?.let { runCatching { LocalDate.parse(it) }.getOrNull() }
-    }
-    val dateError = when {
-        selectedDate == null -> R.string.insights_invalid_session_date
-        selectedDate.isAfter(today) -> R.string.insights_future_session_date
-        else -> null
-    }
-    AlertDialog(onDismissRequest = { if (!saving) onDismiss() }, title = {
-        Text(menuString(if (session == null) R.string.ui_manual_session else R.string.ui_correct_duration))
-    }, text = {
-        Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            if (session == null) {
-                Box {
-                    TextButton(enabled = !saving, onClick = { menu = true }) {
-                        Text(book?.title ?: menuString(R.string.ui_choose_book))
-                    }
-                    DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
-                        documents.forEach { doc ->
-                            DropdownMenuItem(text = { Text(doc.title) }, onClick = { bookId = doc.id; menu = false })
-                        }
-                    }
-                }
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    ReadingSessionMode.entries.forEach { value ->
-                        FilterChip(mode == value, enabled = !saving, onClick = { mode = value }, label = {
-                            Text(menuString(if (value == ReadingSessionMode.READING) R.string.ui_reading
-                                else R.string.ui_listening))
-                        })
-                    }
-                }
-                OutlinedTextField(date, onValueChange = { date = it }, enabled = !saving,
-                    label = { Text(menuString(R.string.ui_date_yyyy_mm_dd)) }, singleLine = true,
-                    isError = dateError != null, supportingText = dateError?.let { id -> { Text(menuString(id)) } })
-            } else Text(menuString(R.string.ui_the_measured_duration_remains_in_the_record_this_correction_chang))
-            OutlinedTextField(minutes, onValueChange = { minutes = it }, enabled = !saving,
-                label = { Text(menuString(R.string.ui_active_minutes)) }, singleLine = true)
-            if (session != null) {
-                TextButton(enabled = !saving, onClick = { onCorrect(null, true) }) {
-                    Text(menuString(R.string.ui_exclude_this_session_from_totals))
-                }
-                if (session.correctedMillis != null || session.excluded) {
-                    TextButton(enabled = !saving, onClick = { onCorrect(null, false) }) {
-                        Text(menuString(R.string.ui_restore_original_measurement))
-                    }
-                }
-            }
-            if (saveFailed) InsightsSaveError(menuString(R.string.insights_session_save_failed))
+    val draft = adding
+    when {
+        // Picking a book for the filter, or for a session being added; the draft waits underneath.
+        picking -> StudyBookPickerDialog(documents, onSelect = { doc -> picking = false; if (draft != null) addingBook = doc.id else historyBook = doc.id },
+            onGoToLibrary = onDismiss, onDismiss = { picking = false }, title = menuString(R.string.ui_choose_book))
+        draft != null -> {
+            val id = remember(draft) { UUID.randomUUID().toString() } // The same row if saving is tried again.
+            SittingSheet(null, addingBook?.let(documentsById::get), saving, failed, onPickBook = { picking = true }, onDismiss = { adding = null },
+                onAdd = { mode, date, millis -> addingBook?.let { book -> save({ adding = null }) { repository.addManualReadingSession(id, book, mode, date, millis) } } },
+                onCorrect = { _, _ -> }, onDelete = {}, draft = draft)
         }
-    }, confirmButton = {
-        TextButton(enabled = !saving && duration != null && (session != null || book != null && dateError == null), onClick = {
-            if (duration != null) {
-                if (session != null) onCorrect(duration, false)
-                else if (book != null && selectedDate != null && dateError == null) onAdd(book.id, mode, selectedDate, duration)
-            }
-        }) { Text(menuString(if (saving) R.string.insights_saving else R.string.ui_save)) }
-    }, dismissButton = {
-        TextButton(enabled = !saving, onClick = onDismiss) { Text(menuString(R.string.ui_cancel)) }
-    })
+        else -> editing?.let { sitting ->
+            SittingSheet(sitting, null, saving, failed, onPickBook = {}, onDismiss = { editing = null }, onAdd = { _, _, _ -> },
+                onCorrect = { millis, leftOut -> save({ editing = null }) { repository.correctSitting(sitting.sessions, millis, leftOut) } },
+                onDelete = { save({ editing = null }) { repository.deleteManualReadingSession(sitting.last.id) } },
+                draft = remember(sitting) { SittingDraft(sitting) })
+        }
+    }
+    if (editingGoals) ReadingGoalSheet(snapshot.goal?.goal, readerSettings.dailyGoalMinutes, onGoalMinutesChange, onSave = { goal ->
+        editingGoals = false
+        save { repository.saveReadingGoal(goal) }
+    }, onDismiss = { editingGoals = false })
+    if (timerSheet) {
+        var settings by remember { mutableStateOf<ReadingTimerSettings?>(null) }
+        LaunchedEffect(Unit) { settings = withContext(Dispatchers.IO) { runCatching { repository.loadReadingTimerSettings() }.getOrNull() } }
+        TimerSettingsSheet(settings, saving, failed, onSave = { idle, only ->
+            save({ if (only == null) timerSheet = false }) { settings = repository.saveReadingTimerSettings(idle, only) }
+        }, onDismiss = { timerSheet = false })
+    }
 }

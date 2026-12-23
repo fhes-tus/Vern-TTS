@@ -7,7 +7,6 @@
     <string name="iv_streak_days">"%1$s दिन की लकीर"</string>
     <string name="iv_restore_streak">"लकीर वापस लाएँ"</string>
     <string name="iv_restores_left">"इस महीने %1$s बचे"</string>
-    <string name="iv_goal">"आपका लक्ष्य"</string>
     <string name="iv_set_goal">"पढ़ने का लक्ष्य रखें"</string>
     <string name="iv_goal_books_year">"इस वर्ष की किताबें"</string>
     <string name="iv_goal_books_month">"इस महीने की किताबें"</string>
@@ -15,7 +14,6 @@
     <string name="iv_on_track">"सही राह पर"</string>
     <string name="iv_behind">"पीछे"</string>
     <string name="iv_reached">"पूरा"</string>
-    <string name="iv_remove_goal">"लक्ष्य हटाएँ"</string>
     <string name="iv_review_month">"पढ़ने का आपका महीना"</string>
     <string name="iv_review_year">"पढ़ने का आपका वर्ष"</string>
     <string name="iv_review_read">"पढ़ा"</string>
@@ -31,7 +29,6 @@
     <string name="iv_when_you_read">"आप कब पढ़ते हैं"</string>
     <string name="iv_books_in_period">"इस अवधि की किताबें"</string>
     <string name="iv_app_time">"इस सप्ताह Vern में समय: %1$s"</string>
-    <string name="iv_calendar">"कैलेंडर"</string>
     <string name="iv_up_on_last_month">"पिछले महीने से ▲ %1$s"</string>
     <string name="iv_down_on_last_month">"पिछले महीने से ▼ %1$s"</string>
     <string name="iv_up_on_last_year">"पिछले वर्ष से ▲ %1$s"</string>

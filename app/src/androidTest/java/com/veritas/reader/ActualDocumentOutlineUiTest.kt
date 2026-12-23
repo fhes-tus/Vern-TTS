@@ -41,19 +41,19 @@ class ActualDocumentOutlineUiTest {
                     onFontSizeChange = {}, onOpenVoiceStudio = {}, voices = emptyList(), voiceSettings = VoiceSettings(), onVoiceSelected = {},
                     onClose = { readerClosed = true })
             } }
-            rule.waitUntil(15_000) { rule.onAllNodesWithText("Page 2 of 3").fetchSemanticsNodes().isNotEmpty() }
-            rule.onNodeWithContentDescription("Table of Contents").performClick()
+            rule.waitUntil(15_000) { rule.onAllNodesWithText("2 of 3", substring = true).fetchSemanticsNodes().isNotEmpty() }
+            rule.onNodeWithTag("viewer-contents").performClick()
             rule.onNodeWithTag("reader-outline-screen").assertIsDisplayed()
             rule.onNodeWithContentDescription("Close outline").performClick()
-            rule.onNodeWithText("Page 2 of 3").assertIsDisplayed()
-            rule.onNodeWithContentDescription("Table of Contents").performClick()
+            rule.onNodeWithTag("viewer-subtitle").assertTextContains("2 of 3", substring = true)
+            rule.onNodeWithTag("viewer-contents").performClick()
             androidx.test.espresso.Espresso.pressBack()
             rule.onNodeWithTag("reader-outline-screen").assertDoesNotExist()
-            rule.onNodeWithText("Page 2 of 3").assertIsDisplayed()
-            rule.onNodeWithContentDescription("Table of Contents").performClick()
+            rule.onNodeWithTag("viewer-subtitle").assertTextContains("2 of 3", substring = true)
+            rule.onNodeWithTag("viewer-contents").performClick()
             rule.onNodeWithText("Page (1–3)").performTextInput("3")
             rule.onNodeWithText("Go").performClick()
-            rule.onNodeWithText("Page 3 of 3").assertIsDisplayed()
+            rule.onNodeWithTag("viewer-subtitle").assertTextContains("3 of 3", substring = true)
             rule.runOnIdle { assertFalse("Outline dismissal must not close the original reader", readerClosed) }
         } finally {
             repository.deleteDocument(saved.id)

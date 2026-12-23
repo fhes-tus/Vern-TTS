@@ -7,11 +7,15 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
 import com.veritas.reader.ui.kit.TextButton
 import com.veritas.reader.ui.screens.BookLine
+import com.veritas.reader.ui.screens.ClearHistoryDialog
 import com.veritas.reader.ui.screens.SettingsPage
 import com.veritas.reader.ui.screens.localizedUiValue
 import com.veritas.reader.ui.screens.menuString
@@ -30,8 +34,10 @@ internal fun ReadingHistoryDialog(
             docsById[entry.documentId]?.let { document -> entry to document }
         }
     }
-    SettingsPage(menuString(R.string.ui_reading_history), onDismiss, scrollable = false, actions = {
-        if (visibleHistory.isNotEmpty()) TextButton(onClick = onClearHistory) { Text(menuString(R.string.ui_clear)) }
+    var confirming by remember { mutableStateOf(false) }
+    if (confirming) ClearHistoryDialog(onClear = { confirming = false; onClearHistory() }, onDismiss = { confirming = false })
+    SettingsPage(menuString(R.string.recently_opened), onDismiss, scrollable = false, actions = {
+        if (visibleHistory.isNotEmpty()) TextButton(onClick = { confirming = true }) { Text(menuString(R.string.ui_clear)) }
     }) {
         if (visibleHistory.isEmpty()) {
             Text(menuString(R.string.ui_no_reading_history_yet), style = MaterialTheme.typography.titleLarge)

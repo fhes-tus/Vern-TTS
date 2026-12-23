@@ -1,5 +1,18 @@
 package com.veritas.reader.ui.kit
 
+import kotlinx.coroutines.launch
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.foundation.gestures.Orientation
+import androidx.compose.foundation.gestures.rememberDraggableState
+import androidx.compose.foundation.gestures.draggable
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.animation.core.Animatable
+import androidx.compose.material3.LocalRippleConfiguration
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
@@ -93,6 +106,7 @@ internal fun rememberSource(source: MutableInteractionSource?): MutableInteracti
     source ?: remember { MutableInteractionSource() }
 
 /** The one surface every component here is drawn with. [click] turns it into a control. */
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun VernPanel(
     modifier: Modifier,
@@ -115,8 +129,9 @@ internal fun VernPanel(
     val line = border ?: if (fill.alpha > .5f && shape !== RectangleShape) VernMaterial.border() else null
     val pressed = source?.collectIsPressedAsState()?.value == true
     val glass = VernMaterial.glass() && fill.alpha > .05f && shape !== RectangleShape
-    // Glass answers a touch by swelling towards the finger.
-    val swell by animateFloatAsState(if (glass && pressed) 1.035f else 1f, VeritasMotion.spatialFast(), label = "vernPanelSwell")
+    // A control answers the moment it is touched: glass swells towards the finger, clay sinks (below), the rest give a little.
+    val still = VeritasMotion.scheme.reduceMotion
+    val held = animateFloatAsState(if (pressed && !still) 1f else 0f, VeritasMotion.spatialFast(), label = "vernPanelHeld")
     val height by animateDpAsState(if (pressed) 1.dp else lift, VeritasMotion.effectsFast(), label = "vernPanelLift")
     val clay = VernMaterial.page()
     val surface = when {
@@ -132,6 +147,8 @@ internal fun VernPanel(
     }
     CompositionLocalProvider(
         LocalContentColor provides contentColor,
+        // Glass has its own light under the finger instead of a ripple.
+        LocalRippleConfiguration provides if (glass && click != null) null else LocalRippleConfiguration.current,
         LocalVernFloating provides (LocalVernFloating.current && shape === RectangleShape),
         LocalVernCardBase provides if (face.alpha > .5f) face.copy(alpha = 1f) else LocalVernCardBase.current,
         LocalVernOuterRadius provides (radiusOf(shape) ?: LocalVernOuterRadius.current)
@@ -139,10 +156,15 @@ internal fun VernPanel(
         Box(
             modifier = modifier
                 .then(if (click != null) Modifier.minimumInteractiveComponentSize() else Modifier)
-                .then(if (glass && click != null) Modifier.graphicsLayer { scaleX = swell; scaleY = swell } else Modifier)
+                .then(if (click == null || relief) Modifier else Modifier.graphicsLayer {
+                    // The same few pixels on a small key and a wide card, so a card does not lurch.
+                    val give = minOf(.04f, 7.dp.toPx() / size.width.coerceAtLeast(1f)) * held.value
+                    scaleX = if (glass) 1f + give else 1f - give; scaleY = scaleX
+                })
                 .then(surface)
                 .then(if (line != null) Modifier.border(line, shape) else Modifier)
                 .clip(shape)
+                .then(if (glass && click != null && source != null) Modifier.glassTouchLight(source, face) else Modifier)
                 .then(click ?: Modifier.semantics { isTraversalGroup = true }.pointerInput(Unit) {}),
             propagateMinConstraints = true
         ) { content() }
@@ -515,13 +537,36 @@ private fun <T> GlassSegments(
     options: List<T>, selected: T, onSelect: (T) -> Unit, modifier: Modifier, itemModifier: (T) -> Modifier, label: @Composable (T) -> Unit
 ) {
     val scheme = MaterialTheme.colorScheme
-    val at by animateFloatAsState(options.indexOf(selected).coerceAtLeast(0).toFloat(), VeritasMotion.spatialFast(), label = "glassSegments")
+    val chosen = options.indexOf(selected).coerceAtLeast(0)
+    val at = remember { Animatable(chosen.toFloat()) }
+    val travel = VeritasMotion.spatialFast<Float>()
+    LaunchedEffect(chosen) { at.animateTo(chosen.toFloat(), travel) }
+    val scope = rememberCoroutineScope()
+    var width by remember { mutableIntStateOf(1) }
     val glassHaptics = com.veritas.reader.ui.rememberVeritasHaptics()
     val side = if (LocalLayoutDirection.current == LayoutDirection.Rtl) -1f else 1f
-    Box(modifier.fillMaxWidth().vernWell(CircleShape).padding(3.dp)) {
+    val current by rememberUpdatedState(chosen)
+    // The pane can be dragged as well: it keeps to the finger, and a flick carries it on at the finger's speed.
+    val drag = Modifier.draggable(
+        rememberDraggableState { moved ->
+            scope.launch { at.snapTo((at.value + moved * side * options.size / width).coerceIn(0f, options.lastIndex.toFloat())) }
+        }, Orientation.Horizontal,
+        onDragStopped = { speed ->
+            val pace = speed * side * options.size / width
+            val landing = flickLanding(at.value, pace, options.lastIndex)
+            if (landing != current) { glassHaptics.select(); onSelect(options[landing]) }
+            scope.launch {
+                at.animateTo(landing.toFloat(), travel, pace)
+                // The choice was refused, so the pane goes back to what is really chosen.
+                if (landing != current) at.animateTo(current.toFloat(), travel)
+            }
+        }
+    )
+    Box(modifier.fillMaxWidth().onSizeChanged { width = it.width.coerceAtLeast(1) }.then(drag).vernWell(CircleShape).padding(3.dp)) {
         Box(Modifier.matchParentSize()) {
             Box(Modifier.fillMaxWidth(1f / options.size).fillMaxHeight()
-                .graphicsLayer { translationX = size.width * at * side }
+                .graphicsLayer { translationX = size.width * at.value * side }
+                .glassTravel { at.value }
                 .glassPane(CircleShape, VernMaterial.card(), strength = 1.25f, lift = 3.dp))
         }
         Row(Modifier.fillMaxWidth()) {

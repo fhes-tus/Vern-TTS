@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="ins_week">"Неделя"</string>
+    <string name="ins_later">"Позже"</string>
+    <string name="ins_up_on_before">"▲ на %1$s больше, чем до этого"</string>
+    <string name="ins_down_on_before">"▼ на %1$s меньше, чем до этого"</string>
+    <string name="ins_same_point">"Сравнение до того же дня"</string>
+    <string name="ins_goals">"Цели"</string>
+    <string name="ins_long_goal">"Долгосрочная цель"</string>
+    <string name="ins_fewer">"Меньше"</string>
+    <string name="ins_more">"Больше"</string>
+    <string name="ins_rest_day">"День отдыха, серия сохранена"</string>
+    <string name="ins_restored_day">"Восстановленный день, серия сохранена"</string>
+    <string name="ins_books_count">"Книги: %1$s · Прочитано: %2$s"</string>
+    <string name="ins_sort_recent">"Недавно читали"</string>
+    <string name="ins_sort_time">"Больше времени"</string>
+    <string name="ins_no_books_match">"Здесь нет книг"</string>
+    <string name="ins_all_sessions">"Показать все"</string>
+    <string name="ins_not_finished">"Отметить непрочитанной"</string>
+    <string name="ins_finish_date">"Изменить дату окончания"</string>
+    <string name="ins_timer_on">"Таймер включён: %1$s"</string>
+    <string name="ins_edited">"изменено"</string>
+    <string name="ins_by_hand">"добавлено вручную"</string>
+    <string name="ins_not_counted">"не учитывается"</string>
+    <string name="ins_yesterday">"Вчера"</string>
+    <string name="ins_day">"День"</string>
+    <string name="ins_history_empty">"Пока ничего нет. Чтение и прослушивание появляются через минуту."</string>
+    <string name="ins_change_time">"Изменить время"</string>
+    <string name="ins_minutes">"Минуты"</string>
+    <string name="ins_leave_out">"Не учитывать в итогах"</string>
+    <string name="ins_use_measured">"Вернуть измеренное время: %1$s"</string>
+    <string name="ins_delete_session">"Удалить этот сеанс"</string>
+    <string name="ins_add_session">"Добавить сеанс"</string>
+    <string name="ins_timer_settings">"Настройки таймера"</string>
+    <string name="ins_timer_only">"Считать чтение только по таймеру"</string>
+    <string name="ins_timer_only_detail">"Запустите таймер у книги в разделе «Книги». Прослушивание считается всегда."</string>
+    <string name="ins_idle">"Остановить счёт через"</string>
+    <string name="ins_idle_detail">"Столько страница может быть открыта без касаний. Выберите больше, если страницы длинные."</string>
+    <string name="recently_opened">"Недавно открытые"</string>
+    <string name="ins_shelf_note">"Чем выше книга, тем больше времени вы ей уделили."</string>
+    <string name="ins_last_days">"Последние 7 дней"</string>
+</resources>

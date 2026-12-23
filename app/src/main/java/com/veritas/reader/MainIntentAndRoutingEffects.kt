@@ -31,7 +31,6 @@ internal fun MainIntentAndRoutingEffects(
     viewModel: ReaderViewModel,
     uiState: ReaderUi,
     initialShare: IncomingShare?,
-    openVoiceStudioOnStart: Boolean,
     widgetAction: String?,
     noteId: String?,
     onOpenInNotes: (IncomingShare) -> Unit,
@@ -53,9 +52,6 @@ internal fun MainIntentAndRoutingEffects(
             if (initialShare != null) {
                 if (initialShare.toNotes) onOpenInNotes(initialShare)
                 else onPendingShareChooserChange(initialShare)
-            }
-            if (openVoiceStudioOnStart) {
-                viewModel.updateState { it.withVisibility(VeritasScreen.VOICE_STUDIO, true) }
             }
             viewModel.updateState { it.copy(handledInitialShare = true) }
         }

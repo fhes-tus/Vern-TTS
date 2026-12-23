@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.height
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
@@ -186,6 +187,8 @@ internal fun DeckDue(set: FlashcardSet) {
 @Composable
 internal fun StudyRow(
     document: SavedDocument?, title: String, detail: String, modifier: Modifier = Modifier, note: String? = null,
+    /** How far through the book, 0 to 1, as a line under the words. */
+    progress: Float? = null,
     trailing: @Composable RowScope.() -> Unit = {}
 ) {
     val scheme = MaterialTheme.colorScheme
@@ -197,6 +200,8 @@ internal fun StudyRow(
             Text(title, style = MaterialTheme.typography.titleMedium.asBookTitle(), color = scheme.onBackground, maxLines = 2, overflow = TextOverflow.Ellipsis)
             Text(detail, style = MaterialTheme.typography.bodySmall, color = scheme.onSurfaceVariant)
             if (note != null) Text(note, style = MaterialTheme.typography.bodySmall, color = scheme.onSurfaceVariant)
+            // The words above say the same, so it is silent.
+            if (progress != null) com.veritas.reader.ui.kit.LinearProgressIndicator({ progress }, Modifier.padding(top = 3.dp).fillMaxWidth().height(4.dp).clearAndSetSemantics {})
         }
         // Buttons on the right sit together, not spread by the row's spacing.
         Row(verticalAlignment = Alignment.CenterVertically, content = trailing)

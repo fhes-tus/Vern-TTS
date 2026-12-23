@@ -106,8 +106,8 @@ internal fun MainSettingsDialogsHost(
                 onStartRecord = { viewModel.startRecordSoundFile() },
                 onOpenTextEditor = { viewModel.openCurrentPageTextEditor() },
                 onOpenTutorial = {
+                    // The welcome closes Settings itself, once it is drawn underneath.
                     viewModel.resetQuestProgress()
-                    viewModel.updateState { it.withVisibility(VeritasScreen.SETTINGS_HUB, false) }
                     viewModel.createWelcomeDocumentSilently()
                     OnboardingController.activeStep = null
                 },

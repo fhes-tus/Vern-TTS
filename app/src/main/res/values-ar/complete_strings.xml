@@ -7,7 +7,6 @@
     <string name="ui_a_new_version_of_veritas_reader_is_ready_with_latest_enhancements" formatted="false">"يتوفر إصدار جديد من Vern بأحدث التحسينات."</string>
     <string name="ui_a_notebook_with_this_name_already_exists" formatted="false">"يوجد دفتر بهذا الاسم بالفعل."</string>
     <string name="ui_actions" formatted="false">"الإجراءات"</string>
-    <string name="ui_active_minutes" formatted="false">"دقائق النشاط"</string>
     <string name="ui_add_a_book_to_start_reading" formatted="false">"أضف كتابًا لبدء القراءة."</string>
     <string name="ui_add_a_reading_to_choose_a_passage" formatted="false">"أضف قراءة لاختيار مقطع."</string>
     <string name="ui_add_another_memo" formatted="false">"إضافة مذكرة أخرى"</string>
@@ -19,7 +18,6 @@
     <string name="ui_add_flashcard_set" formatted="false">"إضافة مجموعة بطاقات"</string>
     <string name="ui_add_image" formatted="false">"إضافة صورة"</string>
     <string name="ui_add_list_item" formatted="false">"إضافة عنصر قائمة"</string>
-    <string name="ui_add_manual_session" formatted="false">"إضافة جلسة يدوية"</string>
     <string name="ui_add_readings_from_the_library_s_action_menu_to_build_a_play_queue" formatted="false">"أضف قراءات من قائمة إجراءات المكتبة لإنشاء قائمة تشغيل."</string>
     <string name="ui_add_recording" formatted="false">"إضافة تسجيل"</string>
     <string name="ui_add_something" formatted="false">"إضافة شيء"</string>
@@ -50,13 +48,11 @@
     <string name="ui_audio_attachment" formatted="false">"مرفق صوتي"</string>
     <string name="ui_author_or_character_name" formatted="false">"اسم المؤلف أو الشخصية"</string>
     <string name="ui_auto_punctuate" formatted="false">"ترقيم تلقائي"</string>
-    <string name="ui_automatic_reading_measures_visible_reader_time_after_interaction" formatted="false">"تقيس القراءة التلقائية وقت ظهور القارئ بعد التفاعل. إنها تقدّر النشاط، لا الانتباه."</string>
     <string name="ui_back_to_reader" formatted="false">"العودة للقارئ"</string>
     <string name="ui_back_to_reader_d5e590e" formatted="false">"العودة للقارئ"</string>
     <string name="ui_back_to_sentence_selection" formatted="false">"العودة لاختيار الجمل"</string>
     <string name="ui_batch_actions" formatted="false">"إجراءات جماعية"</string>
     <string name="ui_batch_actions_600a251" formatted="false">"إجراءات جماعية"</string>
-    <string name="ui_best" formatted="false">"الأفضل"</string>
     <string name="ui_bone" formatted="false">"عاجي"</string>
     <string name="ui_book_summary_details" formatted="false">"ملخص الكتاب وتفاصيله"</string>
     <string name="ui_bookmark_options" formatted="false">"خيارات الإشارة المرجعية"</string>
@@ -74,7 +70,6 @@
     <string name="ui_choose_book" formatted="false">"اختيار كتاب"</string>
     <string name="ui_choose_how_to_save_or_open_this_content_in_vern" formatted="false">"اختر كيفية حفظ هذا المحتوى أو فتحه في Vern:"</string>
     <string name="ui_choose_photo" formatted="false">"اختيار صورة"</string>
-    <string name="ui_choose_your_daily_target" formatted="false">"اختيار هدفك اليومي"</string>
     <string name="ui_clear_all" formatted="false">"مسح الكل"</string>
     <string name="ui_clear_filter" formatted="false">"مسح المرشح"</string>
     <string name="ui_clear_filters" formatted="false">"مسح المرشحات"</string>
@@ -97,8 +92,6 @@
     <string name="ui_copy_path" formatted="false">"نسخ المسار"</string>
     <string name="ui_copy_url" formatted="false">"نسخ الرابط"</string>
     <string name="ui_correct" formatted="false">"صحيح"</string>
-    <string name="ui_correct_duration" formatted="false">"تصحيح المدة"</string>
-    <string name="ui_correct_session" formatted="false">"تصحيح الجلسة"</string>
     <string name="ui_could_not_load_history" formatted="false">"تعذر تحميل السجل."</string>
     <string name="ui_could_not_render_this_page_use_page_navigation_to_try_again" formatted="false">"تعذر عرض هذه الصفحة. أعد المحاولة باستخدام التنقل بين الصفحات."</string>
     <string name="ui_countdown" formatted="false">"عد تنازلي"</string>
@@ -108,10 +101,8 @@
     <string name="ui_creating_notebook" formatted="false">"جارٍ إنشاء الدفتر…"</string>
     <string name="ui_credit_the_author_narrator_or_character_who_said_it" formatted="false">"انسب القول إلى المؤلف أو الراوي أو الشخصية."</string>
     <string name="ui_current_reading_is_in_this_list" formatted="false">"القراءة الحالية في هذه القائمة"</string>
-    <string name="ui_current_streak" formatted="false">"السلسلة الحالية"</string>
     <string name="ui_custom_page_range" formatted="false">"نطاق صفحات مخصص"</string>
     <string name="ui_dark_slate" formatted="false">"أردوازي داكن"</string>
-    <string name="ui_date_yyyy_mm_dd" formatted="false">"التاريخ (YYYY-MM-DD)"</string>
     <string name="ui_default_assistant_app" formatted="false">"تطبيق المساعد الافتراضي"</string>
     <string name="ui_delete_all" formatted="false">"حذف الكل"</string>
     <string name="ui_delete_all_0817058" formatted="false">"حذف الكل"</string>
@@ -137,14 +128,12 @@
     <string name="ui_descending_order" formatted="false">"ترتيب تنازلي"</string>
     <string name="ui_deselect_tab" formatted="false">"إلغاء تحديد التبويب"</string>
     <string name="ui_discard_recording" formatted="false">"تجاهل التسجيل"</string>
-    <string name="ui_dismiss_tip" formatted="false">"إخفاء النصيحة"</string>
     <string name="ui_document_actions" formatted="false">"إجراءات المستند"</string>
     <string name="ui_document_details" formatted="false">"تفاصيل المستند"</string>
     <string name="ui_document_details_1ae2b40" formatted="false">"تفاصيل المستند"</string>
     <string name="ui_document_info" formatted="false">"معلومات المستند"</string>
     <string name="ui_document_title" formatted="false">"عنوان المستند"</string>
     <string name="ui_docx" formatted="false">"DOCX"</string>
-    <string name="ui_don_t_show_again" formatted="false">"عدم الإظهار مجددًا"</string>
     <string name="ui_down" formatted="false">"أسفل"</string>
     <string name="ui_download_and_add_this_book" formatted="false">"تنزيل هذا الكتاب وإضافته؟"</string>
     <string name="ui_download_failed_tap_retry" formatted="false">"فشل التنزيل. اضغط إعادة المحاولة."</string>
@@ -152,17 +141,14 @@
     <string name="ui_encrypted_sandboxed" formatted="false">"مشفر ومعزول"</string>
     <string name="ui_end_of_document" formatted="false">"نهاية المستند"</string>
     <string name="ui_end_of_section" formatted="false">"نهاية القسم"</string>
-    <string name="ui_enter_your_name" formatted="false">"أدخل اسمك"</string>
     <string name="ui_epub" formatted="false">"EPUB"</string>
     <string name="ui_error_loading_image" formatted="false">"خطأ في تحميل الصورة"</string>
     <string name="ui_excellent_understanding" formatted="false">"فهم ممتاز!"</string>
-    <string name="ui_exclude_this_session_from_totals" formatted="false">"استبعاد هذه الجلسة من الإجماليات"</string>
     <string name="ui_exit" formatted="false">"خروج"</string>
     <string name="ui_exit_card" formatted="false">"الخروج من البطاقة"</string>
     <string name="ui_exit_vern" formatted="false">"الخروج من Vern؟"</string>
     <string name="ui_expand_all" formatted="false">"توسيع الكل"</string>
     <string name="ui_explanation" formatted="false">"شرح"</string>
-    <string name="ui_export_sessions_csv" formatted="false">"تصدير الجلسات بصيغة CSV"</string>
     <string name="ui_export_study_guide_pdf" formatted="false">"تصدير دليل الدراسة بصيغة PDF"</string>
     <string name="ui_export_text" formatted="false">"تصدير النص"</string>
     <string name="ui_extract_printed_text_from_a_new_or_existing_photo" formatted="false">"استخرج النص المطبوع من صورة جديدة أو موجودة."</string>
@@ -193,7 +179,6 @@
     <string name="ui_go_up" formatted="false">"صعود"</string>
     <string name="ui_go_up_25874ec" formatted="false">"صعود"</string>
     <string name="ui_go_up_one_folder_level" formatted="false">"الصعود إلى المجلد الأب"</string>
-    <string name="ui_goal_reached" formatted="false">"تحقق الهدف"</string>
     <string name="ui_good_effort_keep_reviewing" formatted="false">"جهد جيد — واصل المراجعة!"</string>
     <string name="ui_google_play" formatted="false">"Google Play"</string>
     <string name="ui_grant_all_files_access" formatted="false">"منح الوصول لجميع الملفات"</string>
@@ -225,7 +210,6 @@
     <string name="ui_loading_illustration" formatted="false">"جارٍ تحميل الرسم…"</string>
     <string name="ui_make_a_copy" formatted="false">"إنشاء نسخة"</string>
     <string name="ui_manage_notebooks" formatted="false">"إدارة الدفاتر"</string>
-    <string name="ui_manual_session" formatted="false">"جلسة يدوية"</string>
     <string name="ui_mark_finished" formatted="false">"تحديد كمكتمل"</string>
     <string name="ui_mastered" formatted="false">"متقن"</string>
     <string name="ui_missed" formatted="false">"فائت"</string>
@@ -266,7 +250,6 @@
     <string name="ui_no_matching_manual_sections_found_try_searching_for_voice_dark_mo" formatted="false">"لا توجد أقسام دليل مطابقة.\nجرّب البحث عن «صوت» أو «وضع داكن» أو «pdf» أو «نسخ احتياطي»."</string>
     <string name="ui_no_matching_notes" formatted="false">"لا توجد ملاحظات مطابقة"</string>
     <string name="ui_no_matching_readings" formatted="false">"لا توجد قراءات مطابقة"</string>
-    <string name="ui_no_measured_sessions_yet_earlier_aggregate_totals_remain_preserve" formatted="false">"لا توجد جلسات مقاسة. تبقى الإجماليات السابقة محفوظة، لكن أوضاعها ومواقعها غير معروفة."</string>
     <string name="ui_no_notes_found" formatted="false">"لم يُعثر على ملاحظات"</string>
     <string name="ui_no_outline_is_available_for_this_document" formatted="false">"لا يوجد مخطط لهذا المستند."</string>
     <string name="ui_no_outline_matches" formatted="false">"لا توجد مطابقات في المخطط."</string>
@@ -344,10 +327,8 @@
     <string name="ui_read_presenter_notes_after_each_slide" formatted="false">"قراءة ملاحظات المقدم بعد كل شريحة."</string>
     <string name="ui_read_text_in_slide_images" formatted="false">"قراءة النص في صور الشرائح"</string>
     <string name="ui_read_with_tts_narration_word_tracking_and_study_tools" formatted="false">"اقرأ بالنطق وتتبع الكلمات وأدوات الدراسة"</string>
-    <string name="ui_reader_gestures" formatted="false">"إيماءات القارئ"</string>
     <string name="ui_reader_tools" formatted="false">"أدوات القارئ"</string>
     <string name="ui_reading_activity" formatted="false">"نشاط القراءة"</string>
-    <string name="ui_reading_history" formatted="false">"سجل القراءة"</string>
     <string name="ui_reading_insights" formatted="false">"إحصاءات القراءة"</string>
     <string name="ui_reading_progress" formatted="false">"تقدم القراءة"</string>
     <string name="ui_reading_recorded_duration_not_available" formatted="false">"سُجلت القراءة؛ المدة غير متاحة"</string>
@@ -375,7 +356,6 @@
     <string name="ui_reorder" formatted="false">"إعادة ترتيب"</string>
     <string name="ui_replace_with" formatted="false">"استبدال بـ"</string>
     <string name="ui_restart" formatted="false">"إعادة البدء"</string>
-    <string name="ui_restore_original_measurement" formatted="false">"استعادة القياس الأصلي"</string>
     <string name="ui_restore_this_version" formatted="false">"استعادة هذا الإصدار؟"</string>
     <string name="ui_restore_this_version_86a8990" formatted="false">"استعادة هذا الإصدار"</string>
     <string name="ui_results" formatted="false">"النتائج"</string>
@@ -413,8 +393,6 @@
     <string name="ui_sentence_note" formatted="false">"ملاحظة جملة"</string>
     <string name="ui_sentence_notes" formatted="false">"ملاحظات الجمل"</string>
     <string name="ui_sepia" formatted="false">"بني داكن"</string>
-    <string name="ui_session" formatted="false">"جلسة"</string>
-    <string name="ui_sessions" formatted="false">"جلسات"</string>
     <string name="ui_set_name" formatted="false">"اسم المجموعة"</string>
     <string name="ui_set_name_optional" formatted="false">"اسم المجموعة (اختياري)"</string>
     <string name="ui_set_options" formatted="false">"خيارات المجموعة"</string>
@@ -439,7 +417,6 @@
     <string name="ui_source_layout" formatted="false">"التخطيط الأصلي"</string>
     <string name="ui_speaker_notes" formatted="false">"ملاحظات المقدم"</string>
     <string name="ui_speaker_notes_3d6e76c" formatted="false">"ملاحظات المقدم"</string>
-    <string name="ui_start_a_timer_from_books_it_runs_while_that_book_s_reader_is_visi" formatted="false">"ابدأ مؤقتًا من الكتب. يعمل أثناء ظهور قارئ ذلك الكتاب."</string>
     <string name="ui_start_quiz" formatted="false">"بدء الاختبار"</string>
     <string name="ui_start_timer" formatted="false">"بدء المؤقت"</string>
     <string name="ui_start_with_your_own_cards_or_questions_or_build_a_set_from_a_book" formatted="false">"ابدأ ببطاقاتك أو أسئلتك، أو أنشئ مجموعة من كتاب."</string>
@@ -456,7 +433,6 @@
     <string name="ui_take_a_pasted_quiz" formatted="false">"إجراء اختبار ملصق"</string>
     <string name="ui_take_photo" formatted="false">"التقاط صورة"</string>
     <string name="ui_tap_card_to_flip" formatted="false">"اضغط البطاقة لقلبها"</string>
-    <string name="ui_the_measured_duration_remains_in_the_record_this_correction_chang" formatted="false">"تبقى المدة المقاسة في السجل. يغير هذا التصحيح الإجماليات."</string>
     <string name="ui_this_list_is_empty" formatted="false">"هذه القائمة فارغة."</string>
     <string name="ui_this_note_will_be_permanently_deleted_its_attachment_files_are_ke" formatted="false">"ستُحذف هذه الملاحظة نهائيًا. تُحفظ مرفقاتها لتجنب حذف وسائط مشتركة مع ملاحظات أخرى."</string>
     <string name="ui_this_quiz_has_missing_questions_or_answers_that_do_not_match_its" formatted="false">"يحتوي الاختبار على أسئلة مفقودة أو إجابات لا تطابق الخيارات. أعد استيراده مع إجابة صحيحة لكل سؤال."</string>
@@ -466,11 +442,8 @@
     <string name="ui_this_week_s_pick" formatted="false">"اختيار الأسبوع"</string>
     <string name="ui_this_will_permanently_remove_all_vocabulary_words_saved_for_this" formatted="false">"ستُحذف جميع المفردات المحفوظة لهذا الكتاب نهائيًا."</string>
     <string name="ui_time_at_reading_locations" formatted="false">"الوقت في مواقع القراءة"</string>
-    <string name="ui_tip" formatted="false">"نصيحة"</string>
-    <string name="ui_tip_open_a_reading_to_see_this_live_in_the_reader" formatted="false">"نصيحة: افتح قراءة لرؤية ذلك في القارئ!"</string>
     <string name="ui_to" formatted="false">"إلى"</string>
     <string name="ui_to_page" formatted="false">"إلى الصفحة"</string>
-    <string name="ui_today_s_sessions" formatted="false">"جلسات اليوم"</string>
     <string name="ui_toggle_layout" formatted="false">"تبديل التخطيط"</string>
     <string name="ui_tomorrow_morning_9_am" formatted="false">"غدًا صباحًا (9)"</string>
     <string name="ui_trash_is_empty" formatted="false">"المهملات فارغة"</string>
@@ -489,7 +462,6 @@
     <string name="ui_update_now" formatted="false">"التحديث الآن"</string>
     <string name="ui_update_on_google_play" formatted="false">"التحديث على Google Play"</string>
     <string name="ui_update_timer" formatted="false">"تحديث المؤقت"</string>
-    <string name="ui_use_an_explicit_timer_only" formatted="false">"استخدام مؤقت يدوي فقط"</string>
     <string name="ui_vern_classic" formatted="false">"Vern Classic"</string>
     <string name="ui_vern_has_been_updated_to_the_latest_version_enjoy_the_new_feature" formatted="false">"تم تحديث Vern لأحدث إصدار! استمتع بالميزات والتحسينات الجديدة."</string>
     <string name="ui_vern_opened" formatted="false">"فُتح Vern"</string>
@@ -510,9 +482,7 @@
     <string name="ui_you_can_restore_this_note_from_trash" formatted="false">"يمكنك استعادة هذه الملاحظة من المهملات."</string>
     <string name="ui_your_current_version_will_be_kept_in_history_the_note_keeps_its_c" formatted="false">"سيُحفظ الإصدار الحالي في السجل. تبقى دفاتر الملاحظة كما هي."</string>
     <string name="ui_your_decks" formatted="false">"مجموعاتك"</string>
-    <string name="ui_your_first_measured_session_will_appear_here_reading_stops_after" formatted="false">"ستظهر أول جلسة مقاسة هنا. تتوقف القراءة بعد الخمول؛ ويُحسب الاستماع أثناء تشغيل الصوت."</string>
     <string name="ui_your_library_stored_locally_vern" formatted="false">"مكتبتك محفوظة محليًا · Vern"</string>
-    <string name="ui_your_name" formatted="false">"اسمك"</string>
     <string name="ui_your_name_optional" formatted="false">"اسمك (اختياري)"</string>
     <string name="ui_your_next_review" formatted="false">"مراجعتك التالية"</string>
     <string name="ui_your_own_prompt" formatted="false">"طلبك الخاص"</string>

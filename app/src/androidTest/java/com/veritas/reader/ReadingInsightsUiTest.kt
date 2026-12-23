@@ -30,21 +30,15 @@ class ReadingInsightsUiTest {
             ReadingStatsDashboardDialog(snapshot, listOf(doc), emptyMap(), onDismiss = {}, onOpenDocument = { opened = it })
         } }
         rule.onNodeWithText("Reading Insights").assertIsDisplayed()
-        rule.onNodeWithText("Streaks").assertIsDisplayed()
-        rule.onNodeWithText("Current streak").assertIsDisplayed()
-        rule.onNodeWithText("Weekly App Activity").assertIsDisplayed()
+        rule.onNodeWithTag("insights-total").assertIsDisplayed()
         val top = File(context.getExternalFilesDir(null), "remaining-fixes/insights-overview-top.png").apply { parentFile!!.mkdirs() }
         top.outputStream().use { rule.onNode(isDialog()).captureToImage().asAndroidBitmap().compress(Bitmap.CompressFormat.PNG, 100, it) }
-        rule.onNodeWithText("Reading Activity").performScrollTo().assertIsDisplayed()
-        rule.onNodeWithText("Reading", useUnmergedTree = true).assertIsDisplayed()
-        rule.onNodeWithText("Listening", useUnmergedTree = true).assertIsDisplayed()
-        rule.onAllNodesWithText("15m")[0].assertIsDisplayed()
-        rule.onNodeWithText("5m").assertIsDisplayed()
+        rule.onAllNodesWithText("20m", substring = true).onFirst().assertExists()
         rule.onNodeWithText("Reading timer").assertDoesNotExist()
         rule.onNodeWithText("Avg WPM").assertDoesNotExist()
         val output = File(context.getExternalFilesDir(null), "remaining-fixes/insights-overview.png").apply { parentFile!!.mkdirs() }
         output.outputStream().use { rule.onNode(isDialog()).captureToImage().asAndroidBitmap().compress(Bitmap.CompressFormat.PNG, 100, it) }
-        rule.onNodeWithText("History").performClick()
+        rule.onNodeWithTag("insights-tab-2").performClick()
         rule.onNodeWithText("Today total 20m").performScrollTo().assertIsDisplayed()
         val historyImage = File(context.getExternalFilesDir(null), "remaining-fixes/insights-history-top.png")
         historyImage.outputStream().use { rule.onNode(isDialog()).captureToImage().asAndroidBitmap().compress(Bitmap.CompressFormat.PNG, 100, it) }
@@ -54,7 +48,7 @@ class ReadingInsightsUiTest {
         rule.onNodeWithText("Correct session").performClick()
         rule.onNodeWithText("Correct duration").assertIsDisplayed()
         rule.onNodeWithText("Cancel").performClick()
-        rule.onNodeWithText("Books").performClick()
+        rule.onNodeWithTag("insights-tab-1").performClick()
         rule.onNodeWithText("Insights fixture").assertIsDisplayed()
         val booksImage = File(context.getExternalFilesDir(null), "remaining-fixes/insights-books.png")
         booksImage.outputStream().use { rule.onNode(isDialog()).captureToImage().asAndroidBitmap().compress(Bitmap.CompressFormat.PNG, 100, it) }

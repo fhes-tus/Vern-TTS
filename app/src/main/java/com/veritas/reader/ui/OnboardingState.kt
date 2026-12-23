@@ -2,6 +2,7 @@ package com.veritas.reader.ui
 
 import com.veritas.reader.R
 
+import androidx.annotation.StringRes
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
@@ -9,301 +10,46 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.boundsInRoot
+import com.veritas.reader.ui.screens.VeritasHomeTab
 
-/**
- * Revamped multi-step onboarding pages.
- */
-enum class OnboardingPage(
-    val pageIndex: Int,
-    val title: String,
-    val subtitle: String,
-    val spokenDescription: String
-) {
-    WELCOME_HERO(
-        pageIndex = 0,
-        title = "Read at the Speed of Thought",
-        subtitle = "Transform your reading experience with neural narration, intelligent study handoffs, and distraction-free clarity.",
-        spokenDescription = "Welcome to Vern. Your personalized sanctuary for reading, listening, and study."
-    ),
-    PERSONA_SELECTION(
-        pageIndex = 1,
-        title = "How do you read?",
-        subtitle = "Vern adapts its layout, AI summaries, and pacing to your focus.",
-        spokenDescription = "Choose how you read to tailor your voice speed, document view, and study tools."
-    ),
-    AI_SELECTION(
-        pageIndex = 2,
-        title = "Pair Your AI Study Partner",
-        subtitle = "Choose your default assistant for instant study handoffs, summaries, quizzes, and vocabulary.",
-        spokenDescription = "Pair your preferred AI partner for contextual summaries, quizzes, and active recall study decks."
-    ),
-    VOICE_AUDITION(
-        pageIndex = 3,
-        title = "Choose Your Voice",
-        subtitle = "Experience voices crafted for effortless immersion.",
-        spokenDescription = "Audition live voice presets to find your ideal narration rhythm."
-    ),
-    READY_CELEBRATION(
-        pageIndex = 4,
-        title = "Your Library Awaits",
-        subtitle = "Enter your name to personalize your reading journey.",
-        spokenDescription = "What should we call you? Enter your name so Vern can personalize your library and study greetings."
-    );
-
-    companion object {
-        // Compatibility aliases for legacy step references
-        val NAME_INPUT get() = READY_CELEBRATION
-        val FEATURE_SHOWCASE get() = READY_CELEBRATION
-    }
-}
-
-/**
- * Persona options inspired by modern onboarding rules.
- */
-data class ReaderPersona(
-    val id: String,
-    val title: String,
-    val subtitle: String,
-    val defaultPresetId: String,
-    val defaultAiFocus: String
-)
-
-val ReaderPersonas = listOf(
-    ReaderPersona(
-        id = "student",
-        title = "Deep Study",
-        subtitle = "Textbooks, research, flashcards & notes",
-        defaultPresetId = "speed",
-        defaultAiFocus = "flashcards"
-    ),
-    ReaderPersona(
-        id = "professional",
-        title = "Speed & Work",
-        subtitle = "Fast audio, reports & instant summaries",
-        defaultPresetId = "speed",
-        defaultAiFocus = "summary"
-    ),
-    ReaderPersona(
-        id = "book_lover",
-        title = "Literature",
-        subtitle = "Novels, calm pacing & immersive reading",
-        defaultPresetId = "calm",
-        defaultAiFocus = "deep_dive"
-    ),
-    ReaderPersona(
-        id = "educator",
-        title = "Audio First",
-        subtitle = "Hands-free listening & fluid pronunciation",
-        defaultPresetId = "expressive",
-        defaultAiFocus = "deep_dive"
-    )
-)
-
-/**
- * Voice audition presets with speed and pitch configurations.
- */
-data class VoiceAuditionPreset(
-    val id: String,
-    val title: String,
-    val description: String,
-    val iconEmoji: String,
-    val speed: Float,
-    val pitch: Float,
-    val sampleText: String
-)
-
-val VoiceAuditionPresets = listOf(
-    VoiceAuditionPreset(
-        id = "natural",
-        title = "Aura",
-        description = "Balanced, clear, and easy to follow for long reading sessions.",
-        iconEmoji = "🎙️",
-        speed = 1.0f,
-        pitch = 1.0f,
-        sampleText = "Knowledge begins with curiosity, and understanding grows with every sentence."
-    ),
-    VoiceAuditionPreset(
-        id = "speed",
-        title = "Atlas",
-        description = "Accelerated pace tuned for high-speed information capture.",
-        iconEmoji = "⏩",
-        speed = 1.25f,
-        pitch = 1.01f,
-        sampleText = "Absorb articles, papers, and research in half the time without missing key details."
-    ),
-    VoiceAuditionPreset(
-        id = "calm",
-        title = "Nova",
-        description = "Relaxed, soothing cadence for thoughtful literature and quiet focus.",
-        iconEmoji = "☕",
-        speed = 0.92f,
-        pitch = 0.98f,
-        sampleText = "Take a breath, slow down, and immerse yourself in the beauty of the written word."
-    ),
-    VoiceAuditionPreset(
-        id = "expressive",
-        title = "Sol",
-        description = "Dynamic pitch and pacing for dialogue and narrative depth.",
-        iconEmoji = "🎭",
-        speed = 1.05f,
-        pitch = 1.03f,
-        sampleText = "Stories come alive when every character and nuance finds its true voice."
-    )
-)
-
-/**
- * Primary reading interest options.
- */
 data class ReadingInterestOption(
     val id: String,
+    /** Saved as it is, so it stays in English. */
     val label: String,
-    val iconEmoji: String,
-    val detail: String
+    @StringRes val shown: Int
 )
 
 val ReadingInterestOptions = listOf(
     ReadingInterestOption(
         id = "pdf",
         label = "PDF & Research",
-        iconEmoji = "📄",
-        detail = "Academic papers, reports, technical docs"
+        shown = R.string.vern_setup_kind_pdf
     ),
     ReadingInterestOption(
         id = "books",
         label = "Books & Novels",
-        iconEmoji = "📚",
-        detail = "EPUBs, fiction, biographies & literature"
+        shown = R.string.vern_setup_kind_books
     ),
     ReadingInterestOption(
         id = "web",
         label = "Web & Articles",
-        iconEmoji = "🌐",
-        detail = "Online journalism, essays & blogs"
+        shown = R.string.vern_setup_kind_web
     ),
     ReadingInterestOption(
         id = "study",
         label = "Study & Learning",
-        iconEmoji = "🎓",
-        detail = "Textbooks, flashcard decks & lecture notes"
+        shown = R.string.vern_setup_kind_study
     )
 )
 
-/**
- * AI Study Focus presets.
- */
-data class AiStudyFocusOption(
-    val id: String,
-    val label: String,
-    val iconEmoji: String
-)
-
-val AiStudyFocusOptions = listOf(
-    AiStudyFocusOption("deep_dive", "Deep Explanations", "💡"),
-    AiStudyFocusOption("summary", "Key Point Summaries", "📝"),
-    AiStudyFocusOption("flashcards", "Flashcards & Quizzes", "🗂️"),
-    AiStudyFocusOption("translation", "Spoken Translation", "🗣️")
-)
-
-// --------------------------------------------------------------------
-// Contextual Spotlight & Tour steps (Preserved for in-app walkthrough)
-// --------------------------------------------------------------------
-
-enum class OnboardingStep(
-    val key: String,
-    val targetKey: String?,
-    @androidx.annotation.StringRes val titleRes: Int,
-    @androidx.annotation.StringRes val bodyRes: Int
-) {
-    WELCOME(
-        key = "welcome",
-        targetKey = null,
-        titleRes = R.string.tour_welcome_title,
-        bodyRes = R.string.tour_welcome_body
-    ),
-    NAME_INPUT(
-        key = "name_input",
-        targetKey = null,
-        titleRes = R.string.tour_name_input_title,
-        bodyRes = R.string.tour_name_input_body
-    ),
-    FAB_SPOTLIGHT(
-        key = "fab",
-        targetKey = "add_fab",
-        titleRes = R.string.tour_fab_spotlight_title,
-        bodyRes = R.string.tour_fab_spotlight_body
-    ),
-    CHECKLIST_SPOTLIGHT(
-        key = "checklist",
-        targetKey = "quest_checklist",
-        titleRes = R.string.vern_chapter_title,
-        bodyRes = R.string.vern_chapter_tour_body
-    ),
-    CLASSICS_SPOTLIGHT(
-        key = "classics",
-        targetKey = "classics_shelves",
-        titleRes = R.string.tour_classics_spotlight_title,
-        bodyRes = R.string.tour_classics_spotlight_body
-    ),
-    INSIGHTS_SPOTLIGHT(
-        key = "insights",
-        targetKey = "insights_trigger",
-        titleRes = R.string.tour_insights_spotlight_title,
-        bodyRes = R.string.tour_insights_spotlight_body
-    ),
-    INSIGHTS_PAGE_SPOTLIGHT(
-        key = "insights_page",
-        targetKey = null,
-        titleRes = R.string.tour_insights_page_spotlight_title,
-        bodyRes = R.string.tour_insights_page_spotlight_body
-    ),
-    NOTES_TAB_SPOTLIGHT(
-        key = "notes_tab",
-        targetKey = null,
-        titleRes = R.string.tour_notes_tab_spotlight_title,
-        bodyRes = R.string.tour_notes_tab_spotlight_body
-    ),
-    STUDY_TAB_SPOTLIGHT(
-        key = "study_tab",
-        targetKey = null,
-        titleRes = R.string.tour_study_tab_spotlight_title,
-        bodyRes = R.string.tour_study_tab_spotlight_body
-    ),
-    SETTINGS_SPOTLIGHT(
-        key = "settings",
-        targetKey = null,
-        titleRes = R.string.tour_settings_spotlight_title,
-        bodyRes = R.string.tour_settings_spotlight_body
-    ),
-    DOCUMENT_SPOTLIGHT(
-        key = "document",
-        targetKey = "document_card_0",
-        titleRes = R.string.tour_document_spotlight_title,
-        bodyRes = R.string.tour_document_spotlight_body
-    ),
-    MODE_TOGGLE_SPOTLIGHT(
-        key = "mode_toggle",
-        targetKey = "reader_mode_toggle",
-        titleRes = R.string.tour_mode_toggle_spotlight_title,
-        bodyRes = R.string.tour_mode_toggle_spotlight_body
-    ),
-    PLAYER_PANEL_SPOTLIGHT(
-        key = "player_panel",
-        targetKey = "player_panel_header",
-        titleRes = R.string.tour_player_panel_spotlight_title,
-        bodyRes = R.string.tour_player_panel_spotlight_body
-    ),
-    READER_TEXT_SPOTLIGHT(
-        key = "reader_text",
-        targetKey = "reader_text_view",
-        titleRes = R.string.tour_reader_text_spotlight_title,
-        bodyRes = R.string.tour_reader_text_spotlight_body
-    ),
-    CONGRATULATIONS(
-        key = "congratulations",
-        targetKey = null,
-        titleRes = R.string.tour_congratulations_title,
-        bodyRes = R.string.tour_congratulations_body
-    )
+/** The app tour, in order: each step lights a real button. The reader's own buttons are taught by tips when a book opens. */
+enum class OnboardingStep(val targetKey: String, internal val tab: VeritasHomeTab, @StringRes val titleRes: Int, @StringRes val bodyRes: Int) {
+    ADD("add_fab", VeritasHomeTab.LIBRARY, R.string.tour_add_title, R.string.tour_add_body),
+    LIBRARY("library_tab", VeritasHomeTab.LIBRARY, R.string.ui_library, R.string.tour_library_body),
+    STUDY("study_tab", VeritasHomeTab.STUDY, R.string.ui_study, R.string.tour_study_body),
+    NOTES("notes_tab", VeritasHomeTab.NOTES, R.string.ui_notes, R.string.tour_notes_body),
+    MENU("insights_trigger", VeritasHomeTab.HOME, R.string.ui_menu, R.string.tour_menu_body),
+    SETTINGS("settings_trigger", VeritasHomeTab.HOME, R.string.ui_settings, R.string.tour_settings_body)
 }
 
 object OnboardingController {

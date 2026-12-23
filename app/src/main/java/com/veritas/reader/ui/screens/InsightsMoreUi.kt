@@ -90,7 +90,8 @@ import java.time.format.TextStyle
 import java.util.Locale
 
 /** "9 pm" or "21:00", as the phone writes times. */
-internal fun hourLabel(hour: Int): String = LocalTime.of(hour, 0).format(DateTimeFormatter.ofLocalizedTime(FormatStyle.SHORT))
+internal fun hourLabel(context: Context, hour: Int): String =
+    android.text.format.DateFormat.getTimeFormat(context).format(java.util.GregorianCalendar(2026, 0, 1, hour, 0).time)
 
 @Composable
 internal fun goalKindLabel(kind: ReadingGoalKind) = menuString(when (kind) {
@@ -101,38 +102,46 @@ internal fun goalKindLabel(kind: ReadingGoalKind) = menuString(when (kind) {
 
 /** Pick what to aim for and how much. */
 @Composable
-internal fun ReadingGoalSheet(current: ReadingGoal?, onSave: (ReadingGoal?) -> Unit, onDismiss: () -> Unit) {
+internal fun ReadingGoalSheet(current: ReadingGoal?, dailyMinutes: Int, onDaily: (Int) -> Unit, onSave: (ReadingGoal?) -> Unit, onDismiss: () -> Unit) {
+    var daily by remember { mutableIntStateOf(dailyMinutes) }
     var kind by remember { mutableStateOf(current?.kind ?: ReadingGoalKind.BOOKS_PER_YEAR) }
     var target by remember { mutableIntStateOf(current?.target ?: 12) }
+    var long by remember { mutableStateOf(current != null) }
     fun defaultFor(k: ReadingGoalKind) = when (k) { ReadingGoalKind.BOOKS_PER_YEAR -> 12; ReadingGoalKind.BOOKS_PER_MONTH -> 2; ReadingGoalKind.MINUTES_PER_WEEK -> 150 }
     val step = if (kind == ReadingGoalKind.MINUTES_PER_WEEK) 15 else 1
     PagedSheet("reading-goal-sheet", Unit, onBack = null, onDismiss = onDismiss, footer = {
-        Button({ onSave(ReadingGoal(kind, target)) }, Modifier.fillMaxWidth().heightIn(min = 52.dp)) { Text(menuString(R.string.ui_save)) }
-        if (current != null) TextButton({ onSave(null) }, Modifier.fillMaxWidth()) { Text(menuString(R.string.iv_remove_goal)) }
+        Button({ if (daily != dailyMinutes) onDaily(daily); onSave(if (long) ReadingGoal(kind, target) else null) }, Modifier.fillMaxWidth().heightIn(min = 52.dp)) { Text(menuString(R.string.ui_save)) }
     }) {
-        SheetHeader(menuString(R.string.iv_goal))
+        SheetHeader(menuString(R.string.ins_goals))
+        SheetHeading(menuString(R.string.ui_daily_goal))
         androidx.compose.foundation.layout.FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            ReadingGoalKind.entries.forEach { k ->
-                FilterChip(kind == k, { if (kind != k) { kind = k; target = defaultFor(k) } }, { Text(goalKindLabel(k)) })
+            (listOf(0, 15, 30, 45, 60) + dailyMinutes).distinct().sorted().forEach { minutes ->
+                FilterChip(daily == minutes, { daily = minutes }, { Text(if (minutes == 0) menuString(R.string.ui_off) else formatTrackerDuration(minutes * 60_000L)) })
             }
         }
-        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.Center) {
-            IconButton({ target = (target - step).coerceAtLeast(step) }) { Icon(Icons.Filled.Remove, null) }
+        SheetHeading(menuString(R.string.ins_long_goal))
+        androidx.compose.foundation.layout.FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            FilterChip(!long, { long = false }, { Text(menuString(R.string.ui_off)) })
+            ReadingGoalKind.entries.forEach { k ->
+                FilterChip(long && kind == k, { long = true; if (kind != k) { kind = k; target = defaultFor(k) } }, { Text(goalKindLabel(k)) })
+            }
+        }
+        if (long) Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.Center) {
+            IconButton({ target = (target - step).coerceAtLeast(step) }) { Icon(Icons.Filled.Remove, menuString(R.string.ins_fewer)) }
             Text(localizedUiValue(target), Modifier.padding(horizontal = 24.dp), style = MaterialTheme.typography.displaySmall.asBookTitle())
-            IconButton({ target = (target + step).coerceAtMost(if (step == 1) 365 else 3000) }) { Icon(Icons.Filled.Add, null) }
+            IconButton({ target = (target + step).coerceAtMost(if (step == 1) 365 else 3000) }) { Icon(Icons.Filled.Add, menuString(R.string.ins_more)) }
         }
     }
 }
 
 /** This month's reading, or the year's, ready to share as a picture. */
 @Composable
-internal fun InsightsReviewCard(year: Boolean = false) {
+internal fun InsightsReviewCard(snapshot: ReaderTrackerSnapshot, today: LocalDate, year: Boolean) {
     val context = LocalContext.current
-    val today = LocalDate.now()
     val period = if (year) today.year.toString() else today.toString().take(7)
     var review by remember { mutableStateOf<ReadingReview?>(null) }
-    LaunchedEffect(period) {
-        review = withContext(Dispatchers.IO) { runCatching { DocumentRepository(context).readingReview(period) }.getOrNull() }
+    LaunchedEffect(period, snapshot) {
+        review = withContext(Dispatchers.IO) { runCatching { DocumentRepository(context).readingReview(period, snapshot) }.getOrNull() }
     }
     val title = menuString(if (year) R.string.iv_review_year else R.string.iv_review_month)
     val labels = ReviewLabels(menuString(R.string.iv_review_read), menuString(R.string.iv_review_heard), menuString(R.string.iv_review_days),
@@ -155,7 +164,7 @@ internal fun InsightsReviewCard(year: Boolean = false) {
         Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             CompactStat(localizedUiValue(r.finishedTitles.size), labels.finished, Modifier.weight(1f))
             CompactStat(localizedUiValue(r.longestStreak), labels.streak, Modifier.weight(1f))
-            CompactStat(r.peakHour?.let(::hourLabel) ?: "—", labels.hour, Modifier.weight(1f))
+            CompactStat(r.peakHour?.let { hourLabel(context, it) } ?: "—", labels.hour, Modifier.weight(1f))
         }
         r.topTitle?.let { Text("${labels.most}: $it", style = MaterialTheme.typography.bodyMedium.asBookTitle(), maxLines = 2) }
         // The picture is drawn in a colour the reader picks, as quote cards are (16 December 2026; was the theme accent only).
@@ -233,7 +242,7 @@ internal fun renderReadingReview(context: Context, review: ReadingReview, title:
     canvas.drawText(formatTrackerDuration(review.totalMillis, locale), 90f, 470f, paint(170f, 255, serif, palette.accent))
     val stats = listOf(formatTrackerDuration(review.readingMillis, locale) to labels.read, formatTrackerDuration(review.listeningMillis, locale) to labels.heard,
         digits.format(review.daysRead) to labels.days, digits.format(review.finishedTitles.size) to labels.finished,
-        digits.format(review.longestStreak) to labels.streak, (review.peakHour?.let(::hourLabel) ?: "—") to labels.hour)
+        digits.format(review.longestStreak) to labels.streak, (review.peakHour?.let { hourLabel(context, it) } ?: "—") to labels.hour)
     stats.forEachIndexed { i, (value, label) ->
         val x = 90f + (i % 3) * 310f
         val y = 640f + (i / 3) * 190f

@@ -197,8 +197,7 @@ class CustomAppearanceUiTest {
         }
         for ((pack, _) in VeritasThemePackCatalog.packOptions) for (mode in listOf("light", "dark")) {
             rule.runOnIdle { settings = settings.copy(themePackId = pack, themeId = "midnight_$mode") }
-            rule.onNodeWithText("Theme pack: ${VeritasThemePackCatalog.displayName(pack)}").assertExists()
-            rule.onNodeWithText("Colour theme: ${VeritasThemeCatalog.displayName("midnight_$mode")}").assertExists()
+            rule.onNodeWithText("${VeritasThemePackCatalog.displayName(pack)} · ${VeritasThemeCatalog.displayName("midnight_$mode")}").assertExists()
             rule.onNodeWithTag("choose-custom-accent").performScrollTo().assertIsDisplayed()
             capture("$pack-$mode")
         }

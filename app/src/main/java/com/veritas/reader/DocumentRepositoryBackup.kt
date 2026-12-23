@@ -116,9 +116,13 @@ private fun DocumentRepository.buildBackupSnapshot(
     val trackerDaysArray = JSONArray()
     loadTrackerDays().values.forEach { trackerDaysArray.put(it.toJson()) }
     root.put("trackerDays", trackerDaysArray)
+    root.put("trackerCompletions", JSONArray().apply { loadTrackerCompletions().forEach { put(it.toJson()) } })
+    root.put("streakRestoredDays", JSONArray(loadRestoredStreakDays().sorted()))
+    root.put("streakRestores", JSONArray(prefs.getStringSet(STREAK_RESTORES, emptySet()).orEmpty().sorted()))
+    prefs.getString(READING_GOAL, null)?.let { root.put("readingGoal", it) }
     root.put("readingSessions", JSONArray().apply { loadReadingSessions().forEach { put(it.toJson()) } })
     if (includeDeviceSettings) {
-        root.put("readingTrackingSettings", JSONObject().put("idleSeconds", prefs.getInt("reading_idle_seconds", 120))
+        root.put("readingTrackingSettings", JSONObject().put("idleSeconds", loadReadingTimerSettings().idleSeconds)
             .put("explicitOnly", prefs.getBoolean("reading_explicit_only", false)))
     }
 
@@ -770,9 +774,27 @@ private fun DocumentRepository.applyBackupJsonWithMap(
         saveReadingSessions((existing + incoming).groupBy { it.id }.values.map { group -> group.maxBy { it.modifiedAt } })
     } ?: if (replaceExisting) saveReadingSessions(emptyList()) else Unit
     root.optJSONObject("readingTrackingSettings")?.let { settings ->
-        prefs.edit().putInt("reading_idle_seconds", settings.optInt("idleSeconds", 120).coerceIn(30, 900))
+        // 120 was the old default, written to every older backup whether or not the reader had chosen it.
+        val idle = settings.optInt("idleSeconds", 120).takeIf { it != 120 }
+        prefs.edit().apply { idle?.let { putInt("reading_idle_seconds", it.coerceIn(30, 900)) } }
             .putBoolean("reading_explicit_only", settings.optBoolean("explicitOnly")).apply()
     }
+
+    // Finished books, the long-term goal and restored streak days. Backups made before 23 December 2026 have none
+    // of these, so books at their last sentence count as finished on an unknown date, as they do on the phone.
+    fun texts(name: String) = root.optJSONArray(name)?.let { array -> (0 until array.length()).map { array.optString(it) } }
+        .orEmpty().filter { it.isNotBlank() }.toSet()
+    val finishes = root.optJSONArray("trackerCompletions")
+    val keptFinishes = if (replaceExisting && finishes != null) emptyList() else loadTrackerCompletions()
+    saveTrackerCompletions(keptFinishes + if (finishes == null) ReaderTrackerMath.missingCompletions(loadDocumentsForTracker(), keptFinishes)
+        else (0 until finishes.length()).mapNotNull { finishes.optJSONObject(it)?.let(ReaderTrackerCompletion::fromJson) }
+            .filterNot { it.documentId in documentConflicts }.map { it.copy(documentId = idMap[it.documentId] ?: it.documentId) })
+    prefs.edit().apply {
+        putStringSet(STREAK_RESTORED_DAYS, loadRestoredStreakDays() + texts("streakRestoredDays"))
+        putStringSet(STREAK_RESTORES, prefs.getStringSet(STREAK_RESTORES, emptySet()).orEmpty() + texts("streakRestores"))
+        val goal = root.optString("readingGoal")
+        if (goal.isNotBlank() && (replaceExisting || loadReadingGoal() == null)) putString(READING_GOAL, goal)
+    }.apply()
 
     // Flashcards: existing cards win on id collision (local scheduling state
     // is the live one); document references are remapped like annotations.

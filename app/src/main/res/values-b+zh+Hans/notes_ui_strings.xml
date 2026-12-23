@@ -4,6 +4,5 @@
     <string name="notes_empty_detail">你的笔记、清单和语音备忘都会保存在这里。</string>
     <string name="notes_highlights_empty_title">还没有高亮</string>
     <string name="notes_highlights_empty_detail">阅读时高亮的段落会保存在这里，并归在所属书籍下。</string>
-    <string name="notes_menu_hint">"长按笔记即可选中。只选中一条时，“更多”可置顶、上色或分享。"</string>
     <string name="notes_voice_memo_number">语音备忘 %1$s</string>
 </resources>

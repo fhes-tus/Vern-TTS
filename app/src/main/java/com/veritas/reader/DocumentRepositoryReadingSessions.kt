@@ -39,6 +39,12 @@ internal object ReadingSessionStore {
         cached = cached?.let { list -> (list.filterNot { it.id == session.id } + session).sortedByDescending { it.startedAt } }
     }
 
+    @Synchronized fun delete(repository: DocumentRepository, ids: Set<String>) {
+        val db = open(repository)
+        ids.forEach { db.delete(TABLE, "id = ?", arrayOf(it)) }
+        cached = cached?.filterNot { it.id in ids }
+    }
+
     @Synchronized fun replaceAll(repository: DocumentRepository, sessions: List<ReadingSession>) {
         val db = open(repository)
         db.beginTransaction()
@@ -99,9 +105,20 @@ internal fun pruneEmptyReadingSessions(sessions: List<ReadingSession>): List<Rea
 internal fun DocumentRepository.putReadingSession(session: ReadingSession) = synchronized(DocumentRepository.LIBRARY_WRITE_LOCK) {
     val existing = loadReadingSessions().firstOrNull { it.id == session.id }
     // Never overwrite a deliberate correction while a measured session is still running.
-    ReadingSessionStore.put(this, if (existing == null) session
-        else session.copy(correctedMillis = existing.correctedMillis, excluded = existing.excluded))
+    val kept = if (existing == null) session else session.copy(correctedMillis = existing.correctedMillis, excluded = existing.excluded)
+    if (pruneEmptyReadingSessions(listOf(kept)).isEmpty()) ReadingSessionStore.delete(this, setOf(kept.id))
+    else ReadingSessionStore.put(this, kept)
 }
+
+/** Removes a session the reader added by hand. Measured ones can only be left out of the totals. */
+internal fun DocumentRepository.deleteManualReadingSession(id: String) = synchronized(DocumentRepository.LIBRARY_WRITE_LOCK) {
+    check(loadReadingSessions().any { it.id == id && it.manual }) { "This reading session is no longer available" }
+    ReadingSessionStore.delete(this, setOf(id))
+}
+
+/** The book the reader started a timer for, kept over restarts of the app. */
+internal fun DocumentRepository.loadTimedDocument(): String? = prefs.getString("reading_timed_document", null)
+internal fun DocumentRepository.saveTimedDocument(id: String?) = prefs.edit().putString("reading_timed_document", id).apply()
 
 fun DocumentRepository.correctReadingSession(id: String, durationMillis: Long?, excluded: Boolean = false) = synchronized(DocumentRepository.LIBRARY_WRITE_LOCK) {
     val sessions = loadReadingSessions().toMutableList()
@@ -112,6 +129,12 @@ fun DocumentRepository.correctReadingSession(id: String, durationMillis: Long?, 
     sessions[index] = session.copy(correctedMillis = correction,
         excluded = excluded, modifiedAt = System.currentTimeMillis())
     ReadingSessionStore.put(this, sessions[index])
+}
+
+/** Corrects a whole sitting: [millis] is its new time, or null to go back to the measured one. */
+internal fun DocumentRepository.correctSitting(sessions: List<ReadingSession>, millis: Long?, leftOut: Boolean) = synchronized(DocumentRepository.LIBRARY_WRITE_LOCK) {
+    val shares = millis?.let { ReadingSittings.share(it, sessions) }
+    sessions.forEachIndexed { i, session -> correctReadingSession(session.id, shares?.get(i), leftOut) }
 }
 
 fun DocumentRepository.addManualReadingSession(document: SavedDocument, mode: ReadingSessionMode, startedAt: Long, durationMillis: Long) {
@@ -143,10 +166,12 @@ internal fun DocumentRepository.addManualReadingSession(
 internal data class ReadingTimerSettings(val idleSeconds: Int, val explicitOnly: Boolean)
 
 private const val READING_IDLE_SECONDS = "reading_idle_seconds"
+/** Two minutes, until 23 December 2026, stopped the clock on a long page or two pages side by side. */
+internal const val DEFAULT_IDLE_SECONDS = 300
 private const val READING_EXPLICIT_ONLY = "reading_explicit_only"
 
 internal fun DocumentRepository.loadReadingTimerSettings() = synchronized(DocumentRepository.LIBRARY_WRITE_LOCK) {
-    ReadingTimerSettings(prefs.getInt(READING_IDLE_SECONDS, 120).coerceIn(30, 900),
+    ReadingTimerSettings(prefs.getInt(READING_IDLE_SECONDS, DEFAULT_IDLE_SECONDS).coerceIn(30, 900),
         prefs.getBoolean(READING_EXPLICIT_ONLY, false))
 }
 
@@ -155,7 +180,7 @@ internal fun DocumentRepository.saveReadingTimerSettings(idleSeconds: Int?, expl
         val edit = prefs.edit()
         idleSeconds?.let { edit.putInt(READING_IDLE_SECONDS, it.coerceIn(30, 900)) }
         explicitOnly?.let { edit.putBoolean(READING_EXPLICIT_ONLY, it) }
-        val previousIdle = prefs.getInt(READING_IDLE_SECONDS, 120).takeIf { prefs.contains(READING_IDLE_SECONDS) }
+        val previousIdle = prefs.getInt(READING_IDLE_SECONDS, DEFAULT_IDLE_SECONDS).takeIf { prefs.contains(READING_IDLE_SECONDS) }
         val previousExplicit = prefs.getBoolean(READING_EXPLICIT_ONLY, false).takeIf { prefs.contains(READING_EXPLICIT_ONLY) }
         if (!edit.commit()) {
             prefs.edit().apply {

@@ -151,7 +151,8 @@ internal fun ReaderToolsMenu(
     fun readerFeature(id: VeritasFeatureId): ResolvedVeritasFeature =
         readerFeatures.requireResolvedFeature(id)
 
-    fun choose(action: () -> Unit) {
+    fun choose(tip: VernTip? = null, action: () -> Unit) {
+        tip?.let { VernTips.markSeen(context, it) }
         onDismiss()
         action()
     }
@@ -172,7 +173,7 @@ internal fun ReaderToolsMenu(
                 com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.ui_reader_tools),
                 style = MaterialTheme.typography.titleSmall)
             IconButton(
-                onClick = { choose(onOpenDocumentDetails) },
+                onClick = { choose(action = onOpenDocumentDetails) },
                 modifier = Modifier.size(28.dp)
             ) {
                 Icon(
@@ -207,24 +208,24 @@ internal fun ReaderToolsMenu(
                     modifier = Modifier.size(20.dp)
                 )
             },
-            onClick = { choose(onOpenJumpToPage) }
+            onClick = { choose(VernTip.JUMP, onOpenJumpToPage) }
         )
         FeatureDropdownMenuItem(
             feature = readerFeature(VeritasFeatureId.SLEEP_TIMER),
             label = if (sleepTimerLabel.isBlank()) com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.ui_sleep_timer) else sleepTimerLabel,
-            onClick = { choose(onOpenSleepTimer) },
+            onClick = { choose(VernTip.SLEEP_TIMER, onOpenSleepTimer) },
             leadingIcon = Icons.Filled.Timer
         )
         DropdownMenuItem(
             text = { Text(com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.l10n_dynamic_133, com.veritas.reader.ui.screens.localizedUiValue(queueCount))) },
             leadingIcon = { Icon(Icons.AutoMirrored.Filled.PlaylistPlay, contentDescription = null) },
             enabled = queueCount > 0,
-            onClick = { choose(onPlayQueue) }
+            onClick = { choose(action = onPlayQueue) }
         )
         FeatureDropdownMenuItem(
             feature = readerFeature(VeritasFeatureId.READING_HISTORY),
-            label = com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.ui_reading_history),
-            onClick = { choose(onOpenReadingHistory) },
+            label = com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.recently_opened),
+            onClick = { choose(action = onOpenReadingHistory) },
             leadingIcon = Icons.Filled.History
         )
         Spacer(Modifier.height(12.dp))
@@ -301,13 +302,13 @@ internal fun ReaderToolsMenu(
             feature = readerFeature(VeritasFeatureId.TRANSLATION_HANDOFF),
             label = com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.translate_title),
             leadingIcon = Icons.Outlined.Translate,
-            onClick = { choose(onOpenTranslationTools) }
+            onClick = { choose(VernTip.TRANSLATE, onOpenTranslationTools) }
         )
         FeatureDropdownMenuItem(
             feature = readerFeature(VeritasFeatureId.EXTRACTED_TEXT_EDITOR),
             label = com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.ui_edit_extracted_text),
             leadingIcon = Icons.Outlined.EditNote,
-            onClick = { choose(onOpenTextEditor) }
+            onClick = { choose(VernTip.FIX_TEXT, onOpenTextEditor) }
         )
         Spacer(Modifier.height(12.dp))
         Text(
@@ -318,24 +319,24 @@ internal fun ReaderToolsMenu(
             feature = readerFeature(VeritasFeatureId.VOICE_STUDIO),
             label = com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.settings_voice_and_language),
             leadingIcon = Icons.Outlined.RecordVoiceOver,
-            onClick = { choose(onOpenVoiceStudio) }
+            onClick = { choose(action = onOpenVoiceStudio) }
         )
         DropdownMenuItem(
             text = { Text(if (narrationEnabled) com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.ui_narration_mode_on) else com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.ui_narration_mode)) },
             leadingIcon = { Icon(Icons.Outlined.TheaterComedy, contentDescription = null) },
-            onClick = { choose(onOpenNarrationStudio) }
+            onClick = { choose(action = onOpenNarrationStudio) }
         )
         FeatureDropdownMenuItem(
             feature = readerFeature(VeritasFeatureId.PRONUNCIATION_RULES),
             label = com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.settings_pronunciation_rules_bf2c874),
             leadingIcon = Icons.Outlined.Spellcheck,
-            onClick = { choose(onOpenPronunciationRules) }
+            onClick = { choose(action = onOpenPronunciationRules) }
         )
         FeatureDropdownMenuItem(
             feature = readerFeature(VeritasFeatureId.QUEUE_AUDIO_EXPORT),
             label = com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.ui_export_audio),
             leadingIcon = Icons.Outlined.FileDownload,
-            onClick = { choose(onExportAudio) }
+            onClick = { choose(VernTip.EXPORT_AUDIO, onExportAudio) }
         )
     }
 }

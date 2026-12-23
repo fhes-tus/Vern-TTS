@@ -148,12 +148,14 @@ internal fun NotesTopAppBar(
             }
 
             Box {
-                IconButton(onClick = onShowReminderMenu) {
-                    Icon(
-                        imageVector = if (reminderAt != null) Icons.Filled.NotificationsActive else Icons.Outlined.NotificationAdd,
-                        contentDescription = menuString(R.string.ui_reminder),
-                        tint = if (reminderAt != null) VernMaterial.ink(on = cardBgColor) else onCardColor.copy(alpha = 0.8f)
-                    )
+                TeachButton(VernTip.REMINDERS) {
+                    IconButton(onClick = onShowReminderMenu) {
+                        Icon(
+                            imageVector = if (reminderAt != null) Icons.Filled.NotificationsActive else Icons.Outlined.NotificationAdd,
+                            contentDescription = menuString(R.string.ui_reminder),
+                            tint = if (reminderAt != null) VernMaterial.ink(on = cardBgColor) else onCardColor.copy(alpha = 0.8f)
+                        )
+                    }
                 }
                 DropdownMenu(expanded = showReminderMenu, onDismissRequest = onDismissReminderMenu) {
                     DropdownMenuItem(

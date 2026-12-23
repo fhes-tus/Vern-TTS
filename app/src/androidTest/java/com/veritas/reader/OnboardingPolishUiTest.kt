@@ -100,20 +100,19 @@ class OnboardingPolishUiTest {
         rule.onNodeWithText("Get started").performClick()
         rule.onNodeWithText("What do you usually read?").assertExists()
         rule.onNodeWithText("Continue").performClick()
-        rule.onNodeWithContentDescription("Listening speed").performScrollTo().assertIsDisplayed()
-            .performSemanticsAction(SemanticsActions.SetProgress) { it(1.25f) }
-        rule.onNodeWithText("Listening speed · 1.25×").assertExists()
+        rule.onNodeWithText("Fast").performScrollTo().performClick()
+        rule.onNodeWithContentDescription("Listening speed · 1.25×").assertExists()
         rule.onRoot().captureToImage().asAndroidBitmap().let { image ->
             File(context.getExternalFilesDir(null), "onboarding-listening-${if (reduceMotion) "reduced" else "motion"}.png")
                 .outputStream().use { image.compress(Bitmap.CompressFormat.PNG, 100, it) }
         }
         rule.onNodeWithText("Continue").performClick()
         rule.onNodeWithContentDescription("Previous setup step").performClick()
-        rule.onNodeWithText("Listening speed · 1.25×").assertExists()
+        rule.onNodeWithContentDescription("Listening speed · 1.25×").assertExists()
         rule.onNodeWithText("Continue").performClick()
         rule.onNodeWithText("Continue").performClick()
         rule.onNode(hasSetTextAction()).performScrollTo().performTextInput("Ama")
-        rule.onNodeWithText("Finish setup").performClick()
+        rule.onNodeWithText("Open my library").performClick()
         rule.runOnIdle {
             assertTrue(completed)
             assertEquals("Ama", savedName)

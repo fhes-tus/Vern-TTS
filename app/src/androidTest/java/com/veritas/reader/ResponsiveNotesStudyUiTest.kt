@@ -90,8 +90,8 @@ class ResponsiveNotesStudyUiTest {
             }
         } }
         val review = rule.onNodeWithTag("study-review-panel").fetchSemanticsNode().boundsInRoot
-        val decks = rule.onNodeWithTag("study-decks-panel").fetchSemanticsNode().boundsInRoot
-        assertTrue("Wide Study panels use the available horizontal space", review.right <= decks.left + 1 && kotlin.math.abs(review.top - decks.top) < 2)
+        val make = rule.onNodeWithTag("study-ai-workspace").fetchSemanticsNode().boundsInRoot
+        assertTrue("Wide Study panels use the available horizontal space", review.right <= make.left + 1 && make.top < review.bottom)
         capture("study-expanded")
         rule.runOnIdle { narrow = true }
         rule.onNodeWithTag("study-material-Flashcards").performScrollTo().assertIsDisplayed().performClick()
@@ -110,11 +110,11 @@ class ResponsiveNotesStudyUiTest {
         openFlashcardCollection()
         rule.onNodeWithTag("study-deck-s0").assertExists()
         rule.runOnIdle { wide = true }
-        rule.onNodeWithTag("study-layout-4").assertExists()
+        rule.onNodeWithTag("study-layout-2").assertExists()
         val first = rule.onNodeWithTag("study-deck-s0").fetchSemanticsNode().boundsInRoot
-        val fourth = rule.onNodeWithTag("study-deck-s3").fetchSemanticsNode().boundsInRoot
-        assertEquals(first.top, fourth.top, 2f)
-        assertTrue(first.right < fourth.left)
+        val second = rule.onNodeWithTag("study-deck-s1").fetchSemanticsNode().boundsInRoot
+        assertEquals(first.top, second.top, 2f)
+        assertTrue(first.right < second.left)
         capture("study-decks-expanded")
     }
 
@@ -222,9 +222,6 @@ class ResponsiveNotesStudyUiTest {
             assertEquals("n0", noteOpened)
             captureWindow("live-window", "notes")
             rule.onNodeWithContentDescription("Study").performClick()
-            val title = rule.onNodeWithTag("study-title").fetchSemanticsNode().boundsInRoot
-            val streak = rule.onNodeWithTag("study-streak").fetchSemanticsNode().boundsInRoot
-            assertTrue("Study title and streak remain separate", title.right <= streak.left + 1 || title.bottom <= streak.top + 1)
             rule.onNodeWithTag("study-review-panel").assertExists()
             captureWindow("live-window", "study")
             openFlashcardCollection()

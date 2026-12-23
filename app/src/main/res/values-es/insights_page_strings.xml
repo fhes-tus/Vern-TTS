@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="ins_week">"Semana"</string>
+    <string name="ins_later">"Después"</string>
+    <string name="ins_up_on_before">"▲ %1$s respecto al anterior"</string>
+    <string name="ins_down_on_before">"▼ %1$s respecto al anterior"</string>
+    <string name="ins_same_point">"Comparado hasta el mismo día"</string>
+    <string name="ins_goals">"Objetivos"</string>
+    <string name="ins_long_goal">"Objetivo a largo plazo"</string>
+    <string name="ins_fewer">"Menos"</string>
+    <string name="ins_more">"Más"</string>
+    <string name="ins_rest_day">"Día de descanso, la racha sigue"</string>
+    <string name="ins_restored_day">"Día recuperado, la racha sigue"</string>
+    <string name="ins_books_count">"Libros: %1$s · Terminados: %2$s"</string>
+    <string name="ins_sort_recent">"Leídos hace poco"</string>
+    <string name="ins_sort_time">"Más tiempo"</string>
+    <string name="ins_no_books_match">"No hay libros aquí"</string>
+    <string name="ins_all_sessions">"Ver todo"</string>
+    <string name="ins_not_finished">"Marcar como no terminado"</string>
+    <string name="ins_finish_date">"Cambiar la fecha de fin"</string>
+    <string name="ins_timer_on">"Temporizador activo: %1$s"</string>
+    <string name="ins_edited">"editado"</string>
+    <string name="ins_by_hand">"añadido a mano"</string>
+    <string name="ins_not_counted">"no se cuenta"</string>
+    <string name="ins_yesterday">"Ayer"</string>
+    <string name="ins_day">"Día"</string>
+    <string name="ins_history_empty">"Aún no hay nada. Lo que leas o escuches aparece después de un minuto."</string>
+    <string name="ins_change_time">"Cambiar el tiempo"</string>
+    <string name="ins_minutes">"Minutos"</string>
+    <string name="ins_leave_out">"No contar en los totales"</string>
+    <string name="ins_use_measured">"Volver al tiempo medido: %1$s"</string>
+    <string name="ins_delete_session">"Eliminar esta sesión"</string>
+    <string name="ins_add_session">"Añadir una sesión"</string>
+    <string name="ins_timer_settings">"Ajustes del temporizador"</string>
+    <string name="ins_timer_only">"Contar la lectura solo con temporizador"</string>
+    <string name="ins_timer_only_detail">"Inicia el temporizador desde un libro en Libros. Escuchar siempre cuenta."</string>
+    <string name="ins_idle">"Dejar de contar tras"</string>
+    <string name="ins_idle_detail">"Es el tiempo que una página puede estar abierta sin tocarla. Elige más si tus páginas son largas."</string>
+    <string name="recently_opened">"Abiertos hace poco"</string>
+    <string name="ins_shelf_note">"Cuanto más alto es el libro, más tiempo le dedicaste."</string>
+    <string name="ins_last_days">"Últimos 7 días"</string>
+</resources>

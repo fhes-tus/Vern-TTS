@@ -1,5 +1,6 @@
 package com.veritas.reader
 
+import androidx.compose.foundation.layout.navigationBarsPadding
 import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -168,7 +169,9 @@ internal fun SyncAndBackupCenterDialog(
         }
     }
 
-    FullScreenSettingsScaffold(menuString(R.string.bk_title), onDismiss) {
+    com.veritas.reader.ui.screens.SettingsPage(menuString(R.string.bk_title), onDismiss, overlay = {
+        com.veritas.reader.ui.screens.VernTipCard(com.veritas.reader.ui.screens.VernTip.BACKUP, here = sheet == null, Modifier.align(Alignment.BottomCenter).navigationBarsPadding())
+    }) {
         if (overview != null) BackupPanel(
             health = if (requestFailed) BackupHealth.FAILED else backupHealth(files.firstOrNull()?.date, overview.lastResult, working),
             latest = files.firstOrNull()?.date?.format(dates),

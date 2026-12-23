@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="ins_week">"सप्ताह"</string>
+    <string name="ins_later">"बाद में"</string>
+    <string name="ins_up_on_before">"▲ पिछली अवधि से %1$s ज़्यादा"</string>
+    <string name="ins_down_on_before">"▼ पिछली अवधि से %1$s कम"</string>
+    <string name="ins_same_point">"उसी दिन तक की तुलना"</string>
+    <string name="ins_goals">"लक्ष्य"</string>
+    <string name="ins_long_goal">"लंबे समय का लक्ष्य"</string>
+    <string name="ins_fewer">"कम"</string>
+    <string name="ins_more">"ज़्यादा"</string>
+    <string name="ins_rest_day">"आराम का दिन, सिलसिला जारी"</string>
+    <string name="ins_restored_day">"बहाल किया दिन, सिलसिला जारी"</string>
+    <string name="ins_books_count">"किताबें: %1$s · पूरी: %2$s"</string>
+    <string name="ins_sort_recent">"हाल में पढ़ी"</string>
+    <string name="ins_sort_time">"सबसे ज़्यादा समय"</string>
+    <string name="ins_no_books_match">"यहाँ कोई किताब नहीं"</string>
+    <string name="ins_all_sessions">"सभी देखें"</string>
+    <string name="ins_not_finished">"अधूरी चिह्नित करें"</string>
+    <string name="ins_finish_date">"पूरा करने की तारीख बदलें"</string>
+    <string name="ins_timer_on">"टाइमर चालू: %1$s"</string>
+    <string name="ins_edited">"बदला गया"</string>
+    <string name="ins_by_hand">"हाथ से जोड़ा"</string>
+    <string name="ins_not_counted">"गिना नहीं गया"</string>
+    <string name="ins_yesterday">"कल"</string>
+    <string name="ins_day">"दिन"</string>
+    <string name="ins_history_empty">"अभी यहाँ कुछ नहीं है। पढ़ना और सुनना एक मिनट बाद दिखता है।"</string>
+    <string name="ins_change_time">"समय बदलें"</string>
+    <string name="ins_minutes">"मिनट"</string>
+    <string name="ins_leave_out">"कुल में न गिनें"</string>
+    <string name="ins_use_measured">"मापा गया समय फिर लें: %1$s"</string>
+    <string name="ins_delete_session">"यह सत्र हटाएँ"</string>
+    <string name="ins_add_session">"सत्र जोड़ें"</string>
+    <string name="ins_timer_settings">"टाइमर सेटिंग"</string>
+    <string name="ins_timer_only">"सिर्फ़ टाइमर से पढ़ना गिनें"</string>
+    <string name="ins_timer_only_detail">"“किताबें” में किसी किताब से टाइमर शुरू करें। सुनना हमेशा गिना जाता है।"</string>
+    <string name="ins_idle">"इसके बाद गिनना बंद करें"</string>
+    <string name="ins_idle_detail">"बिना छुए कोई पेज इतनी देर खुला रह सकता है। पेज लंबे हों तो ज़्यादा चुनें।"</string>
+    <string name="recently_opened">"हाल में खोली गई"</string>
+    <string name="ins_shelf_note">"किताब जितनी ऊँची, उस पर आपने उतना ज़्यादा समय दिया।"</string>
+    <string name="ins_last_days">"पिछले 7 दिन"</string>
+</resources>

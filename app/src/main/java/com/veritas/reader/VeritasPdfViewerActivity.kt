@@ -1,9 +1,11 @@
 package com.veritas.reader
 
+import androidx.compose.foundation.layout.wrapContentWidth
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.navigationBarsPadding
 import android.animation.ValueAnimator
 import android.content.Context
 import android.content.Intent
-import android.content.pm.ActivityInfo
 import android.graphics.Color
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
@@ -173,26 +175,20 @@ class VeritasPdfViewerActivity : AppCompatActivity() {
             }
             viewerFragment = fragment
             schedulePdfViewLookup(fragment)
-            showPdfGesturesPopupIfNeeded()
+            showOriginalTip()
         }.onFailure { error ->
             showFallback(getString(R.string.ov_pdf_failed))
         }
     }
 
-    private fun showPdfGesturesPopupIfNeeded() {
-        if (com.veritas.reader.ui.screens.VernActionHintManager.isDismissed(this, "pdf_gestures_hint")) return
+    private fun showOriginalTip() {
+        if (com.veritas.reader.ui.screens.VernTips.seen(this, com.veritas.reader.ui.screens.VernTip.ORIGINAL)) return
         val parent = findViewById<ViewGroup>(android.R.id.content) ?: return
         val host = androidx.compose.ui.platform.ComposeView(this).apply {
             setViewCompositionStrategy(androidx.compose.ui.platform.ViewCompositionStrategy.DisposeOnViewTreeLifecycleDestroyed)
         }
-        fun dismiss() {
-            parent.removeView(host)
-            host.disposeComposition()
-        }
-        parent.addView(host, ViewGroup.LayoutParams(
-            ViewGroup.LayoutParams.MATCH_PARENT,
-            ViewGroup.LayoutParams.MATCH_PARENT
-        ))
+        parent.addView(host, android.widget.FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
+            ViewGroup.LayoutParams.WRAP_CONTENT, android.view.Gravity.BOTTOM))
         host.setContent {
             val settings = pdfChromeSettings
             androidx.compose.material3.MaterialTheme(
@@ -200,37 +196,8 @@ class VeritasPdfViewerActivity : AppCompatActivity() {
                 typography = com.veritas.reader.ui.veritasTypography(com.veritas.reader.ui.VeritasUiFont.fromId(settings.uiFontId)),
                 shapes = veritasPackShapes(settings.themePackId)
             ) {
-                androidx.compose.foundation.layout.Box(
-                    modifier = androidx.compose.ui.Modifier
-                        .fillMaxSize()
-                        .padding(24.dp),
-                    contentAlignment = androidx.compose.ui.Alignment.Center
-                ) {
-                    com.veritas.reader.ui.screens.VernGesturePopupCard(
-                        title = com.veritas.reader.ui.screens.menuString(R.string.hint_pdf_gestures),
-                        items = listOf(
-                            com.veritas.reader.ui.screens.VernHintGestureItem(
-                                icon = androidx.compose.material.icons.Icons.Outlined.TouchApp,
-                                title = com.veritas.reader.ui.screens.menuString(R.string.hint_single_tap),
-                                description = com.veritas.reader.ui.screens.menuString(R.string.hint_toggle_reading_bars)
-                            ),
-                            com.veritas.reader.ui.screens.VernHintGestureItem(
-                                icon = androidx.compose.material.icons.Icons.Outlined.TouchApp,
-                                title = com.veritas.reader.ui.screens.menuString(R.string.hint_long_press_passage),
-                                description = com.veritas.reader.ui.screens.menuString(R.string.hint_read_from_selection)
-                            )
-                        ),
-                        onDismissCurrent = {
-                            com.veritas.reader.ui.screens.VernActionHintManager.dismissForSession("pdf_gestures_hint")
-                            dismiss()
-                        },
-                        onDismissPermanently = {
-                            com.veritas.reader.ui.screens.VernActionHintManager.dismissPermanently(this@VeritasPdfViewerActivity, "pdf_gestures_hint")
-                            dismiss()
-                        },
-                        modifier = androidx.compose.ui.Modifier.widthIn(max = 420.dp)
-                    )
-                }
+                com.veritas.reader.ui.screens.VernTipCard(com.veritas.reader.ui.screens.VernTip.ORIGINAL, here = true,
+                    androidx.compose.ui.Modifier.fillMaxWidth().wrapContentWidth().navigationBarsPadding().padding(bottom = 88.dp))
             }
         }
     }
@@ -403,11 +370,7 @@ class VeritasPdfViewerActivity : AppCompatActivity() {
     }
 
     internal fun rotateViewer() {
-        requestedOrientation = if (resources.configuration.orientation == android.content.res.Configuration.ORIENTATION_LANDSCAPE) {
-            ActivityInfo.SCREEN_ORIENTATION_PORTRAIT
-        } else {
-            ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE
-        }
+        requestedOrientation = com.veritas.reader.ui.screens.turnedOver(resources.configuration.orientation)
     }
 
     override fun onConfigurationChanged(newConfig: android.content.res.Configuration) {
@@ -722,6 +685,7 @@ class VeritasPdfViewerActivity : AppCompatActivity() {
         chromeVisible = true
         toolbarChrome?.let { animateChrome(it, offscreenY = -it.height.toFloat()) }
         bottomChrome?.let { animateDock(it) }
+        moveEditButton()
         chromeHideJob?.cancel()
         if (!keepVisible) scheduleChromeAutoHide()
     }
@@ -734,6 +698,13 @@ class VeritasPdfViewerActivity : AppCompatActivity() {
         chromeVisible = false
         toolbarChrome?.let { animateChrome(it, offscreenY = -it.height.toFloat()) }
         bottomChrome?.let { animateDock(it) }
+        moveEditButton()
+    }
+
+    /** The viewer's own pencil stands where the dock does, so it leaves while the bars are here. */
+    private fun moveEditButton() {
+        val pencil = viewerFragment?.view?.findViewById<View>(androidx.pdf.viewer.fragment.R.id.toolBoxView) ?: return
+        pencil.animate().translationY(if (chromeVisible) pencil.height * 2f else 0f).setDuration(if (pdfChromeSettings.reduceMotion) 0L else 155L).start()
     }
 
     /** The dock leaves downwards, or to the right while it stands upright in landscape. */

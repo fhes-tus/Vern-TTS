@@ -74,21 +74,11 @@
     <string name="l10n_capture_one_good_idea" formatted="false">"Captura una buena idea"</string>
     <string name="l10n_make_a_little_space_to_begin" formatted="false">"Haz espacio para empezar"</string>
     <string name="l10n_ideas_become_clearer_when_you_give_them_a_little_room_keep_the_wo" formatted="false">"Las ideas se aclaran cuando les das espacio.\nGuarda las palabras que importan.\n\nDeja sitio para la próxima idea."</string>
-    <string name="l10n_pinch_in_out" formatted="false">"Pellizcar para ampliar"</string>
-    <string name="l10n_quickly_resize_reading_text" formatted="false">"Cambiar rápidamente el tamaño del texto"</string>
-    <string name="l10n_double_tap_sentence" formatted="false">"Tocar dos veces una frase"</string>
-    <string name="l10n_start_voice_reading_from_that_exact_line" formatted="false">"Leer en voz alta desde esa línea"</string>
-    <string name="l10n_long_press_text" formatted="false">"Mantener pulsado el texto"</string>
-    <string name="l10n_select_words_for_translation_notes_or_search" formatted="false">"Seleccionar palabras para traducir, anotar o buscar"</string>
     <string name="l10n_ai_study_tools" formatted="false">"Herramientas de estudio con IA"</string>
     <string name="l10n_smart_outline" formatted="false">"Esquema inteligente"</string>
     <string name="l10n_bookmarked" formatted="false">"Marcado"</string>
     <string name="l10n_neon" formatted="false">"Neón"</string>
     <string name="l10n_in_progress" formatted="false">"En curso"</string>
-    <string name="l10n_manual_entry" formatted="false">"Entrada manual"</string>
-    <string name="l10n_excluded_from_totals" formatted="false">"Excluido de totales"</string>
-    <string name="l10n_your_reading_shelf" formatted="false">"Tu estante de lectura"</string>
     <string name="l10n_books" formatted="false">"Libros"</string>
-    <string name="l10n_with_activity" formatted="false">"Con actividad"</string>
     <string name="l10n_reading_timer" formatted="false">"Temporizador de lectura"</string>
 </resources>

@@ -55,6 +55,8 @@ data class ReaderSettings(
     val amoledMode: Boolean = false,
     // Contextual gestures: show helpful tips from time to time (pinch, double tap, long press)
     val showGestureTips: Boolean = true,
+    /** Two pages side by side, on a tablet held sideways. */
+    val twoPages: Boolean = true,
     val launcherPalette: String = "indigo",
     val splashAnimation: String = "bloom",
     val scatteredCards: Boolean = false,
@@ -92,6 +94,7 @@ data class ReaderSettings(
         .put("paperToneMode", paperToneMode)
         .put("amoledMode", amoledMode)
         .put("showGestureTips", showGestureTips)
+        .put("twoPages", twoPages)
         .put("launcherPalette", launcherPalette)
         .put("splashAnimation", splashAnimation)
         .put("scatteredCards", scatteredCards)
@@ -140,6 +143,7 @@ data class ReaderSettings(
                 paperToneMode = obj.optString("paperToneMode", "active_theme"),
                 amoledMode = obj.optBoolean("amoledMode", false),
                 showGestureTips = obj.optBoolean("showGestureTips", true),
+                twoPages = obj.optBoolean("twoPages", true),
                 launcherPalette = obj.optString("launcherPalette", "indigo").takeIf { it in VernCustomization.paletteIds } ?: "indigo",
                 splashAnimation = obj.optString("splashAnimation", "bloom").takeIf { it in listOf("bloom", "fade", "rise", "none") } ?: "bloom",
                 scatteredCards = obj.optBoolean("scatteredCards", false),
@@ -627,9 +631,15 @@ object ReaderTrackerMath {
     }
 
     /** One pass from the first reading day to the last; walking back from every day took seconds with years of reading. */
-    fun longestStreak(openDateKeys: Set<String>): Int {
+    fun longestStreak(openDateKeys: Set<String>): Int = runs(openDateKeys).first
+
+    /** The free rest days that kept a run alive. */
+    fun restDays(openDateKeys: Set<String>): Set<String> = runs(openDateKeys).second
+
+    private fun runs(openDateKeys: Set<String>): Pair<Int, Set<String>> {
         val days = parsed(openDateKeys)
-        val first = days.minOrNull() ?: return 0
+        val rests = HashSet<String>()
+        val first = days.minOrNull() ?: return 0 to rests
         val last = days.max()
         var longest = 0
         var run = 0
@@ -638,12 +648,12 @@ object ReaderTrackerMath {
         while (!day.isAfter(last)) {
             when {
                 day in days -> { run += 1; longest = maxOf(longest, run) }
-                run > 0 && day.plusDays(1) in days && restedWeeks.add(weekOf(day)) -> Unit
+                run > 0 && day.plusDays(1) in days && restedWeeks.add(weekOf(day)) -> rests += day.toString()
                 else -> { run = 0; restedWeeks.clear() }
             }
             day = day.plusDays(1)
         }
-        return longest
+        return longest to rests
     }
 
     /**
@@ -683,6 +693,12 @@ object ReaderTrackerMath {
 
     /** A book is finished once its last sentence is reached, read or heard. */
     fun reachesEnd(index: Int, count: Int): Boolean = count > 0 && index >= count - 1
+
+    /**
+     * Whether [spentMillis] is enough to have read a book of [charCount] characters, at the fastest skim that counts as
+     * reading ([ReadingPace], 900 words a minute).
+     */
+    fun readRatherThanSkipped(spentMillis: Long, charCount: Int): Boolean = spentMillis >= charCount / 5 / 900.0 * 60_000
 
     /** The date of a finish recorded after the fact, which nobody knows. */
     const val UNKNOWN_FINISH = 0L

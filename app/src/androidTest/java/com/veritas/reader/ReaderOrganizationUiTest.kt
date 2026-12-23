@@ -63,14 +63,7 @@ class ReaderOrganizationUiTest {
         rule.onNodeWithText("Reading layout: Page swipe").performClick()
         rule.onNodeWithText("Vertical scroll").performClick()
         rule.onNodeWithText("Reading layout: Vertical scroll").assertExists()
-        rule.onNodeWithText("Swipe effect: Slide").performClick()
-        rule.onNodeWithText("Page curl").performClick()
-        rule.onNodeWithText("Swipe effect: Page curl").assertExists()
-        rule.runOnIdle {
-            val restored = ReaderSettings.fromJson(settings.toJson())
-            assertEquals("scroll", restored.readingLayout)
-            assertEquals("flip", restored.pageTurnStyle)
-        }
+        rule.runOnIdle { assertEquals("scroll", ReaderSettings.fromJson(settings.toJson()).readingLayout) }
     }
 
     @Test fun funkyCardsReachAddedTilesAndStudyMaterialsAndRespectSelectionAndContrast() {
@@ -97,7 +90,11 @@ class ReaderOrganizationUiTest {
             assertNotEquals("Added grid must respond to Funky cards", straightTile, funkyTile)
             capture("funky-added")
             rule.runOnIdle { selectionMode = true }
-            assertEquals(straightTile, rule.onAllNodesWithText(book.title).onLast().fetchSemanticsNode().boundsInRoot.size)
+            // Choosing hides the tile's menu, so its straight size is measured again.
+            val chosenTile = rule.onAllNodesWithText(book.title).onLast().fetchSemanticsNode().boundsInRoot.size
+            rule.runOnIdle { VeritasThemeState.scatteredCards = false }
+            assertEquals(chosenTile, rule.onAllNodesWithText(book.title).onLast().fetchSemanticsNode().boundsInRoot.size)
+            rule.runOnIdle { VeritasThemeState.scatteredCards = true }
             rule.onNodeWithTag("study-material-Flashcards").performScrollTo()
             val funkyStudy = rule.onNodeWithTag("study-material-Flashcards").fetchSemanticsNode().boundsInRoot.size
             capture("funky-study")

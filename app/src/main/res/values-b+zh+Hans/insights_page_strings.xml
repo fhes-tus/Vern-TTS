@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="ins_week">"周"</string>
+    <string name="ins_later">"之后"</string>
+    <string name="ins_up_on_before">"▲ 比上一期多 %1$s"</string>
+    <string name="ins_down_on_before">"▼ 比上一期少 %1$s"</string>
+    <string name="ins_same_point">"截至同一天的比较"</string>
+    <string name="ins_goals">"目标"</string>
+    <string name="ins_long_goal">"长期目标"</string>
+    <string name="ins_fewer">"少"</string>
+    <string name="ins_more">"多"</string>
+    <string name="ins_rest_day">"休息日，连续记录保留"</string>
+    <string name="ins_restored_day">"已恢复的日子，连续记录保留"</string>
+    <string name="ins_books_count">"书籍：%1$s · 已读完：%2$s"</string>
+    <string name="ins_sort_recent">"最近阅读"</string>
+    <string name="ins_sort_time">"时间最多"</string>
+    <string name="ins_no_books_match">"这里没有书"</string>
+    <string name="ins_all_sessions">"查看全部"</string>
+    <string name="ins_not_finished">"标记为未读完"</string>
+    <string name="ins_finish_date">"更改读完日期"</string>
+    <string name="ins_timer_on">"计时中：%1$s"</string>
+    <string name="ins_edited">"已修改"</string>
+    <string name="ins_by_hand">"手动添加"</string>
+    <string name="ins_not_counted">"未计入"</string>
+    <string name="ins_yesterday">"昨天"</string>
+    <string name="ins_day">"日期"</string>
+    <string name="ins_history_empty">"这里还没有内容。阅读或收听满一分钟后会显示。"</string>
+    <string name="ins_change_time">"更改时间"</string>
+    <string name="ins_minutes">"分钟"</string>
+    <string name="ins_leave_out">"不计入总数"</string>
+    <string name="ins_use_measured">"恢复测得的时间：%1$s"</string>
+    <string name="ins_delete_session">"删除此记录"</string>
+    <string name="ins_add_session">"添加记录"</string>
+    <string name="ins_timer_settings">"计时设置"</string>
+    <string name="ins_timer_only">"仅在计时时统计阅读"</string>
+    <string name="ins_timer_only_detail">"在“书籍”中为一本书开始计时。收听始终会统计。"</string>
+    <string name="ins_idle">"多久后停止统计"</string>
+    <string name="ins_idle_detail">"页面在不触碰的情况下可保持多久。如果页面内容较长，请选长一些。"</string>
+    <string name="recently_opened">"最近打开"</string>
+    <string name="ins_shelf_note">"书越高，你花在它上面的时间越多。"</string>
+    <string name="ins_last_days">"最近 7 天"</string>
+</resources>

@@ -1,45 +1,48 @@
 package com.veritas.reader.ui.screens
 
 import androidx.activity.compose.BackHandler
-import androidx.annotation.OptIn
 import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.expandHorizontally
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
-import androidx.compose.animation.slideInHorizontally
-import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.animation.shrinkHorizontally
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
-import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.interaction.MutableInteractionSource
-import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
-import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.pager.HorizontalPager
+import androidx.compose.foundation.pager.PagerState
+import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.automirrored.filled.ArrowForward
 import androidx.compose.material.icons.automirrored.filled.MenuBook
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Language
@@ -47,20 +50,20 @@ import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Stop
 import androidx.compose.material.icons.outlined.PictureAsPdf
 import androidx.compose.material.icons.outlined.School
-import androidx.compose.material3.*
-import com.veritas.reader.ui.kit.DropdownMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.runtime.*
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -68,33 +71,35 @@ import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.StrokeCap
-import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.layout.layout
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.LiveRegionMode
-import androidx.compose.ui.semantics.ProgressBarRangeInfo
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
-import androidx.compose.ui.semantics.progressBarRangeInfo
+import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.semantics.setProgress
-import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
-import com.veritas.reader.BrandMark
 import com.veritas.reader.R
 import com.veritas.reader.TutorialSpeaker
 import com.veritas.reader.VeritasPackStyle
 import com.veritas.reader.ui.LocalVeritasMotion
+import com.veritas.reader.ui.ReadingInterestOption
 import com.veritas.reader.ui.ReadingInterestOptions
 import com.veritas.reader.ui.VeritasMotion
 import com.veritas.reader.ui.kit.Button
-import com.veritas.reader.ui.kit.FilledTonalButton
+import com.veritas.reader.ui.kit.DropdownMenuItem
 import com.veritas.reader.ui.kit.FilledTonalIconButton
 import com.veritas.reader.ui.kit.FilterChip
 import com.veritas.reader.ui.kit.OutlinedTextField
@@ -103,12 +108,22 @@ import com.veritas.reader.ui.kit.TextButton
 import com.veritas.reader.ui.pressScale
 import com.veritas.reader.ui.rememberPlaybackWavePhase
 import java.util.Locale
+import kotlin.math.abs
+import kotlin.math.roundToInt
 import kotlin.math.sin
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 
-private enum class SetupPage { WELCOME, READING, LISTENING, STUDY, READY }
+private enum class SetupPage(val art: Int, val title: Int, val body: Int) {
+    WELCOME(R.drawable.vern_setup_read, R.string.vern_setup_welcome, R.string.vern_setup_welcome_body),
+    READING(R.drawable.vern_setup_bookshelf, R.string.vern_setup_reading, R.string.vern_setup_reading_body),
+    LISTENING(R.drawable.vern_setup_ready, R.string.vern_setup_listen, R.string.vern_setup_listen_body), // The headphones.
+    STUDY(R.drawable.vern_setup_study, R.string.vern_setup_study, R.string.vern_setup_study_body),
+    READY(R.drawable.vern_setup_listen, R.string.vern_setup_ready, R.string.vern_setup_ready_body)
+}
 
-private val SetupGutter = 20.dp
+private val SetupGutter = 24.dp
+private val SetupTopBar = 56.dp
 private const val SetupArtRatio = 9f / 6f
 internal val OnboardingPaper = androidx.compose.ui.graphics.Color(0xFFF8F9F8)
 
@@ -121,6 +136,12 @@ private val setupAssistants = linkedMapOf(
     "grok" to "Grok"
 )
 
+/**
+ * First start: five pages of one plan, so the picture, title and button keep their places (owner approved, 22 December 2026):
+ * the picture, a centred title and one line, the page's choice, the dots and the button. On a wide window the picture
+ * stands left of the rest. The pages follow the finger, and everything on them moves with the swipe itself, so a page can
+ * be turned back halfway.
+ */
 @Composable
 fun RevampedOnboardingFlow(
     initialUserName: String,
@@ -135,12 +156,9 @@ fun RevampedOnboardingFlow(
     val context = LocalContext.current
     val focusManager = LocalFocusManager.current
     val reduceMotion = LocalVeritasMotion.current.reduceMotion
-    val direction = if (LocalLayoutDirection.current == LayoutDirection.Ltr) 1 else -1
-    val slideDistance = with(LocalDensity.current) { 22.dp.roundToPx() } * direction
-    val fade = VeritasMotion.effects<Float>()
-    val slide = VeritasMotion.spatial<IntOffset>()
+    val scope = rememberCoroutineScope()
+    val pager = rememberPagerState { SetupPage.entries.size }
 
-    var step by rememberSaveable { mutableIntStateOf(0) }
     var name by rememberSaveable {
         mutableStateOf(initialUserName.takeUnless { it.equals("Reader", true) }.orEmpty())
     }
@@ -150,186 +168,154 @@ fun RevampedOnboardingFlow(
     var assistant by rememberSaveable { mutableStateOf(initialAiAssistant.ifBlank { "chooser" }) }
     var rate by rememberSaveable { mutableFloatStateOf(initialRate.coerceIn(.5f, 2f)) }
     var finishing by remember { mutableStateOf(false) }
-    val currentPage = SetupPage.entries[step]
-    val continueInteraction = remember { MutableInteractionSource() }
+    val step = pager.targetPage
+    val last = step == SetupPage.entries.lastIndex
 
     DisposableEffect(context) {
         TutorialSpeaker.init(context)
         onDispose { TutorialSpeaker.shutdown() }
     }
-
-    fun leavePage() {
+    LaunchedEffect(step) {
         focusManager.clearFocus()
         TutorialSpeaker.stop()
     }
 
-    fun previous() {
-        if (step > 0 && !finishing) {
-            leavePage()
-            step--
+    // The first page rises in; with reduced motion every page fades in instead of sliding.
+    val entry = remember { Animatable(0f) }
+    val rise = if (reduceMotion) VeritasMotion.effectsSlow<Float>() else VeritasMotion.spatialSlow<Float>()
+    LaunchedEffect(Unit) { entry.animateTo(1f, rise) }
+    val turn = VeritasMotion.spatialSlow<Float>()
+    fun goTo(page: Int) {
+        if (finishing || page !in SetupPage.entries.indices) return
+        scope.launch {
+            if (reduceMotion) {
+                entry.snapTo(0f)
+                pager.scrollToPage(page)
+                entry.animateTo(1f, rise)
+            } else pager.animateScrollToPage(page, animationSpec = turn)
         }
     }
 
-    BackHandler { previous() }
+    BackHandler { goTo(step - 1) }
 
     OnboardingSurface(modifier) {
-        Box(
-            Modifier.statusBarsPadding().navigationBarsPadding().imePadding(),
-            contentAlignment = Alignment.TopCenter
-        ) {
-            Column(
-                Modifier.widthIn(max = 560.dp).fillMaxSize()
-            ) {
-                Row(
-                    Modifier.fillMaxWidth().padding(horizontal = SetupGutter).heightIn(min = 56.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.SpaceBetween
-                ) {
-                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                        BrandMark(Modifier.clearAndSetSemantics {}, compact = true, size = 22.dp)
-                        Text(menuString(R.string.app_name), style = MaterialTheme.typography.titleLarge)
+        BoxWithConstraints(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
+            // Decided before the keyboard takes its room, or typing a name would switch the plan.
+            val wide = maxWidth > maxHeight && maxWidth >= 600.dp
+            var footHeight by remember { mutableIntStateOf(0) }
+            val foot = with(LocalDensity.current) { footHeight.toDp() }
+            Box(Modifier.widthIn(max = if (wide) 1040.dp else 560.dp).fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing).imePadding()) {
+                HorizontalPager(pager, Modifier.fillMaxSize(), beyondViewportPageCount = 1, userScrollEnabled = !finishing) { index ->
+                    val page = SetupPage.entries[index]
+                    val active = index == step && !finishing
+                    SetupPageFrame(page, wide, foot, active, pager, { maxOf(abs(pager.away(index)), 1f - entry.value) }) {
+                        when (page) {
+                            SetupPage.WELCOME -> Unit
+                            SetupPage.READING -> SetupReadingInterests(interest, active) { interest = it }
+                            SetupPage.LISTENING -> SetupListening(rate, initialPitch, active) { rate = it }
+                            SetupPage.STUDY -> SetupAssistant(assistant, active) { assistant = it }
+                            SetupPage.READY -> OutlinedTextField(
+                                value = name,
+                                onValueChange = { name = it.take(48) },
+                                enabled = active,
+                                label = { Text(menuString(R.string.ui_your_name_optional)) },
+                                singleLine = true,
+                                modifier = Modifier.fillMaxWidth())
+                        }
                     }
-                    if (currentPage != SetupPage.READY) {
-                        TextButton(
-                            enabled = !finishing,
+                }
+                Row(Modifier.fillMaxWidth().height(SetupTopBar).padding(horizontal = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Spacer(Modifier.weight(1f))
+                    AnimatedVisibility(!last, enter = fadeIn(VeritasMotion.effects()), exit = fadeOut(VeritasMotion.effects())) {
+                        TextButton(enabled = !finishing, onClick = { finishing = true; onDismiss() }) { Text(menuString(R.string.ui_set_up_later)) }
+                    }
+                }
+                Column(
+                    Modifier.align(Alignment.BottomEnd).fillMaxWidth(if (wide) .5f else 1f).onSizeChanged { footHeight = it.height }
+                        .padding(horizontal = SetupGutter).padding(top = 12.dp, bottom = 16.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(16.dp)
+                ) {
+                    SetupDots(pager)
+                    val source = remember { MutableInteractionSource() }
+                    val label = when {
+                        finishing -> R.string.vern_setup_opening
+                        step == 0 -> R.string.vern_setup_begin
+                        last -> R.string.vern_setup_open
+                        else -> R.string.ui_continue
+                    }
+                    val fade = VeritasMotion.effects<Float>()
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        AnimatedVisibility(step > 0,
+                            enter = fadeIn(VeritasMotion.effects()) + expandHorizontally(VeritasMotion.spatial()),
+                            exit = fadeOut(VeritasMotion.effects()) + shrinkHorizontally(VeritasMotion.spatial())) {
+                            FilledTonalIconButton({ goTo(step - 1) }, Modifier.padding(end = 12.dp).size(52.dp), enabled = !finishing) {
+                                Icon(Icons.AutoMirrored.Filled.ArrowBack, menuString(R.string.ui_previous_setup_step))
+                            }
+                        }
+                        Button(
                             onClick = {
-                                finishing = true
-                                leavePage()
-                                onDismiss()
-                            }
-                        ) { Text(menuString(R.string.ui_set_up_later)) }
-                    }
-                }
-                Box(Modifier.padding(horizontal = SetupGutter)) { SetupProgress(step) }
-                BoxWithConstraints(Modifier.weight(1f).fillMaxWidth()) {
-                    val bodyHeight = maxHeight
-                    AnimatedContent(
-                        targetState = currentPage,
-                        modifier = Modifier.fillMaxSize().clipToBounds()
-                            .pointerInput(step, direction, finishing) {
-                                if (finishing) return@pointerInput
-                                var distance = 0f
-                                detectHorizontalDragGestures(
-                                    onDragStart = { distance = 0f },
-                                    onDragEnd = {
-                                        val travel = distance * direction
-                                        val threshold = 56.dp.toPx()
-                                        if (travel > threshold) previous()
-                                        if (travel < -threshold && step < SetupPage.entries.lastIndex) {
-                                            leavePage()
-                                            step++
-                                        }
-                                    },
-                                    onHorizontalDrag = { _, amount -> distance += amount }
-                                )
+                                if (!last) goTo(step + 1) else {
+                                    finishing = true
+                                    focusManager.clearFocus()
+                                    onComplete(name.trim().ifBlank { "Reader" }, interest, assistant, rate, initialPitch)
+                                }
                             },
-                        transitionSpec = {
-                            val offset = if (targetState > initialState) slideDistance else -slideDistance
-                            val enter = fadeIn(fade)
-                            val exit = fadeOut(fade)
-                            if (reduceMotion) {
-                                enter.togetherWith(exit).using(null)
-                            } else {
-                                (enter + slideInHorizontally(slide) { offset })
-                                    .togetherWith(exit + slideOutHorizontally(slide) { -offset })
-                                    .using(null)
-                            }
-                        },
-                        label = "Vern setup page"
-                    ) { page ->
-                        val active = page == currentPage && !finishing
-                        val pageSemantics = if (page == currentPage) Modifier else Modifier.clearAndSetSemantics {}
-                        Column(
-                            Modifier.fillMaxWidth().then(pageSemantics)
-                                .verticalScroll(rememberScrollState(), enabled = active)
-                                .heightIn(min = bodyHeight)
-                                .padding(vertical = 16.dp),
-                            verticalArrangement = Arrangement.spacedBy(
-                                16.dp,
-                                if (page == SetupPage.READING) Alignment.Top else Alignment.CenterVertically
-                            )
-                        ) {
-                            when (page) {
-                                SetupPage.WELCOME -> {
-                                    SetupHero(R.drawable.vern_setup_read)
-                                    SetupDetails(R.string.vern_setup_welcome, R.string.vern_setup_welcome_body)
-                                }
-                                SetupPage.READING -> {
-                                    SetupDetails(R.string.vern_setup_reading, R.string.vern_setup_reading_body)
-                                    SetupHero(R.drawable.vern_setup_bookshelf)
-                                    Box(Modifier.padding(horizontal = SetupGutter)) {
-                                        SetupReadingInterests(interest, active) { interest = it }
-                                    }
-                                }
-                                SetupPage.LISTENING -> {
-                                    SetupHero(R.drawable.vern_setup_listen)
-                                    SetupDetails(R.string.vern_setup_listen, R.string.vern_setup_listen_body) {
-                                        SetupListening(rate, initialPitch, active) { rate = it }
-                                    }
-                                }
-                                SetupPage.STUDY -> {
-                                    SetupHero(R.drawable.vern_setup_study)
-                                    SetupDetails(R.string.vern_setup_study, R.string.vern_setup_study_body) {
-                                        SetupAssistant(assistant, active) { assistant = it }
-                                    }
-                                }
-                                SetupPage.READY -> {
-                                    SetupHero(R.drawable.vern_setup_ready)
-                                    SetupDetails(R.string.vern_setup_ready, R.string.vern_setup_ready_body) {
-                                        OutlinedTextField(
-                                            value = name,
-                                            onValueChange = { name = it.take(48) },
-                                            enabled = active,
-                                            label = { Text(menuString(R.string.ui_your_name_optional)) },
-                                            singleLine = true,
-                                            modifier = Modifier.fillMaxWidth())
-                                    }
-                                }
-                            }
-                        }
-                    }
-                }
-                Spacer(Modifier.height(8.dp))
-                Row(
-                    Modifier.fillMaxWidth().padding(horizontal = SetupGutter, vertical = 12.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(12.dp)
-                ) {
-                    if (step > 0) {
-                        FilledTonalIconButton(
-                            onClick = ::previous,
                             enabled = !finishing,
-                            modifier = Modifier.size(52.dp)
+                            interactionSource = source,
+                            modifier = Modifier.weight(1f).heightIn(min = 52.dp).pressScale(source)
                         ) {
-                            Icon(Icons.AutoMirrored.Filled.ArrowBack, menuString(R.string.ui_previous_setup_step))
+                            AnimatedContent(label, transitionSpec = { fadeIn(fade) togetherWith fadeOut(fade) }, contentAlignment = Alignment.Center,
+                                label = "Setup button") { Text(menuString(it)) }
                         }
                     }
-                    Button(
-                        onClick = {
-                            leavePage()
-                            if (currentPage == SetupPage.READY) {
-                                finishing = true
-                                onComplete(name.trim().ifBlank { "Reader" }, interest, assistant, rate, initialPitch)
-                            } else {
-                                step++
-                            }
-                        },
-                        enabled = !finishing,
-                        interactionSource = continueInteraction,
-                        modifier = Modifier.weight(1f).heightIn(min = 52.dp).pressScale(continueInteraction)
-                    ) {
-                        Text(
-                            menuString(when {
-                                finishing -> R.string.vern_setup_opening
-                                currentPage == SetupPage.WELCOME -> R.string.vern_setup_begin
-                                currentPage == SetupPage.READY -> R.string.vern_setup_open
-                                else -> R.string.ui_continue
-                            }),
-                            modifier = Modifier.padding(end = 8.dp)
-                        )
-                        if (!finishing) Icon(Icons.AutoMirrored.Filled.ArrowForward, null, Modifier.size(18.dp))
-                    }
                 }
+            }
+        }
+    }
+}
+
+/** How many pages [page] is from the middle of the screen: above zero once it has been passed. */
+private fun PagerState.away(page: Int): Float = (currentPage - page) + currentPageOffsetFraction
+
+/** One page: [away] is 0 while it stands still and 1 when it is gone, and everything on it moves by that. */
+@Composable
+private fun SetupPageFrame(page: SetupPage, wide: Boolean, foot: androidx.compose.ui.unit.Dp, active: Boolean, pager: PagerState, away: () -> Float,
+    choice: @Composable () -> Unit) {
+    val reduceMotion = LocalVeritasMotion.current.reduceMotion
+    val towardsEnd = if (LocalLayoutDirection.current == LayoutDirection.Rtl) -1f else 1f
+    // Later parts start lower and fainter, so they come up one after another.
+    fun Modifier.rises(order: Int) = graphicsLayer {
+        val far = away()
+        alpha = (1f - far * (1f + order * .45f)).coerceIn(0f, 1f)
+        if (!reduceMotion) translationY = far * (18 + order * 26).dp.toPx()
+    }
+    val art = @Composable { room: Modifier ->
+        OnboardingArtwork(page.art, SetupArtRatio, room.testTag("onboarding-artwork").graphicsLayer {
+            // The picture moves slower than the words, which sets it further back.
+            if (!reduceMotion) translationX = towardsEnd * pager.away(page.ordinal) * size.width * .3f
+            alpha = 1f - away().coerceIn(0f, 1f) * .7f
+        }, shape = RectangleShape, paper = OnboardingPaper)
+    }
+    val words = @Composable {
+        Text(menuString(page.title), Modifier.rises(0).semantics { heading() }, style = MaterialTheme.typography.headlineMedium, textAlign = TextAlign.Center)
+        Text(menuString(page.body), Modifier.rises(1).padding(top = 8.dp), style = MaterialTheme.typography.bodyLarge, textAlign = TextAlign.Center,
+            color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Box(Modifier.rises(2).padding(top = 24.dp).fillMaxWidth(), contentAlignment = Alignment.Center) { choice() }
+    }
+    BoxWithConstraints(Modifier.fillMaxSize().clipToBounds().then(if (active) Modifier else Modifier.clearAndSetSemantics {})) {
+        if (wide) Row(Modifier.fillMaxSize(), verticalAlignment = Alignment.CenterVertically) {
+            Box(Modifier.weight(1f).fillMaxHeight().padding(vertical = 16.dp), Alignment.Center) {
+                art(Modifier.width(minOf(this@BoxWithConstraints.maxWidth / 2, (this@BoxWithConstraints.maxHeight - 32.dp) * SetupArtRatio)))
+            }
+            Column(Modifier.weight(1f).fillMaxHeight().padding(top = SetupTopBar, bottom = foot).verticalScroll(rememberScrollState(), enabled = active)
+                .padding(horizontal = SetupGutter), Arrangement.Center, Alignment.CenterHorizontally) { words() }
+        } else {
+            val artHeight = (maxHeight - SetupTopBar - foot) * .46f
+            val artWidth = minOf(maxWidth, artHeight * SetupArtRatio)
+            Column(Modifier.fillMaxSize().padding(top = SetupTopBar, bottom = foot).verticalScroll(rememberScrollState(), enabled = active),
+                horizontalAlignment = Alignment.CenterHorizontally) {
+                art(Modifier.width(artWidth))
+                Column(Modifier.padding(horizontal = SetupGutter).padding(top = 20.dp, bottom = 12.dp), horizontalAlignment = Alignment.CenterHorizontally) { words() }
             }
         }
     }
@@ -347,82 +333,65 @@ private fun OnboardingSurface(modifier: Modifier, content: @Composable () -> Uni
     }
 }
 
+/** One dot a page; the one for the page in view is long, and it stretches and shrinks with the swipe. */
 @Composable
-private fun SetupProgress(step: Int) {
-    val count = SetupPage.entries.size
+private fun SetupDots(pager: PagerState) {
     val colors = MaterialTheme.colorScheme
-    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Text(
-            menuString(R.string.l10n_dynamic_127, localizedUiValue(step + 1), localizedUiValue(count)),
-            modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
-            style = MaterialTheme.typography.labelMedium,
-            color = colors.onSurfaceVariant
-        )
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(5.dp)) {
-            repeat(count) { index ->
-                val color by animateColorAsState(
-                    targetValue = when {
-                        index == step -> colors.primary
-                        index < step -> colors.primary.copy(alpha = .55f)
-                        else -> colors.surfaceContainerHighest
-                    },
-                    animationSpec = VeritasMotion.effects(),
-                    label = "Setup progress segment"
-                )
-                Box(Modifier.weight(1f).height(4.dp).clip(CircleShape).background(color))
+    val count = SetupPage.entries.size
+    val label = menuString(R.string.l10n_dynamic_127, localizedUiValue(pager.targetPage + 1), localizedUiValue(count))
+    Row(Modifier.clearAndSetSemantics { contentDescription = label; liveRegion = LiveRegionMode.Polite }, Arrangement.spacedBy(8.dp)) {
+        repeat(count) { page ->
+            fun near() = (1f - abs(pager.away(page))).coerceIn(0f, 1f)
+            Box(
+                Modifier.layout { measurable, _ ->
+                    val dot = 8.dp.roundToPx()
+                    val wide = dot + (20.dp.toPx() * near()).roundToInt()
+                    measurable.measure(Constraints.fixed(wide, dot)).let { layout(wide, dot) { it.place(0, 0) } }
+                }.graphicsLayer { alpha = .3f + .7f * near() }.clip(CircleShape).background(colors.primary)
+            )
+        }
+    }
+}
+
+@Composable
+private fun SetupReadingInterests(interest: String, active: Boolean, onInterest: (String) -> Unit) {
+    val across = if (LocalDensity.current.fontScale > 1.3f) 1 else 2
+    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        ReadingInterestOptions.chunked(across).forEach { pair ->
+            Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min), Arrangement.spacedBy(12.dp)) {
+                pair.forEach { option ->
+                    InterestTile(option, interest == option.label, active, Modifier.weight(1f).fillMaxHeight()) { onInterest(option.label) }
+                }
             }
         }
     }
 }
 
+/** It presses in under the finger and fills with colour once chosen. */
 @Composable
-private fun SetupHero(image: Int) {
-    OnboardingArtwork(image, aspectRatio = SetupArtRatio, modifier = Modifier.testTag("onboarding-artwork"),
-        shape = RectangleShape, paper = OnboardingPaper)
-}
-
-@Composable
-private fun SetupDetails(title: Int, body: Int, content: @Composable ColumnScope.() -> Unit = {}) {
-    Column(
-        Modifier.fillMaxWidth().padding(horizontal = SetupGutter),
-        verticalArrangement = Arrangement.spacedBy(14.dp)
-    ) {
-        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            Text(
-                menuString(title),
-                style = MaterialTheme.typography.headlineLarge,
-                modifier = Modifier.semantics { heading() }
-            )
-            Text(
-                menuString(body),
-                style = MaterialTheme.typography.bodyLarge,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
-        }
-        content()
-    }
-}
-
-@Composable
-private fun SetupReadingInterests(interest: String, active: Boolean, onInterest: (String) -> Unit) = SheetGroup {
-    ReadingInterestOptions.forEach { option ->
-        ChoiceItem(option.label, option.detail, interest == option.label, leading = {
+private fun InterestTile(option: ReadingInterestOption, selected: Boolean, active: Boolean, modifier: Modifier, onClick: () -> Unit) {
+    val colors = MaterialTheme.colorScheme
+    val source = remember { MutableInteractionSource() }
+    val fill by animateColorAsState(if (selected) colors.primaryContainer else colors.surfaceContainerLow, VeritasMotion.effects(), label = "Setup choice")
+    val ink by animateColorAsState(if (selected) colors.onPrimaryContainer else colors.onSurface, VeritasMotion.effects(), label = "Setup choice text")
+    Surface(selected, onClick, modifier.pressScale(source, .95f).semantics { role = Role.RadioButton }, enabled = active,
+        shape = VeritasPackStyle.cardShape(), color = fill, contentColor = ink, interactionSource = source) {
+        Column(Modifier.fillMaxSize().heightIn(min = 88.dp).padding(12.dp), Arrangement.spacedBy(8.dp, Alignment.CenterVertically), Alignment.CenterHorizontally) {
             Icon(
                 when (option.id) {
                     "pdf" -> Icons.Outlined.PictureAsPdf
                     "books" -> Icons.AutoMirrored.Filled.MenuBook
                     "web" -> Icons.Default.Language
                     else -> Icons.Outlined.School
-                }, null, Modifier.size(24.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
-        }) { if (active) onInterest(option.label) }
+                }, null, Modifier.size(26.dp))
+            Text(menuString(option.shown), style = MaterialTheme.typography.titleSmall, textAlign = TextAlign.Center)
+        }
     }
 }
 
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun SetupListening(rate: Float, pitch: Float, active: Boolean, onRate: (Float) -> Unit) {
     val sample = menuString(R.string.vern_setup_preview_script)
-    val speedLabel = menuString(R.string.vern_setup_speed)
     val playing = TutorialSpeaker.previewActive && active
     val effect = VeritasMotion.effectsFast<Float>()
     var timedOut by remember { mutableStateOf(false) }
@@ -433,83 +402,37 @@ private fun SetupListening(rate: Float, pitch: Float, active: Boolean, onRate: (
             timedOut = true
         }
     }
-
-    fun changeRate(newRate: Float) {
-        TutorialSpeaker.stop()
-        onRate(newRate.coerceIn(.5f, 2f))
-    }
-
-    Surface(
-        color = MaterialTheme.colorScheme.surfaceContainerLow,
-        shape = VeritasPackStyle.cardShape()) {
-        Column(Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            Row(
-                Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(12.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                FilledTonalButton(
-                    onClick = {
-                        timedOut = false
-                        if (playing) TutorialSpeaker.stop()
-                        else TutorialSpeaker.speakWithTuning(sample, rate, pitch)
-                    },
-                    enabled = active,
-                    modifier = Modifier.weight(1f, fill = false).heightIn(min = 48.dp)
-                ) {
-                    AnimatedContent(
-                        playing,
-                        transitionSpec = { fadeIn(effect).togetherWith(fadeOut(effect)) },
-                        label = "Voice sample play control"
-                    ) { isPlaying ->
-                        Icon(if (isPlaying) Icons.Default.Stop else Icons.Default.PlayArrow, null)
-                    }
-                    Spacer(Modifier.width(8.dp))
-                    Text(menuString(if (playing) R.string.ui_stop_preview else R.string.ui_listen_to_a_sample))
-                }
-                if (LocalDensity.current.fontScale <= 1.3f) {
-                    SetupPreviewWave(playing, Modifier.width(66.dp))
-                }
-            }
-            if (timedOut || TutorialSpeaker.previewError != null) {
-                Text(
-                    menuString(R.string.vern_setup_audio_unavailable),
-                    color = MaterialTheme.colorScheme.error,
-                    style = MaterialTheme.typography.bodySmall
-                )
-            }
-            Text(
-                menuString(R.string.l10n_dynamic_128, localizedUiValue(String.format(Locale.ROOT, "%.2f", rate))),
-                style = MaterialTheme.typography.titleSmall
-            )
-            VeritasRoundSlider(
-                value = rate,
-                onValueChange = ::changeRate,
-                valueRange = .5f..2f,
+    Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        Row(Modifier.widthIn(max = 380.dp).fillMaxWidth(), Arrangement.spacedBy(16.dp), Alignment.CenterVertically) {
+            val listen = menuString(if (playing) R.string.ui_stop_preview else R.string.ui_listen_to_a_sample)
+            FilledTonalIconButton(
+                onClick = {
+                    timedOut = false
+                    if (playing) TutorialSpeaker.stop() else TutorialSpeaker.speakWithTuning(sample, rate, pitch)
+                },
                 enabled = active,
-                modifier = Modifier.heightIn(min = 48.dp).semantics {
-                    contentDescription = speedLabel
-                    progressBarRangeInfo = ProgressBarRangeInfo(rate, .5f..2f)
-                    if (active) setProgress {
-                        changeRate(it)
-                        true
-                    }
-                }
-            )
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                listOf(
-                    R.string.vern_setup_relaxed to .9f,
-                    R.string.vern_setup_natural to 1f,
-                    R.string.vern_setup_faster to 1.25f
-                ).forEach { (label, value) ->
-                    FilterChip(
-                        selected = kotlin.math.abs(rate - value) < .01f,
-                        onClick = { changeRate(value) },
-                        enabled = active,
-                        label = { Text(menuString(label)) }
-                    )
+                modifier = Modifier.size(56.dp).semantics { contentDescription = listen }
+            ) {
+                AnimatedContent(playing, transitionSpec = { fadeIn(effect).togetherWith(fadeOut(effect)) }, label = "Voice sample play control") {
+                    Icon(if (it) Icons.Default.Stop else Icons.Default.PlayArrow, null)
                 }
             }
+            SetupPreviewWave(playing, Modifier.weight(1f))
+            val speed = menuString(R.string.l10n_dynamic_128, localizedUiValue(String.format(Locale.ROOT, "%.2f", rate)))
+            Text(localizedUiValue(rate) + "×", Modifier.semantics { contentDescription = speed }, style = MaterialTheme.typography.titleMedium)
+        }
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally)) {
+            listOf(
+                R.string.vern_setup_relaxed to .9f,
+                R.string.vern_setup_natural to 1f,
+                R.string.vern_setup_faster to 1.25f
+            ).forEach { (label, value) ->
+                FilterChip(selected = abs(rate - value) < .01f, onClick = { TutorialSpeaker.stop(); onRate(value) }, enabled = active, label = { Text(menuString(label)) })
+            }
+        }
+        if (timedOut || TutorialSpeaker.previewError != null) {
+            Text(menuString(R.string.vern_setup_audio_unavailable), color = MaterialTheme.colorScheme.error,
+                style = MaterialTheme.typography.bodySmall, textAlign = TextAlign.Center)
         }
     }
 }
@@ -528,8 +451,8 @@ private fun SetupPreviewWave(playing: Boolean, modifier: Modifier = Modifier) {
         animationSpec = motion.fastEffects(),
         label = "Voice sample waveform color"
     )
-    Canvas(modifier.height(18.dp)) {
-        val barCount = 15
+    Canvas(modifier.height(28.dp)) {
+        val barCount = 27
         val stride = size.width / barCount
         for (index in 0 until barCount) {
             val envelope = sin((index + 1) * Math.PI / (barCount + 1)).toFloat()
@@ -550,23 +473,20 @@ private fun SetupPreviewWave(playing: Boolean, modifier: Modifier = Modifier) {
 @Composable
 private fun SetupAssistant(assistant: String, active: Boolean, onAssistant: (String) -> Unit) {
     val choose = menuString(R.string.vern_setup_choose_assistant)
-    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        SheetGroup {
-            PickItem(menuString(R.string.vern_setup_assistant), setupAssistants[assistant] ?: choose) { close ->
-                (listOf("chooser" to choose) + setupAssistants.toList()).forEach { (id, label) ->
-                    DropdownMenuItem(
-                        text = { Text(label) },
-                        onClick = {
-                            close()
-                            if (active) onAssistant(id)
-                        },
-                        trailingIcon = if (id == assistant) {
-                            { Icon(Icons.Default.Check, null) }
-                        } else null
-                    )
-                }
+    SheetGroup {
+        PickItem(menuString(R.string.vern_setup_assistant), setupAssistants[assistant] ?: choose, enabled = active) { close ->
+            (listOf("chooser" to choose) + setupAssistants.toList()).forEach { (id, label) ->
+                DropdownMenuItem(
+                    text = { Text(label) },
+                    onClick = {
+                        close()
+                        onAssistant(id)
+                    },
+                    trailingIcon = if (id == assistant) {
+                        { Icon(Icons.Default.Check, null) }
+                    } else null
+                )
             }
         }
-        SettingsNote(menuString(R.string.vern_setup_assistant_body))
     }
 }

@@ -384,6 +384,7 @@ internal fun MainCatalogAndToolsDialogsHost(
 
     if (uiState.showGeneralNotesEditor) {
         androidx.compose.runtime.key(uiState.generalNoteEditorSession) {
+        com.veritas.reader.ui.screens.BesideList(com.veritas.reader.ui.kit.hasTwoPanes() && uiState.activeDocument == null) {
         GeneralNotesEditor(
             notebooks = uiState.noteNotebooks,
             onCreateNotebook = { viewModel.createNoteLabel(it) },
@@ -403,10 +404,14 @@ internal fun MainCatalogAndToolsDialogsHost(
                     imageUrl = image, audioUrl = audios.firstOrNull(), audioUrls = audios, reminderAt = reminder).withLabels(notebookIds)
                 viewModel.duplicateGeneralNote(draft)
             },
-            onDismiss = { viewModel.updateState { it.withVisibility(VeritasScreen.GENERAL_NOTES_EDITOR, false).copy(
-                generalNoteEditorTarget = null
-            ) } }
+            onDismiss = {
+                viewModel.updateState { it.withVisibility(VeritasScreen.GENERAL_NOTES_EDITOR, false).copy(generalNoteEditorTarget = null) }
+                val next = com.veritas.reader.ui.screens.OpenNote.next
+                com.veritas.reader.ui.screens.OpenNote.next = null
+                next?.invoke()
+            }
         )
+        }
         }
     }
 

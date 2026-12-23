@@ -134,10 +134,6 @@
     <string name="highlight_sheet_title_existing">Параметры закладки</string>
     <string name="highlight_pick_colour">Выберите цвет выделения</string>
     <string name="colour_pink">Розовый</string>
-    <string name="listen_hint_title">Жесты прослушивания</string>
-    <string name="listen_hint_cover">• Нажмите на обложку, чтобы перейти к тексту\n• Нажмите «Воспроизвести», чтобы слушать</string>
-    <string name="listen_hint_text">• Одно нажатие: показать обложку\n• Двойное нажатие: читать с этого предложения\n• Долгое нажатие: выбрать предложение для отправки</string>
-    <string name="listen_hint_got_it">Понятно</string>
     <string name="listen_narration_mode">Режим озвучивания</string>
     <string name="listen_select_for_quote">Выбрать для цитаты</string>
     <string name="toast_voice_start_failed">Голос не запустился. Закройте другие приложения, чтобы освободить память, и повторите.</string>
@@ -164,7 +160,6 @@
     <string name="palette_snow">Снег</string>
     <string name="review_share_title">Поделиться итогами</string>
     <string name="review_choose_colour">Цвет карточки</string>
-    <string name="insights_corrected_original">Исправлено · было %1$s</string>
     <string name="insights_export_history">Экспорт истории чтения</string>
     <string name="insights_export_failed">Не удалось экспортировать историю чтения.</string>
     <string name="storage_phone_free">Свободно на телефоне: %1$s</string>

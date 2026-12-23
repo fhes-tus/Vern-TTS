@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="ins_week">"주"</string>
+    <string name="ins_later">"이후"</string>
+    <string name="ins_up_on_before">"▲ 이전 기간보다 %1$s 늘어남"</string>
+    <string name="ins_down_on_before">"▼ 이전 기간보다 %1$s 줄어듦"</string>
+    <string name="ins_same_point">"같은 날까지 비교"</string>
+    <string name="ins_goals">"목표"</string>
+    <string name="ins_long_goal">"장기 목표"</string>
+    <string name="ins_fewer">"적음"</string>
+    <string name="ins_more">"많음"</string>
+    <string name="ins_rest_day">"쉬는 날, 연속 기록 유지"</string>
+    <string name="ins_restored_day">"복원한 날, 연속 기록 유지"</string>
+    <string name="ins_books_count">"책: %1$s · 완독: %2$s"</string>
+    <string name="ins_sort_recent">"최근 읽음"</string>
+    <string name="ins_sort_time">"가장 오래"</string>
+    <string name="ins_no_books_match">"여기에 책이 없습니다"</string>
+    <string name="ins_all_sessions">"모두 보기"</string>
+    <string name="ins_not_finished">"완독 아님으로 표시"</string>
+    <string name="ins_finish_date">"완독 날짜 바꾸기"</string>
+    <string name="ins_timer_on">"타이머 켜짐: %1$s"</string>
+    <string name="ins_edited">"수정됨"</string>
+    <string name="ins_by_hand">"직접 추가"</string>
+    <string name="ins_not_counted">"집계 안 함"</string>
+    <string name="ins_yesterday">"어제"</string>
+    <string name="ins_day">"날짜"</string>
+    <string name="ins_history_empty">"아직 없습니다. 읽거나 들은 지 1분이 지나면 나타납니다."</string>
+    <string name="ins_change_time">"시간 바꾸기"</string>
+    <string name="ins_minutes">"분"</string>
+    <string name="ins_leave_out">"합계에서 빼기"</string>
+    <string name="ins_use_measured">"측정된 시간으로 되돌리기: %1$s"</string>
+    <string name="ins_delete_session">"이 기록 삭제"</string>
+    <string name="ins_add_session">"기록 추가"</string>
+    <string name="ins_timer_settings">"타이머 설정"</string>
+    <string name="ins_timer_only">"타이머를 켤 때만 읽기 집계"</string>
+    <string name="ins_timer_only_detail">"‘책’에서 책을 골라 타이머를 시작하세요. 듣기는 항상 집계됩니다."</string>
+    <string name="ins_idle">"집계 멈춤 시간"</string>
+    <string name="ins_idle_detail">"건드리지 않아도 페이지가 열려 있을 수 있는 시간입니다. 페이지가 길면 더 길게 고르세요."</string>
+    <string name="recently_opened">"최근 연 항목"</string>
+    <string name="ins_shelf_note">"책이 높을수록 더 오래 읽은 책입니다."</string>
+    <string name="ins_last_days">"최근 7일"</string>
+</resources>

@@ -60,8 +60,8 @@ class HomeBrandThemeUiTest {
     }
 
     @Test fun vWordmarkFitsLargeTextHeaderAcrossThemes() {
-        assertEquals("midnight_system", ReaderSettings().themeId)
-        assertEquals("midnight_system", ReaderSettings.fromJson(org.json.JSONObject()).themeId)
+        assertEquals("system", ReaderSettings().themeId)
+        assertEquals("system", ReaderSettings.fromJson(org.json.JSONObject()).themeId)
         assertEquals("light", ReaderSettings.fromJson(org.json.JSONObject().put("themeId", "light")).themeId)
         var dark by mutableStateOf(false)
         var green by mutableStateOf(false)

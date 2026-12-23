@@ -14,7 +14,7 @@ import com.veritas.reader.ui.ReaderUi
 import com.veritas.reader.ui.ReaderUiState
 import com.veritas.reader.ui.OnboardingStep
 import com.veritas.reader.ui.screens.LibraryDocumentFilters
-import com.veritas.reader.ui.screens.OnboardingInfoCard
+import com.veritas.reader.ui.screens.TourWords
 import com.veritas.reader.ui.screens.localizedCatalogLabel
 import org.junit.Assert.assertEquals
 import org.junit.Rule
@@ -43,14 +43,14 @@ class PackagedLanguagesUiTest {
                 MaterialTheme {
                     androidx.compose.foundation.layout.Column {
                         androidx.compose.material3.Text(localizedCatalogLabel("Dictionary"))
-                        OnboardingInfoCard(OnboardingStep.STUDY_TAB_SPOTLIGHT, "", {}, {}, {}, {}, false)
+                        TourWords(OnboardingStep.STUDY, {}, {}, {})
                     }
                 }
             }
         }
         rule.onNodeWithText("Dictionnaire").assertIsDisplayed()
-        rule.onNodeWithText("Espace d’étude IA et fiches").assertIsDisplayed()
-        rule.onNodeWithText(french.getString(R.string.tour_study_tab_spotlight_body)).assertIsDisplayed()
+        rule.onNodeWithText(french.getString(R.string.ui_study)).assertIsDisplayed()
+        rule.onNodeWithText(french.getString(R.string.tour_study_body)).assertIsDisplayed()
     }
 
     @Test fun libraryFilterUsesFrenchTextAndKeepsTheOriginalFilterValue() {

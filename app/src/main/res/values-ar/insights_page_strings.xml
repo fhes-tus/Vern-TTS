@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="ins_week">"أسبوع"</string>
+    <string name="ins_later">"لاحقًا"</string>
+    <string name="ins_up_on_before">"▲ %1$s عن الفترة السابقة"</string>
+    <string name="ins_down_on_before">"▼ %1$s عن الفترة السابقة"</string>
+    <string name="ins_same_point">"المقارنة حتى اليوم نفسه"</string>
+    <string name="ins_goals">"الأهداف"</string>
+    <string name="ins_long_goal">"هدف طويل المدى"</string>
+    <string name="ins_fewer">"أقل"</string>
+    <string name="ins_more">"أكثر"</string>
+    <string name="ins_rest_day">"يوم راحة، السلسلة مستمرة"</string>
+    <string name="ins_restored_day">"يوم مستعاد، السلسلة مستمرة"</string>
+    <string name="ins_books_count">"الكتب: %1$s · المكتملة: %2$s"</string>
+    <string name="ins_sort_recent">"قُرئت مؤخرًا"</string>
+    <string name="ins_sort_time">"الأكثر وقتًا"</string>
+    <string name="ins_no_books_match">"لا كتب هنا"</string>
+    <string name="ins_all_sessions">"عرض الكل"</string>
+    <string name="ins_not_finished">"وضع علامة غير مكتمل"</string>
+    <string name="ins_finish_date">"تغيير تاريخ الإنهاء"</string>
+    <string name="ins_timer_on">"المؤقت يعمل: %1$s"</string>
+    <string name="ins_edited">"معدّلة"</string>
+    <string name="ins_by_hand">"أضيفت يدويًا"</string>
+    <string name="ins_not_counted">"غير محتسبة"</string>
+    <string name="ins_yesterday">"أمس"</string>
+    <string name="ins_day">"اليوم"</string>
+    <string name="ins_history_empty">"لا شيء هنا بعد. تظهر القراءة والاستماع بعد دقيقة."</string>
+    <string name="ins_change_time">"تغيير الوقت"</string>
+    <string name="ins_minutes">"الدقائق"</string>
+    <string name="ins_leave_out">"استبعاد من المجموع"</string>
+    <string name="ins_use_measured">"استخدام الوقت المقاس مجددًا: %1$s"</string>
+    <string name="ins_delete_session">"حذف هذه الجلسة"</string>
+    <string name="ins_add_session">"إضافة جلسة"</string>
+    <string name="ins_timer_settings">"إعدادات المؤقت"</string>
+    <string name="ins_timer_only">"احتساب القراءة بالمؤقت فقط"</string>
+    <string name="ins_timer_only_detail">"ابدأ المؤقت من كتاب في «الكتب». الاستماع يُحتسب دائمًا."</string>
+    <string name="ins_idle">"إيقاف الاحتساب بعد"</string>
+    <string name="ins_idle_detail">"هذه مدة بقاء الصفحة مفتوحة دون لمس. اختر مدة أطول إذا كانت صفحاتك طويلة."</string>
+    <string name="recently_opened">"فُتحت مؤخرًا"</string>
+    <string name="ins_shelf_note">"كلما كان الكتاب أطول، زاد الوقت الذي قضيته معه."</string>
+    <string name="ins_last_days">"آخر 7 أيام"</string>
+</resources>

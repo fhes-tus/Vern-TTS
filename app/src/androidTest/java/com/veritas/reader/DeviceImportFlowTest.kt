@@ -167,7 +167,7 @@ class DeviceImportFlowTest {
         }
         try {
             repository.saveReaderSettings(previousSettings.copy(pdfNavigationMode = "swipe"))
-            com.veritas.reader.ui.screens.VernActionHintManager.dismissForSession("pdf_gestures_hint")
+            com.veritas.reader.ui.screens.VernTips.markSeen(instrumentation.targetContext, com.veritas.reader.ui.screens.VernTip.ORIGINAL)
             import(pdf(4, includeSecondSentence = true))
             await("PDF text opens") { viewModel.uiState.value.activeDocument?.pageCount == 4 }
             val document = requireNotNull(viewModel.uiState.value.activeDocument)

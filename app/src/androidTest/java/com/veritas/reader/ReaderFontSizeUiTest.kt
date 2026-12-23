@@ -3,7 +3,6 @@ package com.veritas.reader
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.*
-import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.test.platform.app.InstrumentationRegistry
@@ -45,9 +44,8 @@ class ReaderFontSizeUiTest {
                     onReaderModeChange = { mode = it })
             } }
             rule.onNodeWithTag("listen-text-size").performClick()
-            rule.onNodeWithContentDescription("Reading text size").performSemanticsAction(SemanticsActions.SetProgress) { it(24f) }
-            rule.onNodeWithText("24 sp").assertIsDisplayed()
-            rule.onNodeWithText("Done").performClick()
+            repeat(6) { rule.onNodeWithContentDescription(context.getString(R.string.reader_dock_text_larger)).performClick() }
+            androidx.test.espresso.Espresso.pressBack()
             rule.runOnIdle {
                 assertEquals(16, settings.fontSizeSp)
                 assertEquals(24, repository.loadReaderSettings().listenFontSizeSp)
@@ -60,9 +58,8 @@ class ReaderFontSizeUiTest {
             }
             rule.onNodeWithTag("listen-page").assertDoesNotExist()
             rule.runOnIdle { settings = repository.loadReaderSettings(); mode = ReaderMode.LISTEN }
-            rule.onNodeWithTag("listen-text-size").performClick()
-            rule.onNodeWithText("24 sp").assertIsDisplayed()
-            rule.runOnIdle { assertEquals(20, settings.fontSizeSp) }
+            rule.onNodeWithTag("listen-page").assertExists()
+            rule.runOnIdle { assertEquals(20, settings.fontSizeSp); assertEquals(24, settings.listenFontSizeSp) }
         } finally { repository.saveReaderSettings(previous) }
     }
 }

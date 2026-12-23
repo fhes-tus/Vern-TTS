@@ -39,7 +39,7 @@ class LibraryBackHierarchyUiTest {
         listOf("Flashcards", "Quizzes", "Bookmarks", "Booknotes", "History").forEach { section ->
             rule.onAllNodesWithText(section).onFirst().performScrollTo().performClick()
             back()
-            rule.onNodeWithText("Your study material").assertExists()
+            rule.onNodeWithText("Your study material", useUnmergedTree = true).assertExists()
             rule.onNodeWithContentDescription("Study").assertIsSelected()
         }
         back()

@@ -7,7 +7,6 @@
     <string name="ui_a_new_version_of_veritas_reader_is_ready_with_latest_enhancements" formatted="false">"Está lista una nueva versión de Vern con mejoras."</string>
     <string name="ui_a_notebook_with_this_name_already_exists" formatted="false">"Ya existe un cuaderno con este nombre."</string>
     <string name="ui_actions" formatted="false">"Acciones"</string>
-    <string name="ui_active_minutes" formatted="false">"Minutos activos"</string>
     <string name="ui_add_a_book_to_start_reading" formatted="false">"Añade un libro para empezar a leer."</string>
     <string name="ui_add_a_reading_to_choose_a_passage" formatted="false">"Añade una lectura para elegir un pasaje."</string>
     <string name="ui_add_another_memo" formatted="false">"Añadir otra nota de voz"</string>
@@ -19,7 +18,6 @@
     <string name="ui_add_flashcard_set" formatted="false">"Añadir conjunto de tarjetas"</string>
     <string name="ui_add_image" formatted="false">"Añadir imagen"</string>
     <string name="ui_add_list_item" formatted="false">"Añadir elemento de lista"</string>
-    <string name="ui_add_manual_session" formatted="false">"Añadir sesión manual"</string>
     <string name="ui_add_readings_from_the_library_s_action_menu_to_build_a_play_queue" formatted="false">"Añade lecturas desde el menú de la biblioteca para crear una cola."</string>
     <string name="ui_add_recording" formatted="false">"Añadir grabación"</string>
     <string name="ui_add_something" formatted="false">"Añadir algo"</string>
@@ -50,13 +48,11 @@
     <string name="ui_audio_attachment" formatted="false">"Adjunto de audio"</string>
     <string name="ui_author_or_character_name" formatted="false">"Nombre del autor o personaje"</string>
     <string name="ui_auto_punctuate" formatted="false">"Puntuación automática"</string>
-    <string name="ui_automatic_reading_measures_visible_reader_time_after_interaction" formatted="false">"La lectura automática mide el tiempo visible tras una interacción. Estima actividad, no atención."</string>
     <string name="ui_back_to_reader" formatted="false">"Volver al lector"</string>
     <string name="ui_back_to_reader_d5e590e" formatted="false">"Volver al lector"</string>
     <string name="ui_back_to_sentence_selection" formatted="false">"Volver a elegir frases"</string>
     <string name="ui_batch_actions" formatted="false">"Acciones por lotes"</string>
     <string name="ui_batch_actions_600a251" formatted="false">"Acciones por lotes"</string>
-    <string name="ui_best" formatted="false">"Mejor"</string>
     <string name="ui_bone" formatted="false">"Hueso"</string>
     <string name="ui_book_summary_details" formatted="false">"Resumen y detalles del libro"</string>
     <string name="ui_bookmark_options" formatted="false">"Opciones del marcador"</string>
@@ -74,7 +70,6 @@
     <string name="ui_choose_book" formatted="false">"Elegir libro"</string>
     <string name="ui_choose_how_to_save_or_open_this_content_in_vern" formatted="false">"Elige cómo guardar o abrir este contenido en Vern:"</string>
     <string name="ui_choose_photo" formatted="false">"Elegir foto"</string>
-    <string name="ui_choose_your_daily_target" formatted="false">"Elegir tu meta diaria"</string>
     <string name="ui_clear_all" formatted="false">"Borrar todo"</string>
     <string name="ui_clear_filter" formatted="false">"Borrar filtro"</string>
     <string name="ui_clear_filters" formatted="false">"Borrar filtros"</string>
@@ -97,8 +92,6 @@
     <string name="ui_copy_path" formatted="false">"Copiar ruta"</string>
     <string name="ui_copy_url" formatted="false">"Copiar URL"</string>
     <string name="ui_correct" formatted="false">"Correcto"</string>
-    <string name="ui_correct_duration" formatted="false">"Corregir duración"</string>
-    <string name="ui_correct_session" formatted="false">"Corregir sesión"</string>
     <string name="ui_could_not_load_history" formatted="false">"No se pudo cargar el historial."</string>
     <string name="ui_could_not_render_this_page_use_page_navigation_to_try_again" formatted="false">"No se pudo mostrar esta página. Usa la navegación para intentarlo de nuevo."</string>
     <string name="ui_countdown" formatted="false">"Cuenta atrás"</string>
@@ -108,10 +101,8 @@
     <string name="ui_creating_notebook" formatted="false">"Creando cuaderno…"</string>
     <string name="ui_credit_the_author_narrator_or_character_who_said_it" formatted="false">"Cita al autor, narrador o personaje que lo dijo."</string>
     <string name="ui_current_reading_is_in_this_list" formatted="false">"La lectura actual está en esta lista"</string>
-    <string name="ui_current_streak" formatted="false">"Racha actual"</string>
     <string name="ui_custom_page_range" formatted="false">"Rango de páginas personalizado"</string>
     <string name="ui_dark_slate" formatted="false">"Pizarra oscura"</string>
-    <string name="ui_date_yyyy_mm_dd" formatted="false">"Fecha (AAAA-MM-DD)"</string>
     <string name="ui_default_assistant_app" formatted="false">"Aplicación de asistente predeterminada"</string>
     <string name="ui_delete_all" formatted="false">"Eliminar todo"</string>
     <string name="ui_delete_all_0817058" formatted="false">"Eliminar todo"</string>
@@ -137,14 +128,12 @@
     <string name="ui_descending_order" formatted="false">"Orden descendente"</string>
     <string name="ui_deselect_tab" formatted="false">"Deseleccionar pestaña"</string>
     <string name="ui_discard_recording" formatted="false">"Descartar grabación"</string>
-    <string name="ui_dismiss_tip" formatted="false">"Descartar consejo"</string>
     <string name="ui_document_actions" formatted="false">"Acciones del documento"</string>
     <string name="ui_document_details" formatted="false">"Detalles del documento"</string>
     <string name="ui_document_details_1ae2b40" formatted="false">"Detalles del documento"</string>
     <string name="ui_document_info" formatted="false">"Información del documento"</string>
     <string name="ui_document_title" formatted="false">"Título del documento"</string>
     <string name="ui_docx" formatted="false">"DOCX"</string>
-    <string name="ui_don_t_show_again" formatted="false">"No volver a mostrar"</string>
     <string name="ui_down" formatted="false">"Abajo"</string>
     <string name="ui_download_and_add_this_book" formatted="false">"¿Descargar y añadir este libro?"</string>
     <string name="ui_download_failed_tap_retry" formatted="false">"La descarga falló. Toca Reintentar."</string>
@@ -152,17 +141,14 @@
     <string name="ui_encrypted_sandboxed" formatted="false">"Cifrado y aislado"</string>
     <string name="ui_end_of_document" formatted="false">"Fin del documento"</string>
     <string name="ui_end_of_section" formatted="false">"Fin de sección"</string>
-    <string name="ui_enter_your_name" formatted="false">"Introduce tu nombre"</string>
     <string name="ui_epub" formatted="false">"EPUB"</string>
     <string name="ui_error_loading_image" formatted="false">"Error al cargar imagen"</string>
     <string name="ui_excellent_understanding" formatted="false">"¡Excelente comprensión!"</string>
-    <string name="ui_exclude_this_session_from_totals" formatted="false">"Excluir esta sesión de los totales"</string>
     <string name="ui_exit" formatted="false">"Salir"</string>
     <string name="ui_exit_card" formatted="false">"Salir de la tarjeta"</string>
     <string name="ui_exit_vern" formatted="false">"¿Salir de Vern?"</string>
     <string name="ui_expand_all" formatted="false">"Expandir todo"</string>
     <string name="ui_explanation" formatted="false">"Explicación"</string>
-    <string name="ui_export_sessions_csv" formatted="false">"Exportar sesiones en CSV"</string>
     <string name="ui_export_study_guide_pdf" formatted="false">"Exportar guía de estudio en PDF"</string>
     <string name="ui_export_text" formatted="false">"Exportar texto"</string>
     <string name="ui_extract_printed_text_from_a_new_or_existing_photo" formatted="false">"Extrae texto impreso de una foto nueva o existente."</string>
@@ -193,7 +179,6 @@
     <string name="ui_go_up" formatted="false">"Subir"</string>
     <string name="ui_go_up_25874ec" formatted="false">"Subir"</string>
     <string name="ui_go_up_one_folder_level" formatted="false">"Subir una carpeta"</string>
-    <string name="ui_goal_reached" formatted="false">"Meta alcanzada"</string>
     <string name="ui_good_effort_keep_reviewing" formatted="false">"¡Buen esfuerzo! Sigue repasando."</string>
     <string name="ui_google_play" formatted="false">"Google Play"</string>
     <string name="ui_grant_all_files_access" formatted="false">"Permitir acceso a todos los archivos"</string>
@@ -225,7 +210,6 @@
     <string name="ui_loading_illustration" formatted="false">"Cargando ilustración…"</string>
     <string name="ui_make_a_copy" formatted="false">"Crear copia"</string>
     <string name="ui_manage_notebooks" formatted="false">"Gestionar cuadernos"</string>
-    <string name="ui_manual_session" formatted="false">"Sesión manual"</string>
     <string name="ui_mark_finished" formatted="false">"Marcar como terminado"</string>
     <string name="ui_mastered" formatted="false">"Dominado"</string>
     <string name="ui_missed" formatted="false">"Omitido"</string>
@@ -266,7 +250,6 @@
     <string name="ui_no_matching_manual_sections_found_try_searching_for_voice_dark_mo" formatted="false">"No hay secciones del manual que coincidan.\nPrueba con «voz», «modo oscuro», «pdf» o «copia»."</string>
     <string name="ui_no_matching_notes" formatted="false">"No hay notas coincidentes"</string>
     <string name="ui_no_matching_readings" formatted="false">"No hay lecturas coincidentes"</string>
-    <string name="ui_no_measured_sessions_yet_earlier_aggregate_totals_remain_preserve" formatted="false">"No hay sesiones medidas. Se conservan los totales anteriores, pero se desconocen sus modos y ubicaciones."</string>
     <string name="ui_no_notes_found" formatted="false">"No se encontraron notas"</string>
     <string name="ui_no_outline_is_available_for_this_document" formatted="false">"No hay esquema para este documento."</string>
     <string name="ui_no_outline_matches" formatted="false">"No hay coincidencias en el esquema."</string>
@@ -344,10 +327,8 @@
     <string name="ui_read_presenter_notes_after_each_slide" formatted="false">"Leer las notas después de cada diapositiva."</string>
     <string name="ui_read_text_in_slide_images" formatted="false">"Leer texto de imágenes de diapositivas"</string>
     <string name="ui_read_with_tts_narration_word_tracking_and_study_tools" formatted="false">"Lectura con voz, seguimiento de palabras y herramientas de estudio"</string>
-    <string name="ui_reader_gestures" formatted="false">"Gestos del lector"</string>
     <string name="ui_reader_tools" formatted="false">"Herramientas del lector"</string>
     <string name="ui_reading_activity" formatted="false">"Actividad de lectura"</string>
-    <string name="ui_reading_history" formatted="false">"Historial de lectura"</string>
     <string name="ui_reading_insights" formatted="false">"Estadísticas de lectura"</string>
     <string name="ui_reading_progress" formatted="false">"Progreso de lectura"</string>
     <string name="ui_reading_recorded_duration_not_available" formatted="false">"Lectura registrada; duración no disponible"</string>
@@ -375,7 +356,6 @@
     <string name="ui_reorder" formatted="false">"Reordenar"</string>
     <string name="ui_replace_with" formatted="false">"Reemplazar por"</string>
     <string name="ui_restart" formatted="false">"Reiniciar"</string>
-    <string name="ui_restore_original_measurement" formatted="false">"Restaurar medición original"</string>
     <string name="ui_restore_this_version" formatted="false">"¿Restaurar esta versión?"</string>
     <string name="ui_restore_this_version_86a8990" formatted="false">"Restaurar esta versión"</string>
     <string name="ui_results" formatted="false">"Resultados"</string>
@@ -413,8 +393,6 @@
     <string name="ui_sentence_note" formatted="false">"Nota de frase"</string>
     <string name="ui_sentence_notes" formatted="false">"Notas de frases"</string>
     <string name="ui_sepia" formatted="false">"Sepia"</string>
-    <string name="ui_session" formatted="false">"sesión"</string>
-    <string name="ui_sessions" formatted="false">"sesiones"</string>
     <string name="ui_set_name" formatted="false">"Nombre del conjunto"</string>
     <string name="ui_set_name_optional" formatted="false">"Nombre del conjunto (opcional)"</string>
     <string name="ui_set_options" formatted="false">"Opciones del conjunto"</string>
@@ -439,7 +417,6 @@
     <string name="ui_source_layout" formatted="false">"Diseño original"</string>
     <string name="ui_speaker_notes" formatted="false">"Notas del presentador"</string>
     <string name="ui_speaker_notes_3d6e76c" formatted="false">"Notas del presentador"</string>
-    <string name="ui_start_a_timer_from_books_it_runs_while_that_book_s_reader_is_visi" formatted="false">"Inicia un temporizador desde Libros. Cuenta mientras el lector de ese libro está visible."</string>
     <string name="ui_start_quiz" formatted="false">"Iniciar cuestionario"</string>
     <string name="ui_start_timer" formatted="false">"Iniciar temporizador"</string>
     <string name="ui_start_with_your_own_cards_or_questions_or_build_a_set_from_a_book" formatted="false">"Empieza con tus tarjetas o preguntas, o crea un conjunto desde un libro."</string>
@@ -456,7 +433,6 @@
     <string name="ui_take_a_pasted_quiz" formatted="false">"Hacer un cuestionario pegado"</string>
     <string name="ui_take_photo" formatted="false">"Hacer foto"</string>
     <string name="ui_tap_card_to_flip" formatted="false">"Toca la tarjeta para girarla"</string>
-    <string name="ui_the_measured_duration_remains_in_the_record_this_correction_chang" formatted="false">"La duración medida se conserva. Esta corrección cambia los totales."</string>
     <string name="ui_this_list_is_empty" formatted="false">"Esta lista está vacía."</string>
     <string name="ui_this_note_will_be_permanently_deleted_its_attachment_files_are_ke" formatted="false">"Esta nota se eliminará definitivamente. Sus adjuntos se conservan para no borrar archivos compartidos por otras notas."</string>
     <string name="ui_this_quiz_has_missing_questions_or_answers_that_do_not_match_its" formatted="false">"Faltan preguntas o hay respuestas que no coinciden con las opciones. Importa el cuestionario de nuevo con una respuesta correcta por pregunta."</string>
@@ -466,11 +442,8 @@
     <string name="ui_this_week_s_pick" formatted="false">"Selección de la semana"</string>
     <string name="ui_this_will_permanently_remove_all_vocabulary_words_saved_for_this" formatted="false">"Se eliminarán definitivamente todas las palabras guardadas de este libro."</string>
     <string name="ui_time_at_reading_locations" formatted="false">"Tiempo por ubicación de lectura"</string>
-    <string name="ui_tip" formatted="false">"Consejo"</string>
-    <string name="ui_tip_open_a_reading_to_see_this_live_in_the_reader" formatted="false">"Consejo: abre una lectura para verlo en el lector."</string>
     <string name="ui_to" formatted="false">"Hasta"</string>
     <string name="ui_to_page" formatted="false">"Hasta la página"</string>
-    <string name="ui_today_s_sessions" formatted="false">"Sesiones de hoy"</string>
     <string name="ui_toggle_layout" formatted="false">"Cambiar diseño"</string>
     <string name="ui_tomorrow_morning_9_am" formatted="false">"Mañana por la mañana (9:00)"</string>
     <string name="ui_trash_is_empty" formatted="false">"La papelera está vacía"</string>
@@ -489,7 +462,6 @@
     <string name="ui_update_now" formatted="false">"Actualizar ahora"</string>
     <string name="ui_update_on_google_play" formatted="false">"Actualizar en Google Play"</string>
     <string name="ui_update_timer" formatted="false">"Actualizar temporizador"</string>
-    <string name="ui_use_an_explicit_timer_only" formatted="false">"Usar solo un temporizador manual"</string>
     <string name="ui_vern_classic" formatted="false">"Vern Classic"</string>
     <string name="ui_vern_has_been_updated_to_the_latest_version_enjoy_the_new_feature" formatted="false">"¡Vern se actualizó! Disfruta de las nuevas funciones y mejoras."</string>
     <string name="ui_vern_opened" formatted="false">"Vern abierto"</string>
@@ -510,9 +482,7 @@
     <string name="ui_you_can_restore_this_note_from_trash" formatted="false">"Puedes restaurar esta nota desde la papelera."</string>
     <string name="ui_your_current_version_will_be_kept_in_history_the_note_keeps_its_c" formatted="false">"La versión actual se conserva en el historial. La nota mantiene sus cuadernos."</string>
     <string name="ui_your_decks" formatted="false">"Tus mazos"</string>
-    <string name="ui_your_first_measured_session_will_appear_here_reading_stops_after" formatted="false">"Tu primera sesión medida aparecerá aquí. La lectura se detiene por inactividad; la escucha cuenta mientras suena el audio."</string>
     <string name="ui_your_library_stored_locally_vern" formatted="false">"Tu biblioteca local · Vern"</string>
-    <string name="ui_your_name" formatted="false">"Tu nombre"</string>
     <string name="ui_your_name_optional" formatted="false">"Tu nombre (opcional)"</string>
     <string name="ui_your_next_review" formatted="false">"Tu próximo repaso"</string>
     <string name="ui_your_own_prompt" formatted="false">"Tu propia instrucción"</string>

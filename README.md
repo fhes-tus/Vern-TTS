@@ -6,7 +6,7 @@
 
 ### *Your intelligent, private reading workstation, neural audiobook studio, and active-recall study suite for Android.*
 
-[![Source Version](https://img.shields.io/badge/Source-v3.1.0-orange.svg)](release/v3.1.0/RELEASE_NOTES.md)
+[![Source Version](https://img.shields.io/badge/Source-v3.2.0-orange.svg)](release/v3.2.0/RELEASE_NOTES.md)
 [![Target Platform](https://img.shields.io/badge/Platform-Android%2016%20(API%2036)-3DDC84.svg?logo=android&logoColor=white)](https://developer.android.com/)
 [![Minimum SDK](https://img.shields.io/badge/Min%20SDK-Android%209.0%20(API%2028)-blue.svg)](https://developer.android.com/)
 [![Language](https://img.shields.io/badge/Kotlin-2.4.0-7F52FF.svg?logo=kotlin&logoColor=white)](https://kotlinlang.org/)
@@ -58,16 +58,15 @@ Designed with an **offline-first, privacy-respecting philosophy**, your library,
 
 ---
 
-## What’s new in 3.1.0
+## What’s new in 3.2.0
 
-- A redesigned app: one look on every screen, with Neumorphic, Liquid Glass, Material You and One UI theme packs.
-- A new reader: a page curl that follows your finger, real aged paper, page tone swatches, justified text and a way back to your place.
-- Books are read straight from your phone, and PDFs highlight the whole sentence being read.
-- Classics download as illustrated EPUBs; a new word card with Search Google.
-- Kitten is the most natural voice, and sentences that run over a page are voiced as one.
-- Quick or full backups with Manage backups, and multi-select in Notes, the Library and the file browser.
+- Reading insights rebuilt: a clearer Overview, your books with the time you gave each, and a history you can add to and correct.
+- Layouts for tablets and for phones on their side, with two pages at once like an open book.
+- A new welcome, a short tour of the app, and small tips that point at the buttons they explain.
+- Smoother motion, with Liquid Glass that lights up and stretches under your finger.
+- Text, Markdown, web page and subtitle files open again after a fault in 3.1.0.
 
-The Android release is **3.1.0, build 57**. [Release notes](release/v3.1.0/RELEASE_NOTES.md) · [Releases](https://github.com/fhes-tus/Vern-TTS/releases) · [Website](https://fhes-tus.github.io/Vern-TTS/). Older versions are summarised in the [changelog](CHANGELOG.md).
+The Android release is **3.2.0, build 58**. [Release notes](release/v3.2.0/RELEASE_NOTES.md) · [Releases](https://github.com/fhes-tus/Vern-TTS/releases) · [Website](https://fhes-tus.github.io/Vern-TTS/). Older versions are summarised in the [changelog](CHANGELOG.md).
 
 ## 🚀 Key Features
 

@@ -588,6 +588,7 @@ internal fun MainDialogsHost(
             val closeDetails = { viewModel.updateState { it.copy(detailsTarget = null) } }
             com.veritas.reader.ui.screens.BookDetailPage(
                 onClose = closeDetails,
+                beside = com.veritas.reader.ui.kit.hasTwoPanes() && uiState.activeDocument == null,
                 onShare = ::shareDocument,
                 coverBitmap = coverBitmap,
                 coverFallback = {

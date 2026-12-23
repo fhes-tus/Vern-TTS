@@ -7,7 +7,6 @@
     <string name="ui_a_new_version_of_veritas_reader_is_ready_with_latest_enhancements" formatted="false">"नए सुधारों के साथ Vern का नया संस्करण तैयार है।"</string>
     <string name="ui_a_notebook_with_this_name_already_exists" formatted="false">"इस नाम की नोटबुक पहले से है।"</string>
     <string name="ui_actions" formatted="false">"विकल्प"</string>
-    <string name="ui_active_minutes" formatted="false">"सक्रिय मिनट"</string>
     <string name="ui_add_a_book_to_start_reading" formatted="false">"पढ़ना शुरू करने के लिए किताब जोड़ें।"</string>
     <string name="ui_add_a_reading_to_choose_a_passage" formatted="false">"अंश चुनने के लिए पठन सामग्री जोड़ें।"</string>
     <string name="ui_add_another_memo" formatted="false">"एक और मेमो जोड़ें"</string>
@@ -19,7 +18,6 @@
     <string name="ui_add_flashcard_set" formatted="false">"फ़्लैशकार्ड सेट जोड़ें"</string>
     <string name="ui_add_image" formatted="false">"चित्र जोड़ें"</string>
     <string name="ui_add_list_item" formatted="false">"सूची आइटम जोड़ें"</string>
-    <string name="ui_add_manual_session" formatted="false">"मैन्युअल सत्र जोड़ें"</string>
     <string name="ui_add_readings_from_the_library_s_action_menu_to_build_a_play_queue" formatted="false">"प्लेबैक कतार बनाने के लिए लाइब्रेरी के विकल्प मेनू से सामग्री जोड़ें।"</string>
     <string name="ui_add_recording" formatted="false">"रिकॉर्डिंग जोड़ें"</string>
     <string name="ui_add_something" formatted="false">"कुछ जोड़ें"</string>
@@ -50,13 +48,11 @@
     <string name="ui_audio_attachment" formatted="false">"ऑडियो अटैचमेंट"</string>
     <string name="ui_author_or_character_name" formatted="false">"लेखक या पात्र का नाम"</string>
     <string name="ui_auto_punctuate" formatted="false">"अपने आप विराम चिह्न"</string>
-    <string name="ui_automatic_reading_measures_visible_reader_time_after_interaction" formatted="false">"स्वचालित रिकॉर्डिंग इंटरैक्शन के बाद रीडर दिखने का समय मापती है। यह गतिविधि का अनुमान है, ध्यान का नहीं।"</string>
     <string name="ui_back_to_reader" formatted="false">"रीडर पर लौटें"</string>
     <string name="ui_back_to_reader_d5e590e" formatted="false">"रीडर पर लौटें"</string>
     <string name="ui_back_to_sentence_selection" formatted="false">"वाक्य चयन पर लौटें"</string>
     <string name="ui_batch_actions" formatted="false">"सामूहिक विकल्प"</string>
     <string name="ui_batch_actions_600a251" formatted="false">"सामूहिक विकल्प"</string>
-    <string name="ui_best" formatted="false">"सर्वश्रेष्ठ"</string>
     <string name="ui_bone" formatted="false">"अस्थि रंग"</string>
     <string name="ui_book_summary_details" formatted="false">"किताब का सारांश और विवरण"</string>
     <string name="ui_bookmark_options" formatted="false">"बुकमार्क विकल्प"</string>
@@ -74,7 +70,6 @@
     <string name="ui_choose_book" formatted="false">"किताब चुनें"</string>
     <string name="ui_choose_how_to_save_or_open_this_content_in_vern" formatted="false">"Vern में यह सामग्री कैसे सहेजनी या खोलनी है, चुनें:"</string>
     <string name="ui_choose_photo" formatted="false">"फ़ोटो चुनें"</string>
-    <string name="ui_choose_your_daily_target" formatted="false">"रोज़ का लक्ष्य चुनें"</string>
     <string name="ui_clear_all" formatted="false">"सब साफ़ करें"</string>
     <string name="ui_clear_filter" formatted="false">"फ़िल्टर साफ़ करें"</string>
     <string name="ui_clear_filters" formatted="false">"फ़िल्टर साफ़ करें"</string>
@@ -97,8 +92,6 @@
     <string name="ui_copy_path" formatted="false">"पथ कॉपी करें"</string>
     <string name="ui_copy_url" formatted="false">"URL कॉपी करें"</string>
     <string name="ui_correct" formatted="false">"सही"</string>
-    <string name="ui_correct_duration" formatted="false">"अवधि सुधारें"</string>
-    <string name="ui_correct_session" formatted="false">"सत्र सुधारें"</string>
     <string name="ui_could_not_load_history" formatted="false">"इतिहास लोड नहीं हो सका।"</string>
     <string name="ui_could_not_render_this_page_use_page_navigation_to_try_again" formatted="false">"पेज नहीं दिख सका। पेज नेविगेशन से फिर कोशिश करें।"</string>
     <string name="ui_countdown" formatted="false">"उलटी गिनती"</string>
@@ -108,10 +101,8 @@
     <string name="ui_creating_notebook" formatted="false">"नोटबुक बन रही है…"</string>
     <string name="ui_credit_the_author_narrator_or_character_who_said_it" formatted="false">"कहने वाले लेखक, वाचक या पात्र को श्रेय दें।"</string>
     <string name="ui_current_reading_is_in_this_list" formatted="false">"मौजूदा पठन इस सूची में है"</string>
-    <string name="ui_current_streak" formatted="false">"मौजूदा लगातार पढ़ने का रिकॉर्ड"</string>
     <string name="ui_custom_page_range" formatted="false">"कस्टम पेज सीमा"</string>
     <string name="ui_dark_slate" formatted="false">"गहरा स्लेटी"</string>
-    <string name="ui_date_yyyy_mm_dd" formatted="false">"तारीख (YYYY-MM-DD)"</string>
     <string name="ui_default_assistant_app" formatted="false">"डिफ़ॉल्ट सहायक ऐप"</string>
     <string name="ui_delete_all" formatted="false">"सब हटाएं"</string>
     <string name="ui_delete_all_0817058" formatted="false">"सब हटाएं"</string>
@@ -137,14 +128,12 @@
     <string name="ui_descending_order" formatted="false">"अवरोही क्रम"</string>
     <string name="ui_deselect_tab" formatted="false">"टैब का चयन हटाएं"</string>
     <string name="ui_discard_recording" formatted="false">"रिकॉर्डिंग छोड़ें"</string>
-    <string name="ui_dismiss_tip" formatted="false">"सुझाव हटाएं"</string>
     <string name="ui_document_actions" formatted="false">"दस्तावेज़ विकल्प"</string>
     <string name="ui_document_details" formatted="false">"दस्तावेज़ विवरण"</string>
     <string name="ui_document_details_1ae2b40" formatted="false">"दस्तावेज़ विवरण"</string>
     <string name="ui_document_info" formatted="false">"दस्तावेज़ जानकारी"</string>
     <string name="ui_document_title" formatted="false">"दस्तावेज़ का शीर्षक"</string>
     <string name="ui_docx" formatted="false">"DOCX"</string>
-    <string name="ui_don_t_show_again" formatted="false">"दोबारा न दिखाएं"</string>
     <string name="ui_down" formatted="false">"नीचे"</string>
     <string name="ui_download_and_add_this_book" formatted="false">"यह किताब डाउनलोड करके जोड़ें?"</string>
     <string name="ui_download_failed_tap_retry" formatted="false">"डाउनलोड विफल। फिर कोशिश करें दबाएं।"</string>
@@ -152,17 +141,14 @@
     <string name="ui_encrypted_sandboxed" formatted="false">"एन्क्रिप्टेड और सुरक्षित अलगाव में"</string>
     <string name="ui_end_of_document" formatted="false">"दस्तावेज़ का अंत"</string>
     <string name="ui_end_of_section" formatted="false">"अनुभाग का अंत"</string>
-    <string name="ui_enter_your_name" formatted="false">"अपना नाम लिखें"</string>
     <string name="ui_epub" formatted="false">"EPUB"</string>
     <string name="ui_error_loading_image" formatted="false">"चित्र लोड करने में त्रुटि"</string>
     <string name="ui_excellent_understanding" formatted="false">"बहुत अच्छी समझ!"</string>
-    <string name="ui_exclude_this_session_from_totals" formatted="false">"इस सत्र को कुल से बाहर रखें"</string>
     <string name="ui_exit" formatted="false">"बाहर जाएं"</string>
     <string name="ui_exit_card" formatted="false">"कार्ड से बाहर जाएं"</string>
     <string name="ui_exit_vern" formatted="false">"Vern से बाहर जाएं?"</string>
     <string name="ui_expand_all" formatted="false">"सब फैलाएं"</string>
     <string name="ui_explanation" formatted="false">"व्याख्या"</string>
-    <string name="ui_export_sessions_csv" formatted="false">"सत्र CSV में निर्यात करें"</string>
     <string name="ui_export_study_guide_pdf" formatted="false">"अध्ययन गाइड PDF में निर्यात करें"</string>
     <string name="ui_export_text" formatted="false">"टेक्स्ट निर्यात करें"</string>
     <string name="ui_extract_printed_text_from_a_new_or_existing_photo" formatted="false">"नई या मौजूदा फ़ोटो से छपा टेक्स्ट निकालें।"</string>
@@ -193,7 +179,6 @@
     <string name="ui_go_up" formatted="false">"ऊपर जाएं"</string>
     <string name="ui_go_up_25874ec" formatted="false">"ऊपर जाएं"</string>
     <string name="ui_go_up_one_folder_level" formatted="false">"एक फ़ोल्डर ऊपर जाएं"</string>
-    <string name="ui_goal_reached" formatted="false">"लक्ष्य पूरा हुआ"</string>
     <string name="ui_good_effort_keep_reviewing" formatted="false">"अच्छी कोशिश — दोहराते रहें!"</string>
     <string name="ui_google_play" formatted="false">"Google Play"</string>
     <string name="ui_grant_all_files_access" formatted="false">"सभी फ़ाइलों की अनुमति दें"</string>
@@ -225,7 +210,6 @@
     <string name="ui_loading_illustration" formatted="false">"चित्र लोड हो रहा है…"</string>
     <string name="ui_make_a_copy" formatted="false">"कॉपी बनाएं"</string>
     <string name="ui_manage_notebooks" formatted="false">"नोटबुक व्यवस्थित करें"</string>
-    <string name="ui_manual_session" formatted="false">"मैन्युअल सत्र"</string>
     <string name="ui_mark_finished" formatted="false">"पूरा चिह्नित करें"</string>
     <string name="ui_mastered" formatted="false">"महारत हासिल"</string>
     <string name="ui_missed" formatted="false">"छूटा हुआ"</string>
@@ -266,7 +250,6 @@
     <string name="ui_no_matching_manual_sections_found_try_searching_for_voice_dark_mo" formatted="false">"गाइड का कोई अनुभाग नहीं मिला।\n“आवाज़”, “डार्क मोड”, “pdf” या “बैकअप” खोजें।"</string>
     <string name="ui_no_matching_notes" formatted="false">"मेल खाते नोट्स नहीं"</string>
     <string name="ui_no_matching_readings" formatted="false">"मेल खाती सामग्री नहीं"</string>
-    <string name="ui_no_measured_sessions_yet_earlier_aggregate_totals_remain_preserve" formatted="false">"मापे गए सत्र नहीं हैं। पुराने कुल सुरक्षित हैं, पर उनके मोड और स्थान अज्ञात हैं।"</string>
     <string name="ui_no_notes_found" formatted="false">"नोट्स नहीं मिले"</string>
     <string name="ui_no_outline_is_available_for_this_document" formatted="false">"इस दस्तावेज़ की रूपरेखा उपलब्ध नहीं है।"</string>
     <string name="ui_no_outline_matches" formatted="false">"रूपरेखा में मिलान नहीं।"</string>
@@ -344,10 +327,8 @@
     <string name="ui_read_presenter_notes_after_each_slide" formatted="false">"हर स्लाइड के बाद प्रस्तुतकर्ता के नोट्स पढ़ें।"</string>
     <string name="ui_read_text_in_slide_images" formatted="false">"स्लाइड के चित्रों का टेक्स्ट पढ़ें"</string>
     <string name="ui_read_with_tts_narration_word_tracking_and_study_tools" formatted="false">"वाचन, शब्द ट्रैकिंग और अध्ययन उपकरण के साथ पढ़ें"</string>
-    <string name="ui_reader_gestures" formatted="false">"रीडर जेस्चर"</string>
     <string name="ui_reader_tools" formatted="false">"रीडर उपकरण"</string>
     <string name="ui_reading_activity" formatted="false">"पठन गतिविधि"</string>
-    <string name="ui_reading_history" formatted="false">"पढ़ने का इतिहास"</string>
     <string name="ui_reading_insights" formatted="false">"पठन आँकड़े"</string>
     <string name="ui_reading_progress" formatted="false">"पठन प्रगति"</string>
     <string name="ui_reading_recorded_duration_not_available" formatted="false">"पठन दर्ज हुआ; अवधि उपलब्ध नहीं"</string>
@@ -375,7 +356,6 @@
     <string name="ui_reorder" formatted="false">"क्रम बदलें"</string>
     <string name="ui_replace_with" formatted="false">"इससे बदलें"</string>
     <string name="ui_restart" formatted="false">"फिर शुरू करें"</string>
-    <string name="ui_restore_original_measurement" formatted="false">"मूल माप बहाल करें"</string>
     <string name="ui_restore_this_version" formatted="false">"यह संस्करण बहाल करें?"</string>
     <string name="ui_restore_this_version_86a8990" formatted="false">"यह संस्करण बहाल करें"</string>
     <string name="ui_results" formatted="false">"परिणाम"</string>
@@ -413,8 +393,6 @@
     <string name="ui_sentence_note" formatted="false">"वाक्य का नोट"</string>
     <string name="ui_sentence_notes" formatted="false">"वाक्यों के नोट्स"</string>
     <string name="ui_sepia" formatted="false">"सेपिया"</string>
-    <string name="ui_session" formatted="false">"सत्र"</string>
-    <string name="ui_sessions" formatted="false">"सत्र"</string>
     <string name="ui_set_name" formatted="false">"सेट का नाम"</string>
     <string name="ui_set_name_optional" formatted="false">"सेट का नाम (वैकल्पिक)"</string>
     <string name="ui_set_options" formatted="false">"सेट विकल्प"</string>
@@ -439,7 +417,6 @@
     <string name="ui_source_layout" formatted="false">"मूल लेआउट"</string>
     <string name="ui_speaker_notes" formatted="false">"प्रस्तुतकर्ता नोट्स"</string>
     <string name="ui_speaker_notes_3d6e76c" formatted="false">"प्रस्तुतकर्ता नोट्स"</string>
-    <string name="ui_start_a_timer_from_books_it_runs_while_that_book_s_reader_is_visi" formatted="false">"किताबें से टाइमर शुरू करें। वह किताब रीडर में दिखने तक चलता है।"</string>
     <string name="ui_start_quiz" formatted="false">"क्विज़ शुरू करें"</string>
     <string name="ui_start_timer" formatted="false">"टाइमर शुरू करें"</string>
     <string name="ui_start_with_your_own_cards_or_questions_or_build_a_set_from_a_book" formatted="false">"अपने कार्ड या प्रश्न से शुरू करें, या किताब से सेट बनाएं।"</string>
@@ -456,7 +433,6 @@
     <string name="ui_take_a_pasted_quiz" formatted="false">"पेस्ट किया क्विज़ दें"</string>
     <string name="ui_take_photo" formatted="false">"फ़ोटो लें"</string>
     <string name="ui_tap_card_to_flip" formatted="false">"कार्ड पलटने के लिए दबाएं"</string>
-    <string name="ui_the_measured_duration_remains_in_the_record_this_correction_chang" formatted="false">"मापी गई अवधि रिकॉर्ड में रहती है। इस सुधार से कुल बदलता है।"</string>
     <string name="ui_this_list_is_empty" formatted="false">"यह सूची खाली है।"</string>
     <string name="ui_this_note_will_be_permanently_deleted_its_attachment_files_are_ke" formatted="false">"यह नोट हमेशा के लिए हटेगा। उसके अटैचमेंट रखे जाएंगे ताकि दूसरे नोट्स का साझा मीडिया न हटे।"</string>
     <string name="ui_this_quiz_has_missing_questions_or_answers_that_do_not_match_its" formatted="false">"इस क्विज़ में प्रश्न गायब हैं या उत्तर विकल्पों से मेल नहीं खाते। हर प्रश्न का सही उत्तर देकर फिर आयात करें।"</string>
@@ -466,11 +442,8 @@
     <string name="ui_this_week_s_pick" formatted="false">"इस सप्ताह की पसंद"</string>
     <string name="ui_this_will_permanently_remove_all_vocabulary_words_saved_for_this" formatted="false">"इस किताब की सहेजी पूरी शब्दावली हमेशा के लिए हटेगी।"</string>
     <string name="ui_time_at_reading_locations" formatted="false">"पठन स्थानों पर बिताया समय"</string>
-    <string name="ui_tip" formatted="false">"सुझाव"</string>
-    <string name="ui_tip_open_a_reading_to_see_this_live_in_the_reader" formatted="false">"सुझाव: इसे रीडर में देखने के लिए पठन खोलें!"</string>
     <string name="ui_to" formatted="false">"तक"</string>
     <string name="ui_to_page" formatted="false">"इस पेज तक"</string>
-    <string name="ui_today_s_sessions" formatted="false">"आज के सत्र"</string>
     <string name="ui_toggle_layout" formatted="false">"लेआउट बदलें"</string>
     <string name="ui_tomorrow_morning_9_am" formatted="false">"कल सुबह (9 बजे)"</string>
     <string name="ui_trash_is_empty" formatted="false">"कूड़ेदान खाली है"</string>
@@ -489,7 +462,6 @@
     <string name="ui_update_now" formatted="false">"अभी अपडेट करें"</string>
     <string name="ui_update_on_google_play" formatted="false">"Google Play पर अपडेट करें"</string>
     <string name="ui_update_timer" formatted="false">"टाइमर बदलें"</string>
-    <string name="ui_use_an_explicit_timer_only" formatted="false">"सिर्फ़ मैन्युअल टाइमर उपयोग करें"</string>
     <string name="ui_vern_classic" formatted="false">"Vern Classic"</string>
     <string name="ui_vern_has_been_updated_to_the_latest_version_enjoy_the_new_feature" formatted="false">"Vern अपडेट हो गया! नई सुविधाओं और सुधारों का आनंद लें।"</string>
     <string name="ui_vern_opened" formatted="false">"Vern खुला"</string>
@@ -510,9 +482,7 @@
     <string name="ui_you_can_restore_this_note_from_trash" formatted="false">"यह नोट कूड़ेदान से बहाल कर सकते हैं।"</string>
     <string name="ui_your_current_version_will_be_kept_in_history_the_note_keeps_its_c" formatted="false">"मौजूदा संस्करण इतिहास में रहेगा। नोट की नोटबुक नहीं बदलेंगी।"</string>
     <string name="ui_your_decks" formatted="false">"आपके डेक"</string>
-    <string name="ui_your_first_measured_session_will_appear_here_reading_stops_after" formatted="false">"पहला मापा सत्र यहाँ दिखेगा। निष्क्रिय होने पर पठन रुकता है; ऑडियो चलते समय सुनना गिना जाता है।"</string>
     <string name="ui_your_library_stored_locally_vern" formatted="false">"आपकी लाइब्रेरी, स्थानीय रूप से · Vern"</string>
-    <string name="ui_your_name" formatted="false">"आपका नाम"</string>
     <string name="ui_your_name_optional" formatted="false">"आपका नाम (वैकल्पिक)"</string>
     <string name="ui_your_next_review" formatted="false">"आपका अगला दोहराव"</string>
     <string name="ui_your_own_prompt" formatted="false">"आपका अपना प्रॉम्प्ट"</string>

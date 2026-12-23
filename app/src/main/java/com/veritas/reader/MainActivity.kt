@@ -19,6 +19,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.ui.Modifier
 import com.veritas.reader.ui.ReaderViewModel
 import com.veritas.reader.ui.reloadReaderSettings
+import com.veritas.reader.ui.reloadVoiceSettings
 
 open class MainActivity : AppCompatActivity() {
 
@@ -81,6 +82,7 @@ open class MainActivity : AppCompatActivity() {
         super.onResume()
         preferFastestRefreshRate()
         viewModel.reloadReaderSettings()
+        viewModel.reloadVoiceSettings()
         updateVeritasWidgets(this)
     }
 
@@ -179,7 +181,6 @@ open class MainActivity : AppCompatActivity() {
         updateVeritasWidgets(this)
 
         val initialShare = intent?.let(IncomingShare::from)?.takeIf { it.hasContent }
-        val openVoiceStudioOnStart = intent?.getBooleanExtra(EXTRA_OPEN_VOICE_STUDIO, false) == true
         val widgetAction = intent?.getStringExtra(EXTRA_WIDGET_ACTION)
         val noteId = intent?.getStringExtra(EXTRA_NOTE_ID)
         val documentId = intent?.getStringExtra(EXTRA_DOCUMENT_ID)
@@ -240,7 +241,6 @@ open class MainActivity : AppCompatActivity() {
                     com.veritas.reader.ui.screens.TranslatedAppMenus {
                     VeritasReaderApp(
                         initialShare = initialShare,
-                        openVoiceStudioOnStart = openVoiceStudioOnStart,
                         widgetAction = widgetAction,
                         noteId = noteId
                     )
@@ -252,7 +252,6 @@ open class MainActivity : AppCompatActivity() {
     }
 
     companion object {
-        const val EXTRA_OPEN_VOICE_STUDIO = "com.veritas.reader.extra.OPEN_VOICE_STUDIO"
         const val EXTRA_WIDGET_ACTION = "com.veritas.reader.extra.WIDGET_ACTION"
         const val EXTRA_NOTE_ID = "com.veritas.reader.extra.NOTE_ID"
         const val EXTRA_DOCUMENT_ID = "com.veritas.reader.extra.DOCUMENT_ID"

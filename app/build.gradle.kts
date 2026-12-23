@@ -58,8 +58,8 @@ android {
         minSdk = 28
         targetSdk = 36
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
-        versionCode = 57
-        versionName = "3.1.0"
+        versionCode = 58
+        versionName = "3.2.0"
 
         // With -Pvern.abiSplit=true the APK build makes one file per phone type instead (see splits).
         if (!abiSplit) ndk {

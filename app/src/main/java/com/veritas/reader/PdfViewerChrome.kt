@@ -32,6 +32,8 @@ internal class PdfChromeState {
     val showMore = mutableStateOf(false)
     /** "bookmarks" or "notes" while that panel is open over the PDF. */
     val panel = mutableStateOf<String?>(null)
+    /** The voice list or, from it, the full voice settings, open over the PDF. */
+    val voices = mutableStateOf<PdfVoiceScreen?>(null)
     val panelDocument = mutableStateOf<ReaderDocument?>(null)
     val annotations = mutableStateOf<List<ReaderAnnotation>>(emptyList())
     val noteDraft = mutableStateOf("")
@@ -79,6 +81,8 @@ internal fun VeritasPdfViewerActivity.pdfTopBar(title: String): ComposeView = Co
                 onToggleOrientation = { rotateViewer() },
                 onSearch = { toggleSearch() },
                 onMore = { state.showMore.value = true },
+                onText = { finish() },
+                onTextSettings = { state.showSettings.value = true },
                 pageColor = com.veritas.reader.getCanvasColors(state.tone.value).first
             )
         }
@@ -128,7 +132,7 @@ internal fun VeritasPdfViewerActivity.pdfDock(): ComposeView = ComposeView(this)
                 pitch = PlaybackStateStore.pitch,
                 onRate = { adjustPlayback(rate = it, pitch = PlaybackStateStore.pitch) },
                 onPitch = { adjustPlayback(rate = PlaybackStateStore.rate, pitch = it) },
-                onOpenVoices = { openVoiceAndLanguage() }
+                onOpenVoices = { state.voices.value = PdfVoiceScreen.LIST }
             )) { state.showSettings.value = false }
             if (state.showMore.value) ViewerMoreSheet(listOf(
                 ViewerAction(getString(R.string.ui_jump_to_page), R.drawable.ic_m3_jump_page, "viewer-jump") { showJumpToPageDialog() },
@@ -140,6 +144,7 @@ internal fun VeritasPdfViewerActivity.pdfDock(): ComposeView = ComposeView(this)
                 ViewerAction(getString(R.string.ui_share), R.drawable.ic_m3_share, "viewer-share") { sharePdf() }
             )) { state.showMore.value = false }
             PdfPanels(state)
+            PdfVoices(state)
         }
     }}
 }

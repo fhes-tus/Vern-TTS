@@ -1,4 +1,8 @@
 package com.veritas.reader
+import androidx.compose.runtime.SideEffect
+import com.veritas.reader.ui.givesWayToPages
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.animation.core.animateFloat
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
@@ -146,7 +150,6 @@ internal const val MAIN_ACTIVITY_TAG = "MainActivity"
 @Composable
 internal fun VeritasReaderApp(
     initialShare: IncomingShare?,
-    openVoiceStudioOnStart: Boolean,
     widgetAction: String? = null,
     noteId: String? = null
 ) {
@@ -167,7 +170,12 @@ internal fun VeritasReaderApp(
     var pendingShareChooser by remember { mutableStateOf<IncomingShare?>(null) }
 
     val batteryPrefs = remember { context.getSharedPreferences("veritas_reader_library", Context.MODE_PRIVATE) }
-    LaunchedEffect(Unit) {
+    // Someone new meets the welcome first and is asked the next time they open the app.
+    var batteryAsked by rememberSaveable { mutableStateOf(false) }
+    LaunchedEffect(uiState.hasCompletedOnboarding, uiState.showTutorial) {
+        if (batteryAsked || !uiState.hasCompletedOnboarding && !uiState.showTutorial) return@LaunchedEffect
+        batteryAsked = true
+        if (uiState.showTutorial) return@LaunchedEffect
         if (!isBatteryOptimizationIgnored(context) && !batteryPrefs.getBoolean("battery_unrestricted_never_ask", false)) {
             showUnrestrictedBatteryDialog = true
         }
@@ -334,6 +342,11 @@ internal fun VeritasReaderApp(
 
 
 
+    // Saved, so turning the phone does not count as opening the app again.
+    androidx.compose.runtime.saveable.rememberSaveable { com.veritas.reader.ui.screens.VernTips.appOpened(); true }
+    // Read here and not in the effect, which would not run again when the prompt goes.
+    val tourDone = uiState.hasCompletedOnboarding && !uiState.showFirstChapterPrompt
+    SideEffect { com.veritas.reader.ui.screens.VernTips.tourDone = tourDone }
     val showSetup = uiState.showTutorial && !uiState.hasCompletedOnboarding && OnboardingController.activeStep == null
     VeritasTheme(systemBarColor = com.veritas.reader.ui.screens.OnboardingPaper.takeIf { showSetup }) {
         // Inside the theme: it also hosts the exit prompt and the widget's Reading Insights page.
@@ -342,7 +355,6 @@ internal fun VeritasReaderApp(
             viewModel = viewModel,
             uiState = uiState,
             initialShare = initialShare,
-            openVoiceStudioOnStart = openVoiceStudioOnStart,
             widgetAction = widgetAction,
             noteId = noteId,
             onOpenInNotes = ::openInNotes,
@@ -356,20 +368,38 @@ internal fun VeritasReaderApp(
         Box(
             modifier = Modifier
                 .fillMaxSize()
+                // The setup opens as Settings closes over it; pushed aside with the app, it slid in from a quarter off screen.
+                .then(if (showSetup) Modifier else Modifier.givesWayToPages())
                 .background(MaterialTheme.colorScheme.background)
         ) {
             val readerTransition = updateTransition(uiState.activeDocument, label = "reader_transition")
             val readerOpen = uiState.activeDocument != null
+            com.veritas.reader.ui.screens.BookOrientationEffect(readerOpen)
             // The library stays loaded under an open book and waits with what it last showed.
             // It is first built when it is first needed, so opening straight into a book costs nothing extra.
+            // The library gives way a little as a book slides over it and comes back with it, so the two move as one stack.
+            // Not when the Listen page rises out of the mini player: that opens over the library, not beside it.
+            val slides = remember(readerOpen) { com.veritas.reader.ui.PageOpenOrigin.fraction == null }
+            val pageMotion = VeritasMotion.scheme
+            val behind = readerTransition.animateFloat({ pageMotion.page() }, label = "libraryBehind") { book ->
+                if (book != null && slides && !pageMotion.reduceMotion) 1f else 0f
+            }
             var libraryNeeded by remember { mutableStateOf(false) }
             if (!readerOpen) libraryNeeded = true
             if (libraryNeeded) KeptScreen(
-                covered = readerOpen,
+                covered = readerOpen || showSetup,
                 hidden = { readerTransition.currentState != null && readerTransition.targetState != null }
             ) {
                     val uiState = views.library
-                    Box(modifier = Modifier.fillMaxSize()) {
+                    // On a tablet the list stays in reach beside an open note, which must save itself before anything else opens.
+                    fun afterNote(action: () -> Unit) {
+                        val open = { viewModel.updateState { it.copy(detailsTarget = null) }; action() }
+                        if (uiState.showGeneralNotesEditor) com.veritas.reader.ui.screens.OpenNote.next = open else open()
+                    }
+                    val towardsStart = if (LocalLayoutDirection.current == LayoutDirection.Rtl) 1f else -1f
+                    Box(modifier = Modifier.fillMaxSize().graphicsLayer {
+                        translationX = towardsStart * com.veritas.reader.ui.PageGiveWay * size.width * behind.value
+                    }) {
                         var chapterCardBounds by remember { mutableStateOf<Rect?>(null) }
                         var chapterSheetOpen by rememberSaveable { mutableStateOf(false) }
                         val promptTarget = chapterCardBounds?.takeIf {
@@ -415,13 +445,8 @@ internal fun VeritasReaderApp(
                     onAddDocumentToReadingList = viewModel::addDocumentToReadingList,
                     onRemoveDocumentFromReadingList = viewModel::removeDocumentFromReadingList,
                     onOpenReadingHistory = { viewModel.updateState { it.copy(showReadingHistory = true) } },
-                    onOpenDocument = { viewModel.openSavedDocument(it) },
-                    onOpenDocumentAt = { document, sentenceIndex ->
-                        viewModel.openSavedDocument(
-                            document,
-                            sentenceIndex
-                        )
-                    },
+                    onOpenDocument = { afterNote { viewModel.openSavedDocument(it) } },
+                    onOpenDocumentAt = { document, sentenceIndex -> afterNote { viewModel.openSavedDocument(document, sentenceIndex) } },
                     onClearContinueDocument = { viewModel.clearContinueReading(it) },
                     onPlayPauseContinue = { viewModel.playOrPauseSavedDocument(it) },
                     onDeleteDocument = { doc -> viewModel.updateState { it.copy(deleteTarget = doc) } },
@@ -443,7 +468,7 @@ internal fun VeritasReaderApp(
                             )
                         }
                     },
-                    onShowDetails = { doc -> viewModel.updateState { it.copy(detailsTarget = doc) } },
+                    onShowDetails = { doc -> afterNote { viewModel.updateState { it.copy(detailsTarget = doc) } } },
                     isQueued = { doc -> uiState.queuedDocuments.any { it.id == doc.id } },
                     onPlayQueue = { viewModel.playQueue() },
                     onMoveQueueUp = { viewModel.moveQueueItem(it, -1) },
@@ -466,8 +491,16 @@ internal fun VeritasReaderApp(
                     },
                     onDeleteAnnotations = { keys -> viewModel.deleteAnnotations(keys) },
                     onClearTargetHomeTab = { viewModel.clearTargetHomeTab() },
-                    onWriteGeneralNote = { viewModel.updateState { it.copy(showGeneralNotesEditor = true, generalNoteEditorTarget = null) } },
-                    onEditGeneralNote = { note -> viewModel.updateState { it.copy(showGeneralNotesEditor = true, generalNoteEditorTarget = note) } },
+                    onWriteGeneralNote = { afterNote {
+                        viewModel.updateState { it.copy(showGeneralNotesEditor = true, generalNoteEditorTarget = null, detailsTarget = null,
+                            generalNoteEditorSession = it.generalNoteEditorSession + 1) }
+                    } },
+                    onEditGeneralNote = { note ->
+                        if (!uiState.showGeneralNotesEditor || uiState.generalNoteEditorTarget?.id != note.id) afterNote {
+                            viewModel.updateState { it.copy(showGeneralNotesEditor = true, generalNoteEditorTarget = note, detailsTarget = null,
+                                generalNoteEditorSession = it.generalNoteEditorSession + 1) }
+                        }
+                    },
                     onRemoveVocabularyWord = { docId, word -> viewModel.removeVocabularyWord(docId, word) },
                     onRefreshVocabularyMeaning = { docId, entry -> viewModel.refreshVocabularyMeaning(docId, entry) },
                     onClearReadingHistory = { viewModel.clearReadingHistory() },
@@ -502,9 +535,7 @@ internal fun VeritasReaderApp(
                     onRecordQuizScore = viewModel::recordQuizScore,
                     onOpenAiStudyTools = { viewModel.updateState { it.withVisibility(VeritasScreen.AI_STUDY_TOOLS, true) } },
                     onCancelAiStudyGeneration = { viewModel.cancelAiStudyGeneration() },
-                    firstChapter = if (uiState.hasCompletedOnboarding && !uiState.questChecklistDismissed ||
-                        OnboardingController.activeStep == OnboardingStep.CHECKLIST_SPOTLIGHT
-                    ) {
+                    firstChapter = if (uiState.hasCompletedOnboarding && !uiState.questChecklistDismissed) {
                         { openImport ->
                             val reading = uiState.documents.firstOrNull {
                                 it.sourceLabel == "System" && it.title == "Vern Welcome Guide"
@@ -521,8 +552,7 @@ internal fun VeritasReaderApp(
                                     viewModel.updateState { it.copy(showGeneralNotesEditor = true, generalNoteEditorTarget = null) }
                                 },
                                 onStartTour = {
-                                    viewModel.createWelcomeDocumentSilently()
-                                    OnboardingController.activeStep = OnboardingStep.WELCOME
+                                    OnboardingController.activeStep = OnboardingStep.ADD
                                 },
                                 onDismissQuests = viewModel::dismissQuestChecklist,
                                 showSheet = chapterSheetOpen,
@@ -977,9 +1007,6 @@ internal fun VeritasReaderApp(
                         },
                         onAddGeneralNote = {
                             viewModel.updateState { it.copy(showGeneralNotesEditor = true, generalNoteEditorTarget = null) }
-                        },
-                        onDismissGestureTipsPermanently = {
-                            viewModel.saveReaderSettings(uiState.readerSettings.copy(showGestureTips = false))
                         }
                     )
                 }

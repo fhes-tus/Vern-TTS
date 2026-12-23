@@ -1,5 +1,6 @@
 package com.veritas.reader
 
+import com.veritas.reader.ui.kit.centredContent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
@@ -236,7 +237,7 @@ internal fun TextEditorDialog(
 
     Dialog(onDismissRequest = ::close, properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
         Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
-            Column(Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding().imePadding()) {
+            Column(Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding().imePadding().centredContent()) {
                 Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
                     IconButton(onClick = ::close) { Icon(Icons.Filled.Close, menuString(R.string.ui_close)) }
                     Column(Modifier.weight(1f).padding(horizontal = 4.dp)) {

@@ -18,11 +18,6 @@
     <string name="language_explanation" formatted="false">"मेन्यू और नियंत्रणों की भाषा चुनें।"</string>
     <string name="language_follow_device" formatted="false">"डिवाइस की भाषा उपयोग करें"</string>
     <string name="language_preview_notice" formatted="false">"पूर्वावलोकन अनुवादों में अंग्रेज़ी पाठ हो सकता है। पुस्तकों और वाचन की आवाज़ों की भाषा अलग रहती है।"</string>
-    <string name="reading_goal_target">"लक्ष्य: %1$s"</string>
-    <string name="reading_less_than_minute" formatted="false">"एक मिनट से कम"</string>
-    <string name="reading_next_statistic" formatted="false">"अगला पठन आँकड़ा"</string>
-    <string name="reading_previous_statistic" formatted="false">"पिछला पठन आँकड़ा"</string>
-    <string name="reading_statistic_position">"आँकड़ा %1$d / %2$d"</string>
     <string name="ui_a_new_classic_every_monday" formatted="false">"हर सोमवार नई क्लासिक पुस्तक"</string>
     <string name="ui_about" formatted="false">"परिचय"</string>
     <string name="ui_accessibility" formatted="false">"सुलभता"</string>
@@ -65,7 +60,6 @@
     <string name="ui_daily_reading_goal" formatted="false">"रोज़ का पठन लक्ष्य"</string>
     <string name="ui_dark" formatted="false">"गहरा"</string>
     <string name="ui_data_backup" formatted="false">"डेटा और बैकअप"</string>
-    <string name="ui_days_with_reading" formatted="false">"पढ़ने वाले दिन"</string>
     <string name="ui_default" formatted="false">"डिफ़ॉल्ट"</string>
     <string name="ui_delete" formatted="false">"हटाएँ"</string>
     <string name="ui_delete_note" formatted="false">"नोट हटाएँ"</string>
@@ -74,7 +68,6 @@
     <string name="ui_discard" formatted="false">"छोड़ दें"</string>
     <string name="ui_dismiss" formatted="false">"बंद करें"</string>
     <string name="ui_dismiss_continue_reading" formatted="false">"जारी पठन हटाएँ"</string>
-    <string name="ui_dismiss_tour" formatted="false">"टूर बंद करें"</string>
     <string name="ui_display_theme" formatted="false">"डिस्प्ले थीम"</string>
     <string name="ui_done" formatted="false">"हो गया"</string>
     <string name="ui_download" formatted="false">"डाउनलोड करें"</string>
@@ -86,7 +79,6 @@
     <string name="ui_export_audio" formatted="false">"ऑडियो निर्यात करें"</string>
     <string name="ui_favorites" formatted="false">"पसंदीदा"</string>
     <string name="ui_file_browser" formatted="false">"फ़ाइल ब्राउज़र"</string>
-    <string name="ui_finish" formatted="false">"पूरा करें"</string>
     <string name="ui_finished" formatted="false">"पूरी हुई"</string>
     <string name="ui_flashcards" formatted="false">"फ़्लैशकार्ड"</string>
     <string name="ui_font" formatted="false">"फ़ॉन्ट"</string>
@@ -139,13 +131,11 @@
     <string name="ui_queue" formatted="false">"कतार"</string>
     <string name="ui_quizzes" formatted="false">"क्विज़"</string>
     <string name="ui_read" formatted="false">"पढ़ें"</string>
-    <string name="ui_read_at_your_own_pace" formatted="false">"अपनी गति से पढ़ें"</string>
     <string name="ui_reading" formatted="false">"पठन"</string>
     <string name="ui_reading_goal_reduce_motion_contrast" formatted="false">"पढ़ने का लक्ष्य, कम एनिमेशन और कंट्रास्ट"</string>
     <string name="ui_ready_to_begin" formatted="false">"शुरू करने के लिए तैयार"</string>
     <string name="ui_recent_books" formatted="false">"हाल की पुस्तकें"</string>
     <string name="ui_record_sound_file" formatted="false">"ऑडियो फ़ाइल बनाएँ"</string>
-    <string name="ui_recorded_reading_time" formatted="false">"दर्ज किया गया पठन समय"</string>
     <string name="ui_remove" formatted="false">"निकालें"</string>
     <string name="ui_remove_from_queue_3d2dc52" formatted="false">"कतार से हटाएँ"</string>
     <string name="ui_rename" formatted="false">"नाम बदलें"</string>
@@ -181,11 +171,7 @@
     <string name="ui_text_size" formatted="false">"पाठ का आकार"</string>
     <string name="ui_this_week" formatted="false">"इस सप्ताह"</string>
     <string name="ui_title" formatted="false">"शीर्षक"</string>
-    <string name="ui_to_your_target" formatted="false">"लक्ष्य तक"</string>
     <string name="ui_today" formatted="false">"आज"</string>
-    <string name="ui_today_s_reading" formatted="false">"आज का पठन"</string>
-    <string name="ui_today_s_target_complete" formatted="false">"आज का लक्ष्य पूरा हुआ"</string>
-    <string name="ui_try_again" formatted="false">"फिर कोशिश करें"</string>
     <string name="ui_tutorial" formatted="false">"ट्यूटोरियल"</string>
     <string name="ui_unpin" formatted="false">"पिन हटाएँ"</string>
     <string name="ui_user_manual" formatted="false">"उपयोगकर्ता मार्गदर्शिका"</string>
@@ -194,11 +180,8 @@
     <string name="ui_voice_audio" formatted="false">"आवाज़ और ऑडियो"</string>
     <string name="ui_voice_studio" formatted="false">"वॉइस स्टूडियो"</string>
     <string name="ui_voices" formatted="false">"आवाज़ें"</string>
-    <string name="ui_weekly_reading" formatted="false">"साप्ताहिक पठन"</string>
-    <string name="ui_with_recorded_reading" formatted="false">"दर्ज पठन के साथ"</string>
     <string name="ui_write_note_96dcbf1" formatted="false">"नोट लिखें"</string>
     <string name="ui_your_next_read_starts_here" formatted="false">"आपका अगला पठन यहाँ से शुरू होता है"</string>
-    <string name="ui_your_reading_today" formatted="false">"आज आपका पठन"</string>
     <string name="widget_ready" formatted="false">"तैयार"</string>
     <string name="play_update_available">Google Play पर अपडेट उपलब्ध है</string>
     <string name="play_update_description">Vern का नया संस्करण उपलब्ध है। अपडेट करने के लिए Google Play खोलें।</string>

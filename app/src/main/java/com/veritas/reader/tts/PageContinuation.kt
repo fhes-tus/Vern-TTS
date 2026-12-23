@@ -39,12 +39,12 @@ internal object PageContinuation {
         return if (mended) head.dropLast(1) + tail else "$head $tail"
     }
 
+    /** Where [next]'s first letter sits in the joined sentence. */
+    fun boundary(text: String, next: String): Int = join(text, next).length - next.trimStart().length
+
     /** Share of the joined sentence that belongs to the first piece. */
-    fun firstShare(text: String, next: String): Double {
-        val joined = join(text, next)
-        val head = joined.length - next.trimStart().length
-        return (head.toDouble() / joined.length.coerceAtLeast(1)).coerceIn(0.0, 1.0)
-    }
+    fun firstShare(text: String, next: String): Double =
+        (boundary(text, next).toDouble() / join(text, next).length.coerceAtLeast(1)).coerceIn(0.0, 1.0)
 
     /**
      * Where to cut [samples]: the quietest short frame near [share] of the way through, leaning

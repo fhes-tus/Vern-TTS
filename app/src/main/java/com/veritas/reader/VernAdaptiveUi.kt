@@ -161,7 +161,7 @@ internal fun VernDialog(
                 CompositionLocalProvider(LocalVernFloating provides true) { content() }
             }
         } else {
-            PageLayer {
+            PageLayer(slides = animateWindow) {
                 VernFoldAwarePane(Modifier.fillMaxSize().vernDialogMotion(page = true, enabled = animateWindow)) {
                     com.veritas.reader.ui.kit.VernGlassWindow { content() }
                 }

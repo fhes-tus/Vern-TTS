@@ -74,21 +74,11 @@
     <string name="l10n_capture_one_good_idea" formatted="false">"Capture one good idea"</string>
     <string name="l10n_make_a_little_space_to_begin" formatted="false">"Make a little space to begin"</string>
     <string name="l10n_ideas_become_clearer_when_you_give_them_a_little_room_keep_the_wo" formatted="false">"Ideas become clearer when you give them a little room.\nKeep the words that matter to you.\n\nLeave space for the next thought."</string>
-    <string name="l10n_pinch_in_out" formatted="false">"Pinch in / out"</string>
-    <string name="l10n_quickly_resize_reading_text" formatted="false">"Quickly resize reading text"</string>
-    <string name="l10n_double_tap_sentence" formatted="false">"Double-tap sentence"</string>
-    <string name="l10n_start_voice_reading_from_that_exact_line" formatted="false">"Start voice reading from that exact line"</string>
-    <string name="l10n_long_press_text" formatted="false">"Long-press text"</string>
-    <string name="l10n_select_words_for_translation_notes_or_search" formatted="false">"Select words for translation, notes, or search"</string>
     <string name="l10n_ai_study_tools" formatted="false">"AI Study tools"</string>
     <string name="l10n_smart_outline" formatted="false">"Smart outline"</string>
     <string name="l10n_bookmarked" formatted="false">"Bookmarked"</string>
     <string name="l10n_neon" formatted="false">"Neon"</string>
     <string name="l10n_in_progress" formatted="false">"In progress"</string>
-    <string name="l10n_manual_entry" formatted="false">"Manual entry"</string>
-    <string name="l10n_excluded_from_totals" formatted="false">"Excluded from totals"</string>
-    <string name="l10n_your_reading_shelf" formatted="false">"Your reading shelf"</string>
     <string name="l10n_books" formatted="false">"Books"</string>
-    <string name="l10n_with_activity" formatted="false">"With activity"</string>
     <string name="l10n_reading_timer" formatted="false">"Reading timer"</string>
 </resources>

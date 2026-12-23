@@ -58,4 +58,16 @@ class ImportTextCleanupTest {
         assertEquals("a  *b*", ImportTextCleanup.forFile("notes.txt", "a  *b*"))
         assertEquals("b", ImportTextCleanup.forFile("NOTES.MD", "*b*"))
     }
+
+    /** Android's pattern engine rejects a lone "}" that the PC accepts; one stopped every text import in 3.1.0. */
+    @Test fun noPatternInTheAppHasABraceAndroidRejects() {
+        val pattern = Regex("(?:Regex|Pattern\\.compile)\\(\\s*\"{3}(.*?)\"{3}")
+        val bad = java.io.File("src/main/java").walk().filter { it.extension == "kt" }.flatMap { file ->
+            pattern.findAll(file.readText()).map { it.groupValues[1] }.filter { raw ->
+                raw.replace(Regex("\\$\\{[^}]*\\}"), "").replace(Regex("\\\\[pPxN]\\{[^}]*\\}"), "").replace(Regex("\\\\."), "")
+                    .replace(Regex("\\{\\d+(,\\d*)?\\}"), "").replace(Regex("\\[\\^?\\]?[^\\]]*\\]"), "").contains(Regex("[{}]"))
+            }.map { "${file.name}: $it" }
+        }.toList()
+        assertEquals(emptyList<String>(), bad)
+    }
 }

@@ -150,8 +150,9 @@ class ListenRedesignUiTest {
                 rule.onNodeWithContentDescription(context.getString(R.string.ui_add_bookmark)).performClick()
                 rule.onNodeWithContentDescription(context.getString(R.string.l10n_remove_bookmark)).performClick()
                 rule.onNodeWithContentDescription(context.getString(R.string.l10n_playback_speed)).performClick()
-                rule.onNodeWithText("1.5×").performClick()
+                rule.onNodeWithContentDescription(context.getString(R.string.ui_speed)).performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.SetProgress) { it(1.5f) }
                 assertEquals(1.5f, speed)
+                androidx.test.espresso.Espresso.pressBack()
                 rule.onNodeWithContentDescription(context.getString(R.string.l10n_voice_language)).performClick()
                 rule.onNodeWithContentDescription("Sleep timer").performClick()
                 rule.onNodeWithContentDescription("More options").performClick()
@@ -160,21 +161,20 @@ class ListenRedesignUiTest {
                 rule.onNodeWithText("Export audio").performClick()
                 val output = File(context.getExternalFilesDir(null), "remaining-fixes/listen-$mode.png").apply { parentFile!!.mkdirs() }
                 output.outputStream().use { rule.onNodeWithTag("listen-page").captureToImage().asAndroidBitmap().compress(Bitmap.CompressFormat.PNG, 100, it) }
-                rule.onNodeWithText("Read", useUnmergedTree = true).performClick()
+                rule.onNodeWithTag("listen-artwork").performClick()
                 rule.onNodeWithTag("listen-sentences").assertIsDisplayed()
                 rule.onNodeWithText(sentences[2]).assertIsSelected()
                 rule.runOnIdle { index = 1 }
                 rule.onNodeWithText(sentences[1]).assertIsSelected().assertIsDisplayed()
                 val read = File(context.getExternalFilesDir(null), "remaining-fixes/listen-read-$mode.png")
                 read.outputStream().use { rule.onNodeWithTag("listen-page").captureToImage().asAndroidBitmap().compress(Bitmap.CompressFormat.PNG, 100, it) }
-                rule.onNodeWithText("Player", useUnmergedTree = true).performClick()
+                rule.onNodeWithText(sentences[1]).performClick()
             }
             assertEquals(2, voices); assertEquals(2, timers); assertEquals(2, narration); assertEquals(2, exports)
             rule.runOnIdle { compact = true; reduced = true; VeritasThemeState.reduceTransparency = true }
             rule.onNodeWithContentDescription("Play").performScrollTo().assertIsDisplayed().performClick()
             rule.onNodeWithContentDescription("Sleep timer").performScrollTo().assertIsDisplayed()
-            rule.onNodeWithText("Read", useUnmergedTree = true).performScrollTo()
-            rule.onNodeWithText("Read", useUnmergedTree = true).performClick()
+            rule.onNodeWithTag("listen-artwork").performClick()
             rule.runOnIdle { index = 2 }
             rule.onNodeWithText(sentences[2]).assertIsSelected().assertIsDisplayed()
         } finally {

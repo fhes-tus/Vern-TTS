@@ -1,5 +1,14 @@
 package com.veritas.reader.ui.screens
 
+import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.material3.IconButton
+import androidx.compose.material.icons.filled.Menu
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.layout.wrapContentWidth
+import androidx.compose.foundation.layout.Row
+import com.veritas.reader.ui.kit.glassTravel
 import androidx.compose.animation.animateContentSize
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.text.style.TextOverflow
@@ -210,7 +219,6 @@ private fun NavigationCapsule(shape: Shape, glass: Boolean, modifier: Modifier,
             val pillWidth = maxWidth / tabs.size - 8.dp
             val highlight = RoundedCornerShape((VeritasPackStyle.navigationCornerRadius() - 4.dp).coerceAtLeast(18.dp))
             Box(Modifier.align(Alignment.CenterStart).width(pillWidth).height(maxHeight - 8.dp)
-                .testTag("navigation-selection-${tabs.first().name}")
                 .graphicsLayer {
                     val position = (selectionPosition() + .5f - tabs.first().pagerIndex)
                         .coerceIn(.5f, tabs.size - .5f) / tabs.size
@@ -218,6 +226,10 @@ private fun NavigationCapsule(shape: Shape, glass: Boolean, modifier: Modifier,
                     translationX = if (rtl) -distance else distance
                     alpha = opacity
                 }
+                // After the layer, so tests read where the marker is drawn.
+                .testTag("navigation-selection-${tabs.first().name}")
+                // In glass the marker is a drop: it draws out between two tabs, with the swipe or the tap.
+                .then(if (VernMaterial.glass() && !VeritasMotion.scheme.reduceMotion) Modifier.glassTravel(selectionPosition) else Modifier)
                 // Each pack marks the tab in its own material: a drop of glass, a pressed well, or the reader's solid highlight.
                 .then(when {
                     VernMaterial.glass() -> Modifier.glassPane(highlight, lift = 2.dp)
@@ -272,12 +284,47 @@ internal fun LibraryNavRail(
     }
 }
 
+/** The tablet's rail. ☰ widens the same bar into the whole menu, and the page beside it moves over: nothing is covered. */
+@Composable
+internal fun TabletRail(
+    activeNavTab: VeritasHomeTab, showNavLabels: Boolean, open: Boolean, width: androidx.compose.ui.unit.Dp,
+    onToggle: () -> Unit, onNavigateToTab: (VeritasHomeTab) -> Unit, modifier: Modifier = Modifier, menu: @Composable () -> Unit
+) {
+    val pack = if (VernMaterial.highContrast) "" else VeritasPackStyle.currentPackId()
+    val shape = RoundedCornerShape(if (pack == "material_you") 28.dp else VeritasPackStyle.navigationCornerRadius())
+    val isGlass = VeritasPackStyle.glassChromeEnabled() && isDeviceGlassCapable() && LocalVeritasBackdrop.current != null
+    Box(modifier.fillMaxHeight().windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Start + WindowInsetsSides.Vertical))
+        .padding(start = 10.dp, end = 4.dp, top = 8.dp, bottom = 8.dp)) {
+        VernBar(shape, isGlass, Modifier.width((width - 14.dp).coerceAtLeast(0.dp)).fillMaxHeight()
+            .veritasGlassBackdrop(shape, isGlass, surfaceOpacity = .36f).testTag("navigation-rail")) {
+            Column(Modifier.fillMaxHeight().padding(6.dp), Arrangement.spacedBy(6.dp)) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    IconButton(onToggle, Modifier.width(NavRailWidth - 12.dp).testTag("tablet-menu-button")
+                        .semantics { stateDescription = if (open) "open" else "closed" }
+                        .onGloballyPositioned { OnboardingController.updateBounds("insights_trigger", it) }) {
+                        Icon(Icons.Filled.Menu, menuString(com.veritas.reader.R.string.tablet_menu))
+                    }
+                    if (open) Text(menuString(com.veritas.reader.R.string.ui_vern), style = MaterialTheme.typography.titleLarge, maxLines = 1, softWrap = false)
+                }
+                VeritasHomeTab.orderedDestinations.forEach { tab ->
+                    RailTab(tab, tab == activeNavTab, showNavLabels, pack, isGlass, wide = open) { onNavigateToTab(tab) }
+                }
+                // Laid out at its full width from the start, so nothing in it wraps while the bar widens.
+                if (open) Box(Modifier.weight(1f).clipToBounds().wrapContentWidth(Alignment.Start, unbounded = true).width(TabletMenuWidth - 26.dp)
+                    .verticalScroll(rememberScrollState()).padding(top = 8.dp)) { menu() }
+            }
+        }
+    }
+}
+
+internal val TabletMenuWidth = 320.dp
+
 /** Width of the rail's bar; the screen leaves this much room, plus the rail's margins, at its right edge. */
 internal val NavRailWidth = 68.dp
 internal val NavRailSpace = NavRailWidth + 14.dp
 
 @Composable
-private fun RailTab(tab: VeritasHomeTab, selected: Boolean, labels: Boolean, pack: String, onBar: Boolean, onClick: () -> Unit) {
+private fun RailTab(tab: VeritasHomeTab, selected: Boolean, labels: Boolean, pack: String, onBar: Boolean, wide: Boolean = false, onClick: () -> Unit) {
     val scheme = MaterialTheme.colorScheme
     val shown by animateFloatAsState(if (selected) 1f else 0f, VeritasMotion.spatialFast(), label = "railTab")
     val name = menuString(tab.labelResource)
@@ -301,8 +348,11 @@ private fun RailTab(tab: VeritasHomeTab, selected: Boolean, labels: Boolean, pac
         Alignment.Center
     ) {
         Box(Modifier.matchParentSize().graphicsLayer { alpha = shown; scaleX = .85f + .15f * shown; scaleY = .85f + .15f * shown }.then(mark))
-        Column(Modifier.padding(vertical = 6.dp), Arrangement.spacedBy(2.dp), Alignment.CenterHorizontally) {
-            val color = if (selected) ink else scheme.onSurfaceVariant
+        val color = if (selected) ink else scheme.onSurfaceVariant
+        if (wide) Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp), Arrangement.spacedBy(16.dp), Alignment.CenterVertically) {
+            TabIcon(tab, selected, color)
+            Text(name, style = MaterialTheme.typography.titleSmall, color = color, maxLines = 1, softWrap = false)
+        } else Column(Modifier.padding(vertical = 6.dp), Arrangement.spacedBy(2.dp), Alignment.CenterHorizontally) {
             TabIcon(tab, selected, color)
             if (labels) Text(name, style = MaterialTheme.typography.labelSmall, fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
                 color = color, maxLines = 1, overflow = TextOverflow.Ellipsis)

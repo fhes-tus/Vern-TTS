@@ -44,6 +44,7 @@ class TabSwipeStabilityUiTest {
             assertEquals("Pager top should stay fixed as the header switches", restingViewport.top, viewport.top, 1f)
             assertEquals("Pager height should stay fixed while changing tabs", restingViewport.height, viewport.height, 1f)
         }
+        fun header(tab: String) = rule.onNode(hasText(tab) and hasAnyAncestor(hasTestTag("shared_home_header")))
         fun dragToNext(forward: Boolean, expected: String) {
             val pager = rule.onNodeWithTag("home_pager")
             val libraryToolbar = rule.onAllNodesWithTag("library_section_indicator").fetchSemanticsNodes().isNotEmpty()
@@ -64,13 +65,8 @@ class TabSwipeStabilityUiTest {
             // page-only header can pass endpoint tests while visibly lagging.
             assertStableViewport()
             rule.onNodeWithContentDescription(expected).assertIsSelected()
-            val header = when (expected) {
-                "Library" -> "My Library"
-                "Study" -> "Study Hub"
-                "Notes" -> "Notes & Annotations"
-                else -> "ern"
-            }
-            rule.onNodeWithText(header).assertIsDisplayed()
+            // Home's header is a greeting that depends on the time of day.
+            if (expected != "Home") header(expected).assertIsDisplayed()
             if (expected == "Notes") {
                 rule.onNodeWithContentDescription("Write note").assertExists()
                 rule.onNodeWithTag("live_playback_floater").assertDoesNotExist()
@@ -100,13 +96,13 @@ class TabSwipeStabilityUiTest {
         rule.onNodeWithContentDescription("Notes").performClick()
         rule.mainClock.advanceTimeByFrame()
         rule.onNodeWithContentDescription("Notes").assertIsSelected()
-        rule.onNodeWithText("Notes & Annotations").assertIsDisplayed()
+        header("Notes").assertIsDisplayed()
         rule.onNodeWithContentDescription("Library").performClick()
         rule.mainClock.advanceTimeByFrame()
         rule.onNodeWithContentDescription("Library").assertIsSelected()
         rule.mainClock.autoAdvance = true
         rule.waitForIdle()
         rule.onNodeWithContentDescription("Library").assertIsSelected()
-        rule.onNodeWithText("Added").assertIsSelected()
+        rule.onNodeWithText("My books").assertIsSelected()
     }
 }

@@ -1,11 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="a11y_book_cover">"Обложка %1$s].-"</string>
-    <string name="a11y_goal_progress">"Ежедневный прогресс в достижении цели: %1$s%%"</string>
-    <string name="a11y_reading_days">"День чтения с понедельника по воскресенье: %1$s"</string>
-    <string name="a11y_reading_minutes">"Чтение минут с понедельника по воскресенье: %1$s"</string>
-    <string name="a11y_day_read" formatted="false">"читать:."</string>
-    <string name="a11y_day_unread" formatted="false">"не читать-"</string>
     <string name="language_follow_device_named">"Использовать язык устройства · %1$s"</string>
     <string name="language_device_behavior" formatted="false">"Это очищает Vern, язык перекрывает и следует за вашим телефоном, поддерживает языковые предпочтения. Если ни один из них не доступен Vern, он использует английский. Будущие изменения в языке телефона автоматически следуют за ним."</string>
     <string name="menu_translation_explanation">"Переводите Vern, экраны и меню на этом устройстве, когда Google Translate поддерживает телефон, s язык. Первая модель скачивается обычно около 30 МБ. Goygle ML Kit собирает показатели использования и эффективности. formula_BAR_LAS_BAT_DF_BUL_2].. . ..goooke-bu"</string>
@@ -232,20 +227,10 @@
     <string name="l10n_dynamic_151">"Пример %1$s"</string>
     <string name="l10n_dynamic_152">"Таблица • %1$s строки"</string>
     <string name="l10n_dynamic_159">"%1$s"</string>
-    <string name="l10n_dynamic_160">"%1$s%% - местоположение %2$s В процентах %3$s"</string>
     <string name="l10n_dynamic_161">"· последний %1$s"</string>
-    <string name="l10n_dynamic_162">"Последняя страница источника %1$s"</string>
-    <string name="l10n_dynamic_163">"Сегодня всего %1$s"</string>
-    <string name="l10n_dynamic_164">"%1$s В процентах %2$sм"</string>
-    <string name="l10n_dynamic_165">"Источники: страницы %1$s %2$s"</string>
-    <string name="l10n_dynamic_166">"Места базирования %1$s → %2$s"</string>
     <string name="l10n_dynamic_167">"Первые посещения %1$s"</string>
     <string name="l10n_dynamic_168">"Повторные посещения %1$s"</string>
     <string name="l10n_dynamic_169">"Неизвестно %1$s"</string>
-    <string name="l10n_dynamic_170">"%1$s дней"</string>
-    <string name="l10n_dynamic_171">"%1$s/суточный"</string>
-    <string name="l10n_dynamic_173">"Ранее: %1$s режим неизвестен"</string>
-    <string name="l10n_dynamic_174">"Остановить автоматическое чтение после %1$s m %2$s без взаимодействия"</string>
     <string name="l10n_dynamic_175">"Что нового в %1$s."</string>
     <string name="l10n_dynamic_176">"%1$s / %2$s слова"</string>
     <string name="l10n_dynamic_177">"%1$s РГМ"</string>
@@ -302,11 +287,6 @@
     <string name="language_explanation" formatted="false">"Выберите язык меню и регуляторов…"</string>
     <string name="language_follow_device" formatted="false">"Использовать язык устройства"</string>
     <string name="language_preview_notice" formatted="false">"Это предварительный перевод. Некоторые надписи могут отображаться на английском."</string>
-    <string name="reading_goal_target">"Цель: %1$s"</string>
-    <string name="reading_less_than_minute" formatted="false">"Меньше минуты"</string>
-    <string name="reading_next_statistic" formatted="false">"Статистика следующего чтения"</string>
-    <string name="reading_previous_statistic" formatted="false">"Статистика предыдущего чтения"</string>
-    <string name="reading_statistic_position">"Статистика %1$d В процентах %2$d"</string>
     <string name="ui_0_found" formatted="false">"0 найдено"</string>
     <string name="ui_100_perfect" formatted="false">"100% идеально"</string>
     <string name="ui_70_99_passing" formatted="false">"70-99% прохождение"</string>
@@ -321,7 +301,6 @@
     <string name="ui_access_hundreds_of_models_at_openrouter_ai" formatted="false">"Доступ к сотням моделей на Openrouter.ai…"</string>
     <string name="ui_accessibility" formatted="false">"Доступность"</string>
     <string name="ui_actions" formatted="false">"Меры"</string>
-    <string name="ui_active_minutes" formatted="false">"Активные минуты"</string>
     <string name="ui_add" formatted="false">"Добавить"</string>
     <string name="ui_add_a_book_document_or_article_to_read_and_listen_at_your_own_pac" formatted="false">"Добавить книгу, документ или статью, чтобы читать и слушать с собственным темпом."</string>
     <string name="ui_add_a_book_or_document" formatted="false">"Добавить книгу или документ"</string>
@@ -339,7 +318,6 @@
     <string name="ui_add_image" formatted="false">"Добавить изображение"</string>
     <string name="ui_add_language_voice" formatted="false">"Добавить язык/ голос"</string>
     <string name="ui_add_list_item" formatted="false">"Добавить пункт перечня"</string>
-    <string name="ui_add_manual_session" formatted="false">"Добавить ручной сеанс"</string>
     <string name="ui_add_readings_from_the_library_s_action_menu_to_build_a_play_queue" formatted="false">"Добавить записи из меню действий библиотеки, чтобы создать очередь для игр."</string>
     <string name="ui_add_recording" formatted="false">"Добавить запись"</string>
     <string name="ui_add_something" formatted="false">"Добавить что-то"</string>
@@ -386,7 +364,6 @@
     <string name="ui_author_or_character_name" formatted="false">"Автор или имя символа"</string>
     <string name="ui_auto_play_queue" formatted="false">"Очертания автопроигрывания"</string>
     <string name="ui_auto_punctuate" formatted="false">"Авто-puvctuate"</string>
-    <string name="ui_automatic_reading_measures_visible_reader_time_after_interaction" formatted="false">"Автоматическое чтение позволяет измерить время, которое читатель получает после взаимодействия."</string>
     <string name="ui_automatic_weekly_backups" formatted="false">"Автоматическое еженедельное резервное оборудование"</string>
     <string name="ui_automatically_play_next_queued_book" formatted="false">"Автоматически проиграть следующую книгу в очереди"</string>
     <string name="ui_back" formatted="false">"Назад."</string>
@@ -398,7 +375,6 @@
     <string name="ui_batch_actions_600a251" formatted="false">"Действия партии"</string>
     <string name="ui_battery_exemption_enabled_tap_to_manage" formatted="false">":: освобождение от действия аккумуляторных батарей;"</string>
     <string name="ui_battery_optimized_tap_to_manage" formatted="false">"Оптимизация аккумулятора: тарирование для управления"</string>
-    <string name="ui_best" formatted="false">"Лучший"</string>
     <string name="ui_bone" formatted="false">"Кость"</string>
     <string name="ui_book_of_the_week" formatted="false">"Книга Недели"</string>
     <string name="ui_book_summary_details" formatted="false">"&amp; Подробности"</string>
@@ -430,7 +406,6 @@
     <string name="ui_choose_colour" formatted="false">"Цвет"</string>
     <string name="ui_choose_how_to_save_or_open_this_content_in_vern" formatted="false">"Выберите, как сохранить или открыть это содержание в Vern:"</string>
     <string name="ui_choose_photo" formatted="false">"Выбрать фото"</string>
-    <string name="ui_choose_your_daily_target" formatted="false">"Выбирайте свою повседневную цель"</string>
     <string name="ui_classics" formatted="false">"Обзор"</string>
     <string name="ui_clear" formatted="false">"Очистить"</string>
     <string name="ui_clear_all" formatted="false">"Очистить все"</string>
@@ -467,8 +442,6 @@
     <string name="ui_copy_path" formatted="false">"Копировать путь"</string>
     <string name="ui_copy_url" formatted="false">"Копировать URL"</string>
     <string name="ui_correct" formatted="false">"Правильно"</string>
-    <string name="ui_correct_duration" formatted="false">"Правильная продолжительность"</string>
-    <string name="ui_correct_session" formatted="false">"Правильная сессия"</string>
     <string name="ui_could_not_load_history" formatted="false">"Не удалось загрузить историю"</string>
     <string name="ui_could_not_render_this_page_use_page_navigation_to_try_again" formatted="false">"Невозможно переместить эту страницу. Используйте навигацию страниц, чтобы попробовать снова.."</string>
     <string name="ui_countdown" formatted="false">"Отсчет"</string>
@@ -478,7 +451,6 @@
     <string name="ui_creating_notebook" formatted="false">"Создание блокнота"</string>
     <string name="ui_credit_the_author_narrator_or_character_who_said_it" formatted="false">"Поверьте автору, рассказчику или персонажу, который это сказал.."</string>
     <string name="ui_current_reading_is_in_this_list" formatted="false">"Текущее чтение в этом списке"</string>
-    <string name="ui_current_streak" formatted="false">"Текущая полоса"</string>
     <string name="ui_custom_accent" formatted="false">"Другой акцент"</string>
     <string name="ui_custom_page_range" formatted="false">"Диапазоний"</string>
     <string name="ui_customization" formatted="false">"Спецификация"</string>
@@ -487,8 +459,6 @@
     <string name="ui_dark" formatted="false">"Темнота"</string>
     <string name="ui_dark_slate" formatted="false">"Тёмный лист"</string>
     <string name="ui_data_backup" formatted="false">"&amp; Резервирование данных"</string>
-    <string name="ui_date_yyyy_mm_dd" formatted="false">"Дата (ГГГ-ММ-ДД)"</string>
-    <string name="ui_days_with_reading" formatted="false">"Дни с чтением"</string>
     <string name="ui_default" formatted="false">"Ошибка"</string>
     <string name="ui_default_assistant_app" formatted="false">"Помощник по умолчанию"</string>
     <string name="ui_definition_wiktionary" formatted="false">"Определение: Викториалист"</string>
@@ -526,8 +496,6 @@
     <string name="ui_discard_recording" formatted="false">"Отключить запись"</string>
     <string name="ui_dismiss" formatted="false">"Разойтись"</string>
     <string name="ui_dismiss_continue_reading" formatted="false">"Продолжайте читать"</string>
-    <string name="ui_dismiss_tip" formatted="false">"Выпуск"</string>
-    <string name="ui_dismiss_tour" formatted="false">"Отбой"</string>
     <string name="ui_display_preferences" formatted="false">"Показать предпочтения"</string>
     <string name="ui_display_theme" formatted="false">"Показать тему"</string>
     <string name="ui_document_actions" formatted="false">"Документальные действия"</string>
@@ -537,7 +505,6 @@
     <string name="ui_document_title" formatted="false">"Название документа"</string>
     <string name="ui_docx" formatted="false">"ДОК"</string>
     <string name="ui_don_t_ask_again" formatted="false">"Не спрашивай снова"</string>
-    <string name="ui_don_t_show_again" formatted="false">"Не показывайся снова"</string>
     <string name="ui_done" formatted="false">"Завершено"</string>
     <string name="ui_down" formatted="false">"Вниз"</string>
     <string name="ui_download" formatted="false">"Загрузка"</string>
@@ -553,12 +520,10 @@
     <string name="ui_end_of_document" formatted="false">"Завершение документа"</string>
     <string name="ui_end_of_section" formatted="false">"Конец раздела"</string>
     <string name="ui_end_page" formatted="false">"Конец страницы"</string>
-    <string name="ui_enter_your_name" formatted="false">"Введите ваше имя"</string>
     <string name="ui_entry_actions" formatted="false">"Меры по введению"</string>
     <string name="ui_epub" formatted="false">"ЭПУВ"</string>
     <string name="ui_error_loading_image" formatted="false">"Ошибка загрузки изображения"</string>
     <string name="ui_excellent_understanding" formatted="false">"Отличное понимание!."</string>
-    <string name="ui_exclude_this_session_from_totals" formatted="false">"Не включать эту сессию в итоговые показатели"</string>
     <string name="ui_exit" formatted="false">"Выход"</string>
     <string name="ui_exit_card" formatted="false">"Карточка выхода"</string>
     <string name="ui_exit_vern" formatted="false">"Выход Vern?.."</string>
@@ -567,7 +532,6 @@
     <string name="ui_explanation" formatted="false">"Разъяснение"</string>
     <string name="ui_export" formatted="false">"Экспорт"</string>
     <string name="ui_export_audio" formatted="false">"Экспорт звука"</string>
-    <string name="ui_export_sessions_csv" formatted="false">"Сеансы по экспортуль"</string>
     <string name="ui_export_study_guide_pdf" formatted="false">"Руководство по изучению экспорта ѕƒФ"</string>
     <string name="ui_export_text" formatted="false">"Экспортировать текст"</string>
     <string name="ui_extract_printed_text_from_a_new_or_existing_photo" formatted="false">"Выделить текст с новой или существующей фотографии.."</string>
@@ -585,7 +549,6 @@
     <string name="ui_find_replace" formatted="false">"&amp; Найти &amp; заменить"</string>
     <string name="ui_find_vern_online" formatted="false">"Найти Vern в Интернете"</string>
     <string name="ui_finding_more_files" formatted="false">"Найти больше файлов"</string>
-    <string name="ui_finish" formatted="false">"Заканчивать"</string>
     <string name="ui_finished" formatted="false">"Прочитано"</string>
     <string name="ui_finishing" formatted="false">"Заканчиваю"</string>
     <string name="ui_flag_question_for_review" formatted="false">"Вопрос флага для пересмотра"</string>
@@ -610,7 +573,6 @@
     <string name="ui_go_up" formatted="false">"Поднимайся."</string>
     <string name="ui_go_up_25874ec" formatted="false">"Поднимайся."</string>
     <string name="ui_go_up_one_folder_level" formatted="false">"Поднимитесь на один уровень папки"</string>
-    <string name="ui_goal_reached" formatted="false">"Достижение цели"</string>
     <string name="ui_good" formatted="false">"Хорошо"</string>
     <string name="ui_good_effort_keep_reviewing" formatted="false">"Хороший Эффонт. Продолжайте следить!."</string>
     <string name="ui_google_play" formatted="false">"Игра в Google"</string>
@@ -674,7 +636,6 @@
     <string name="ui_made_better_together" formatted="false">"Сделано лучше вместе."</string>
     <string name="ui_make_a_copy" formatted="false">"Копировать"</string>
     <string name="ui_manage_notebooks" formatted="false">"Управление записными книгами"</string>
-    <string name="ui_manual_session" formatted="false">"Ручной сеанс"</string>
     <string name="ui_mark_finished" formatted="false">"Марк закончил"</string>
     <string name="ui_mastered" formatted="false">"Освоенные,"</string>
     <string name="ui_match" formatted="false">"Совпадение"</string>
@@ -735,7 +696,6 @@
     <string name="ui_no_matching_manual_sections_found_try_searching_for_voice_dark_mo" formatted="false">"Не найдены соответствующие секции вручную… . ..,----пока…\nПопробуйте найти \"счет\", \"темный режим\", \"pdf\" или \"поддерживающий\".я."</string>
     <string name="ui_no_matching_notes" formatted="false">"Никаких совпадающих нот.,- ."</string>
     <string name="ui_no_matching_readings" formatted="false">"Несовпадающие показания is under units."</string>
-    <string name="ui_no_measured_sessions_yet_earlier_aggregate_totals_remain_preserve" formatted="false">"Замеров не проводилось.- хронологически неизвестны их режимы и расположение.----_BAR_ $150/\\cHFFF} - $250,0%"</string>
     <string name="ui_no_notes_found" formatted="false">"Никаких записей не найдено. no d"</string>
     <string name="ui_no_outline_is_available_for_this_document" formatted="false">"Наброски настоящего документа отсутствуют… (см.)- ("</string>
     <string name="ui_no_outline_matches" formatted="false">"Никаких совпадений…., что это не так?"</string>
@@ -853,18 +813,15 @@
     <string name="ui_quote_source" formatted="false">"Источник данных ο'.-"</string>
     <string name="ui_rate_your_recall_spaced_repetition" formatted="false">"Померить отзыв (повторение космического пространства).,- (последнее рассмотрение):: .."</string>
     <string name="ui_read" formatted="false">"Читать ο,"</string>
-    <string name="ui_read_at_your_own_pace" formatted="false">"Читать по своему темпе., .. ."</string>
     <string name="ui_read_from_here" formatted="false">"Читай отсюда"</string>
     <string name="ui_read_listen_make_it_yours" formatted="false">"Читай.я.\nСделай это своим."</string>
     <string name="ui_read_presenter_notes_after_each_slide" formatted="false">"Читайте комментарии докладчиков после каждого слайда…. ..\"---\""</string>
     <string name="ui_read_text_in_slide_images" formatted="false">"Читать текст в слайдах"</string>
     <string name="ui_read_with_tts_narration_word_tracking_and_study_tools" formatted="false">"Читать с помощью ТТС, повествования, отслеживания слов и инструментов для изучения.:"</string>
-    <string name="ui_reader_gestures" formatted="false">"Читатели ѕочтите., что вы"</string>
     <string name="ui_reader_tools" formatted="false">"Инструменты для чтения.,-"</string>
     <string name="ui_reading" formatted="false">"Чтениея ο"</string>
     <string name="ui_reading_activity" formatted="false">"Деятельность по чтению,"</string>
     <string name="ui_reading_goal_reduce_motion_contrast" formatted="false">"Чтение цели, сокращение движения &amp; контраст.,- (показатель):"</string>
-    <string name="ui_reading_history" formatted="false">"Читать историю ο.,?"</string>
     <string name="ui_reading_insights" formatted="false">"Чтение инстинктов.- ."</string>
     <string name="ui_reading_layout" formatted="false">"Считывание οbjection."</string>
     <string name="ui_reading_progress" formatted="false">"Ход чтения ο_ name''"</string>
@@ -877,7 +834,6 @@
     <string name="ui_record_audio" formatted="false">"Запись звука ο_."</string>
     <string name="ui_record_audio_9ede70b" formatted="false">"Запись звука ο'."</string>
     <string name="ui_record_sound_file" formatted="false">"Запись звукового файла ο.,:"</string>
-    <string name="ui_recorded_reading_time" formatted="false">"Время записи ο_'- du"</string>
     <string name="ui_recording_voice_memo" formatted="false">"Запись голосовой памятия. ο я не могу за"</string>
     <string name="ui_redo" formatted="false">"Повторить ο."</string>
     <string name="ui_reduce_motion_is_on_startup_stays_still" formatted="false">"Снижаю скорость движения. не двигайся.я не держу.ешьтесь.,"</string>
@@ -909,7 +865,6 @@
     <string name="ui_reset_preferences" formatted="false">"Перезагрузить преференции"</string>
     <string name="ui_restart" formatted="false">"Повторить ο_BAR"</string>
     <string name="ui_restore" formatted="false">"Восстановить ο''"</string>
-    <string name="ui_restore_original_measurement" formatted="false">"Повторить оригинальные измерения ο.----:/"</string>
     <string name="ui_restore_the_default_layout_and_writing_preferences_your_notes_and" formatted="false">"Верните дизайн по умолчанию и запишите. Ваши записи и приложения останутся такими, как есть… . ..я не знаю, что вы хотите сделать. - это не так. Ваша запись и вложения останутся.////"</string>
     <string name="ui_restore_this_version" formatted="false">"Вернуть эту версию?., что я не могу поверить в это."</string>
     <string name="ui_restore_this_version_86a8990" formatted="false">"Верните эту версию. .. .. /"</string>
@@ -962,8 +917,6 @@
     <string name="ui_sentence_note" formatted="false">"Записка с изложением приговора., .."</string>
     <string name="ui_sentence_notes" formatted="false">"Заметки о приговорах,…"</string>
     <string name="ui_sepia" formatted="false">"Сепия.,"</string>
-    <string name="ui_session" formatted="false">"Вторая сессия ♫____"</string>
-    <string name="ui_sessions" formatted="false">"сессиях ∀ – – –"</string>
     <string name="ui_set_a_daily_reading_goal" formatted="false">"Поставить цель ежедневного чтения., на дневном уровне .. . /"</string>
     <string name="ui_set_a_goal" formatted="false">"Поставить цель ο,."</string>
     <string name="ui_set_name" formatted="false">"Указать имя ο,"</string>
@@ -1001,7 +954,6 @@
     <string name="ui_speaker_notes_3d6e76c" formatted="false">"Примечания для ораторов ο, что вы можете сделать?"</string>
     <string name="ui_speed" formatted="false">"Скорость ο_"</string>
     <string name="ui_spoken_result" formatted="false">"Результат озвучивания"</string>
-    <string name="ui_start_a_timer_from_books_it_runs_while_that_book_s_reader_is_visi" formatted="false">"Запускайте таймер из Книги. Он работает, пока читатель книги виден… . ..я….\" ♪ ] ~"</string>
     <string name="ui_start_page" formatted="false">"Запуск страницы ο.-"</string>
     <string name="ui_start_quiz" formatted="false">"Начать тест ο.,"</string>
     <string name="ui_start_review" formatted="false">"Начать обзор ο.-"</string>
@@ -1039,7 +991,6 @@
     <string name="ui_text_encoding" formatted="false">"Кодирование текста mmon.-"</string>
     <string name="ui_text_size" formatted="false">"Размер текста ο.''"</string>
     <string name="ui_text_size_and_spacing_apply_only_while_writing_notes" formatted="false">"Размер и интервалы между текстами применяются только при записи записок…. .----- .. . /"</string>
-    <string name="ui_the_measured_duration_remains_in_the_record_this_correction_chang" formatted="false">"Измеренная продолжительность остается в отчете. изменяется общее число.. . (см.)-(х)(ах) (в процентах)-[последний]"</string>
     <string name="ui_the_quick_brown_fox_jumps_over" formatted="false">"Быстрый коричневый лис перепрыгивает"</string>
     <string name="ui_theme_packs" formatted="false">"Тематические пакеты, что вы не знаете, что это такое?"</string>
     <string name="ui_this_list_is_empty" formatted="false">"Этот список пуст…., что ты не знаешь.?-то"</string>
@@ -1053,20 +1004,13 @@
     <string name="ui_this_week_s_pick" formatted="false">"Выбор недели"</string>
     <string name="ui_this_will_permanently_remove_all_vocabulary_words_saved_for_this" formatted="false">"Это навсегда удалит все слова, сохраненные для этой книги…. ..\"-\"--\"\"\"'\"—\" ♪\"–\"—"</string>
     <string name="ui_time_at_reading_locations" formatted="false">"Время чтения ο_.- d)xe"</string>
-    <string name="ui_tip" formatted="false">"Стоп ο."</string>
-    <string name="ui_tip_open_a_reading_to_see_this_live_in_the_reader" formatted="false">"Откройте запись, чтобы увидеть это в прямом эфире!. .. ..я не могу понять, что такое \"Любовь\""</string>
     <string name="ui_title" formatted="false">"Название ο_"</string>
     <string name="ui_to" formatted="false">"К ο,"</string>
     <string name="ui_to_page" formatted="false">"Стр. ο_"</string>
-    <string name="ui_to_your_target" formatted="false">"К твоей цели. ~,"</string>
     <string name="ui_today" formatted="false">"Сегодняя ο"</string>
-    <string name="ui_today_s_reading" formatted="false">"Сегодня, читает., .. ."</string>
-    <string name="ui_today_s_sessions" formatted="false">"Сегодня, сессии.,"</string>
-    <string name="ui_today_s_target_complete" formatted="false">"Сегодня цель завершеная ~,. –:."</string>
     <string name="ui_toggle_layout" formatted="false">"Формат инструментов formula_.-"</string>
     <string name="ui_tomorrow_morning_9_am" formatted="false">"Завтра утром (9 утра)., захоронены.."</string>
     <string name="ui_trash_is_empty" formatted="false">"В мусоре ничего нет"</string>
-    <string name="ui_try_again" formatted="false">"Попробуй еще раз"</string>
     <string name="ui_try_another_filter_or_create_a_note" formatted="false">"Попробуй еще один фильтр или создавай записку…. .. или создай записку.. .?-то."</string>
     <string name="ui_try_another_title_author_or_genre" formatted="false">"Попробуй другой титул, автор или жанр….е….-последнее.,к?."</string>
     <string name="ui_try_searching_for_a_different_keyword" formatted="false">"Попробуйте поискать по другому слову."</string>
@@ -1091,7 +1035,6 @@
     <string name="ui_update_on_google_play" formatted="false">"Обновление информации о Google Play"</string>
     <string name="ui_update_timer" formatted="false">"Обновить таймер. .."</string>
     <string name="ui_use_a_regular_expression_for_advanced_matching" formatted="false">"Используйте регулярное выражение для предварительного сопоставления…. .. . -. ну, что вы можете сказать?"</string>
-    <string name="ui_use_an_explicit_timer_only" formatted="false">"Использовать только четко определенный таймер. .. .. //"</string>
     <string name="ui_use_selection_where_the_selected_text_should_appear" formatted="false">"Использовать {выбор}, где должен быть указан выбранный текст,-----понятия.:"</string>
     <string name="ui_use_system_default" formatted="false">"По умолчанию использовать систему formula_@ info:"</string>
     <string name="ui_use_theme_colours" formatted="false">"Использовать цвета темы οbjection.-"</string>
@@ -1116,9 +1059,7 @@
     <string name="ui_voices" formatted="false">"Голоса ο_"</string>
     <string name="ui_waiting_for_pasted_text" formatted="false">"Жду варёного сообщения…., что я не могу его найти…?-а-"</string>
     <string name="ui_weekly_app_activity" formatted="false">"Еженедельная деятельность по аппелятуре.-"</string>
-    <string name="ui_weekly_reading" formatted="false">"Еженедельное чтение., ("</string>
     <string name="ui_what_s_new" formatted="false">"Что нового?"</string>
-    <string name="ui_with_recorded_reading" formatted="false">"С записями ο.--- ("</string>
     <string name="ui_write_note" formatted="false">"Записать примечание ο, что вы можете записать"</string>
     <string name="ui_write_note_96dcbf1" formatted="false">"Записка ο._BAR"</string>
     <string name="ui_write_notes_about_this_document" formatted="false">"Напишите заметки об этом документе.,-:… ..чтобы я мог написать заметки"</string>
@@ -1129,15 +1070,12 @@
     <string name="ui_your_books_your_notes_your_pace_a_quieter_place_to_read_listen_an" formatted="false">"Твои книги, твои записи, твой темп, тихое место для чтения, слушать и следовать твоему любопытству.я.е, что ты делаешь? ты хмурый человек.. .единственное место, где можно читать, слушать, слушать"</string>
     <string name="ui_your_current_version_will_be_kept_in_history_the_note_keeps_its_c" formatted="false">"Ваша нынешняя версия будет сохранена в истории.я записная книжка.-то я и говорю:-----\"- ну, я не знаю, что это такое."</string>
     <string name="ui_your_decks" formatted="false">"Ваши палубы ο.,"</string>
-    <string name="ui_your_first_measured_session_will_appear_here_reading_stops_after" formatted="false">"Твой первый замерный сеанс появится здесь. Чтение останавливается после бездействия; прослушивание считается, пока играет звук._BAR_:i /i&amp;amp;gt; 00:06:00,040 --&amp;apos; 00,2 &amp;lt;/i &amp;lot;i&amp;gt. &amp;gt, 00:04:02"</string>
     <string name="ui_your_library_stays_on_your_device_online_features_are_optional" formatted="false">"Ваша библиотека остается на вашем устройстве. Онлайновые функции необязательны….-----понятно"</string>
     <string name="ui_your_library_stored_locally_vern" formatted="false">"Ваша библиотека хранится на месте • Vern. [и] [вместе с другими].] (В"</string>
-    <string name="ui_your_name" formatted="false">"Имяя ο.,"</string>
     <string name="ui_your_name_optional" formatted="false">"Ваше имя (факультативно))"</string>
     <string name="ui_your_next_read_starts_here" formatted="false">"Следующее чтение начинается здесь., .. .. /"</string>
     <string name="ui_your_next_review" formatted="false">"Следующий обзор ο., не может быть."</string>
     <string name="ui_your_own_prompt" formatted="false">"Твой собственный счёт.,…?"</string>
-    <string name="ui_your_reading_today" formatted="false">"Читаете сегодняя. .."</string>
     <string name="ui_your_study_material" formatted="false">"Твой материал для изучения., инстинктов."</string>
     <string name="filter_all_notes">"Все заметки"</string>
     <string name="filter_voice_memos">"Голосовые сообщения ο.,-"</string>
@@ -1232,22 +1170,12 @@
     <string name="l10n_capture_one_good_idea" formatted="false">"Поймать одну хорошую идею., -а."</string>
     <string name="l10n_make_a_little_space_to_begin" formatted="false">"Сделай немного пространства, чтобы начать.,к"</string>
     <string name="l10n_ideas_become_clearer_when_you_give_them_a_little_room_keep_the_wo" formatted="false">"Идеи становятся яснее, когда ты даешь им немного места..\nСохрани слова, которые важны для тебя…. что?\n\nОставьте пространство для следующей мысли….я…"</string>
-    <string name="l10n_pinch_in_out" formatted="false">"Введите/вытащитея.."</string>
-    <string name="l10n_quickly_resize_reading_text" formatted="false">"Быстро пересчитать текст. .. .. /"</string>
-    <string name="l10n_double_tap_sentence" formatted="false">"Приговор с двойной записью.,-"</string>
-    <string name="l10n_start_voice_reading_from_that_exact_line" formatted="false">"Начинайте с этого момента… что я не могу говорить."</string>
-    <string name="l10n_long_press_text" formatted="false">"Текст с длинным отпечатком,.--"</string>
-    <string name="l10n_select_words_for_translation_notes_or_search" formatted="false">"Выбрать слова для перевода, записей или поиска. инопланетянина"</string>
     <string name="l10n_ai_study_tools" formatted="false">"Инструменты для исследований.-"</string>
     <string name="l10n_smart_outline" formatted="false">"Умный планй. .."</string>
     <string name="l10n_bookmarked" formatted="false">"Закладки ο'''''"</string>
     <string name="l10n_neon" formatted="false">"Неон ο'."</string>
     <string name="l10n_in_progress" formatted="false">"В процессе"</string>
-    <string name="l10n_manual_entry" formatted="false">"Ручная запись ο"</string>
-    <string name="l10n_excluded_from_totals" formatted="false">"Исключено из итоговых показателей"</string>
-    <string name="l10n_your_reading_shelf" formatted="false">"Твоя полки для чтения.,"</string>
     <string name="l10n_books" formatted="false">"Книги ο."</string>
-    <string name="l10n_with_activity" formatted="false">"С активностью ο.-,"</string>
     <string name="l10n_reading_timer" formatted="false">"Время чтения ο'.-"</string>
     <string name="settings_option_system_default" formatted="false">"Непоследовательность системы formula_1"</string>
     <string name="settings_option_default_language" formatted="false">"Язык закладки ο,.- (@ la"</string>

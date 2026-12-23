@@ -151,6 +151,7 @@ internal fun ReaderPageItemView(
     state: ReaderScreenState,
     readerSettings: ReaderSettings,
     pagerState: androidx.compose.foundation.pager.PagerState,
+    twoPages: Boolean = false,
     selectedTextView: TextView?,
     selectedTextSelection: ReaderTextSelection?,
     readerModel: ReaderTextModel,
@@ -417,7 +418,7 @@ internal fun ReaderPageItemView(
                             // Automatic sentence following also scrolls this column.
                             // It must not undo a tap that just revealed the controls.
                             snapshotFlow {
-                                pageDragged && pageScrollState.value > 60 && pagerState.currentPage == pageIndex
+                                pageDragged && pageScrollState.value > 60 && pagerState.currentPage == leftPage(pageIndex, twoPages)
                             }.collect { hide -> if (hide) latestHideBars() }
                         }
                         Column(
@@ -613,7 +614,7 @@ internal fun ReaderPageItemView(
                                                 textColor = textColor,
                                                 boldTypeface = boldTypeface,
                                                 currentPageNumber = currentPageNumber,
-                                                isVisiblePage = if (continuous) currentPageNumber == pageNumber else pagerState.currentPage == pageIndex,
+                                                isVisiblePage = if (continuous) currentPageNumber == pageNumber else pagerState.currentPage == leftPage(pageIndex, twoPages),
                                                 pageNumber = pageNumber,
                                                 document = document,
                                                 bookmarkedSentenceIndexes = bookmarkedSentenceIndexes,
@@ -1502,9 +1503,6 @@ private fun ReaderProseBlock(
                 .testTag("reader-prose-$pageNumber-$segmentIndex")
                 .fillMaxWidth()
                 .onGloballyPositioned {
-                    if (segmentIndex == 0) {
-                        OnboardingController.updateBounds("reader_text_view", it)
-                    }
                     it.readerBlockTop()?.let(onGloballyPositionedTop)
                 },
             factory = { viewContext ->

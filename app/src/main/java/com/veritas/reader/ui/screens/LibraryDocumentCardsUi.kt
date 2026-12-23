@@ -107,7 +107,7 @@ internal fun HomeRecentBookGridItem(
 internal fun shelfStatus(document: SavedDocument): String {
     val percent = com.veritas.reader.progressPercent(document)
     return when {
-        percent >= 100 -> menuString(com.veritas.reader.R.string.ui_finished)
+        percent >= 100 || document.id in com.veritas.reader.FinishedBooks.ids -> menuString(com.veritas.reader.R.string.ui_finished)
         document.currentIndex <= 0 || percent <= 0 -> menuString(com.veritas.reader.R.string.shelf_not_started)
         else -> menuString(com.veritas.reader.R.string.library_read_percent, localizedUiPercent(percent))
     }

@@ -12,7 +12,7 @@ import com.veritas.reader.progressPercent
 internal fun localizedLibraryReadingSummary(document: SavedDocument): String {
     val percent = progressPercent(document)
     return when {
-        percent >= 100 -> menuString(R.string.ui_finished)
+        percent >= 100 || document.id in com.veritas.reader.FinishedBooks.ids -> menuString(R.string.ui_finished)
         document.currentIndex <= 0 || percent <= 0 -> menuString(
             R.string.library_read_not_started,
             localizedReadTimeEstimate(estimatedReadMinutes(document))

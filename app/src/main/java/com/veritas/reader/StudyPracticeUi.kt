@@ -267,7 +267,7 @@ internal fun QuizPlayerDialog(
             Column(
                 modifier = Modifier
                     .align(Alignment.TopCenter)
-                    .widthIn(max = 840.dp)
+                    .widthIn(max = com.veritas.reader.ui.kit.ContentWidth)
                     .fillMaxSize()
                     .then(if (scrollWholeQuiz) Modifier.verticalScroll(rememberScrollState()) else Modifier)
                     .padding(horizontal = PageMargin, vertical = 8.dp),
