@@ -12,7 +12,6 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsDraggedAsState
 import androidx.compose.foundation.layout.Arrangement
@@ -48,7 +47,6 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Bookmark
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -61,7 +59,6 @@ import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
-import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
@@ -96,7 +93,6 @@ import com.veritas.reader.DocumentPageImageLoader
 import com.veritas.reader.DocumentRepository
 import com.veritas.reader.InlineIllustrationPlanner
 import com.veritas.reader.PaperToneMode
-import com.veritas.reader.PlaybackStateStore
 import com.veritas.reader.ReaderAnnotation
 import com.veritas.reader.ReaderDocument
 import com.veritas.reader.ReaderPart
@@ -133,6 +129,8 @@ private class TextViewHolder(
     var onToggleBars: () -> Unit = {},
     var onSentenceDoubleTap: (Int) -> Unit = {},
     var onSentenceTap: ((Int) -> Unit)? = null,
+    var onLinkTap: (com.veritas.reader.PageLink) -> Unit = {},
+    var onRaisedTap: (Int) -> Boolean = { false },
     var isCollapsible: Boolean = false,
     var part: ReaderPart? = null,
     var haptics: androidx.compose.ui.hapticfeedback.HapticFeedback? = null,
@@ -193,7 +191,10 @@ internal fun ReaderPageItemView(
     onSelectToHere: (IntRange) -> Unit = {},
     /** Top and bottom of the part of the page that can be seen, in the window. */
     readingArea: () -> Pair<Float, Float> = { 0f to 0f },
-    onScrollPages: (Float) -> Unit = {}
+    onScrollPages: (Float) -> Unit = {},
+    onLinkTap: (com.veritas.reader.PageLink) -> Unit = {},
+    /** The words of a note whose number was tapped, and the way to its place on the page. */
+    onNoteTap: (String, () -> Unit) -> Unit = { _, _ -> }
 ) {
     val context = LocalContext.current
     val haptics = LocalHapticFeedback.current
@@ -524,6 +525,27 @@ internal fun ReaderPageItemView(
                             var activeTextView by remember { mutableStateOf<TextView?>(null) }
                             val selectionScope = androidx.compose.runtime.rememberCoroutineScope()
                             val latestReadingArea by rememberUpdatedState(readingArea)
+                            fun showLine(view: TextView, offset: Int) {
+                                val layout = view.layout ?: return
+                                val top = IntArray(2).also(view::getLocationInWindow)[1] + view.totalPaddingTop
+                                val step = top + layout.getLineTop(layout.getLineForOffset(offset.coerceIn(0, view.text.length))) - latestReadingArea().first - 60f
+                                if (continuous) onScrollPages(step) else selectionScope.launch { pageScrollState.animateScrollBy(step) }
+                            }
+                            /** The note for the raised number at [offset] of [subPart], shown; false when it is no note's number. */
+                            fun openNote(subPart: ReaderPart, offset: Int): Boolean {
+                                val own = subPart.sentenceRanges.firstOrNull { offset in it.start until it.endExclusive } ?: return false
+                                val onPage = part.sentenceRanges.firstOrNull { it.sentenceIndex == own.sentenceIndex } ?: return false
+                                val start = com.veritas.reader.ReaderLineKinds.noteFor(part.text,
+                                    onPage.start + own.sentenceCharOffset - onPage.sentenceCharOffset + offset - own.start) ?: return false
+                                val sentence = part.sentenceRanges.firstOrNull { start in it.start until it.endExclusive }
+                                onNoteTap(com.veritas.reader.ReaderLineKinds.noteText(part.text, start)) {
+                                    segments.filterIsInstance<PageContentSegment.Prose>().forEach { prose ->
+                                        val place = prose.subPart.sentenceRanges.firstOrNull { it.sentenceIndex == sentence?.sentenceIndex } ?: return@forEach
+                                        segmentTextViews[prose.segmentIndex]?.let { showLine(it, place.start) }
+                                    }
+                                }
+                                return true
+                            }
                             fun followSelection(view: TextView, offset: Int) {
                                 val layout = view.layout ?: return
                                 val line = layout.getLineForOffset(offset.coerceIn(0, view.text.length))
@@ -649,7 +671,6 @@ internal fun ReaderPageItemView(
                                                 state = state,
                                                 readerSettings = readerSettings,
                                                 paperTone = paperTone,
-                                                pageBitmaps = pageBitmaps,
                                                 textColor = textColor,
                                                 boldTypeface = boldTypeface,
                                                 currentPageNumber = currentPageNumber,
@@ -679,6 +700,8 @@ internal fun ReaderPageItemView(
                                                 onSentenceTap = onSentenceTap,
                                                 onSelectToHere = onSelectToHere,
                                                 onSelectionMoved = ::followSelection,
+                                                onLinkTap = onLinkTap,
+                                                onRaisedTap = { offset -> openNote(segment.subPart, offset) },
                                                 onGloballyPositionedTop = { top ->
                                                     segmentTopPx[segment.segmentIndex] = top
                                                     reportSentenceOffsets()
@@ -1225,7 +1248,6 @@ private fun ReaderProseBlock(
     state: ReaderScreenState,
     readerSettings: ReaderSettings,
     paperTone: PaperToneMode,
-    pageBitmaps: List<android.graphics.Bitmap?>,
     textColor: Int,
     boldTypeface: android.graphics.Typeface?,
     currentPageNumber: Int,
@@ -1255,6 +1277,8 @@ private fun ReaderProseBlock(
     onSentenceTap: ((Int) -> Unit)?,
     onSelectToHere: (IntRange) -> Unit,
     onSelectionMoved: (TextView, Int) -> Unit,
+    onLinkTap: (com.veritas.reader.PageLink) -> Unit,
+    onRaisedTap: (Int) -> Boolean,
     onGloballyPositionedTop: (Float) -> Unit,
     onTextViewActive: (TextView) -> Unit,
     modifier: Modifier = Modifier
@@ -1299,7 +1323,6 @@ private fun ReaderProseBlock(
             activeSearchMatchColor = activeSearchMatchColor,
             bionicReading = state.readerSettings.bionicReading,
             context = context,
-            pageBitmaps = emptyList(),
             sectionSpacingDp = readerSettings.sectionSpacingDp,
             searchQuery = state.searchQuery,
             textColor = textColor,
@@ -1361,6 +1384,18 @@ private fun ReaderProseBlock(
                                 holder.onSentenceTap?.let { tap ->
                                     sentenceAt(event)?.let(tap)
                                     return true
+                                }
+                                // Only a tap on the letters themselves counts, not one beside a short line.
+                                val line = layout?.getLineForVertical((event.y - totalPaddingTop).toInt())
+                                val x = event.x - totalPaddingLeft
+                                if (line != null && x >= layout.getLineLeft(line) && x <= layout.getLineRight(line)) {
+                                    val offset = getOffsetForPosition(event.x, event.y)
+                                    com.veritas.reader.ReaderLineKinds.links(text.toString()).firstOrNull { offset in it.range || offset - 1 in it.range }?.let {
+                                        holder.onLinkTap(it)
+                                        return true
+                                    }
+                                    // Raised digits are small: the letter on either side counts too.
+                                    if (listOf(offset, offset - 1, offset + 1).any { it in text.indices && holder.onRaisedTap(it) }) return true
                                 }
                                 if (holder.isCollapsible) {
                                     holder.onToggleBars()
@@ -1443,6 +1478,8 @@ private fun ReaderProseBlock(
                 if (isVisiblePage) onTextViewBound(textView)
                 (textView as ReaderSelectableText).onSelectionMoved = { offset -> onSelectionMoved(textView, offset) }
                 holder.onSentenceTap = onSentenceTap
+                holder.onLinkTap = onLinkTap
+                holder.onRaisedTap = onRaisedTap
                 holder.onToggleBars = onToggleBars
                 holder.onSentenceDoubleTap = onSentenceDoubleTap
                 holder.isCollapsible = isCollapsible

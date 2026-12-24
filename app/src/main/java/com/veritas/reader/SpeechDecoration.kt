@@ -13,7 +13,7 @@ internal object SpeechDecoration {
     private val run = Regex("""([^\p{L}\p{M}\p{N}\s\p{Cc}\p{Cf}!?.…*#|`_,;:'"()\[\]{}\p{Pd}\p{Pi}\p{Pf}。、，．])(?:[ \t]*\1){2,}""")
     private val typedArrow = Regex("""<?(?:-{1,3}|={1,3})>""")
     private val arrow = Regex("""[\x{2190}-\x{21FF}]""")
-    private const val RAISED = "⁰¹²³⁴⁵⁶⁷⁸⁹"
+    internal const val RAISED = "⁰¹²³⁴⁵⁶⁷⁸⁹"
     private val raisedNumbers = Regex("""[$RAISED]+(?:[⁻,–-][$RAISED]+)*""")
     private val mathematics = Regex("""[=+×÷≤≥≠√∑∫]|(?<![\p{L}\p{N}_])[0-9]+\s*-\s*[0-9]+(?![\p{L}\p{N}_])""")
     internal val addresses = Regex("""(?i)(?<![\p{L}\p{N}_])(?:https?://|www\.)[^\s<>"“”]+""")

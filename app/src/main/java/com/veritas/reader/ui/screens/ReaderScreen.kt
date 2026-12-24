@@ -261,7 +261,11 @@ fun ReaderScreen(
     // "Select to here": the first sentences are kept while the reader goes to the last one, over as many pages as needed.
     var spanStart by remember(document.id, document.rawText) { mutableStateOf<IntRange?>(null) }
     var span by remember(document.id, document.rawText) { mutableStateOf<ReaderTextSelection?>(null) }
+    var askedLink by remember(document.id) { mutableStateOf<com.veritas.reader.PageLink?>(null) }
+    // A note's words and the way to it, after a tap on its raised number.
+    var shownNote by remember(document.id, document.rawText) { mutableStateOf<Pair<String, () -> Unit>?>(null) }
     fun clearSpan() {
+        shownNote = null
         spanStart = null
         span = null
     }
@@ -308,7 +312,7 @@ fun ReaderScreen(
             }
             showRsvpSpeedReader -> showRsvpSpeedReader = false
             showShareToAiSheet -> showShareToAiSheet = false
-            spanStart != null || span != null -> clearSpan()
+            spanStart != null || span != null || shownNote != null -> clearSpan()
             selectedTextSelection != null -> {
                 clearNativeTextSelection(selectedTextView)
                 selectedTextView?.clearFocus()
@@ -581,6 +585,7 @@ fun ReaderScreen(
     LaunchedEffect(pagerState) {
         androidx.compose.runtime.snapshotFlow { pagerState.currentPage }
             .collect {
+                shownNote = null
                 if (selectedTextSelection != null) {
                     clearNativeTextSelection(selectedTextView)
                     selectedTextView?.clearFocus()
@@ -667,7 +672,7 @@ fun ReaderScreen(
         label = "readerTopBarOffset"
     )
     val bottomBarOffset by animateFloatAsState(
-        targetValue = if (effectiveBottomBarVisible && spanStart == null && span == null) 0f else 450f,
+        targetValue = if (effectiveBottomBarVisible && spanStart == null && span == null && shownNote == null) 0f else 450f,
         animationSpec = VeritasMotion.spatial(),
         label = "readerBottomBarOffset"
     )
@@ -758,8 +763,11 @@ fun ReaderScreen(
                                     readerModel = readerModel,
                                     isCollapsible = isCollapsible,
                                     bottomBarVisible = effectiveBottomBarVisible,
+                                    onLinkTap = { askedLink = it },
+                                    onNoteTap = { words, goTo -> shownNote = words to goTo },
                                     onToggleBars = {
-                                        if (isCollapsible) {
+                                        if (shownNote != null) shownNote = null
+                                        else if (isCollapsible) {
                                             topBarVisible = !topBarVisible
                                             bottomBarVisible = topBarVisible
                                         }
@@ -789,7 +797,7 @@ fun ReaderScreen(
                                     // Every text on the page reports itself; the one with the selection keeps its place.
                                     onTextViewBound = { if (it?.hasSelection() == true || selectedTextView?.hasSelection() != true) selectedTextView = it },
                                     selectedSentences = span?.let { it.firstSentenceIndex until it.endSentenceIndexExclusive } ?: spanStart,
-                                    onSelectToHere = { span = null; spanStart = it },
+                                    onSelectToHere = { clearSpan(); spanStart = it },
                                     onSentenceTap = spanStart?.let { start -> { sentence ->
                                         spanStart = null
                                         span = com.veritas.reader.SentenceSpan.select(readerModel, minOf(sentence, start.first), maxOf(sentence, start.last))
@@ -1095,10 +1103,15 @@ fun ReaderScreen(
                     modifier = Modifier.align(Alignment.BottomCenter).navigationBarsPadding().padding(12.dp).zIndex(6f)
                 )
 
+                shownNote?.takeIf { spanStart == null && span == null }?.let { (words, goTo) ->
+                    ReaderNoteCard(words, onClose = { shownNote = null }, onGoTo = { shownNote = null; goTo() },
+                        modifier = Modifier.align(Alignment.BottomCenter).navigationBarsPadding().padding(12.dp).zIndex(6f))
+                }
+
                 // Only the first of these that applies shows. The sentence card and search need the same place.
                 Box(Modifier.align(Alignment.BottomCenter).navigationBarsPadding()
                     .padding(bottom = if (dockRail) 0.dp else 88.dp, end = if (dockRail) DockRailSpace else 0.dp).zIndex(5f)) {
-                    val clear = !holdPage && !showSearch
+                    val clear = !holdPage && !showSearch && shownNote == null
                     VernTipCard(VernTip.READER, readerSettings.showGestureTips, used = pinchInProgress || selectedTextSelection != null)
                     VernTipCard(VernTip.PAGE_CURL, curlPages && clear)
                     VernTipCard(VernTip.RETURN_PILL, returnTarget != null && clear)
@@ -1131,6 +1144,8 @@ fun ReaderScreen(
             }
         }
     }
+
+    askedLink?.let { link -> OpenLinkDialog(link) { askedLink = null } }
 
     ReaderDialogsAndSheetsHost(
         showAudioMode = showAudioMode,

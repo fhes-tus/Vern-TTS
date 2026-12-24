@@ -13,7 +13,6 @@ import android.text.Spanned
 import android.text.TextPaint
 import android.text.style.BackgroundColorSpan
 import android.text.style.ForegroundColorSpan
-import android.text.style.LineBackgroundSpan
 import android.text.style.MetricAffectingSpan
 import android.text.style.RelativeSizeSpan
 import android.text.style.ReplacementSpan
@@ -31,7 +30,6 @@ import com.veritas.reader.PlaybackActions
 import com.veritas.reader.PlaybackService
 import com.veritas.reader.ReaderPart
 import com.veritas.reader.ResolvedVeritasFeature
-import java.util.Locale
 
 
 data class ReaderTextSelection(
@@ -106,7 +104,6 @@ internal fun buildReaderPartSpannable(
     activeSearchMatchColor: Int,
     bionicReading: Boolean = false,
     context: Context? = null,
-    pageBitmaps: List<android.graphics.Bitmap> = emptyList(),
     sectionSpacingDp: Int = 10,
     searchQuery: String = "",
     textColor: Int = 0,
@@ -129,12 +126,11 @@ internal fun buildReaderPartSpannable(
         spannable = spannable,
         text = part.text,
         context = context,
-        pageBitmaps = pageBitmaps,
-        textColor = textColor,
-        activeSentenceColor = activeSentenceColor,
-        activeSearchMatchColor = activeSearchMatchColor,
         boldTypeface = boldTypeface
     )
+    com.veritas.reader.ReaderLineKinds.links(part.text).forEach {
+        spannable.styleRange(android.text.style.UnderlineSpan(), it.range.first, it.range.last + 1)
+    }
 
     // Paragraph gaps: a blank line drawn at 45–95% height (default ~56%), so paragraphs
     // read as blocks without the page turning into double-spaced text. Headings get more
@@ -150,8 +146,8 @@ internal fun buildReaderPartSpannable(
 
         val scale = when {
             isBetweenTableRows -> 0.35f
-            isReaderHeadingLine(nextTrimmed) -> spacingScale * 1.9f
-            isReaderHeadingLine(prevTrimmed) -> spacingScale * 0.55f
+            com.veritas.reader.ReaderLineKinds.isTitle(nextTrimmed) -> spacingScale * 1.9f
+            com.veritas.reader.ReaderLineKinds.isTitle(prevTrimmed) -> spacingScale * 0.55f
             else -> spacingScale
         }
         spannable.setSpan(
@@ -347,75 +343,6 @@ internal fun SpannableString.styleRange(span: Any, start: Int, end: Int) {
     }
 }
 
-/**
- * Applies a conservative subset of markdown (ATX headings, **bold**, *italic*, `code`,
- * ~~strikethrough~~) as visual spans over [text]. Only well-formed, clearly-delimited markers
- * are styled; anything ambiguous (a lone asterisk, a bullet "* item", "2 * 3") is left as plain
- * text so ordinary prose is never mangled.
- */
-internal class TableCardBackgroundSpan(
-    private val backgroundColor: Int,
-    private val borderColor: Int,
-    private val dividerColor: Int,
-    private val isFirstRow: Boolean,
-    private val isLastRow: Boolean,
-    private val isHeaderRow: Boolean,
-    private val headerBgColor: Int
-) : LineBackgroundSpan {
-    private val bgPaint = Paint(Paint.ANTI_ALIAS_FLAG)
-    private val borderPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        style = Paint.Style.STROKE
-        strokeWidth = 2.5f
-    }
-    private val dividerPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        style = Paint.Style.STROKE
-        strokeWidth = 1.5f
-    }
-
-    override fun drawBackground(
-        canvas: Canvas,
-        paint: Paint,
-        left: Int,
-        right: Int,
-        top: Int,
-        baseline: Int,
-        bottom: Int,
-        text: CharSequence,
-        start: Int,
-        end: Int,
-        lineNumber: Int
-    ) {
-        val l = left.toFloat() + 2f
-        val r = right.toFloat() - 2f
-        val t = top.toFloat()
-        val b = bottom.toFloat()
-
-        bgPaint.color = if (isHeaderRow) headerBgColor else backgroundColor
-        borderPaint.color = borderColor
-        dividerPaint.color = dividerColor
-
-        canvas.drawRect(l, t, r, b, bgPaint)
-        canvas.drawLine(l, t, l, b, borderPaint)
-        canvas.drawLine(r, t, r, b, borderPaint)
-
-        if (isFirstRow) {
-            canvas.drawLine(l, t, r, t, borderPaint)
-        }
-        if (isLastRow) {
-            canvas.drawLine(l, b, r, b, borderPaint)
-        } else {
-            canvas.drawLine(l, b, r, b, dividerPaint)
-        }
-    }
-}
-
-private data class TableLineSpan(
-    val lineStart: Int,
-    val lineEnd: Int,
-    val trimmed: String,
-    val isSeparator: Boolean
-)
-
 internal fun isTableLine(trimmed: String): Boolean {
     if (trimmed.isEmpty()) return false
     if (trimmed.startsWith("|") && (trimmed.endsWith("|") || trimmed.count { it == '|' } >= 2)) return true
@@ -427,134 +354,9 @@ internal fun isTableSeparator(trimmed: String): Boolean {
     return trimmed.startsWith("|") && trimmed.replace(Regex("""[\|\-\:\s]"""), "").isEmpty()
 }
 
-internal fun applyTableFormatting(
-    spannable: SpannableString,
-    text: String,
-    textColor: Int = 0,
-    activeSentenceColor: Int = 0,
-    activeSearchMatchColor: Int = 0,
-    boldTypeface: Typeface? = null
-) {
-    if (text.isEmpty()) return
-
-    val allLines = mutableListOf<TableLineSpan>()
-    var lineStart = 0
-    while (lineStart <= text.length) {
-        val newline = text.indexOf('\n', lineStart)
-        val lineEnd = if (newline == -1) text.length else newline
-        val trimmed = text.substring(lineStart, lineEnd).trim()
-        if (isTableLine(trimmed)) {
-            allLines.add(TableLineSpan(lineStart, lineEnd, trimmed, isTableSeparator(trimmed)))
-        } else if (trimmed.isNotEmpty()) {
-            allLines.add(TableLineSpan(lineStart, lineEnd, "", false))
-        }
-        if (newline == -1) break
-        lineStart = newline + 1
-    }
-
-    val tableGroups = mutableListOf<List<TableLineSpan>>()
-    var currentGroup = mutableListOf<TableLineSpan>()
-    for (line in allLines) {
-        if (line.trimmed.isNotEmpty()) {
-            currentGroup.add(line)
-        } else {
-            if (currentGroup.isNotEmpty()) {
-                tableGroups.add(currentGroup)
-                currentGroup = mutableListOf()
-            }
-        }
-    }
-    if (currentGroup.isNotEmpty()) {
-        tableGroups.add(currentGroup)
-    }
-
-    if (tableGroups.isEmpty()) return
-
-    val isDarkText = if (textColor != 0) {
-        val r = (textColor shr 16) and 0xFF
-        val g = (textColor shr 8) and 0xFF
-        val b = textColor and 0xFF
-        (r * 299 + g * 587 + b * 114) / 1000 < 128
-    } else {
-        false
-    }
-
-    val tableBgColor = if (isDarkText) 0x0A000000 else 0x16FFFFFF
-    val tableHeaderBgColor = if (isDarkText) 0x16000000 else 0x2AFFFFFF
-    val tableBorderColor = if (isDarkText) 0x2A000000 else 0x36FFFFFF
-    val tableDividerColor = if (isDarkText) 0x14000000 else 0x1EFFFFFF
-    val headerTextColor = if (isDarkText) {
-        if (activeSentenceColor != 0) (activeSentenceColor or 0xFF000000.toInt()) else 0xFF1976D2.toInt()
-    } else {
-        if (activeSearchMatchColor != 0) activeSearchMatchColor else 0xFFFFD54F.toInt()
-    }
-    val cellDividerColor = if (isDarkText) 0x38000000 else 0x48FFFFFF
-
-    for (group in tableGroups) {
-        val contentRows = group.filter { !it.isSeparator }
-        if (contentRows.isEmpty()) continue
-
-        val headerRow = contentRows.first()
-
-        for (row in group) {
-            if (row.isSeparator) {
-                spannable.hideMarkup(row.lineStart, row.lineEnd)
-                continue
-            }
-
-            val isFirst = (row == contentRows.first())
-            val isLast = (row == contentRows.last())
-            val isHeader = (row == headerRow)
-
-            if (isHeader) {
-                spannable.styleRange(VeritasBoldSpan(boldTypeface), row.lineStart, row.lineEnd)
-                spannable.styleRange(ForegroundColorSpan(headerTextColor), row.lineStart, row.lineEnd)
-            }
-
-            val firstPipe = text.indexOf('|', row.lineStart)
-            if (firstPipe != -1 && firstPipe < row.lineEnd) {
-                spannable.hideMarkup(firstPipe, firstPipe + 1)
-            }
-
-            val lastPipe = text.lastIndexOf('|', row.lineEnd - 1)
-            if (lastPipe != -1 && lastPipe > firstPipe && lastPipe >= row.lineStart) {
-                spannable.hideMarkup(lastPipe, lastPipe + 1)
-            }
-
-            if (firstPipe != -1 && lastPipe != -1 && lastPipe > firstPipe) {
-                var p = text.indexOf('|', firstPipe + 1)
-                while (p != -1 && p < lastPipe) {
-                    spannable.setSpan(
-                        ForegroundColorSpan(cellDividerColor),
-                        p,
-                        p + 1,
-                        Spanned.SPAN_EXCLUSIVE_EXCLUSIVE
-                    )
-                    p = text.indexOf('|', p + 1)
-                }
-            }
-
-            spannable.setSpan(
-                TableCardBackgroundSpan(
-                    backgroundColor = tableBgColor,
-                    borderColor = tableBorderColor,
-                    dividerColor = tableDividerColor,
-                    isFirstRow = isFirst,
-                    isLastRow = isLast,
-                    isHeaderRow = isHeader,
-                    headerBgColor = tableHeaderBgColor
-                ),
-                row.lineStart,
-                row.lineEnd,
-                Spanned.SPAN_EXCLUSIVE_EXCLUSIVE
-            )
-        }
-    }
-}
-
 /**
  * Applies a conservative subset of markdown (ATX headings, **bold**, *italic*, `code`,
- * ~~strikethrough~~) and table cards as visual spans over [text]. Only well-formed, clearly-delimited markers
+ * ~~strikethrough~~) as visual spans over [text]. Only well-formed, clearly-delimited markers
  * are styled; anything ambiguous (a lone asterisk, a bullet "* item", "2 * 3") is left as plain
  * text so ordinary prose is never mangled.
  */
@@ -562,28 +364,15 @@ internal fun applyMarkdownFormatting(
     spannable: SpannableString,
     text: String,
     context: Context? = null,
-    pageBitmaps: List<android.graphics.Bitmap> = emptyList(),
-    textColor: Int = 0,
-    activeSentenceColor: Int = 0,
-    activeSearchMatchColor: Int = 0,
     boldTypeface: Typeface? = null
 ) {
     if (text.isEmpty()) return
-
-    applyTableFormatting(
-        spannable = spannable,
-        text = text,
-        textColor = textColor,
-        activeSentenceColor = activeSentenceColor,
-        activeSearchMatchColor = activeSearchMatchColor,
-        boldTypeface = boldTypeface
-    )
 
     var lineStart = 0
     while (lineStart <= text.length) {
         val newline = text.indexOf('\n', lineStart)
         val lineEnd = if (newline == -1) text.length else newline
-        applyMarkdownLine(spannable, text, lineStart, lineEnd, context, pageBitmaps, boldTypeface)
+        applyMarkdownLine(spannable, text, lineStart, lineEnd, context, boldTypeface)
         if (newline == -1) break
         lineStart = newline + 1
     }
@@ -595,40 +384,14 @@ internal fun applyMarkdownLine(
     lineStart: Int,
     lineEnd: Int,
     context: Context? = null,
-    pageBitmaps: List<android.graphics.Bitmap> = emptyList(),
     boldTypeface: Typeface? = null
 ) {
     if (lineStart >= lineEnd) return
     val trimmedLine = text.substring(lineStart, lineEnd).trim()
 
-    // Inline image marker: [[VERITAS_IMAGE:0]]
+    // Pictures are drawn by the page, not by the text.
     if (trimmedLine.startsWith("[[VERITAS_IMAGE:") && trimmedLine.endsWith("]]")) {
-        val idx = trimmedLine.removePrefix("[[VERITAS_IMAGE:").removeSuffix("]]").toIntOrNull()
-        val bmp = idx?.let { pageBitmaps.getOrNull(it) }
-        if (bmp != null && context != null) {
-            val dm = context.resources.displayMetrics
-            val maxWidth = (dm.widthPixels - (36 * dm.density)).toInt().coerceAtLeast(200)
-            val maxHeight = (380 * dm.density).toInt().coerceAtLeast(200)
-
-            // Only scale down if image exceeds maxWidth or maxHeight; do not stretch small images
-            val widthScale = if (bmp.width > maxWidth) maxWidth.toFloat() / bmp.width else 1f
-            val heightScale = if (bmp.height * widthScale > maxHeight) maxHeight.toFloat() / (bmp.height * widthScale) else 1f
-            val finalScale = widthScale * heightScale
-
-            val targetWidth = (bmp.width * finalScale).toInt().coerceIn(1, maxWidth)
-            val targetHeight = (bmp.height * finalScale).toInt().coerceAtLeast(1)
-            val drawable = android.graphics.drawable.BitmapDrawable(context.resources, bmp).apply {
-                setBounds(0, 0, targetWidth, targetHeight)
-            }
-            spannable.setSpan(
-                android.text.style.ImageSpan(drawable, android.text.style.ImageSpan.ALIGN_BOTTOM),
-                lineStart,
-                lineEnd,
-                Spanned.SPAN_EXCLUSIVE_EXCLUSIVE
-            )
-        } else {
-            spannable.hideMarkup(lineStart, lineEnd)
-        }
+        spannable.hideMarkup(lineStart, lineEnd)
         return
     }
 
@@ -650,7 +413,7 @@ internal fun applyMarkdownLine(
         val contentStart = cursor + 1
         spannable.hideMarkup(lineStart, contentStart)
         val headingText = text.substring(contentStart, lineEnd).trim()
-        val isDemoted = isDemotedFalseHeading(headingText)
+        val isDemoted = com.veritas.reader.ReaderLineKinds.isSentence(headingText)
         if (!isDemoted) {
             // Book hierarchy: chapter titles stand out, in-page headings stay close to body size
             // and lean on weight and spacing instead of scale.
@@ -676,68 +439,36 @@ internal fun applyMarkdownLine(
         return
     }
 
-    // Align wrapped list text below the start of the item.
-    val listPrefix = readerListPrefix.find(text.substring(cursor, lineEnd))
+    // Align wrapped list text below the start of the item; each level of a list sits one step further in.
+    val listPrefix = com.veritas.reader.ReaderLineKinds.listPrefix(text.substring(lineStart, lineEnd))
     if (listPrefix != null) {
-        val contentStart = cursor + listPrefix.value.length
-        val indent = (16 * (context?.resources?.displayMetrics?.density ?: 1f)).toInt()
-        spannable.styleRange(android.text.style.LeadingMarginSpan.Standard(0, indent), lineStart, lineEnd)
-        spannable.styleRange(VeritasBoldSpan(boldTypeface), cursor, contentStart - 1)
+        val contentStart = lineStart + listPrefix.contentStart
+        val step = (16 * (context?.resources?.displayMetrics?.density ?: 1f)).toInt()
+        spannable.styleRange(android.text.style.LeadingMarginSpan.Standard(step * listPrefix.indent, step * (listPrefix.indent + 1)), lineStart, lineEnd)
+        spannable.hideMarkup(lineStart, cursor)
+        spannable.styleRange(VeritasBoldSpan(boldTypeface), cursor, cursor + listPrefix.marker.length)
         applyInlineMarkdown(spannable, text, contentStart, lineEnd, boldTypeface)
         return
     }
 
-    // Tabular formatting: card background, headers, and column dividers are handled by applyTableFormatting
+    // The page draws tables itself; a row quoted on its own loses its outer bars.
+    if (isTableSeparator(trimmedLine)) {
+        spannable.hideMarkup(lineStart, lineEnd)
+        return
+    }
     if (isTableLine(trimmedLine)) {
-        applyInlineMarkdown(spannable, text, lineStart, lineEnd, boldTypeface)
-        return
-    }
-
-    // Chapter / section heading detection (e.g. "CHAPTER ONE", "Chapter 1", "Prologue")
-    val isChapterHeading = Regex("""^(CHAPTER|Chapter|PROLOGUE|Prologue|EPILOGUE|Epilogue|INTRODUCTION|Introduction|PREFACE|Preface|PART|Part|BOOK|Book)\b.*""", RegexOption.IGNORE_CASE).matches(trimmedLine)
-    if (isChapterHeading && !isDemotedFalseHeading(trimmedLine)) {
-        spannable.styleRange(RelativeSizeSpan(1.30f), lineStart, lineEnd)
-        spannable.styleRange(VeritasBoldSpan(boldTypeface), lineStart, lineEnd)
-        return
-    }
-
-    // Standalone uppercase headings
-    if (trimmedLine.length in 4..60 && trimmedLine.any { it.isLetter() } && trimmedLine.all { !it.isLetter() || it.isUpperCase() }) {
-        // All-caps lines are already loud; keep them at body size, bold, slightly smaller caps.
-        spannable.styleRange(RelativeSizeSpan(0.94f), lineStart, lineEnd)
+        val last = lineStart + text.substring(lineStart, lineEnd).trimEnd().lastIndex
+        if (text[cursor] == '|') spannable.hideMarkup(cursor, cursor + 1)
+        if (last > cursor && text[last] == '|') spannable.hideMarkup(last, last + 1)
+    } else if (com.veritas.reader.ReaderLineKinds.isTitle(trimmedLine)) {
+        // Lines in capitals are already loud, so they stay at body size.
+        val size = if (com.veritas.reader.ReaderLineKinds.isNamedTitle(trimmedLine)) 1.30f else 0.94f
+        spannable.styleRange(RelativeSizeSpan(size), lineStart, lineEnd)
         spannable.styleRange(VeritasBoldSpan(boldTypeface), lineStart, lineEnd)
         return
     }
 
     applyInlineMarkdown(spannable, text, lineStart, lineEnd, boldTypeface)
-}
-
-/** Lines the formatter styles as headings; used to space paragraphs around them. */
-internal fun isReaderHeadingLine(line: String): Boolean {
-    val t = line.trim()
-    if (t.isEmpty()) return false
-    if (Regex("^#{1,6} ").containsMatchIn(t)) return !isDemotedFalseHeading(t.trimStart('#', ' '))
-    if (Regex("""^(CHAPTER|PROLOGUE|EPILOGUE|INTRODUCTION|PREFACE|PART|BOOK)\b.*""", RegexOption.IGNORE_CASE).matches(t)) return !isDemotedFalseHeading(t)
-    return t.length in 4..60 && t.any { it.isLetter() } && t.all { !it.isLetter() || it.isUpperCase() }
-}
-
-private val readerListPrefix = Regex("^(?:[•*-]|[0-9]{1,3}[.)]) ")
-
-private fun isDemotedFalseHeading(headingText: String): Boolean {
-    val trimmed = headingText.trim()
-    if (trimmed.length > 90) return true
-    if (trimmed.endsWith(",") || trimmed.endsWith(";") || trimmed.endsWith("—") || trimmed.endsWith("-")) return true
-    if (trimmed.contains(". ") && !Regex("""^(CHAPTER|Chapter|PART|Part|SECTION|Section|BOOK|Book)\s*[IVXLCDM\d]+(\.[IVXLCDM\d]+)*\.""", RegexOption.IGNORE_CASE).containsMatchIn(trimmed)) {
-        return true
-    }
-    val words = trimmed.split(Regex("""\s+""")).filter { it.isNotBlank() }
-    if (words.size >= 3) {
-        val thirdWord = words[2].lowercase(Locale.ROOT).trim('.', ',', ':', ';')
-        if (thirdWord in setOf("is", "are", "was", "were", "has", "have", "had", "will", "would", "can", "could", "should", "describes", "discusses", "explores", "presents", "provides", "examines", "shows", "deals", "focuses", "covers")) {
-            return true
-        }
-    }
-    return false
 }
 
 internal fun applyInlineMarkdown(
@@ -747,8 +478,12 @@ internal fun applyInlineMarkdown(
     end: Int,
     boldTypeface: Typeface? = null
 ) {
+    // An underscore or star inside a web address is part of the address.
+    val links = com.veritas.reader.ReaderLineKinds.links(text.substring(start, end))
     var i = start
     while (i < end) {
+        links.firstOrNull { i - start in it.range }?.let { i = start + it.range.last + 1 }
+        if (i >= end) break
         val c = text[i]
         when {
             c == '<' && text.startsWith("<u>", i) -> {

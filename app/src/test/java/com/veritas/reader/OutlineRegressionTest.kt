@@ -21,6 +21,11 @@ class OutlineRegressionTest {
         assertTrue(looksLikeOutlineHeading("CHAPTER I."))
         assertTrue(looksLikeOutlineHeading("## A Short Heading"))
     }
+    @Test fun aTitleWordAloneDoesNotMakeAnOrdinaryLineAHeading() {
+        listOf("Part of me wanted to stay", "Book now to save 20%", "Chapter by chapter we moved on", "Introduction was given by the dean")
+            .forEach { assertFalse(it, looksLikeOutlineHeading(it)) }
+        listOf("Part Two: The River", "Book 3", "Introduction", "Chapter 4 The Long Road", "Section 2").forEach { assertTrue(it, looksLikeOutlineHeading(it)) }
+    }
     @Test fun repeatedChaptersInCollectionsAreRetained() {
         val outline = buildSmartOutline(listOf("CHAPTER I", "Ordinary prose.", "CHAPTER II", "More prose.", "CHAPTER I", "A different story.", "CHAPTER II"))
         assertEquals(listOf(0, 2, 4, 6), outline.map { it.index })

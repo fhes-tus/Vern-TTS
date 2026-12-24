@@ -75,6 +75,8 @@ private val HEADING_KEYWORD_REGEX = Regex(
     pattern = "^(chapter|section|part|unit|lesson|module|book|article|introduction|conclusion|summary|abstract|contents|references|appendix|glossary|index|foreword|preface|prologue|epilogue|bibliography|afterword|notes|citations|sources)\\b",
     option = RegexOption.IGNORE_CASE
 )
+/** Of the words above, those that need a number or a line of their own (ReaderLineKinds.isTitle). */
+private val TITLE_WORD_REGEX = Regex("^(chapter|section|part|book|introduction|preface|prologue|epilogue)\\b", RegexOption.IGNORE_CASE)
 private val ARABIC_HEADING_REGEX = Regex("""^\d+(\.\d+)*[.)\s:-]+""")
 private val ROMAN_HEADING_REGEX = Regex("""^(?!I\b)[IVXLCDM]{1,7}[.)\s:-]+""")
 private val LANDMARK_KEYWORD_REGEX = Regex(
@@ -904,7 +906,8 @@ internal fun looksLikeOutlineHeading(firstLine: String): Boolean {
 
     val words = clean.split(WHITESPACE_REGEX).filter { word -> word.any { it.isLetter() } }
 
-    val headingKeyword = HEADING_KEYWORD_REGEX.containsMatchIn(clean)
+    val headingKeyword = HEADING_KEYWORD_REGEX.containsMatchIn(clean) &&
+        (!TITLE_WORD_REGEX.containsMatchIn(clean) || com.veritas.reader.ReaderLineKinds.isTitle(clean))
     val arabicHeading = ARABIC_HEADING_REGEX.containsMatchIn(clean)
     val romanHeading = ROMAN_HEADING_REGEX.containsMatchIn(clean)
     val numberedHeading = arabicHeading || romanHeading || isNumeralCandidate

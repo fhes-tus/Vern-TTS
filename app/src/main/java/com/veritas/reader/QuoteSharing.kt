@@ -143,7 +143,7 @@ internal object QuoteCardRenderer {
                 .setLineSpacing(8f, 1.12f).setIncludePad(false).setMaxLines(maxLines)
                 .apply { if (maxLines != Int.MAX_VALUE) setEllipsize(TextUtils.TruncateAt.END) }.build()
         val formattedQuote = SpannableString(spec.text)
-        applyMarkdownFormatting(formattedQuote, spec.text, textColor = spec.palette.ink)
+        applyMarkdownFormatting(formattedQuote, spec.text)
         var size = 64f
         var quoteLayout: StaticLayout
         do {

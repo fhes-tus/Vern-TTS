@@ -394,7 +394,8 @@ object ReaderTextIndex {
         val isHeading = currText.startsWith("#") || prevText.startsWith("#")
         val isTable = currText.startsWith("|") || prevText.startsWith("|")
         val isTocRow = looksLikeTableOfContentsRow(currText) || looksLikeTableOfContentsRow(prevText)
-        val isBulletOrList = currText.startsWith("- ") || currText.startsWith("* ") || currText.startsWith("• ") || BULLET_NUMBERED_PATTERN.containsMatchIn(currText)
+        val isBulletOrList = currText.startsWith("- ") || currText.startsWith("* ") || currText.startsWith("• ") || BULLET_NUMBERED_PATTERN.containsMatchIn(currText) ||
+            ('\n' in normalized && ReaderLineKinds.listPrefix(currText) != null)
         val isDialogueStart = (currText.startsWith("\"") || currText.startsWith("“") || currText.startsWith("—") || currText.startsWith("–")) && (prevText.endsWith("\"") || prevText.endsWith("”") || prevText.endsWith(".") || prevText.endsWith("!") || prevText.endsWith("?"))
 
         return when {
@@ -403,7 +404,8 @@ object ReaderTextIndex {
             isTable -> if (previousSentence != null && normalized.isNotEmpty() && '\n' !in normalized) " " else "\n"
             isTocRow -> if (normalized.count { it == '\n' } >= 2) "\n\n" else "\n"
             previousSentence != null && previousSentence.pageNumber != currentSentence.pageNumber -> "\n\n"
-            isBulletOrList -> if (normalized.count { it == '\n' } >= 2) "\n\n" else "\n"
+            isBulletOrList -> (if (normalized.count { it == '\n' } >= 2) "\n\n" else "\n") +
+                normalized.substringAfterLast('\n', "").takeWhile { it == ' ' }.take(12)
             isDialogueStart && normalized.contains('\n') -> "\n\n"
             normalized.count { it == '\n' } >= 2 ->
                 "\n\n" + normalized.substringAfterLast('\n').takeWhile { it == ' ' }.take(12)
