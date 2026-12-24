@@ -51,7 +51,7 @@ android {
 
     namespace = "com.veritas.reader"
     dynamicFeatures += setOf(":menu_translation")
-    compileSdk = 37
+    compileSdk { version = release(37) { minorApiLevel = 1 } }
 
     defaultConfig {
         applicationId = "com.veritas.reader"
@@ -126,7 +126,7 @@ composeCompiler {
 }
 
 dependencies {
-    // 2.0.2 asks for compileSdk 37.2; this app compiles against 37.0 (24 December 2026).
+    // 2.0.2 asks for compileSdk 37.2; this app compiles against 37.1 (24 December 2026).
     implementation("io.github.kyant0:backdrop-android:2.0.1") {
         exclude(group = "org.jetbrains.compose.ui")
         exclude(group = "org.jetbrains.compose.foundation")
@@ -136,7 +136,7 @@ dependencies {
         exclude(group = "org.jetbrains.compose.foundation")
     }
     implementation("androidx.glance:glance-appwidget:1.2.0")
-    implementation(platform("androidx.compose:compose-bom:2026.05.00"))
+    implementation(platform("androidx.compose:compose-bom:2026.12.00"))
     implementation("androidx.activity:activity-compose:1.13.1")
     implementation("androidx.window:window:1.5.1")
     // One shared network client for every request Vern makes, with IPv4-first lookups, a secure-DNS
