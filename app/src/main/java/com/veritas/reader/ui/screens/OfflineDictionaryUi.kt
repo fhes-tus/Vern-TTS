@@ -137,7 +137,8 @@ internal fun OfflineDictionaryPanel(initialQuery: String = "", anchor: Dictionar
         val voice = DocumentRepository(context).loadVoiceSettings()
         fun next(at: Int) {
             if (turn != speakTurn) return
-            speaking = parts.getOrNull(at)?.index ?: return
+            speaking = parts.getOrNull(at)?.index
+            if (speaking == null) return
             VoiceManager.previewVoice(context, voice.enginePackage, voice.voiceName, parts[at].value) { failed ->
                 if (turn == speakTurn) { if (failed == null) next(at + 1) else speaking = null }
             }
