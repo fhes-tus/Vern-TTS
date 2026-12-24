@@ -173,6 +173,7 @@ dependencies {
     implementation("androidx.work:work-runtime-ktx:2.11.2")
     implementation("org.apache.commons:commons-compress:1.26.1")
     implementation("com.google.re2j:re2j:1.8")
+    implementation("org.jsoup:jsoup:1.24.1")
     constraints {
         implementation("org.apache.commons:commons-lang3:3.18.0") {
             because("Fix CVE-2025-48924 in the Commons Compress dependency graph.")

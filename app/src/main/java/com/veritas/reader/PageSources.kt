@@ -11,7 +11,9 @@ internal fun pageSources(document: DocxDocument, page: Int): List<PageSource> =
         .map { picture -> PageSource(picture.path, description = picture.description) { picture.imageBytes } }
 
 internal fun pageSources(book: EpubBook, page: Int): List<PageSource> =
-    book.chapters.firstOrNull { it.number == page }?.images.orEmpty().let { images -> images.indices.map { index -> PageSource("") { images[index] } } }
+    book.chapters.firstOrNull { it.number == page }?.let { chapter ->
+        chapter.blocks.filterIsInstance<DocBlock.Image>().mapIndexed { index, image -> PageSource(image.path, description = image.description) { chapter.images[index] } }
+    }.orEmpty()
 
 internal fun pageSources(deck: PptxDeck, page: Int): List<PageSource> =
     deck.slides.firstOrNull { it.number == page }?.pictures.orEmpty().map { picture ->

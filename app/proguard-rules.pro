@@ -82,3 +82,5 @@
 -keep class com.kyant.backdrop.** { *; }
 -dontwarn com.kyant.backdrop.**
 
+# jsoup is built with these annotations, which are not part of the app.
+-dontwarn org.jspecify.annotations.**

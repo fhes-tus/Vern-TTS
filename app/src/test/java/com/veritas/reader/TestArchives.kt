@@ -26,6 +26,5 @@ internal fun zipOfBytes(vararg entries: Pair<String, ByteArray>, stored: Set<Str
 internal fun fileOf(bytes: ByteArray): File = File.createTempFile("vern_test", ".zip").apply { deleteOnExit(); writeBytes(bytes) }
 
 internal fun DocxDocumentParser.parse(bytes: ByteArray, title: String): DocxDocument = parse(fileOf(bytes), title)
-internal fun EpubDocumentParser.parse(bytes: ByteArray, title: String, includeImages: Boolean = true): EpubBook =
-    parse(fileOf(bytes), title, includeImages)
+internal fun EpubDocumentParser.parse(bytes: ByteArray, title: String): EpubBook = parse(fileOf(bytes), title)
 internal fun PptxExtractor.parseDeck(bytes: ByteArray, includeSpeakerNotes: Boolean): PptxDeck = parseDeck(fileOf(bytes), includeSpeakerNotes)

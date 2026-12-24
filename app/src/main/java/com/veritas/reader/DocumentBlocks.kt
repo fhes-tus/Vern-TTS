@@ -12,7 +12,7 @@ internal sealed interface DocBlock {
     data class Table(val rows: List<List<String>>) : DocBlock
     data class Note(val label: String, val text: String) : DocBlock
     /** Written as [[VERITAS_IMAGE:n]], with n counted from 0 on each page. */
-    data class Image(val path: String) : DocBlock
+    data class Image(val path: String, val description: String = "") : DocBlock
     data class Code(val text: String) : DocBlock
 }
 

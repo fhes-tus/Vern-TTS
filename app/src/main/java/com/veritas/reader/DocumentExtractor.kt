@@ -282,7 +282,7 @@ object DocumentExtractor {
             "DOCX" -> withCopy(context, uri) { extractWord(context, it, onProgress) }
             "PPTX" -> withCopy(context, uri) { extractPptx(context, it, pptxOptions, onProgress) }
             "PPT" -> PptLegacyExtractor.extract(readAllBytes(context, uri))
-            "EPUB" -> withCopy(context, uri, ::extractEpub)
+            "EPUB" -> withCopy(context, uri) { extractBook(context, it, onProgress) }
             else -> extractPlainText(context, uri, textOptions, validated.format == ImportFormat.HTML, validated.name.ifBlank { displayName })
         }
 
@@ -770,27 +770,24 @@ object DocumentExtractor {
      * is showing. The parser numbers chapters contiguously from 1 and only counts chapters
      * that actually produced paragraphs, so marker numbers and chapter indices cannot drift.
      */
-    internal fun extractEpub(file: File): ExtractionBody {
-        val book = readMainText("EPUB") { EpubDocumentParser.parse(file, "", includeImages = false) }
+    internal fun extractEpub(file: File, book: EpubBook = readMainText("EPUB") { EpubDocumentParser.parse(file, "") },
+        pictureText: Map<Pair<Int, Int>, List<DocBlock>> = emptyMap()): ExtractionBody {
         if (book.damaged) throw DamagedDocumentException.mainText("EPUB")
         if (!book.readable) return ExtractionBody("")
-        val output = StringBuilder()
-        book.chapters.forEach { chapter ->
-            // extractChapterContent already drops the title from the paragraph list, so
-            // leading with it here restores the heading exactly once.
-            val body = EpubHeadings.withoutRepeats(chapter.title, chapter.paragraphs).joinToString("\n\n").trim()
-            if (body.isNotBlank()) {
-                if (output.isNotBlank()) output.append("\n\n")
-                output.append(ReaderTextIndex.pageMarker(chapter.number)).append('\n')
-                output.append(body)
-            }
-        }
-        return ExtractionBody(output.toString(), pageCount = book.totalChapters, skippedPictures = picturesTooLarge(file))
+        val text = book.chapters.map { chapter ->
+            chapter.number to if (pictureText.keys.none { it.first == chapter.number }) chapter.text
+                else EpubDocumentParser.text(chapter.blocks.flatMapIndexed { place, block -> listOf(block) + pictureText[chapter.number to place].orEmpty() })
+        }.filter { it.second.isNotBlank() }.joinToString("\n\n") { (number, text) -> ReaderTextIndex.pageMarker(number) + "\n" + text }
+        return ExtractionBody(text, pageCount = book.totalChapters, skippedPictures = picturesTooLarge(file))
     }
 
-    private fun isHtmlish(path: String): Boolean {
-        val lower = path.lowercase(Locale.getDefault())
-        return lower.endsWith(".xhtml") || lower.endsWith(".html") || lower.endsWith(".htm")
+    /** Chapters that hold nothing but pictures, as in a scanned book, take their text from the pictures. */
+    private suspend fun extractBook(context: Context, file: File, onProgress: suspend (Int, Int) -> Unit): ExtractionBody {
+        val book = readMainText("EPUB") { EpubDocumentParser.parse(file, "") }
+        val pictures = book.chapters.filter { chapter -> chapter.blocks.isNotEmpty() && chapter.blocks.all { it is DocBlock.Image } }
+            .flatMap { chapter -> chapter.blocks.mapIndexed { place, block -> Triple(chapter.number, place, (block as DocBlock.Image).path) } }
+        val sources = book.chapters.flatMap { pageSources(book, it.number) }.associateBy { it.path }
+        return withWordsOfPictures(context, file, pictures, { sources[it]?.load?.invoke() }, onProgress) { extractEpub(file, book, it) }
     }
 
     private fun convertHtmlTablesToMarkdown(html: String): String {
