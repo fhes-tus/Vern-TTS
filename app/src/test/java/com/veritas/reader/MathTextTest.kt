@@ -1,6 +1,7 @@
 package com.veritas.reader
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Test
 
 class MathTextTest {
@@ -74,5 +75,25 @@ class MathTextTest {
         assertEquals("__2 items__", MathText.beautify("__2 items__"))
         // A genuine single-underscore subscript still converts.
         assertEquals("H₂O", MathText.beautify("H_2O"))
+    }
+
+    @Test fun ordinaryNamesKeepTheirUnderscores() {
+        for (name in listOf("temp_ambient", "cold_last_error", "APM_630", "CH_930_Analyzer", "file_1.pdf", "a_1.png",
+            "https://x.com/a_2", "IMG_2023", "5_11", "T_ambient", "user_n@mail.com", "P_1_final", "docs/v_2/x", "my_x",
+            "C_9_final", "MAX_9", "I_9_form", "WhatsApp_1")) assertEquals(name, MathText.beautify(name))
+    }
+
+    @Test fun mathsAndFormulasStillConvert() {
+        for ((source, shown) in mapOf("H_2O" to "H₂O", "CO_2" to "CO₂", "H_2SO_4" to "H₂SO₄", "C_6H_12O_6" to "C₆H₁₂O₆",
+            "x_1" to "x₁", "x_10" to "x₁₀", "x_12" to "x₁₂", "T_a" to "Tₐ", "x_i" to "x_i", "μ_0" to "μ₀",
+            "v_0 = 3" to "v₀ = 3", "(a_1 + a_2)" to "(a₁ + a₂)", "x_n." to "xₙ.")) assertEquals(shown, MathText.beautify(source))
+    }
+
+    @Test fun powersTakeTheWholeNumber() {
+        for ((source, shown) in mapOf("2^10" to "2¹⁰", "10^-3" to "10⁻³", "5^2+3" to "5²+3", "x^2y" to "x²y"))
+            assertEquals(shown, MathText.beautify(source))
+        assertEquals("⁻³", MathText.raised("-3"))
+        assertNull(MathText.raised("th"))
+        assertEquals("₁₀", MathText.lowered("10"))
     }
 }

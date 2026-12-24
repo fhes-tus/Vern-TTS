@@ -59,10 +59,15 @@ object MathText {
     private val sqrtArgRegex = Regex("""√\s*\{([^{}]*)\}""")
     private val supGroupRegex = Regex("""\^\{([^{}]*)\}""")
     private val subGroupRegex = Regex("""_\{([^{}]*)\}""")
-    private val supCharRegex = Regex("""\^([A-Za-z0-9+\-=()])""")
-    // Underscore not adjacent to another underscore, so note markdown's "__underline__"
-    // is never mistaken for a subscript.
+    private val supCharRegex = Regex("""\^([+\-]?\d+|[A-Za-z0-9+\-=()])""")
+    // Inside $…$ an underscore is always a subscript, unless it is doubled as in "__underline__".
     private val subCharRegex = Regex("""(?<!_)_(?!_)([A-Za-z0-9+\-=()])""")
+    // Outside $…$ it is one only in a chemical formula (H_2SO_4) or after a single letter standing alone (x_1, T_a),
+    // so names such as temp_ambient, IMG_2023 and file_1.pdf keep it.
+    private const val ELEMENT = "(?:He|Li|Be|Ne|Na|Mg|Al|Si|Cl|Ar|Ca|Cr|Mn|Fe|Co|Ni|Cu|Zn|Br|Ag|Sn|Ba|Pt|Au|Hg|Pb|H|B|C|N|O|F|P|S|K|I|U|V|W)"
+    private val formulaRegex = Regex("""(?<![\p{L}\p{N}_./\\@:-])(?=[A-Z])(?:$ELEMENT(?:_\d{1,2}|\d{1,2})?|[()](?:_\d{1,2})?)*""" +
+        """${ELEMENT}_\d{1,2}(?:$ELEMENT(?:_\d{1,2})?)*(?![\p{L}\p{N}_/@\\])""")
+    private val variableRegex = Regex("""(?<![\p{L}\p{N}_./\\@:])([A-Za-zΑ-Ωα-ω])_([A-Za-z]|\d{1,2})(?![\p{L}\p{N}_/@\\]|\.[\p{L}\p{N}_])""")
     private val dollarDelimitedMath = Regex(
         """\$(?![ \t]*[+-]?\d+(?:[.,]\d+)*[,:;]?[ \t]+\p{L}{2})([^$\n]{1,200})\$(?![ \t\u00A0\u202F]*[+-]?\d)"""
     )
@@ -75,7 +80,9 @@ object MathText {
         }
         var s = input
         // Strip inline-math delimiters, keeping the inner content.
-        s = s.replace(dollarDelimitedMath, "$1")
+        s = dollarDelimitedMath.replace(s) { m ->
+            subCharRegex.replace(m.groupValues[1]) { toScript(it.groupValues[1], subscripts, sup = false) }
+        }
         s = s.replace("\\(", "").replace("\\)", "").replace("\\[", "").replace("\\]", "")
         // \frac{a}{b} → (a)/(b) — inline, before command expansion consumes braces.
         s = fracRegex.replace(s) { m ->
@@ -96,11 +103,23 @@ object MathText {
         // Order matters: a group's legible fallback is "^(…)", and running the
         // single-char pass afterwards would wrongly re-consume that "^(".
         s = supCharRegex.replace(s) { m -> toScript(m.groupValues[1], superscripts, sup = true) }
-        s = subCharRegex.replace(s) { m -> toScript(m.groupValues[1], subscripts, sup = false) }
+        s = formulaRegex.replace(s) { m -> Regex("_(\\d+)").replace(m.value) { toScript(it.groupValues[1], subscripts, sup = false) } }
+        s = variableRegex.replace(s) { m -> m.groupValues[1] + toScript(m.groupValues[2], subscripts, sup = false) }
         s = supGroupRegex.replace(s) { m -> toScript(m.groupValues[1], superscripts, sup = true) }
         s = subGroupRegex.replace(s) { m -> toScript(m.groupValues[1], subscripts, sup = false) }
         return s
     }
+
+    /** A signed whole number as raised digits, or null for anything else. */
+    fun raised(digits: String): String? = script(digits, superscripts)
+
+    /** A signed whole number as lowered digits, or null for anything else. */
+    fun lowered(digits: String): String? = script(digits, subscripts)
+
+    private fun script(digits: String, map: Map<Char, Char>): String? =
+        digits.takeIf { SIGNED_NUMBER.matches(it) }?.map { map.getValue(it) }?.joinToString("")
+
+    private val SIGNED_NUMBER = Regex("[+-]?[0-9]+")
 
     private fun toScript(group: String, map: Map<Char, Char>, sup: Boolean): String {
         if (group.isEmpty()) return ""
