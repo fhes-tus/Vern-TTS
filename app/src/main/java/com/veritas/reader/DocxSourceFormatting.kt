@@ -14,17 +14,20 @@ internal fun Element.child(tag: String): Element? = children().firstOrNull { it.
 internal fun Element.attribute(name: String): String = getAttribute(name).ifEmpty { getAttribute(name.substringAfter(':')) }
 private fun Element.value(tag: String) = child(tag)?.getAttribute("w:val").orEmpty()
 
+/** One small part of the file as a tree, or null when it is missing or broken. Nothing outside the file is ever read. */
+internal fun readXml(xml: String): Element? = if (xml.isBlank()) null else runCatching {
+    require(!xml.contains("<!DOCTYPE", ignoreCase = true))
+    val factory = javax.xml.parsers.DocumentBuilderFactory.newInstance()
+    runCatching { factory.setFeature("http://apache.org/xml/features/disallow-doctype-decl", true) }
+    runCatching { factory.setFeature("http://xml.org/sax/features/external-general-entities", false) }
+    factory.newDocumentBuilder().apply {
+        setEntityResolver { _, _ -> org.xml.sax.InputSource(java.io.StringReader("")) }
+    }.parse(java.io.ByteArrayInputStream(xml.toByteArray(Charsets.UTF_8))).documentElement
+}.getOrNull()
+
 /** Resolve styles per document, never in shared mutable parser state. */
 internal class DocxStyleResolver(xml: String = "") {
-    private val root = if (xml.isBlank()) null else runCatching {
-        require(!xml.contains("<!DOCTYPE", ignoreCase = true))
-        val factory = javax.xml.parsers.DocumentBuilderFactory.newInstance()
-        runCatching { factory.setFeature("http://apache.org/xml/features/disallow-doctype-decl", true) }
-        runCatching { factory.setFeature("http://xml.org/sax/features/external-general-entities", false) }
-        factory.newDocumentBuilder().apply {
-            setEntityResolver { _, _ -> org.xml.sax.InputSource(java.io.StringReader("")) }
-        }.parse(java.io.ByteArrayInputStream(xml.toByteArray(Charsets.UTF_8))).documentElement
-    }.getOrNull()
+    private val root = readXml(xml)
     private val styles = root?.getElementsByTagName("w:style")?.let { nodes ->
         (0 until nodes.length).mapNotNull { nodes.item(it) as? Element }.associateBy { it.getAttribute("w:styleId") }
     }.orEmpty()
@@ -42,6 +45,23 @@ internal class DocxStyleResolver(xml: String = "") {
         return result.asReversed()
     }
 
+    /** Whether the file describes this style; without that only the style's id can say what it is for. */
+    fun knows(styleId: String): Boolean = styleId in styles
+
+    fun name(styleId: String): String = styles[styleId]?.value("name").orEmpty()
+
+    /** From the outline level of the style or one it is based on, else from a style name such as "heading 2" or "Title". */
+    fun headingLevel(styleId: String?): Int? {
+        val chain = chain(styleId.orEmpty()).asReversed()
+        chain.firstNotNullOfOrNull { it.child("pPr")?.child("outlineLvl")?.attribute("w:val")?.toIntOrNull() }?.let { return outlineHeading(it) }
+        return chain.firstNotNullOfOrNull { headingName(it.value("name")) }
+    }
+
+    /** The list a style belongs to: its number and, when stated, its level. */
+    fun numbering(styleId: String?): Pair<String, Int?>? = chain(styleId.orEmpty()).asReversed()
+        .firstNotNullOfOrNull { it.child("pPr")?.child("numPr")?.takeIf { list -> list.child("numId") != null } }
+        ?.let { it.child("numId")!!.attribute("w:val") to it.child("ilvl")?.attribute("w:val")?.toIntOrNull() }
+
     fun properties(p: Element, kind: String, run: Element? = null): List<Element> {
         val paragraph = p.child("pPr")
         val id = paragraph?.value("pStyle").orEmpty().ifBlank { defaultParagraph?.getAttribute("w:styleId").orEmpty() }
@@ -56,6 +76,20 @@ internal class DocxStyleResolver(xml: String = "") {
         }
     }
 }
+
+/** Outline levels count from 0; 9 means body text. */
+internal fun outlineHeading(level: Int): Int? = (level + 1).takeIf { level in 0..8 }
+
+private val HEADING_NAME = Regex("^heading ?([1-9])$", RegexOption.IGNORE_CASE)
+internal fun headingName(name: String): Int? =
+    if (name.equals("title", ignoreCase = true)) 1 else HEADING_NAME.matchEntire(name.trim())?.groupValues?.get(1)?.toInt()
+
+/** Raised and lowered whole numbers, as in 10⁸ and H₂O. Letters such as the "th" of 26th stay as they are. */
+internal fun Element.shifted(text: String): String = when (child("rPr")?.child("vertAlign")?.attribute("w:val")) {
+    "superscript" -> MathText.raised(text)
+    "subscript" -> MathText.lowered(text)
+    else -> null
+} ?: text
 
 internal fun docxSourceFormat(p: Element, styles: DocxStyleResolver = DocxStyleResolver()): DocxSourceFormat {
     fun List<Element>.attribute(tag: String, attribute: String = "val"): String? = asReversed()
@@ -78,7 +112,7 @@ internal fun docxSourceFormat(p: Element, styles: DocxStyleResolver = DocxStyleR
                 when (node.tagName.substringAfter(':')) { "t" -> append(node.textContent); "tab" -> append('\t'); "br", "cr" -> append('\n'); "noBreakHyphen" -> append('-') }
             }
         }
-        DocxTextRun(text, style.flag("b"), style.flag("i"), style.flag("u"),
+        DocxTextRun(run.shifted(text), style.flag("b"), style.flag("i"), style.flag("u"),
             style.attribute("sz")?.toFloatOrNull()?.div(2)?.coerceIn(6f, 96f),
             style.attribute("color")?.takeIf { it.matches(Regex("[0-9a-fA-F]{6}")) }?.toLongOrNull(16)?.let { 0xff000000 or it })
     }

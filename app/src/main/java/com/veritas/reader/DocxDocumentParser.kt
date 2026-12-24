@@ -7,7 +7,7 @@ import org.w3c.dom.Element
 sealed class DocxBlock {
     data class Heading(val level: Int, val text: String, val sourceFormat: DocxSourceFormat? = null) : DocxBlock()
     data class Paragraph(val text: String, val sourceFormat: DocxSourceFormat? = null) : DocxBlock()
-    data class Bullet(val level: Int, val text: String, val sourceFormat: DocxSourceFormat? = null) : DocxBlock()
+    data class Bullet(val level: Int, val text: String, val sourceFormat: DocxSourceFormat? = null, val marker: String = "•") : DocxBlock()
     data class Table(val rows: List<List<String>>) : DocxBlock()
     class Image(private val loadBytes: () -> ByteArray, val description: String = "") : DocxBlock() {
         constructor(imageBytes: ByteArray, description: String = "") : this({ imageBytes }, description)
@@ -17,7 +17,9 @@ sealed class DocxBlock {
 
 data class DocxPage(
     val pageNumber: Int,
-    val blocks: List<DocxBlock>
+    val blocks: List<DocxBlock>,
+    /** Footnotes and endnotes whose mark is on this page: the mark and the text. */
+    val notes: List<Pair<String, String>> = emptyList()
 )
 
 data class DocxDocument(
@@ -31,17 +33,24 @@ data class DocxDocument(
 )
 
 object DocxDocumentParser {
+    private const val MAX_PAGE_CHARS = 8_000
     /** A content control, or text added while changes are tracked, can stand around whole paragraphs. */
     private val AROUND_BLOCKS = setOf("sdt", "sdtContent", "customXml", "ins", "moveTo")
 
     fun parse(file: java.io.File, defaultTitle: String, includeImages: Boolean = true, preserveSourceFormatting: Boolean = false): DocxDocument {
         val archive = OriginalArchiveEntries.open(file) ?: return parseContents(null, null, emptyMap(), defaultTitle, preserveSourceFormatting)
-        val text = archive.textMap { it.endsWith("document.xml") || it.endsWith("document.xml.rels") || (preserveSourceFormatting && it == "word/styles.xml") }
+        val parts = archive.textMap { it.endsWith(".xml") || it.endsWith(".rels") }
         val media = if (includeImages) archive.imageMap { it.startsWith("word/media/") || it.startsWith("media/") } else emptyMap()
-        return parseContents(text["word/document.xml"] ?: text["document.xml"], text["word/_rels/document.xml.rels"] ?: text["_rels/document.xml.rels"], media, defaultTitle, preserveSourceFormatting, text["word/styles.xml"].orEmpty())
+        // Only the text itself is worth stopping for; without its styles or notes a document can still be read.
+        fun part(name: String) = try { parts["word/$name"] ?: parts[name] } catch (_: java.io.IOException) { null }.orEmpty()
+        return parseContents(parts["word/document.xml"] ?: parts["document.xml"], part("_rels/document.xml.rels"), media, defaultTitle, preserveSourceFormatting,
+            part("styles.xml"), WordParts(part("numbering.xml"), part("footnotes.xml"), part("endnotes.xml"), part("settings.xml"), part("docProps/app.xml")))
     }
 
-    private fun parseContents(documentXml: String?, relsXml: String?, mediaMap: Map<String, ByteArray>, defaultTitle: String, preserveSourceFormatting: Boolean, stylesXml: String = ""): DocxDocument {
+    private class WordParts(val numbering: String = "", val footnotes: String = "", val endnotes: String = "", val settings: String = "", val properties: String = "")
+
+    private fun parseContents(documentXml: String?, relsXml: String?, mediaMap: Map<String, ByteArray>, defaultTitle: String, preserveSourceFormatting: Boolean,
+        stylesXml: String = "", parts: WordParts = WordParts()): DocxDocument {
         if (documentXml == null) {
             return DocxDocument(
                 title = defaultTitle,
@@ -67,8 +76,12 @@ object DocxDocumentParser {
             }
         }
 
-        val allBlocks = parseXmlBlocks(documentXml, relsMap, mediaMap, preserveSourceFormatting, DocxStyleResolver(stylesXml))
-        val pages = paginateBlocks(allBlocks)
+        val lettered = !Regex("""<w:endnotePr>.*?<w:numFmt w:val="decimal"""", RegexOption.DOT_MATCHES_ALL).let { it.containsMatchIn(parts.settings) || it.containsMatchIn(documentXml) }
+        val reader = DocxBlockReader(relsMap, mediaMap, preserveSourceFormatting, DocxStyleResolver(stylesXml), WordNumbering(parts.numbering),
+            WordNotes(parts.footnotes), WordNotes(parts.endnotes), if (lettered) "lowerRoman" else "decimal")
+        val body = readBody(documentXml, reader)
+        val counted = Regex("<Pages>(\\d+)</Pages>").find(parts.properties)?.groupValues?.get(1)?.toIntOrNull() ?: 0
+        val pages = printedPages(body, counted) ?: paginateBlocks(body.parts)
 
         return DocxDocument(
             title = defaultTitle,
@@ -77,14 +90,13 @@ object DocxDocumentParser {
         )
     }
 
-    private fun parseXmlBlocks(
-        xml: String,
-        relsMap: Map<String, String> = emptyMap(),
-        mediaMap: Map<String, ByteArray> = emptyMap(),
-        preserveSourceFormatting: Boolean = false,
-        styles: DocxStyleResolver = DocxStyleResolver()
-    ): List<DocxBlock> {
-        val blocks = mutableListOf<DocxBlock>()
+    /** One paragraph or table of the body. [rendered] and [marked] are the page breaks before its first word, counted in two ways. */
+    private class BodyPart(val blocks: List<DocxBlock>, val notes: List<Pair<String, String>>, val rendered: Int, val marked: Int)
+    /** [rendered]: breaks Word noted when it last laid the pages out. [marked]: those and the ones the writer put in. */
+    private class Body(val parts: List<BodyPart>, val rendered: Int, val marked: Int)
+
+    private fun readBody(xml: String, reader: DocxBlockReader): Body {
+        val parts = mutableListOf<BodyPart>()
         val factory = javax.xml.parsers.SAXParserFactory.newInstance()
         factory.isNamespaceAware = false
         runCatching { factory.setFeature("http://xml.org/sax/features/external-general-entities", false) }
@@ -94,7 +106,6 @@ object DocxDocumentParser {
         runCatching { domFactory.setFeature("http://xml.org/sax/features/external-general-entities", false) }
         val builder = domFactory.newDocumentBuilder()
         builder.setEntityResolver { _, _ -> org.xml.sax.InputSource(java.io.StringReader("")) }
-        val reader = DocxBlockReader(relsMap, mediaMap, preserveSourceFormatting, styles)
         val handler = object : org.xml.sax.helpers.DefaultHandler() {
             var depth = 0
             var bodyDepth = -1
@@ -102,6 +113,11 @@ object DocxDocumentParser {
             var level = -1
             var captureDepth = -1
             val fragment = StringBuilder()
+            var rendered = 0
+            var marked = 0
+            /** Word notes the page that follows a break the writer put in; both are the same break when no word stands between. */
+            var afterBreak = false
+            var start: Pair<Int, Int>? = null
             fun escape(value: String): String = value.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;").replace("\"", "&quot;")
             override fun resolveEntity(publicId: String?, systemId: String?): org.xml.sax.InputSource = org.xml.sax.InputSource(java.io.StringReader(""))
             override fun startElement(uri: String?, localName: String?, qName: String, attributes: org.xml.sax.Attributes) {
@@ -112,16 +128,22 @@ object DocxDocumentParser {
                     if (tag == "p" || tag == "tbl") { captureDepth = depth; fragment.clear() }
                     else if (tag in AROUND_BLOCKS) level = depth
                 }
+                if (level > 0) {
+                    val written = tag == "br" && (0 until attributes.length).any { attributes.getQName(it).endsWith("type") && attributes.getValue(it) == "page" }
+                    if (tag == "lastRenderedPageBreak") rendered++
+                    if (written || tag == "lastRenderedPageBreak") { if (!afterBreak) marked++; afterBreak = true }
+                }
                 if (captureDepth >= 0) {
                     fragment.append('<').append(qName)
                     for (i in 0 until attributes.length) fragment.append(' ').append(attributes.getQName(i)).append("=\"").append(escape(attributes.getValue(i))).append('"')
                     fragment.append('>')
                 }
             }
-            override fun characters(chars: CharArray, start: Int, length: Int) {
+            override fun characters(chars: CharArray, offset: Int, length: Int) {
                 if (captureDepth >= 0) {
                     require(fragment.length.toLong() + length <= 16L * 1024 * 1024) { "A Word block is too large to display." }
-                    fragment.append(escape(String(chars, start, length)))
+                    fragment.append(escape(String(chars, offset, length)))
+                    if (!String(chars, offset, length).isBlank()) { afterBreak = false; if (start == null) start = rendered to marked }
                 }
             }
             override fun endElement(uri: String?, localName: String?, qName: String) {
@@ -130,7 +152,10 @@ object DocxDocumentParser {
                     // Only one paragraph/table becomes a DOM tree at a time.
                     val doc = builder.parse(ByteArrayInputStream(("<root>" + fragment + "</root>").toByteArray(Charsets.UTF_8)))
                     val element = doc.documentElement.firstChild as org.w3c.dom.Element
-                    blocks.addAll(reader.block(element))
+                    val blocks = reader.block(element)
+                    val (renderedBefore, markedBefore) = start ?: (rendered to marked)
+                    if (blocks.isNotEmpty()) parts.add(BodyPart(blocks, reader.takeNotes(), renderedBefore, markedBefore))
+                    start = null
                     captureDepth = -1; fragment.clear()
                 } else if (captureDepth < 0 && level > 0 && depth == level) level = if (depth == bodyDepth) -1 else depth - 1
                 if (depth == bodyDepth) bodyDepth = -1
@@ -138,39 +163,60 @@ object DocxDocumentParser {
             }
         }
         factory.newSAXParser().parse(org.xml.sax.InputSource(java.io.StringReader(xml)), handler)
-        return blocks
+        return Body(parts, handler.rendered, handler.marked)
     }
 
-    private fun paginateBlocks(blocks: List<DocxBlock>): List<DocxPage> {
+    /** The pages Word printed, when its own count confirms the breaks found in the text. */
+    private fun printedPages(body: Body, counted: Int): List<DocxPage>? {
+        if (body.parts.isEmpty() || counted < 1) return null
+        val pageOf: (BodyPart) -> Int = when (counted - 1) {
+            body.rendered -> { part -> part.rendered + 1 }
+            body.marked -> { part -> part.marked + 1 }
+            else -> return null
+        }
+        // Programs that never lay out pages still write a count, often 1; then a page would be endless.
+        val chars = body.parts.sumOf { part -> part.blocks.sumOf(::length) }
+        if (chars / counted > MAX_PAGE_CHARS) return null
+        val pages = body.parts.groupBy(pageOf)
+        return (1..counted).map { number -> pages[number].orEmpty().let { parts -> DocxPage(number, parts.flatMap { it.blocks }, parts.flatMap { it.notes }) } }
+    }
+
+    private fun length(block: DocxBlock): Int = when (block) {
+        is DocxBlock.Heading -> block.text.length
+        is DocxBlock.Bullet -> block.text.length
+        is DocxBlock.Paragraph -> block.text.length
+        is DocxBlock.Table -> block.rows.sumOf { row -> row.sumOf { it.length } }
+        is DocxBlock.Image -> 0
+    }
+
+    private fun paginateBlocks(parts: List<BodyPart>): List<DocxPage> {
         val pages = mutableListOf<DocxPage>()
         val currentPageBlocks = mutableListOf<DocxBlock>()
+        val notes = mutableListOf<Pair<String, String>>()
         var currentWeight = 0
-        var pageNum = 1
 
-        for (block in blocks) {
-            val weight = when (block) {
-                is DocxBlock.Heading -> 3
-                is DocxBlock.Bullet -> 1
-                is DocxBlock.Paragraph -> maxOf(1, block.text.length / 150)
-                is DocxBlock.Table -> maxOf(3, block.rows.size * 2)
-                is DocxBlock.Image -> 4
-            }
-
-            if (currentWeight + weight > 12 && currentPageBlocks.isNotEmpty()) {
-                pages.add(DocxPage(pageNum, currentPageBlocks.toList()))
-                pageNum++
-                currentPageBlocks.clear()
-                currentWeight = 0
-            }
-
-            currentPageBlocks.add(block)
-            currentWeight += weight
+        fun finish() {
+            pages.add(DocxPage(pages.size + 1, currentPageBlocks.toList(), notes.toList()))
+            currentPageBlocks.clear()
+            notes.clear()
+            currentWeight = 0
         }
-
-        if (currentPageBlocks.isNotEmpty()) {
-            pages.add(DocxPage(pageNum, currentPageBlocks.toList()))
+        for (part in parts) {
+            for (block in part.blocks) {
+                val weight = when (block) {
+                    is DocxBlock.Heading -> 3
+                    is DocxBlock.Bullet -> 1
+                    is DocxBlock.Paragraph -> maxOf(1, block.text.length / 150)
+                    is DocxBlock.Table -> maxOf(3, block.rows.size * 2)
+                    is DocxBlock.Image -> 4
+                }
+                if (currentWeight + weight > 12 && currentPageBlocks.isNotEmpty()) finish()
+                currentPageBlocks.add(block)
+                currentWeight += weight
+            }
+            notes.addAll(part.notes)
         }
-
+        if (currentPageBlocks.isNotEmpty()) finish()
         return pages
     }
 }
@@ -180,9 +226,20 @@ private class DocxBlockReader(
     private val relsMap: Map<String, String>,
     private val mediaMap: Map<String, ByteArray>,
     private val preserveSourceFormatting: Boolean,
-    private val styles: DocxStyleResolver
+    private val styles: DocxStyleResolver,
+    private val numbering: WordNumbering,
+    private val footnotes: WordNotes,
+    private val endnotes: WordNotes,
+    private val endnoteFormat: String
 ) {
-    private data class DocxRun(val text: String, val isBold: Boolean)
+    private val found = mutableListOf<Pair<String, String>>()
+
+    /** The notes marked in the blocks read since the last call. */
+    fun takeNotes(): List<Pair<String, String>> = found.toList().also { found.clear() }
+
+    private data class DocxRun(val text: String, val isBold: Boolean, val isNote: Boolean = false)
+
+    private companion object { const val MAX_HEADING_CHARS = 200 }
 
     fun block(element: Element): List<DocxBlock> = when (element.local) {
         "p" -> { val graphics = mutableListOf<Element>(); paragraph(element, runs(element, graphics)) + graphics.flatMap(::graphic) }
@@ -196,7 +253,10 @@ private class DocxBlockReader(
         when (child.local) {
             "pPr", "rPr", "sdtPr", "sdtEndPr", "del", "moveFrom", "instrText", "delText", "delInstrText" -> emptyList()
             "r" -> runs(child, graphics, isBold(child))
-            "t" -> listOf(DocxRun(child.textContent.orEmpty(), bold))
+            "t" -> listOf(DocxRun(element.shifted(child.textContent.orEmpty()), bold))
+            "oMath", "oMathPara" -> listOf(DocxRun(WordEquations.text(child), bold))
+            "footnoteReference" -> note(footnotes, child, "decimal")
+            "endnoteReference" -> note(endnotes, child, endnoteFormat)
             "tab", "ptab" -> listOf(DocxRun("\t", bold))
             "br", "cr" -> listOf(DocxRun("\n", bold))
             "noBreakHyphen" -> listOf(DocxRun("-", bold))
@@ -206,8 +266,20 @@ private class DocxBlockReader(
         }
     }.fold(mutableListOf()) { all, run ->
         // Neighbours inside one run belong together: "A", a tab and "B" are one piece of text.
-        if (element.local == "r" && all.isNotEmpty()) all[all.lastIndex] = DocxRun(all.last().text + run.text, bold) else if (run.text.isNotEmpty()) all.add(run)
+        if (element.local == "r" && all.isNotEmpty() && !run.isNote) all[all.lastIndex] = DocxRun(all.last().text + run.text, bold) else if (run.text.isNotEmpty()) all.add(run)
         all
+    }
+
+    private fun note(notes: WordNotes, mark: Element, format: String): List<DocxRun> {
+        val (number, text) = notes.take(mark.attribute("w:id")) ?: return emptyList()
+        val label = WordNumbering.number(number, format)
+        if (text.isNotBlank()) found.add(label to text)
+        return listOf(DocxRun(MathText.raised(label).orEmpty(), false, isNote = true))
+    }
+
+    /** A paragraph's text. A note's mark right after a digit is left out, because 1990² would be read as a power. */
+    private fun join(runs: List<DocxRun>): String = buildString {
+        for (run in runs) if (!run.isNote || lastOrNull()?.let { it.isLetter() || it in ".,;:!?)]”’\"'" } == true) append(run.text)
     }
 
     /** Word writes a drawing twice: as it is, and once more for old programs. */
@@ -238,29 +310,34 @@ private class DocxBlockReader(
         var bulletLevel: Int? = null
 
         val properties = p.child("pPr")
-        val styleVal = properties?.child("pStyle")?.attribute("w:val").orEmpty().lowercase(Locale.ROOT).replace(" ", "").replace("_", "").replace("-", "")
-        when {
-            styleVal.startsWith("heading1") || styleVal == "1" || styleVal == "title" -> headingLevel = 1
-            styleVal.startsWith("heading2") || styleVal == "2" || styleVal == "subtitle" -> headingLevel = 2
-            styleVal.startsWith("heading3") || styleVal == "3" -> headingLevel = 3
-            styleVal.startsWith("heading4") || styleVal == "4" -> headingLevel = 4
-            styleVal.startsWith("heading5") || styleVal == "5" -> headingLevel = 5
-            styleVal.startsWith("toc") -> isToc = true
-            styleVal.contains("list") || styleVal.contains("bullet") -> bulletLevel = 0
-        }
-        val numbering = properties?.child("numPr")
-        if (numbering != null && headingLevel == null && !isToc) bulletLevel = numbering.child("ilvl")?.attribute("w:val")?.toIntOrNull() ?: 0
-
+        val styleId = properties?.child("pStyle")?.attribute("w:val").orEmpty()
+        // A file without a styles part leaves only the id to go by.
+        val named = (if (styles.knows(styleId)) styles.name(styleId) else styleId).lowercase(Locale.ROOT).replace(Regex("[ _-]"), "")
         val sourceFormat = if (preserveSourceFormatting) docxSourceFormat(p, styles) else null
-        val written = (sourceFormat?.runs?.joinToString("") { it.text } ?: runs.joinToString("") { it.text }).trim()
+        val written = join(runs).trim()
+        val outline = properties?.child("outlineLvl")?.attribute("w:val")?.toIntOrNull()
+        if (named.startsWith("toc")) isToc = true
+        else if (written.length <= MAX_HEADING_CHARS) headingLevel = if (outline != null) outlineHeading(outline)
+            else if (styles.knows(styleId)) styles.headingLevel(styleId) else headingName(named)
+        val direct = properties?.child("numPr")
+        val fromStyle = styles.numbering(styleId)
+        val list = (direct?.child("numId")?.attribute("w:val") ?: fromStyle?.first)?.takeIf { it.isNotEmpty() && it != "0" }
+        var marker = "•"
+        if (list != null && written.isNotBlank()) {
+            val level = direct?.child("ilvl")?.attribute("w:val")?.toIntOrNull() ?: fromStyle?.second ?: numbering.levelOf(list, styleId) ?: 0
+            marker = numbering.next(list, level)
+            if (!isToc) bulletLevel = level
+        } else if (!styles.knows(styleId) && (named.contains("list") || named.contains("bullet"))) bulletLevel = 0
+
         if (written.isBlank()) return emptyList()
         val fullText = written.replace('\t', ' ')
 
         if (headingLevel != null) {
-            return listOf(DocxBlock.Heading(headingLevel, fullText, sourceFormat))
+            return listOf(DocxBlock.Heading(headingLevel, if (marker == "•") fullText else "$marker $fullText", sourceFormat))
         }
         if (bulletLevel != null) {
-            return listOf(DocxBlock.Bullet(bulletLevel, fullText, sourceFormat))
+            // Some writers type the number as well as asking Word for one.
+            return listOf(DocxBlock.Bullet(bulletLevel, fullText.removePrefix("$marker "), sourceFormat, marker))
         }
 
         // Check if paragraph is a TOC entry (either by style or by trailing tab/dot-leaders + page number)
@@ -288,7 +365,7 @@ private class DocxBlockReader(
                 if (isTitleCaseHeading) {
                     val dotCount = if (isDottedHeading) firstRunTrimmed.substringBefore(' ').count { it == '.' } else 1
                     val level = (dotCount + 1).coerceIn(1, 4)
-                    val remainingText = runs.drop(1).joinToString("") { it.text }.replace('\t', ' ').trim()
+                    val remainingText = join(runs.drop(1)).replace('\t', ' ').trim()
                     if (remainingText.isNotBlank()) {
                         return listOf(
                             DocxBlock.Heading(level, firstRunTrimmed),
@@ -350,10 +427,31 @@ private class DocxBlockReader(
 
     private fun cellLines(cell: Element, graphics: MutableList<Element>): List<String> = cell.children().flatMap { child ->
         when (child.local) {
-            "p" -> listOf(runs(child, graphics).joinToString("") { it.text }.replace('\t', ' ').trim()).filter { it.isNotEmpty() }
+            "p" -> listOf(join(runs(child, graphics)).replace('\t', ' ').trim()).filter { it.isNotEmpty() }
             "tbl" -> rows(child, graphics).map { row -> row.filter { it.isNotBlank() }.joinToString(", ") }.filter { it.isNotEmpty() }
             "sdt", "sdtContent", "customXml", "ins", "moveTo" -> cellLines(child, graphics)
             else -> emptyList()
+        }
+    }
+}
+
+/** The notes of one part of the file. They are numbered in the order their marks are met. */
+private class WordNotes(xml: String) {
+    private val texts = readXml(xml)?.children().orEmpty().filter { it.attribute("w:type").isEmpty() || it.attribute("w:type") == "normal" }
+        .associate { note -> note.attribute("w:id") to words(note).replace(Regex("\\s+"), " ").trim() }
+    private var number = 0
+
+    fun take(id: String): Pair<Int, String>? = texts[id]?.let { ++number to it }
+
+    private fun words(element: Element): String = element.children().joinToString("") { child ->
+        when (child.local) {
+            "t" -> element.shifted(child.textContent.orEmpty())
+            "tab", "br", "cr" -> " "
+            "noBreakHyphen" -> "-"
+            "del", "moveFrom", "instrText", "pPr", "rPr", "Fallback" -> ""
+            "oMath" -> WordEquations.text(child)
+            "p" -> words(child) + " "
+            else -> words(child)
         }
     }
 }

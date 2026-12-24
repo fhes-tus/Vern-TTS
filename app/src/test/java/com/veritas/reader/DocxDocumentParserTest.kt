@@ -260,4 +260,73 @@ class DocxDocumentParserTest {
             "<w:tr><w:tc>${p("1")}</w:tc><w:tc>${p("2")}</w:tc><w:tc>${p("3")}</w:tc></w:tr></w:tbl>").single() as DocxBlock.Table
         assertEquals(listOf(listOf("Wide", "", "C"), listOf("1", "2", "3")), table.rows)
     }
+
+    private val styles = "word/styles.xml" to """<w:styles xmlns:w='word'>
+        <w:style w:type='paragraph' w:styleId='1'><w:name w:val='Normal Indent'/></w:style>
+        <w:style w:type='paragraph' w:styleId='Titre2'><w:name w:val='heading 2'/></w:style>
+        <w:style w:type='paragraph' w:styleId='Mine'><w:name w:val='My chapters'/><w:pPr><w:numPr><w:numId w:val='7'/></w:numPr><w:outlineLvl w:val='0'/></w:pPr></w:style>
+        <w:style w:type='paragraph' w:styleId='ListParagraph'><w:name w:val='List Paragraph'/></w:style></w:styles>"""
+    private fun styled(properties: String, text: String) = "<w:p><w:pPr>$properties</w:pPr><w:r><w:t>$text</w:t></w:r></w:p>"
+
+    @Test fun headingsComeFromTheOutlineOrTheNameOfTheStyle() {
+        val numbering = "word/numbering.xml" to """<w:numbering xmlns:w='word'><w:abstractNum w:abstractNumId='0'><w:lvl w:ilvl='0'><w:start w:val='1'/>
+            <w:numFmt w:val='decimal'/><w:lvlText w:val='%1.'/></w:lvl></w:abstractNum><w:num w:numId='7'><w:abstractNumId w:val='0'/></w:num></w:numbering>"""
+        val all = blocks(styled("<w:pStyle w:val='1'/>", "Body") + styled("<w:pStyle w:val='Titre2'/>", "Two") +
+            styled("<w:outlineLvl w:val='0'/>", "One") + styled("<w:pStyle w:val='Mine'/>", "Numbered") +
+            styled("<w:pStyle w:val='ListParagraph'/>", "Indented") + styled("<w:pStyle w:val='ListParagraph'/><w:numPr><w:ilvl w:val='0'/><w:numId w:val='0'/></w:numPr>", "No list") +
+            styled("<w:pStyle w:val='ListParagraph'/><w:numPr><w:ilvl w:val='0'/><w:numId w:val='7'/></w:numPr>", "Item"), styles, numbering)
+        assertEquals(DocxBlock.Paragraph("Body"), all[0])
+        assertEquals(DocxBlock.Heading(2, "Two"), all[1])
+        assertEquals(DocxBlock.Heading(1, "One"), all[2])
+        assertEquals(DocxBlock.Heading(1, "1. Numbered"), all[3])
+        assertEquals(DocxBlock.Paragraph("Indented"), all[4])
+        assertEquals(DocxBlock.Paragraph("No list"), all[5])
+        assertEquals(DocxBlock.Bullet(0, "Item", marker = "2."), all[6])
+        assertEquals(DocxBlock.Bullet(0, "Typed", marker = "1."),
+            blocks(styled("<w:numPr><w:ilvl w:val='0'/><w:numId w:val='7'/></w:numPr>", "1. Typed"), styles, numbering).single())
+    }
+
+    private fun raised(text: String, align: String = "superscript") = "<w:r><w:rPr><w:vertAlign w:val='$align'/></w:rPr><w:t>$text</w:t></w:r>"
+    private fun run(text: String) = "<w:r><w:t>$text</w:t></w:r>"
+
+    @Test fun raisedAndLoweredDigitsKeepTheirMeaning() {
+        assertEquals(listOf("10⁸", "26TH", "H₂O"), texts("<w:p>${run("10")}${raised("8")}</w:p><w:p>${run("26")}${raised("TH")}</w:p>" +
+            "<w:p>${run("H")}${raised("2", "subscript")}${run("O")}</w:p>"))
+    }
+
+    @Test fun notesAreKeptWithTheirMarks() {
+        val notes = "word/footnotes.xml" to "<w:footnotes xmlns:w='word'><w:footnote w:type='separator' w:id='0'>${p("---")}</w:footnote>" +
+            "<w:footnote w:id='1'>${p("First.")}</w:footnote><w:footnote w:id='2'><w:p><w:r><w:footnoteRef/></w:r><w:r><w:t> A source.</w:t></w:r></w:p></w:footnote></w:footnotes>"
+        fun mark(id: Int) = "<w:r><w:footnoteReference w:id='$id'/></w:r>"
+        val xml = "<w:document xmlns:w='word'><w:body><w:p>${run("Born in 1990")}${mark(1)}</w:p><w:p>${run("The word")}${mark(2)}${run(" ends.")}</w:p></w:body></w:document>"
+        val page = DocxDocumentParser.parse(zipOf("word/document.xml" to xml, notes), "Doc").pages.single()
+        assertEquals(listOf("Born in 1990", "The word² ends."), page.blocks.map { (it as DocxBlock.Paragraph).text })
+        assertEquals(listOf("1" to "First.", "2" to "A source."), page.notes)
+        assertTrue(DocumentExtractor.extractDocx(fileOf(zipOf("word/document.xml" to xml, notes))).text.endsWith("Notes:\n\n1. First.\n\n2. A source."))
+    }
+
+    @Test fun simpleEquationsAreWrittenOut() {
+        fun r(text: String) = "<m:r><m:t>$text</m:t></m:r>"
+        val fraction = "<m:f><m:num>${r("a")}</m:num><m:den>${r("b")}</m:den></m:f>"
+        fun line(math: String) = "<w:p><m:oMath>$math</m:oMath></w:p>"
+        assertEquals(listOf("(a)/(b)²", "x = √(y)", "E = (m + 1)c²", "[equation]", "[equation]"), texts(
+            line("<m:sSup><m:e>$fraction</m:e><m:sup>${r("2")}</m:sup></m:sSup>") +
+            line(r("x = ") + "<m:rad><m:radPr/><m:deg/><m:e>${r("y")}</m:e></m:rad>") +
+            line(r("E = ") + "<m:d><m:e>${r("m + 1")}</m:e></m:d><m:sSup><m:e>${r("c")}</m:e><m:sup>${r("2")}</m:sup></m:sSup>") +
+            line("<m:m><m:mr><m:e>${r("1")}</m:e></m:mr></m:m>") + line(r("x".repeat(81)))))
+    }
+
+    @Test fun pagesAreThoseWordCountedWhenItSaysSo() {
+        val rendered = "<w:r><w:lastRenderedPageBreak/></w:r>"
+        val body = p("One.") + "<w:p>$rendered${run("Two.")}</w:p>" + "<w:p>${run("Still two,")}$rendered${run(" then three.")}</w:p>" + p("Three.")
+        fun pages(count: Int) = DocxDocumentParser.parse(zipOf("word/document.xml" to "<w:document xmlns:w='word'><w:body>$body</w:body></w:document>",
+            "docProps/app.xml" to "<Properties><Pages>$count</Pages></Properties>"), "Doc").pages.map { it.blocks.size }
+        assertEquals(listOf(1, 2, 1), pages(3))
+        assertEquals(listOf(4), pages(9))
+        val manual = "<w:r><w:br w:type='page'/></w:r>"
+        val both = p("One.") + "<w:p>$manual</w:p><w:p>$rendered${run("Two.")}</w:p>"
+        val doc = DocxDocumentParser.parse(zipOf("word/document.xml" to "<w:document xmlns:w='word'><w:body>$both</w:body></w:document>",
+            "docProps/app.xml" to "<Properties><Pages>2</Pages></Properties>"), "Doc")
+        assertEquals(listOf(1, 1), doc.pages.map { it.blocks.size })
+    }
 }

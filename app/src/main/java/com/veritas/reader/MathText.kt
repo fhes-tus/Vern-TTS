@@ -59,9 +59,9 @@ object MathText {
     private val sqrtArgRegex = Regex("""√\s*\{([^{}]*)\}""")
     private val supGroupRegex = Regex("""\^\{([^{}]*)\}""")
     private val subGroupRegex = Regex("""_\{([^{}]*)\}""")
-    private val supCharRegex = Regex("""\^([+\-]?\d+|[A-Za-z0-9+\-=()])""")
+    private val supCharRegex = Regex("""\^([+\-]?\d+|[A-Za-z0-9+\-=])""")
     // Inside $…$ an underscore is always a subscript, unless it is doubled as in "__underline__".
-    private val subCharRegex = Regex("""(?<!_)_(?!_)([A-Za-z0-9+\-=()])""")
+    private val subCharRegex = Regex("""(?<!_)_(?!_)([A-Za-z0-9+\-=])""")
     // Outside $…$ it is one only in a chemical formula (H_2SO_4) or after a single letter standing alone (x_1, T_a),
     // so names such as temp_ambient, IMG_2023 and file_1.pdf keep it.
     private const val ELEMENT = "(?:He|Li|Be|Ne|Na|Mg|Al|Si|Cl|Ar|Ca|Cr|Mn|Fe|Co|Ni|Cu|Zn|Br|Ag|Sn|Ba|Pt|Au|Hg|Pb|H|B|C|N|O|F|P|S|K|I|U|V|W)"
@@ -117,7 +117,7 @@ object MathText {
     fun lowered(digits: String): String? = script(digits, subscripts)
 
     private fun script(digits: String, map: Map<Char, Char>): String? =
-        digits.takeIf { SIGNED_NUMBER.matches(it) }?.map { map.getValue(it) }?.joinToString("")
+        digits.trim().replace('−', '-').takeIf { SIGNED_NUMBER.matches(it) }?.map { map.getValue(it) }?.joinToString("")
 
     private val SIGNED_NUMBER = Regex("[+-]?[0-9]+")
 

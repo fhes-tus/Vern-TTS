@@ -693,14 +693,14 @@ object DocumentExtractor {
         val parsed = readMainText("Word") { DocxDocumentParser.parse(file, "", includeImages = false) }
         if (parsed.damaged) throw DamagedDocumentException.mainText("Word")
         if (!parsed.readable) return ExtractionBody("", pageCount = parsed.totalPages)
-        val pages = parsed.pages.map { page -> DocumentPage(page.pageNumber, page.blocks.map(::docBlock)) }
+        val pages = parsed.pages.map { page -> DocumentPage(page.pageNumber, page.blocks.map(::docBlock) + page.notes.map { (label, text) -> DocBlock.Note(label, text) }) }
         return ExtractionBody(DocumentTextWriter.write(pages), pageCount = parsed.totalPages, skippedPictures = picturesTooLarge(file))
     }
 
     private fun docBlock(block: DocxBlock): DocBlock = when (block) {
         is DocxBlock.Heading -> DocBlock.Heading(block.level, block.text)
         is DocxBlock.Paragraph -> DocBlock.Paragraph(block.text)
-        is DocxBlock.Bullet -> DocBlock.ListItem(0, "•", block.text)
+        is DocxBlock.Bullet -> DocBlock.ListItem(block.level, block.marker, block.text)
         is DocxBlock.Table -> DocBlock.Table(block.rows)
         is DocxBlock.Image -> DocBlock.Image("")
     }
