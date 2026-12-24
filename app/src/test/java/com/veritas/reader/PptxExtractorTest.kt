@@ -175,12 +175,15 @@ class PptxExtractorTest {
     }
 
     @Test
-    fun `ocr lines land on their slide after content`() {
-        val bytes = buildPptx(mapOf("ppt/slides/slide1.xml" to slideXml(titleShape("Shot"))))
-        val deck = PptxExtractor.parseDeck(bytes, true)
-        val text = PptxExtractor.renderDeckText(deck, ocrLinesBySlide = mapOf(1 to listOf("Text inside a screenshot")))
-        assertTrue(text.contains("Text inside a screenshot"))
-        assertTrue(text.indexOf("Shot") < text.indexOf("Text inside a screenshot"))
+    fun `only a slide that is a picture takes its text from the picture`() {
+        val picture = """<p:pic><a:blip r:embed="rId2"/></p:pic>"""
+        val rels = """<Relationships><Relationship Id="rId2" Target="../media/image7.png"/></Relationships>"""
+        val deck = PptxExtractor.parseDeck(buildPptx(mapOf("ppt/slides/slide1.xml" to slideXml(picture), "ppt/slides/_rels/slide1.xml.rels" to rels,
+            "ppt/slides/slide2.xml" to slideXml(titleShape("Typed") + picture), "ppt/slides/_rels/slide2.xml.rels" to rels.replace("image7", "image8"))), true)
+        assertEquals(listOf(1), PptxExtractor.pictureSlides(deck).map { it.number })
+        val seen = listOf(SeenLine("Heat Pumps", SlideBox(.1f, .1f, .6f, .2f), .9f), SeenLine("Moves heat", SlideBox(.1f, .5f, .4f, .55f), .9f))
+        assertEquals("[[VERITAS_PAGE:1]]\nHeat Pumps\n\n[[VERITAS_IMAGE:0]]\n\nMoves heat\n\n[[VERITAS_PAGE:2]]\nTyped\n\n[[VERITAS_IMAGE:0]]",
+            PptxExtractor.renderDeckText(PptxExtractor.withPictureText(deck, mapOf(1 to seen))))
     }
 
     // ── What a slide holds ───────────────────────────────────────────────────

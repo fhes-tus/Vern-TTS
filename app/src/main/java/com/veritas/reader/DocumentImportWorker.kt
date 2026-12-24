@@ -22,11 +22,18 @@ import kotlinx.coroutines.sync.withPermit
 
 private val importExtractionSlots = Semaphore(2)
 
-/** What an added document is missing, in the reader's words, or null when nothing is. */
-internal fun importShortfall(context: Context, title: String, withoutText: Boolean, skippedPictures: Int): String? = when {
-    withoutText -> AppText.get(context, R.string.import_without_text, title)
-    skippedPictures > 0 -> AppText.get(context, R.string.import_pictures_skipped, title, skippedPictures)
-    else -> null
+/** What the reader should know about an added document, or null when there is nothing to say. */
+internal fun importNote(context: Context, title: String, result: Data): String? {
+    if (result.getBoolean("withoutText", false)) return AppText.get(context, R.string.import_without_text, title)
+    val skipped = result.getInt("skippedPictures", 0)
+    val read = result.getInt("picturePages", 0)
+    val empty = result.getIntArray("emptyPicturePages") ?: IntArray(0)
+    return listOfNotNull(
+        if (skipped > 0) AppText.get(context, R.string.import_pictures_skipped, title, skipped)
+        else if (read > 0) AppText.get(context, R.string.import_pages_from_pictures, title, read) else null,
+        // A long list helps nobody; the first pages show which kind they are.
+        empty.takeIf { it.isNotEmpty() }?.let { pages -> AppText.get(context, R.string.import_pictures_without_text, pages.take(10).joinToString(", ") + if (pages.size > 10) "…" else "") }
+    ).joinToString(" ").ifEmpty { null }
 }
 
 class DocumentImportWorker(
@@ -37,7 +44,7 @@ class DocumentImportWorker(
 
     private sealed interface ImportOutcome {
         data class Imported(val documentId: String?, val originalCopyWarning: String? = null, val duplicate: Boolean = false,
-            val withoutText: Boolean = false, val skippedPictures: Int = 0) : ImportOutcome
+            val notes: Data = Data.EMPTY) : ImportOutcome
         data class Rejected(val output: Data = Data.EMPTY) : ImportOutcome
     }
 
@@ -76,8 +83,8 @@ class DocumentImportWorker(
                             "queueError" to (error.message ?: "Could not add to reading queue")))
                     }
                 }
-                return Result.success(workDataOf("documentId" to documentId, "originalCopyWarning" to outcome.originalCopyWarning,
-                    "duplicate" to outcome.duplicate, "withoutText" to outcome.withoutText, "skippedPictures" to outcome.skippedPictures))
+                return Result.success(Data.Builder().putAll(outcome.notes).putAll(workDataOf("documentId" to documentId,
+                    "originalCopyWarning" to outcome.originalCopyWarning, "duplicate" to outcome.duplicate)).build())
             }
         }
     }
@@ -276,7 +283,7 @@ class DocumentImportWorker(
                                 currentStart = currentEnd + 1
                             }
 
-                            return completeImport(title, documentId, originalCopyWarning, withoutText)
+                            return completeImport(title, documentId, originalCopyWarning, workDataOf("withoutText" to withoutText))
                         }
                     } finally {
                         managedPdf.close()
@@ -298,7 +305,8 @@ class DocumentImportWorker(
                 pdfOptions = if (isPdf) pdfOptions.copy(includePageMarkers = true) else pdfOptions,
                 textOptions = textOptions,
                 pptxOptions = pptxOptions,
-                foregroundBudgetMillis = null
+                foregroundBudgetMillis = null,
+                onProgress = { done, total -> setProgress(workDataOf("readyThroughPage" to done, "totalPages" to total)) }
             )
 
             currentCoroutineContext().ensureActive()
@@ -336,7 +344,10 @@ class DocumentImportWorker(
                     }
                 }
 
-                completeImport(title, newDocument.id, originalCopyWarning, withoutText, extracted.skippedPictures)
+                completeImport(title, newDocument.id, originalCopyWarning, workDataOf("withoutText" to withoutText,
+                    "skippedPictures" to extracted.skippedPictures, "picturePages" to extracted.picturePages,
+                    // The page numbers go into WorkManager's small record, which 1,000 of them cannot fill.
+                    "emptyPicturePages" to extracted.emptyPicturePages.take(1_000).toIntArray()))
             }
         } catch (e: CancellationException) {
             Log.d("DocumentImportWorker", "Import cancelled")
@@ -348,11 +359,10 @@ class DocumentImportWorker(
         }
     }
 
-    private fun completeImport(title: String, documentId: String?, originalCopyWarning: String?, withoutText: Boolean = false,
-        skippedPictures: Int = 0): ImportOutcome.Imported {
+    private fun completeImport(title: String, documentId: String?, originalCopyWarning: String?, notes: Data): ImportOutcome.Imported {
         val headline = if (originalCopyWarning == null) "Import Complete" else "Reading added without its original"
-        val outcome = ImportOutcome.Imported(documentId, originalCopyWarning, withoutText = withoutText, skippedPictures = skippedPictures)
-        val detail = importShortfall(applicationContext, title, withoutText, skippedPictures) ?: "$title has been added to your library."
+        val outcome = ImportOutcome.Imported(documentId, originalCopyWarning, notes = notes)
+        val detail = importNote(applicationContext, title, notes) ?: "$title has been added to your library."
         showCompletionNotification(headline, detail + originalCopyWarning?.let { " $it" }.orEmpty())
         return outcome
     }

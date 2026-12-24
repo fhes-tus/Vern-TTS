@@ -18,4 +18,7 @@
     <string name="import_without_text">"В файле %1$s текст не найден. Его можно посмотреть в исходном виде, но Vern не сможет прочитать его вслух."</string>
     <string name="import_pictures_skipped">"%1$s добавлен. Изображений, которые не удалось прочитать: %2$d."</string>
     <string name="import_batch_without_text">"Файлов без текста: %1$d."</string>
+    <string name="import_pages_from_pictures">"%1$s добавлен. Страниц, прочитанных с изображений: %2$d."</string>
+    <string name="import_pictures_without_text">"На изображениях этих страниц текст не найден: %1$s."</string>
+    <string name="import_reading_pictures">"Чтение текста с изображений: %1$d из %2$d"</string>
 </resources>

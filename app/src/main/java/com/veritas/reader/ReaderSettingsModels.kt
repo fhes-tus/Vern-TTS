@@ -389,7 +389,9 @@ data class ExtractedImport(
     val note: String? = null,
     val pageCount: Int = 0,
     val partial: Boolean = false,
-    val skippedPictures: Int = 0
+    val skippedPictures: Int = 0,
+    val picturePages: Int = 0,
+    val emptyPicturePages: List<Int> = emptyList()
 )
 
 data class DocumentCreateResult(

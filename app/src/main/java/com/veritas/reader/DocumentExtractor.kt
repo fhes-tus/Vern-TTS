@@ -2,7 +2,6 @@ package com.veritas.reader
 
 import android.content.Context
 import android.graphics.Bitmap
-import android.graphics.BitmapFactory
 import android.graphics.Canvas
 import android.graphics.RectF
 import android.graphics.pdf.PdfRenderer
@@ -269,7 +268,9 @@ object DocumentExtractor {
         pdfOptions: PdfImportOptions = PdfImportOptions(),
         textOptions: TextImportOptions = TextImportOptions(),
         pptxOptions: PptxImportOptions = PptxImportOptions(),
-        foregroundBudgetMillis: Long? = DEFAULT_IMPORT_TIMEOUT_MS
+        foregroundBudgetMillis: Long? = DEFAULT_IMPORT_TIMEOUT_MS,
+        /** Pages that are pictures: how many were read, and of how many. */
+        onProgress: suspend (Int, Int) -> Unit = { _, _ -> }
     ): ExtractedImport {
         coroutineContext.ensureActive()
         val validated = validateDocumentImport(context, uri)
@@ -278,8 +279,8 @@ object DocumentExtractor {
         val extracted = when (sourceLabel) {
             "OCR" -> extractImageOcr(context, uri)
             "PDF" -> extractPdf(context, uri, pdfOptions, foregroundBudgetMillis)
-            "DOCX" -> withCopy(context, uri, ::extractDocx)
-            "PPTX" -> withCopy(context, uri) { extractPptx(it, pptxOptions, foregroundBudgetMillis) }
+            "DOCX" -> withCopy(context, uri) { extractWord(context, it, onProgress) }
+            "PPTX" -> withCopy(context, uri) { extractPptx(context, it, pptxOptions, onProgress) }
             "PPT" -> PptLegacyExtractor.extract(readAllBytes(context, uri))
             "EPUB" -> withCopy(context, uri, ::extractEpub)
             else -> extractPlainText(context, uri, textOptions, validated.format == ImportFormat.HTML, validated.name.ifBlank { displayName })
@@ -293,12 +294,12 @@ object DocumentExtractor {
 
         val baseNote = when (sourceLabel) {
             "PDF" -> "PDF text was extracted with the current import options. If very little text was found, OCR may have been attempted depending on your settings."
-            "DOCX" -> "DOCX body text was extracted. Images, footnotes, comments, and advanced layout are not fully modeled yet."
+            "DOCX" -> "Word text was extracted, with lists, tables, notes and pictures. Comments and page layout are not included."
             "PPTX" -> buildString {
                 append("PowerPoint slide text was extracted (titles, bullets, tables")
                 if (pptxOptions.includeSpeakerNotes) append(", speaker notes")
-                append("). Charts, SmartArt, and slide design are not included")
-                if (pptxOptions.ocrSlideImages) append("; text found inside slide images was read with OCR")
+                append(", SmartArt and chart values). Slide design is not included")
+                if (pptxOptions.ocrSlideImages) append("; slides that are pictures of their text were read with OCR")
                 append(". Use Open original for the visual deck.")
             }
             "EPUB" -> "EPUB spine text was extracted. DRM-protected books are not supported."
@@ -318,7 +319,9 @@ object DocumentExtractor {
             note = note,
             pageCount = extracted.pageCount,
             partial = extracted.partial,
-            skippedPictures = extracted.skippedPictures
+            skippedPictures = extracted.skippedPictures,
+            picturePages = extracted.picturePages,
+            emptyPicturePages = extracted.emptyPicturePages
         )
     }
 
@@ -484,7 +487,7 @@ object DocumentExtractor {
         return bitmap
     }
 
-    private suspend fun recognizeText(image: InputImage): MlText {
+    internal suspend fun recognizeText(image: InputImage): MlText {
         val recognizer = TextRecognition.getClient(TextRecognizerOptions.DEFAULT_OPTIONS)
         return try {
             // ML Kit's Task cannot be cancelled. Keep its pixels alive until it completes.
@@ -689,11 +692,12 @@ object DocumentExtractor {
      * them by block weight — so these numbers are arbitrary but, crucially, identical on
      * both sides.
      */
-    internal fun extractDocx(file: File): ExtractionBody {
-        val parsed = readMainText("Word") { DocxDocumentParser.parse(file, "") }
+    internal fun extractDocx(file: File, parsed: DocxDocument = readMainText("Word") { DocxDocumentParser.parse(file, "") },
+        pictureText: Map<Pair<Int, Int>, List<DocBlock>> = emptyMap()): ExtractionBody {
         if (parsed.damaged) throw DamagedDocumentException.mainText("Word")
         if (!parsed.readable) return ExtractionBody("", pageCount = parsed.totalPages)
-        val pages = parsed.pages.map { page -> DocumentPage(page.pageNumber, page.blocks.map(::docBlock) + page.notes.map { (label, text) -> DocBlock.Note(label, text) }) }
+        val pages = parsed.pages.map { page -> DocumentPage(page.pageNumber, page.blocks.flatMapIndexed { place, block ->
+            listOf(docBlock(block)) + pictureText[page.pageNumber to place].orEmpty() } + page.notes.map { (label, text) -> DocBlock.Note(label, text) }) }
         return ExtractionBody(DocumentTextWriter.write(pages), pageCount = parsed.totalPages, skippedPictures = picturesTooLarge(file))
     }
 
@@ -713,81 +717,49 @@ object DocumentExtractor {
         it.substringAfterLast('.').lowercase(Locale.ROOT) in PICTURE_EXTENSIONS
     }
 
+    /** The words on Word pages that hold nothing but pictures, as in a scanned document, by page and place on the page. */
+    private suspend fun extractWord(context: Context, file: File, onProgress: suspend (Int, Int) -> Unit): ExtractionBody {
+        val document = readMainText("Word") { DocxDocumentParser.parse(file, "") }
+        val pages = document.pages.filter { page -> page.blocks.isNotEmpty() && page.blocks.all { it is DocxBlock.Image } }
+        val pictures = pages.flatMap { page -> page.blocks.mapIndexed { place, block -> Triple(page.pageNumber, place, block as DocxBlock.Image) } }
+        return withWordsOfPictures(context, file, pictures.map { (page, place, picture) -> Triple(page, place, picture.path) },
+            { path -> pictures.first { it.third.path == path }.third.imageBytes }, onProgress) { extractDocx(file, document, it) }
+    }
+
+    /** [pictures]: page, place on the page and path of every picture that stands on a page without text. */
+    private suspend fun withWordsOfPictures(context: Context, file: File, pictures: List<Triple<Int, Int, String>>, load: (String) -> ByteArray?,
+        onProgress: suspend (Int, Int) -> Unit, write: (Map<Pair<Int, Int>, List<DocBlock>>) -> ExtractionBody): ExtractionBody {
+        val jobs = pictures.map { (page, place, path) -> PictureScanner.Job("${page}_$place", page, listOf(PlacedPicture(path, SlideBox.WHOLE)), null) }
+        val seen = PictureScanner.scanAll(context, file, jobs, load, onProgress)
+        val blocks = pictures.associate { (page, place, _) -> (page to place) to PictureText.merge(emptyList(), seen["${page}_$place"].orEmpty()).map {
+            if (it is DocBlock.Title) DocBlock.Heading(2, it.text) else it
+        } }.filterValues { it.isNotEmpty() }
+        val read = blocks.keys.map { it.first }.toSet()
+        return write(blocks).copy(picturePages = read.size, emptyPicturePages = pictures.map { it.first }.distinct() - read)
+    }
+
     private suspend fun extractPptx(
+        context: Context,
         file: File,
         options: PptxImportOptions,
-        foregroundBudgetMillis: Long?
+        onProgress: suspend (Int, Int) -> Unit
     ): ExtractionBody {
         val deck = readMainText("PowerPoint") { PptxExtractor.parseDeck(file, includeSpeakerNotes = options.includeSpeakerNotes) }
         if (deck.damaged) throw DamagedDocumentException.mainText("PowerPoint")
         if (deck.slides.isEmpty()) {
             return ExtractionBody("", listOf("No slides were found in this presentation."))
         }
-        val diagnostics = mutableListOf<String>()
-        var partial = false
-
-        val ocrLinesBySlide = if (options.ocrSlideImages) {
-            val deadlineMillis = foregroundBudgetMillis?.let { System.currentTimeMillis() + it }
-            val pictures = OriginalArchiveEntries(file).imageMap { it.startsWith("ppt/media/") }
-            val wantedPaths = deck.slides.flatMap { it.mediaPaths }
-                .distinct()
-                .take(MAX_PPTX_OCR_IMAGES)
-                .toSet()
-            val ocrByPath = mutableMapOf<String, List<String>>()
-            // One picture in memory at a time: each is read from the zip, read by OCR and dropped,
-            // instead of every slide picture being held at once on top of the whole file.
-            suspend fun readPicture(path: String, imageBytes: ByteArray) {
-                val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
-                BitmapFactory.decodeByteArray(imageBytes, 0, imageBytes.size, bounds)
-                // Decoration filter: logos, icons, and dividers aren't worth reading.
-                if (minOf(bounds.outWidth, bounds.outHeight) < MIN_PPTX_OCR_IMAGE_DIMENSION) return
-                val sampled = BitmapFactory.Options().apply {
-                    inSampleSize = (bounds.outWidth / OCR_RENDER_TARGET_WIDTH).coerceAtLeast(1)
-                }
-                val bitmap = runCatching {
-                    BitmapFactory.decodeByteArray(imageBytes, 0, imageBytes.size, sampled)
-                }.getOrNull() ?: return
-                try {
-                    val recognized = runCatching {
-                        formatRecognizedText(recognizeText(InputImage.fromBitmap(bitmap, 0)))
-                    }.getOrDefault("")
-                    val lines = recognized.lines().map { it.trim() }.filter { it.isNotBlank() }
-                    if (lines.isNotEmpty()) ocrByPath[path] = lines
-                } finally {
-                    bitmap.recycle()
-                }
-            }
-            for (name in wantedPaths) {
-                coroutineContext.ensureActive()
-                if (!hasImportTimeRemaining(deadlineMillis)) {
-                    partial = true
-                    diagnostics.add("Some slide images ran out of time during OCR; re-import to retry.")
-                    break
-                }
-                // A picture that is damaged or too large does not stop the others.
-                val picture = try { pictures[name] } catch (_: java.io.IOException) { null } catch (_: IllegalArgumentException) { null }
-                if (picture != null) readPicture(name, picture)
-            }
-            if (ocrByPath.isNotEmpty()) {
-                diagnostics.add("OCR read text from ${ocrByPath.size} slide image${if (ocrByPath.size == 1) "" else "s"}.")
-            }
-            deck.slides.associate { slide ->
-                slide.number to slide.mediaPaths.flatMap { ocrByPath[it].orEmpty() }
-            }
-        } else {
-            emptyMap()
-        }
-
-        val text = PptxExtractor.renderDeckText(
-            deck = deck,
-            ocrLinesBySlide = ocrLinesBySlide,
-            autoPunctuate = options.autoPunctuate
-        )
+        val jobs = if (options.ocrSlideImages) PptxExtractor.pictureSlides(deck).map { slide ->
+            PictureScanner.Job("${slide.number}", slide.number, slide.placement?.pictures.orEmpty(), deck.aspectRatio)
+        } else emptyList()
+        val seen = PictureScanner.scanAll(context, file, jobs, { deck.media[it] }, onProgress)
+        val lines = PictureText.withoutRepeats(jobs.map { seen[it.key].orEmpty() })
+        val read = jobs.indices.associate { jobs[it].page to lines[it] }
         return ExtractionBody(
-            text = text,
-            diagnostics = diagnostics,
+            text = PptxExtractor.renderDeckText(PptxExtractor.withPictureText(deck, read), autoPunctuate = options.autoPunctuate),
             pageCount = deck.slideCount,
-            partial = partial,
+            picturePages = read.count { it.value.isNotEmpty() },
+            emptyPicturePages = jobs.filter { seen[it.key].isNullOrEmpty() }.map { it.page },
             skippedPictures = picturesTooLarge(file)
         )
     }
@@ -892,8 +864,6 @@ object DocumentExtractor {
     private const val OCR_RENDER_TARGET_WIDTH = 1600
     private val PICTURE_EXTENSIONS = setOf("png", "jpg", "jpeg", "gif", "webp", "bmp", "emf", "wmf", "tif", "tiff", "svg")
     private const val MAX_PDF_OCR_PAGES = 150 // Increased to support longer scanned documents
-    private const val MAX_PPTX_OCR_IMAGES = 80
-    private const val MIN_PPTX_OCR_IMAGE_DIMENSION = 200 // px; skips logos/icons/dividers
 }
 
 data class ExtractionBody(
@@ -902,7 +872,10 @@ data class ExtractionBody(
     val pageCount: Int = 0,
     val partial: Boolean = false,
     /** Pictures over the size limit; the text is complete without them. */
-    val skippedPictures: Int = 0
+    val skippedPictures: Int = 0,
+    /** Pages that are pictures of their text: how many were read, and the numbers of those that gave nothing. */
+    val picturePages: Int = 0,
+    val emptyPicturePages: List<Int> = emptyList()
 )
 
 private val MULTI_SPACE_3_REGEX = Regex(" {3,}")

@@ -24,7 +24,7 @@ import com.veritas.reader.buildReaderDocument
 import com.veritas.reader.getDisplayName
 import com.veritas.reader.findImportedCopy
 import com.veritas.reader.importFileIdentity
-import com.veritas.reader.importShortfall
+import com.veritas.reader.importNote
 import com.veritas.reader.PdfTextCleaner
 import com.veritas.reader.loadAnnotations
 import kotlinx.coroutines.Dispatchers
@@ -297,6 +297,9 @@ fun ReaderViewModel.importDocumentFromUri(
                     if (workInfo.state == androidx.work.WorkInfo.State.RUNNING) {
                         val docId = workInfo.progress.getString("firstChunkDocumentId")
                         val chars = workInfo.progress.getInt("importedCharCount", 0)
+                        val pictures = workInfo.progress.getInt("totalPages", 0)
+                        if (docId == null && pictures > 0) _uiState.update { it.copy(importMessage = com.veritas.reader.AppText.get(getApplication(),
+                            com.veritas.reader.R.string.import_reading_pictures, workInfo.progress.getInt("readyThroughPage", 0) + 1, pictures)) }
                         if (docId != null && chars > lastImportedChars) {
                             lastImportedChars = chars
                             if (_uiState.value.activeDocument?.id == docId) {
@@ -333,8 +336,7 @@ fun ReaderViewModel.importDocumentFromUri(
                             }
                             pendingImportIds.remove(request.id)
                             val warning = workInfo.outputData.getString("originalCopyWarning")
-                            val shortfall = importShortfall(getApplication(), title, workInfo.outputData.getBoolean("withoutText", false),
-                                workInfo.outputData.getInt("skippedPictures", 0))
+                            val shortfall = importNote(getApplication(), title, workInfo.outputData)
                             val message = when {
                                 workInfo.outputData.getBoolean("duplicate", false) -> "Already in your library."
                                 shortfall != null -> listOfNotNull(shortfall, warning).joinToString(" ")

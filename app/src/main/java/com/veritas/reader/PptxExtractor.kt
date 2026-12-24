@@ -30,7 +30,9 @@ data class PptxDeck(
     val slideCount: Int,
     /** The file is not a whole zip, or holds no presentation. */
     val damaged: Boolean = false,
-    internal val media: Map<String, ByteArray> = emptyMap()
+    internal val media: Map<String, ByteArray> = emptyMap(),
+    /** Width over height. */
+    internal val aspectRatio: Float = 4f / 3
 )
 
 /**
@@ -57,7 +59,7 @@ object PptxExtractor {
         }.toMap()
         val deck = parseEntries(byPattern(slidePathRegex), if (includeSpeakerNotes) byPattern(notesPathRegex) else emptyMap(), byPattern(relsPathRegex),
             entries["ppt/presentation.xml"].orEmpty(), entries["ppt/_rels/presentation.xml.rels"].orEmpty(), entries)
-            .copy(media = archive.imageMap { it.startsWith("ppt/media/") })
+            .copy(media = archive.imageMap { it.startsWith("ppt/media/") }, aspectRatio = PptxPlacements.size(entries["ppt/presentation.xml"].orEmpty()).let { (width, height) -> width / height })
         return if (deck.slides.isEmpty() && "ppt/presentation.xml" !in entries) deck.copy(damaged = true) else deck
     }
 
@@ -112,14 +114,26 @@ object PptxExtractor {
         return SlideBuildUps.runs(shown.map(::parts)).map { shown.slice(it) }
     }
 
+    /** The slides whose text is a picture. A slide with typed text keeps its pictures apart from its text. */
+    internal fun pictureSlides(deck: PptxDeck): List<PptxSlideContent> = shownSlides(deck.slides).map { it.last() }.filter { slide ->
+        PictureText.isPicture(slide.blocks) && PictureText.worthScanning(slide.placement?.pictures.orEmpty())
+    }
+
+    internal fun withPictureText(deck: PptxDeck, seen: Map<Int, List<SeenLine>>): PptxDeck = deck.copy(slides = deck.slides.map { slide ->
+        val lines = seen[slide.number].orEmpty()
+        if (lines.isEmpty()) slide else {
+            val (title, body) = PictureText.merge(slide.placement?.texts.orEmpty(), lines).partition { it is DocBlock.Title }
+            slide.copy(blocks = title + slide.blocks.filterIsInstance<DocBlock.Image>() + body)
+        }
+    })
+
     /**
      * Renders the stored document text: one [[VERITAS_PAGE:n]] marker per slide so
      * every sentence maps to its exact slide, title set off with a blank line,
-     * bullets/tables/notes/OCR beneath it in reading order.
+     * bullets/tables/notes beneath it in reading order.
      */
     fun renderDeckText(
         deck: PptxDeck,
-        ocrLinesBySlide: Map<Int, List<String>> = emptyMap(),
         autoPunctuate: Boolean = false
     ): String {
         val output = StringBuilder()
@@ -127,7 +141,7 @@ object PptxExtractor {
             val slide = run.last()
             val notes = run.flatMap { it.notesLines }.distinct()
             val lines = buildList {
-                addAll(lines(slide.blocks + ocrLinesBySlide[slide.number].orEmpty().map { DocBlock.Paragraph(it) }))
+                addAll(lines(slide.blocks))
                 if (notes.isNotEmpty()) {
                     add("")
                     notes.forEachIndexed { index, line ->

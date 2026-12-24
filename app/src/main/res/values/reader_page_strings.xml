@@ -18,4 +18,7 @@
     <string name="import_without_text">"No text was found in %1$s. You can look at it in Original View, but Vern cannot read it aloud."</string>
     <string name="import_pictures_skipped">"%1$s was added. Pictures that could not be read: %2$d."</string>
     <string name="import_batch_without_text">"Files without text: %1$d."</string>
+    <string name="import_pages_from_pictures">"%1$s was added. Pages read from pictures: %2$d."</string>
+    <string name="import_pictures_without_text">"No text was found on the pictures of these pages: %1$s."</string>
+    <string name="import_reading_pictures">"Reading the text on pictures: %1$d of %2$d"</string>
 </resources>

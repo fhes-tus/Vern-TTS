@@ -18,4 +18,7 @@
     <string name="import_without_text">"%1$s में कोई पाठ नहीं मिला। आप इसे मूल दृश्य में देख सकते हैं, लेकिन Vern इसे ज़ोर से नहीं पढ़ सकता।"</string>
     <string name="import_pictures_skipped">"%1$s जोड़ा गया। जो चित्र पढ़े नहीं जा सके: %2$d।"</string>
     <string name="import_batch_without_text">"बिना पाठ वाली फ़ाइलें: %1$d।"</string>
+    <string name="import_pages_from_pictures">"%1$s जोड़ा गया। चित्रों से पढ़े गए पृष्ठ: %2$d।"</string>
+    <string name="import_pictures_without_text">"इन पृष्ठों के चित्रों में कोई पाठ नहीं मिला: %1$s।"</string>
+    <string name="import_reading_pictures">"चित्रों का पाठ पढ़ा जा रहा है: %2$d में से %1$d"</string>
 </resources>

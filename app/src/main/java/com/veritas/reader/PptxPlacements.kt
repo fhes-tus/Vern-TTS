@@ -41,11 +41,10 @@ internal object PptxPlacements {
     fun read(slideXml: String, slideRels: String, layoutXml: String, layoutRels: String, masterXml: String, masterRels: String,
         presentationXml: String, part: (String) -> String? = { null }): SlidePlacement? {
         val slide = readXml(slideXml) ?: return null
-        val size = Regex("""<p:sldSz\b[^>]*>""").find(presentationXml)?.value.orEmpty()
-        fun side(name: String, usual: Float) = Regex("""\b$name\s*=\s*["'](\d+)""").find(size)?.groupValues?.get(1)?.toFloatOrNull()?.takeIf { it > 0 } ?: usual
+        val (width, height) = size(presentationXml)
         val layout = readXml(layoutXml)
         val master = readXml(masterXml)
-        val reader = Reader(side("cx", 9_144_000f), side("cy", 6_858_000f), layout, master, part)
+        val reader = Reader(width, height, layout, master, part)
         val furniture = mutableListOf<PlacedPicture>()
         if (slide.getAttribute("showMasterSp") != "0") {
             if (master != null && layout?.getAttribute("showMasterSp") != "0") furniture += reader.pictures(master, masterRels)
@@ -54,6 +53,13 @@ internal object PptxPlacements {
         val background = reader.background(slide, slideRels) ?: layout?.let { reader.background(it, layoutRels) } ?: master?.let { reader.background(it, masterRels) }
         reader.walk(slide, slideRels)
         return SlidePlacement(reader.texts, listOfNotNull(background) + furniture + reader.pictures, slide.getAttribute("show") in setOf("0", "false"))
+    }
+
+    /** Width and height of the slides, in the units the file measures with. */
+    fun size(presentationXml: String): Pair<Float, Float> {
+        val size = Regex("""<p:sldSz\b[^>]*>""").find(presentationXml)?.value.orEmpty()
+        fun side(name: String, usual: Float) = Regex("""\b$name\s*=\s*["'](\d+)""").find(size)?.groupValues?.get(1)?.toFloatOrNull()?.takeIf { it > 0 } ?: usual
+        return side("cx", 9_144_000f) to side("cy", 6_858_000f)
     }
 
     fun inReadingOrder(texts: List<PlacedText>): List<PlacedText> = ordered(texts)
