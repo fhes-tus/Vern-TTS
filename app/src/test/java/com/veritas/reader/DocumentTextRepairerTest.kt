@@ -1,5 +1,6 @@
 package com.veritas.reader
 
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -55,5 +56,40 @@ class DocumentTextRepairerTest {
 
         assertTrue("Real markdown table with divider must be preserved", repaired.contains("| Header 1 | Header 2 | Header 3 |"))
         assertTrue("Real table divider must be preserved", repaired.contains("| --- | --- | --- |"))
+    }
+
+    @Test fun `a book with real tables is left exactly as it is`() {
+        val book = """
+            [[VERITAS_PAGE:1]]
+            CHAPTER ONE
+
+            METHODS AND MATERIALS
+
+            • Soil holds water
+              ◦ Clay soil
+            1. First step
+
+            | Item | Qty | Price |
+            | --- | --- | --- |
+            | Apple | 5 | 2.50 |
+            | Banana | 10 | 3.00 |
+
+            | Yes | No |
+            | No | Yes |
+
+            | One | row | only |
+
+            Wrapped line without a stop
+            goes on here.
+        """.trimIndent()
+        assertEquals(book, DocumentTextRepairer.repairPseudoTables(book))
+    }
+
+    @Test fun `only the damaged paragraph is mended`() {
+        val before = "CHAPTER ONE\n\nMETHODS\n\n| Item | Qty |\n| --- | --- |\n| Apple | 5 |\n\n"
+        val after = "\n\n• Soil\n  ◦ Clay\n\nLAST"
+        val damaged = "| me | to | a | larger |\n| hospital | in | the | big | city. |"
+        assertEquals(before + "me to a larger hospital in the big city." + after,
+            DocumentTextRepairer.repairPseudoTables(before + damaged + after))
     }
 }
