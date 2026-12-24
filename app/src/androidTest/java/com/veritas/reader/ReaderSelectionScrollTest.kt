@@ -16,6 +16,7 @@ import androidx.test.core.app.ActivityScenario
 import androidx.test.platform.app.InstrumentationRegistry
 import com.veritas.reader.ui.ReaderViewModel
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.util.UUID
@@ -28,6 +29,7 @@ class ReaderSelectionScrollTest {
 
     @Test fun selectionScrollsAndStaysInPages() = check("pages")
     @Test fun selectionScrollsAndStaysInScrolling() = check("scroll")
+    @Test fun aTappedPageDoesNotComeBackAfterThePageTurns() = check("pages", tapAndTurn = true)
 
     private fun await(label: String, predicate: () -> Boolean) {
         val end = SystemClock.elapsedRealtime() + 15_000
@@ -50,7 +52,7 @@ class ReaderSelectionScrollTest {
         return null
     }
 
-    private fun check(layout: String) {
+    private fun check(layout: String, tapAndTurn: Boolean = false) {
         check(context.packageName.endsWith(".checks"))
         val repository = DocumentRepository(context)
         val previousSettings = repository.loadReaderSettings()
@@ -88,6 +90,20 @@ class ReaderSelectionScrollTest {
                     val line = view.layout.getLineForVertical(it.resources.displayMetrics.heightPixels / 4)
                     x = place[0] + view.layout.getPrimaryHorizontal(view.layout.getLineStart(line) + 4)
                     y = place[1] + (view.layout.getLineTop(line) + view.layout.getLineBottom(line)) / 2f
+                }
+                if (tapAndTurn) {
+                    val tapped = SystemClock.uptimeMillis()
+                    touch(MotionEvent.ACTION_DOWN, tapped, x, y)
+                    touch(MotionEvent.ACTION_UP, tapped, x, y)
+                    SystemClock.sleep(800)
+                    val width = view.resources.displayMetrics.widthPixels
+                    val swiped = SystemClock.uptimeMillis()
+                    touch(MotionEvent.ACTION_DOWN, swiped, width * .9f, y)
+                    for (step in 1..15) { SystemClock.sleep(16); touch(MotionEvent.ACTION_MOVE, swiped, width * (.9f - step * .05f), y) }
+                    touch(MotionEvent.ACTION_UP, swiped, width * .15f, y)
+                    SystemClock.sleep(2_000)
+                    assertFalse("Page 1 stays turned", view.isAttachedToWindow && view.getGlobalVisibleRect(Rect()))
+                    return
                 }
                 val pressed = SystemClock.uptimeMillis()
                 touch(MotionEvent.ACTION_DOWN, pressed, x, y)

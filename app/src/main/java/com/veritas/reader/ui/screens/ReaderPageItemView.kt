@@ -1477,6 +1477,8 @@ private fun ReaderProseBlock(
                 val holder = textView.tag as? TextViewHolder ?: TextViewHolder().also { textView.tag = it }
 
                 if (isVisiblePage) onTextViewBound(textView)
+                // A tap leaves the text focused, and Android scrolls a focused text back into view when it changes.
+                else if (textView.isFocused && !textView.hasSelection()) textView.clearFocus()
                 (textView as ReaderSelectableText).onSelectionMoved = { offset -> onSelectionMoved(textView, offset) }
                 holder.onSentenceTap = onSentenceTap
                 holder.onLinkTap = onLinkTap
