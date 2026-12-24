@@ -171,7 +171,7 @@ dependencies {
     }
     // 2.10+ stops foreground work when Android 15+ ends a dataSync service at its time limit; 2.9 let the app crash
     // (ForegroundServiceDidNotStopInTimeException on the owner's phone, 21 December 2026).
-    implementation("androidx.work:work-runtime-ktx:2.11.2")
+    implementation("androidx.work:work-runtime-ktx:2.12.0")
     implementation("org.apache.commons:commons-compress:1.28.0")
     implementation("com.google.re2j:re2j:1.9")
     implementation("org.jsoup:jsoup:1.24.1")
