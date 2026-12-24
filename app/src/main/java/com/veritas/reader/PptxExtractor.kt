@@ -114,6 +114,19 @@ object PptxExtractor {
         return SlideBuildUps.runs(shown.map(::parts)).map { shown.slice(it) }
     }
 
+    /** Runs of slide numbers that a reader meets as one slide. A hidden slide stands alone. */
+    internal fun steps(deck: PptxDeck): List<IntRange> {
+        val shown = shownSlides(deck.slides).flatMap { run ->
+            // A hidden slide in the middle of a run cuts it.
+            run.map { it.number }.fold(mutableListOf<IntRange>()) { parts, number ->
+                val last = parts.lastOrNull()
+                if (last != null && last.last == number - 1) parts[parts.lastIndex] = last.first..number else parts.add(number..number)
+                parts
+            }
+        }
+        return (shown + deck.slides.filter { it.placement?.hidden == true }.map { it.number..it.number }).sortedBy { it.first }
+    }
+
     /** The slides whose text is a picture. A slide with typed text keeps its pictures apart from its text. */
     internal fun pictureSlides(deck: PptxDeck): List<PptxSlideContent> = shownSlides(deck.slides).map { it.last() }.filter { slide ->
         PictureText.isPicture(slide.blocks) && PictureText.worthScanning(slide.placement?.pictures.orEmpty())

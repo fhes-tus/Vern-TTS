@@ -169,7 +169,7 @@ internal fun loadDocxDocument(context: Context, original: Uri, title: String, st
  * A copy of an original that lives elsewhere on the phone, for the zip readers. Until 15 December 2026 a fresh copy was
  * made on every open, and for slides on every slide turned; now one copy per original is kept for a day and reused.
  */
-private fun stageOriginalArchive(context: Context, original: Uri): java.io.File {
+internal fun stageOriginalArchive(context: Context, original: Uri): java.io.File {
     val directory = java.io.File(context.cacheDir, "original_view_archives").apply { mkdirs() }
     val name = java.security.MessageDigest.getInstance("SHA-256").digest(original.toString().toByteArray())
         .joinToString("") { "%02x".format(it) }.take(32)

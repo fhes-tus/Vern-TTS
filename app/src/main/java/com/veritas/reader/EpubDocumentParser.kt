@@ -13,7 +13,9 @@ data class EpubChapter internal constructor(
     val images: List<ByteArray> = emptyList(),
     /** The chapter as it is stored for reading. */
     internal val text: String = "",
-    internal val blocks: List<DocBlock> = emptyList()
+    internal val blocks: List<DocBlock> = emptyList(),
+    /** The chapter's file inside the book. */
+    internal val path: String = ""
 )
 
 data class EpubBook(
@@ -70,7 +72,7 @@ object EpubDocumentParser {
                 named.filterIsInstance<DocBlock.Image>().map { it.path }.let { images -> object : AbstractList<ByteArray>() {
                     override val size = images.size
                     override fun get(index: Int): ByteArray = pictures[images[index]] ?: ByteArray(0)
-                } }, text, named)
+                } }, text, named, path)
         }
 
         val title = contents?.title ?: defaultTitle

@@ -36,19 +36,24 @@ internal object PdfSentenceLocator {
         return out.toString() to from.toIntArray()
     }
 
-    private fun fold(text: String) = fold(text.map { it.toString() })
+    internal fun fold(text: String) = fold(text.map { it.toString() })
     private fun fold(chars: List<PdfPageChar>) = fold(chars.map { it.text })
 
-    /** The range of [chars] holding [sentence], or null when it is not on this page. */
-    internal fun find(chars: List<PdfPageChar>, sentence: String): IntRange? {
+    /**
+     * The range of [chars] holding [sentence], or null when it is not on this page. When the page says it more than once,
+     * [after] is the piece to look from: the first one from there on, else the first of the page.
+     */
+    internal fun find(chars: List<PdfPageChar>, sentence: String, after: Int = 0): IntRange? {
         val (wanted, _) = fold(sentence)
         if (wanted.length < 4) return null
         val (page, from) = fold(chars)
         if (page.isEmpty()) return null
-        val whole = page.indexOf(wanted)
+        val start = if (after <= 0) 0 else from.indexOfFirst { it >= after }.coerceAtLeast(0)
+        fun first(part: String) = page.indexOf(part, start).takeIf { it >= 0 } ?: page.indexOf(part)
+        val whole = first(wanted)
         if (whole >= 0) return from[whole]..from[whole + wanted.length - 1]
         if (wanted.length < ENDS * 2) return null
-        val head = page.indexOf(wanted.take(ENDS)).takeIf { it >= 0 } ?: return null
+        val head = first(wanted.take(ENDS)).takeIf { it >= 0 } ?: return null
         val tail = page.indexOf(wanted.takeLast(ENDS), head + ENDS).takeIf { it >= 0 } ?: return null
         val span = tail + ENDS - head
         if (span > wanted.length * 1.6f || span < wanted.length * .6f) return null

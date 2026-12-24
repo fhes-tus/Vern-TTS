@@ -76,6 +76,14 @@ fun VeritasUiFont.bookFace(): FontFamily? = when (this) {
     else -> fontFamily()
 }
 
+/** The same face as a file, for pages drawn outside Compose; null for the phone's own serif. */
+internal fun VeritasUiFont.bookFontFile(): Int? = when (this) {
+    VeritasUiFont.CRISP, VeritasUiFont.SYSTEM -> R.font.literata
+    VeritasUiFont.GAZETTE -> R.font.bitter_variable
+    VeritasUiFont.ATKINSON -> R.font.atkinson_regular
+    VeritasUiFont.TYPEWRITER -> null
+}
+
 private data class TypefaceCacheKey(val fontId: String, val weight: Int, val isItalic: Boolean)
 private val typefaceCache = ConcurrentHashMap<TypefaceCacheKey, Typeface>()
 

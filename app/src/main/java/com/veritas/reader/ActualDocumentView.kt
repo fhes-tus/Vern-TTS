@@ -37,6 +37,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
@@ -82,6 +83,8 @@ internal fun ActualDocumentView(
     activeSentencePage: Int,
     /** Text of the sentence being spoken, used to highlight the matching line. */
     activeSentenceText: String,
+    /** The place of that sentence in the book's text; -1 when it is not known. */
+    activeSentenceIndex: Int = -1,
     isPlaying: Boolean,
     statusMessage: String,
     queueCount: Int,
@@ -221,6 +224,19 @@ internal fun ActualDocumentView(
     val kind by produceState<OriginalKind?>(null, document.id, document.originalFileName) {
         value = withContext(Dispatchers.IO) { detectOriginalKind(document, repository, context) }
     }
+    // The real pages, drawn by the page renderer. The simple view below stands in when this phone or this file cannot have them.
+    var realAttempt by remember(document.id) { mutableIntStateOf(0) }
+    var simpleReason by remember(document.id, realAttempt) { mutableStateOf(OriginalRendererSupport.reason(OriginalRendererSupport.installedVersion(), OriginalRendererSupport.crashesOf(document.id), false)) }
+    var lineClosed by remember(document.id, realAttempt) { mutableStateOf(false) }
+    val realAllowed = kind in OriginalRendererSupport.READY && original != null && simpleReason == null
+    val realSentences by produceState<List<ReaderSentence>?>(null, document.id, actualReaderDoc) {
+        value = actualReaderDoc?.let { book -> withContext(Dispatchers.IO) { ReaderTextModelCache.get(document.id, book.rawText, document.pageCount).sentences } }
+    }
+    val real = com.veritas.reader.ui.screens.rememberRealPages(document, original, kind, repository, realSentences, realAllowed, realAttempt, pageSettings.uiFontId) { simpleReason = it }
+    val realChapters = realAllowed && (kind == OriginalKind.EPUB || kind == OriginalKind.TEXT)
+    val realDrawn = real?.renderer?.pages?.collectAsState()?.value ?: 0
+    val realCounting = real?.renderer?.counting?.collectAsState()?.value == true && real.word
+    val realReady = real != null && if (real.chapters) true else realDrawn > 0 && (!real.slides || real.steps != null)
     val isPdf = kind == OriginalKind.PDF
     val isImage = kind == OriginalKind.IMAGE
     val isPresentation = kind == OriginalKind.PRESENTATION
@@ -241,8 +257,9 @@ internal fun ActualDocumentView(
     var docxDoc by remember { mutableStateOf<DocxDocument?>(null) }
 
     // Parsing belongs to the document, not the page.
-    LaunchedEffect(original?.toString(), kind) {
+    LaunchedEffect(original?.toString(), kind, realAllowed) {
         message = null
+        if (realAllowed) return@LaunchedEffect
         if (original == null) {
             message = resources.getString(R.string.ov_no_original)
             return@LaunchedEffect
@@ -336,7 +353,40 @@ internal fun ActualDocumentView(
         currentSlideImages = images
     }
 
+    var linkAsked by remember { mutableStateOf<String?>(null) }
+    var selectingOnPage by remember(document.id) { mutableStateOf(false) }
+    /** A page the reader turned to, until its first sentence is known. */
+    var turnedByHand by remember(document.id) { mutableStateOf<Int?>(null) }
+    LaunchedEffect(real, realReady, realDrawn) {
+        val pages = real?.takeIf { realReady } ?: return@LaunchedEffect
+        val opening = pageCount <= 1
+        pageCount = when { pages.chapters -> pages.book.chapters.size; pages.slides -> pages.steps?.pageCount ?: 1; else -> realDrawn }.coerceAtLeast(1)
+        if (opening && !pages.word && kind != OriginalKind.TEXT) pageIndex = pages.pageOfNumber(activeSentencePage.coerceAtLeast(1)).coerceIn(0, pageCount - 1)
+        else if (opening) pageIndex = 0
+    }
+    // The simple view counts its pages by itself.
+    LaunchedEffect(simpleReason) { if (simpleReason != null) { pageCount = 1; pageIndex = (activeSentencePage - 1).coerceAtLeast(0) } }
+    if (real?.word == true) {
+        com.veritas.reader.ui.screens.ReadWordPages(real, activeSentenceIndex, (activeSentencePage - 1).coerceAtLeast(0))
+        LaunchedEffect(real, activeSentenceIndex, real.known) {
+            val byHand = turnedByHand
+            if (byHand != null && real.index.has(byHand)) {
+                turnedByHand = null
+                withContext(Dispatchers.Default) { real.following.onTurnedByHand(byHand, isPlaying) }?.let { if (it != activeSentenceIndex) onJumpToSentence(it) }
+            } else if (byHand == null || isPlaying) {
+                val target = withContext(Dispatchers.Default) { real.following.onSentence(activeSentenceIndex, pageIndex) }
+                if (target != null) pageIndex = target.coerceIn(0, pageCount - 1)
+            }
+        }
+    }
+    LaunchedEffect(pageIndex) { real?.stepsBack = 0; selectingOnPage = false }
+
     LaunchedEffect(activeSentencePage, pageCount) {
+        if (realAllowed) {
+            val pages = real?.takeIf { realReady && !it.word && kind != OriginalKind.TEXT } ?: return@LaunchedEffect
+            if (activeSentencePage > 0) pageIndex = pages.pageOfNumber(activeSentencePage).coerceIn(0, pageCount - 1)
+            return@LaunchedEffect
+        }
         // Sentences are not spread evenly across pages, so scaling reading progress by page
         // count drifted further the longer the document ran. The sentence carries its own
         // page number; use it.
@@ -349,7 +399,7 @@ internal fun ActualDocumentView(
         }
     }
 
-    LaunchedEffect(document.id, pageIndex) {
+    LaunchedEffect(document.id, if (realChapters) -1 else pageIndex) {
         zoomScale = 1f
         zoomOffset = Offset.Zero
     }
@@ -360,7 +410,29 @@ internal fun ActualDocumentView(
         if (safeTarget != pageIndex) {
             pageTurnDirection = if (safeTarget > pageIndex) 1 else -1
             pageIndex = safeTarget
-            onPageChanged(safeTarget, pageCount)
+            if (real?.word == true) turnedByHand = safeTarget
+            else onPageChanged((real?.number(safeTarget) ?: (safeTarget + 1)) - 1, real?.count(pageCount) ?: pageCount)
+        }
+    }
+    // Word pages have their own numbers: the page of Vern's text is found by the words.
+    LaunchedEffect(turnedByHand) { if (turnedByHand != null) real?.let { it.known++ } }
+    fun readFromPage(text: String) {
+        val sentences = real?.sentences ?: return
+        val found = real.index.sentenceSaying(text, activeSentenceIndex.coerceAtLeast(0).takeIf { sentences.getOrNull(it)?.pageNumber == real.number(pageIndex) }
+            ?: sentences.indexOfFirst { it.pageNumber >= real.number(pageIndex) }.coerceAtLeast(0)) ?: return
+        onReadFromSentence?.invoke(sentences[found].text, sentences[found].pageNumber)
+    }
+    fun openPageLink(address: String) {
+        when {
+            address.startsWith("page:") -> address.removePrefix("page:").toIntOrNull()?.let { selectPage(real?.steps?.pageOfSlide(it + 1) ?: it) }
+            address.startsWith("part:") -> {
+                val path = address.removePrefix("part:").substringBefore('#'); val place = address.substringAfter('#', "")
+                val chapter = real?.book?.chapters?.indexOfFirst { it.path == path } ?: -1
+                if (chapter >= 0 && chapter != pageIndex) { real?.wantedPlace = place; selectPage(chapter) }
+                // Notes that the book keeps out of its order open in place of the chapter; their own links lead back.
+                else real?.renderer?.run("vern.show(${org.json.JSONObject.quote(path)},${org.json.JSONObject.quote(place)})")
+            }
+            else -> linkAsked = address
         }
     }
 
@@ -463,7 +535,7 @@ internal fun ActualDocumentView(
 
     var selectionCoordinates by remember { mutableStateOf<LayoutCoordinates?>(null) }
     val (selectionClipboard, customToolbar, selectionMenuProvider) = rememberDocumentSelectionToolbar({ selectionCoordinates }) { action, text ->
-        onSelectionAction(action, text, pageIndex + 1)
+        onSelectionAction(action, text, real?.storedPage(pageIndex, text, activeSentenceIndex) ?: (pageIndex + 1))
     }
 
     val isTransitionSettled = animatedVisibilityScope?.transition?.let {
@@ -520,14 +592,15 @@ internal fun ActualDocumentView(
                     .fillMaxSize()
                     .graphicsLayer {
                         val enter = pageEnter.value
-                        scaleX = zoomScale
-                        scaleY = zoomScale
+                        // In a chapter zoom is the size of its text.
+                        scaleX = if (realChapters) 1f else zoomScale
+                        scaleY = if (realChapters) 1f else zoomScale
                         rotationZ = rotationDegrees.toFloat()
                         translationX = zoomOffset.x + if (isPdf) 0f else (1f - enter) * pageTurnDirection * 48.dp.toPx()
                         translationY = zoomOffset.y
                         alpha = if (isPdf) 1f else 0.3f + 0.7f * enter
                     }
-                    .pointerInput(pageIndex, pageCount, viewportWidthPx, viewportHeightPx) {
+                    .pointerInput(pageIndex, pageCount, viewportWidthPx, viewportHeightPx, realAllowed, real != null) {
                         awaitEachGesture {
                             val down = awaitFirstDown(requireUnconsumed = false)
                             var zoomCentroid = down.position
@@ -572,7 +645,7 @@ internal fun ActualDocumentView(
                                 } else if (pressed.size == 1) {
                                     val change = pressed.first()
                                     val pan = change.positionChange()
-                                    if (zoomScale > 1.05f) {
+                                    if (zoomScale > 1.05f && !realChapters) {
                                         if (pan != Offset.Zero) {
                                             zoomOffset = clampOffset(zoomOffset + pan, zoomScale)
                                             change.consume()
@@ -587,7 +660,8 @@ internal fun ActualDocumentView(
                                 }
                             } while (event.changes.any { it.pressed })
 
-                            if (!isPinchZoom && !childHandledGesture && zoomScale <= 1.05f) {
+                            // Real pages tell taps themselves: a tap there may be a link or the first of two.
+                            if (!isPinchZoom && !childHandledGesture && zoomScale <= 1.05f && !(realAllowed && real != null)) {
                                 val absX = kotlin.math.abs(dragTotalX)
                                 val absY = kotlin.math.abs(dragTotalY)
                                 if (!pagedKind && absX > swipeThreshold && absX > absY * 1.4f) {
@@ -626,6 +700,28 @@ internal fun ActualDocumentView(
                             pagesModifier) { page, pageModifier ->
                             com.veritas.reader.ui.screens.OriginalPdfPage(pdfSource, page, pageCount, page == pageIndex, scrolling, zoomScale,
                                 viewportWidthPx.toInt(), darkThemeColorFilter, pageModifier.paperTextureOver(paperToneMode))
+                        }
+                    }
+                    realAllowed -> {
+                        if (real == null || !realReady) { CircularProgressIndicator(color = MaterialTheme.colorScheme.primary); if (real != null) com.veritas.reader.ui.screens.RendererAtWork(real) }
+                        else if (real.chapters) {
+                            val chapterPage: @Composable (Int, Modifier) -> Unit = { page, pageModifier ->
+                                com.veritas.reader.ui.screens.OriginalChapterPage(real, page, page == pageIndex, activeSentenceIndex, paperToneMode, zoomScale, pageSettings.reduceMotion,
+                                    onTap = toggleBars, onReadFrom = ::readFromPage, onSelection = { action, text -> onSelectionAction(action, text, page + 1) },
+                                    onLink = ::openPageLink, onEdge = { step -> if (scrolling || pageCount <= 1) selectPage(page + step) },
+                                    modifier = pageModifier.padding(top = if (topBarVisible) 56.dp else 4.dp, bottom = if (bottomBarVisible) 76.dp else 4.dp).safeDrawingPadding())
+                            }
+                            // One chapter scrolls by itself; pulled past its end, the next one follows.
+                            if (scrolling || pageCount <= 1) chapterPage(pageIndex, Modifier.fillMaxSize())
+                            else OriginalPages(pageIndex, pageCount, pageEffect, pageSettings.reduceMotion, false, false, ::selectPage, Modifier, chapterPage)
+                        } else {
+                            com.veritas.reader.ui.screens.RendererAtWork(real)
+                            OriginalPages(pageIndex, pageCount, pageEffect, pageSettings.reduceMotion, scrolling, zoomScale > 1.05f || selectingOnPage, ::selectPage,
+                                pagesModifier) { page, pageModifier ->
+                                com.veritas.reader.ui.screens.OriginalPicturePage(real, page, page == pageIndex, scrolling, zoomScale, viewportWidthPx.toInt(), darkThemeColorFilter,
+                                    activeSentenceIndex, showSpeakerNotes, { showSpeakerNotes = false }, onTap = toggleBars, onReadFrom = ::readFromPage, onLink = ::openPageLink,
+                                    onSelecting = { selectingOnPage = it }, modifier = pageModifier.paperTextureOver(paperToneMode))
+                            }
                         }
                     }
                     image != null -> {
@@ -740,7 +836,10 @@ internal fun ActualDocumentView(
 
         // 2. Top bar and dock drawn like the reader's (owner approved, 15 December 2026): DocumentViewerChrome.kt.
         val rotate = com.veritas.reader.ui.screens.rememberOrientationToggle().second
-        val pageLabel = resources.getString(R.string.reader_dock_page, com.veritas.reader.ui.screens.localizedUiValue(pageIndex + 1), com.veritas.reader.ui.screens.localizedUiValue(pageCount.coerceAtLeast(1)))
+        val shownNumber = real?.number(pageIndex) ?: (pageIndex + 1)
+        val shownCount = (real?.count(pageCount) ?: pageCount).coerceAtLeast(1)
+        val pageLabel = resources.getString(R.string.reader_dock_page, com.veritas.reader.ui.screens.localizedUiValue(shownNumber), com.veritas.reader.ui.screens.localizedUiValue(shownCount)) +
+            if (realCounting) "…" else ""
         ViewerTopBar(
             title = document.title,
             subtitle = listOf(pageLabel, document.sourceLabel).filter { it.isNotBlank() }.joinToString(" · "),
@@ -770,15 +869,19 @@ internal fun ActualDocumentView(
                 document = outlineDoc,
                 documentOutline = documentOutline,
                 origin = outlineOrigin,
-                currentPage = pageIndex + 1,
-                currentIndex = model.sentences.firstOrNull { it.pageNumber >= pageIndex + 1 }?.index ?: 0,
+                currentPage = if (real?.word == true) activeSentencePage else shownNumber,
+                currentIndex = if (real?.word == true) activeSentenceIndex.coerceAtLeast(0) else model.sentences.firstOrNull { it.pageNumber >= shownNumber }?.index ?: 0,
                 onJumpToDestination = { targetPage, targetIndex ->
                     showOutlineDialog = false
                     val resolvedPage = targetPage
                         ?: model.sentences.getOrNull(targetIndex)?.pageNumber
                         ?: documentOutline.firstOrNull { it.targetIndex == targetIndex }?.pageNumber
                         ?: 1
-                    selectPage((resolvedPage - 1).coerceIn(0, (pageCount - 1).coerceAtLeast(0)))
+                    if (real?.word == true) {
+                        val place = targetIndex.takeIf { targetPage == null || model.sentences.getOrNull(it)?.pageNumber == targetPage } ?: model.sentences.indexOfFirst { it.pageNumber >= resolvedPage }
+                        // The page of a place that is not laid out yet follows once it is.
+                        real.index.pageAround(place, pageIndex)?.let(::selectPage) ?: onJumpToSentence(place)
+                    } else selectPage((real?.pageOfNumber(resolvedPage) ?: (resolvedPage - 1)).coerceIn(0, (pageCount - 1).coerceAtLeast(0)))
                 },
                 onDismiss = { showOutlineDialog = false },
                 readerModel = model
@@ -788,11 +891,11 @@ internal fun ActualDocumentView(
         // Jump to Page Dialog
         JumpToPageDialog(
             isOpen = showJumpToPageDialog,
-            pageCount = pageCount,
-            currentPageIndex = pageIndex,
+            pageCount = shownCount,
+            currentPageIndex = shownNumber - 1,
             isPresentation = isPresentation,
             onDismiss = { showJumpToPageDialog = false },
-            onConfirm = { selectPage(it) }
+            onConfirm = { selectPage(real?.pageOfNumber(it + 1) ?: it) }
         )
 
         // Document Info Dialog
@@ -802,8 +905,8 @@ internal fun ActualDocumentView(
             isPdf = isPdf,
             isPresentation = isPresentation,
             isImage = isImage,
-            pageCount = pageCount,
-            pageIndex = pageIndex,
+            pageCount = shownCount,
+            pageIndex = shownNumber - 1,
             onDismiss = { showDocInfoDialog = false }
         )
 
@@ -838,7 +941,7 @@ internal fun ActualDocumentView(
             modifier = if (isLandscape) Modifier.align(Alignment.CenterEnd).viewerBarSlide(bottomBarVisible, fromTop = false, fromEnd = true)
                 else Modifier.align(Alignment.BottomCenter).viewerBarSlide(bottomBarVisible, fromTop = false),
             vertical = isLandscape,
-            compactPageLabel = com.veritas.reader.ui.screens.compactPageLabel(pageIndex, pageCount)
+            compactPageLabel = com.veritas.reader.ui.screens.compactPageLabel(shownNumber - 1, shownCount)
         )
         if (showViewerSettings) ViewerTextSheet(ViewerSettings(
             paperTone = paperToneMode,
@@ -883,6 +986,30 @@ internal fun ActualDocumentView(
             add(ViewerAction(resources.getString(R.string.ui_document_info), R.drawable.ic_m3_info, "viewer-info") { showDocInfoDialog = true })
             if (original != null) add(ViewerAction(resources.getString(R.string.ui_open_in_external_app), R.drawable.ic_m3_open_in_new, "viewer-open-external", onClick = onOpenExternal))
         }) { showViewerMore = false }
+
+        linkAsked?.let { address -> com.veritas.reader.ui.screens.OpenLinkDialog(PageLink(0..0, address)) { linkAsked = null } }
+        val lineModifier = Modifier.align(Alignment.TopCenter).safeDrawingPadding().padding(top = if (topBarVisible) 64.dp else 0.dp)
+        val reason = simpleReason
+        if (reason != null && kind in OriginalRendererSupport.READY && !lineClosed) com.veritas.reader.ui.screens.SimpleViewLine(
+            resources.getString(when (reason) {
+                SimpleViewReason.WEBVIEW_OLD -> R.string.ov_simple_old
+                SimpleViewReason.WEBVIEW_MISSING -> R.string.ov_simple_missing
+                SimpleViewReason.PAGE_FAILED -> R.string.ov_simple_stopped
+                SimpleViewReason.FILE_FAILED -> R.string.ov_simple_file
+            }),
+            when (reason) {
+                SimpleViewReason.WEBVIEW_OLD -> resources.getString(R.string.ov_update)
+                SimpleViewReason.WEBVIEW_MISSING -> resources.getString(R.string.ov_open_store)
+                SimpleViewReason.PAGE_FAILED -> resources.getString(R.string.dict_try_again)
+                SimpleViewReason.FILE_FAILED -> null
+            },
+            onAction = {
+                if (reason == SimpleViewReason.PAGE_FAILED) { OriginalRendererSupport.forgetCrashes(document.id); pageCount = 1; realAttempt++ }
+                else openPlayStoreForPackage(context, OriginalRendererSupport.packageName(context))
+            }, onClose = { lineClosed = true }, modifier = lineModifier)
+        else if (real?.book?.cut == true && !lineClosed) com.veritas.reader.ui.screens.SimpleViewLine(resources.getString(R.string.ov_first_part), null, {}, { lineClosed = true }, lineModifier)
+        else if (real?.word == true && realReady && activeSentenceIndex > 0 && realCounting && remember(real.known, activeSentenceIndex) { real.index.pageAround(activeSentenceIndex, pageIndex) } == null)
+            com.veritas.reader.ui.screens.SimpleViewLine(resources.getString(R.string.ov_finding_place), null, {}, { lineClosed = true }, lineModifier)
 
         com.veritas.reader.ui.screens.VernTipCard(com.veritas.reader.ui.screens.VernTip.ORIGINAL, here = true,
             Modifier.align(Alignment.BottomCenter).navigationBarsPadding().padding(bottom = if (isLandscape) 0.dp else 88.dp).zIndex(10f),

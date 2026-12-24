@@ -42,4 +42,14 @@
     <string name="picture_text_add">"페이지에 추가"</string>
     <string name="picture_text_added">"페이지에 추가했습니다."</string>
     <string name="picture_text_match">"그림 속"</string>
+    <string name="ov_simple_old">"간단히 보기입니다. 실제 페이지를 보려면 Android System WebView를 업데이트하세요."</string>
+    <string name="ov_simple_missing">"간단히 보기입니다. Android System WebView가 꺼져 있거나 없습니다."</string>
+    <string name="ov_simple_stopped">"간단히 보기입니다. 이 책의 실제 페이지가 작동을 멈췄습니다."</string>
+    <string name="ov_simple_file">"간단히 보기입니다. 이 파일은 실제 페이지로 표시할 수 없습니다."</string>
+    <string name="ov_first_part">"파일이 깁니다. 여기에는 첫 부분만 표시됩니다."</string>
+    <string name="ov_update">"업데이트"</string>
+    <string name="ov_open_store">"Play 스토어 열기"</string>
+    <string name="ov_hidden_slide">"숨겨진 슬라이드"</string>
+    <string name="ov_step">"%2$s단계 중 %1$s단계"</string>
+    <string name="ov_finding_place">"읽던 위치를 찾는 중…"</string>
 </resources>

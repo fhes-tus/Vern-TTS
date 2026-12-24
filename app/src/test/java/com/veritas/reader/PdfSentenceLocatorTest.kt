@@ -57,4 +57,12 @@ class PdfSentenceLocatorTest {
         assertEquals("ideas", text(second, end!!))
         assertNull(PdfSentenceLocator.findAcross(first, second, "Nothing on these two pages says anything of the kind."))
     }
+
+    @Test
+    fun theNextOfTwoEqualSentencesIsFound() {
+        val chars = page("Thank you. Heat moves up. Thank you.")
+        assertEquals(0, PdfSentenceLocator.find(chars, "Thank you.")!!.first)
+        assertEquals(26, PdfSentenceLocator.find(chars, "Thank you.", after = 12)!!.first)
+        assertEquals(0, PdfSentenceLocator.find(chars, "Thank you.", after = 30)!!.first)
+    }
 }

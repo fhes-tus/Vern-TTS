@@ -637,6 +637,7 @@ internal fun VeritasReaderApp(
                         animatedVisibilityScope = this@AnimatedContent,
                         activeSentencePage = activeSentence?.pageNumber ?: 0,
                         activeSentenceText = activeSentence?.text.orEmpty(),
+                        activeSentenceIndex = readerIndex,
                         isPlaying = readerPlaying,
                         statusMessage = PlaybackStateStore.statusMessage,
                         queueCount = PlaybackStateStore.queueCount,
