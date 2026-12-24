@@ -2278,3 +2278,14 @@ From `UI reworks/` screenshots and the owner's notes. Library voice-picker style
 - Dictionary: Listen reads the word, meanings, examples and similar words; tapping a meaning reads that one.
 - Checked on the PC with the real voice files (Kitten 1, 3, 5 and Lite Ryan) and Windows' speech recogniser: years, times and headings heard correctly; end noise in Kitten 0 to 3. "Thousand" is still unclear in Kitten.
 - Not checked: any of it on a phone, the dictionary page on screen, the other Lite voices, the full unit suite.
+
+### Same day: reading aloud without signs, and the Read page (plans' first three parts), checked on the phone
+
+- Built: reading skips dividers, icons, blanks and note numbers; a selection scrolls the page and can run over pages ("Select to here"); tables with shared column widths, a row menu, notes and highlights; titles, nested lists, links and note numbers on the page.
+- Fault from version 2.4.0 on, found here: `DocumentTextRepairer` ran at every opening and, in any book with a table, joined titles, lists and lines into paragraphs, flattened rows of short cells to plain words, and saved that. Now it only mends paragraphs with the old damage. Books it already changed stay changed until their text is read from the file again.
+- Fault reported by the owner: a selection closed at every new sentence. `justificationMode` was set on each update, which lays the text out anew and ends the selection. Set once now; the reading highlight also moves on beside a selection.
+- Found on the phone and fixed: the page sometimes stopped following a dragged selection (Android's own small scroll cancelled it); after a tap on a note number or a last sentence a turned page came back (text kept the focus, my change of the same day); `* * *` drawn as a bullet; divider lines counted as sentences.
+- Phone (Samsung SM-A175F, `.checks` app, released app untouched): `ReaderSelectionScrollTest` 3/3, `InlineIllustrationInstrumentedTest` 1/1. By hand, Pages layout, dark: titles, lists, note card, link question, row menu, wide table, selecting from page 2 to 3 across tables, selecting while the phone's voice reads, highlight through the divider and into the table cells.
+- `ExtractedCurlGestureInstrumentedTest`: the test for controls hiding passes alone; the reduced-motion one never becomes idle. 4 of its 5 already failed before this work (see above). With reduced motion on, the open page draws no frames at rest.
+- PC: the related unit tests pass (`.artifacts/t.sh`), `:app:assembleDebug` passes. The full unit suite was not run.
+- Not checked: how any voice sounds, Lite and Kitten on the phone, Listen in the dictionary, books with real notes, Scrolling layout by hand, light theme, right-to-left, TalkBack.
