@@ -1488,9 +1488,11 @@ private fun ReaderProseBlock(
                 holder.isCollapsible = isCollapsible
                 holder.haptics = haptics
 
-                if (holder.renderedPage !== renderedPage && !textView.hasSelection() && !holder.touchInProgress) {
-                    val currentText = textView.text
-                    if (currentText is android.text.Spannable && currentText.toString() == renderedPage.toString()) {
+                val currentText = textView.text
+                val sameWords = holder.renderedPage !== renderedPage && currentText is android.text.Spannable && currentText.toString() == renderedPage.toString()
+                // With the same words only the marks change, so the reading highlight moves on beside a selection.
+                if (holder.renderedPage !== renderedPage && (sameWords || !textView.hasSelection()) && !holder.touchInProgress) {
+                    if (sameWords && currentText is android.text.Spannable) {
                         holder.presentationSpans = updateReaderPresentationSpans(currentText, holder.presentationSpans, renderedPage)
                         textView.invalidate()
                     } else {
