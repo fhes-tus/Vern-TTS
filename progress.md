@@ -2323,3 +2323,11 @@ From `UI reworks/` screenshots and the owner's notes. Library voice-picker style
 - Windows, everything of the day joined: `:app:testDebugUnitTest` 1,348 tests, 0 failed. The device tests compile.
 - Chrome 159 on the PC: picture places right on real Word and PowerPoint files; a copy of the colour rules in Python looked right on 19 real slides and pages.
 - Not checked: the PDF viewer's drawing and `PdfPicturePlaces` (need a phone: `theDarkToneKnowsWherePicturesAre`), smoothness while scrolling and zooming, and whether a page is seen turned for a moment before its pictures are known.
+
+### Same day: second mock release, and the library branch
+
+- `:app:assembleRelease` without lint (17 min 16 s) after everything of the day was joined: 74.3 MB, version 3.2.0 (58), signed with the usual key. Sent to the owner, not installed by me. Of the 9.8 MB more than the release of 23 December, 6.0 are the renderer of real pages, 3.2 its fonts and 0.6 code.
+- `:app:assembleDebug :app:assembleDebugAndroidTest -PdebugApplicationIdSuffix=.checks` passes (11 min 14 s); not installed.
+- Library updates stay on the local branch `library-updates` until they were seen on a phone: small libraries, OkHttp 5.5.1, WorkManager 2.12.0, lifecycle 2.11.1, core 1.20.0, media3 1.11.2, Glance 1.2.0, PDF viewer 1.0.0-beta01, Android build tools 9.5.3 with Gradle 9.9.4, Kotlin 2.5.0, Compose 1.13.1 with Material 1.5.0. Compose needs compileSdk 37.1, set there. `backdrop` stays at 2.0.1 because 2.0.2 needs 37.2, which is not installed.
+- That branch: `:app:testDebugUnitTest` 1,302 tests, 0 failed, and `:app:minifyReleaseWithR8` passes with all updates. Put on top of the work above: 1348 tests, 0 failed, and the device tests compile; R8 was not run again on that.
+- Failures on the way: `checkDebugAarMetadata` for backdrop 2.0.2 and for Compose 1.13; `Highlight` moved to `androidx.pdf` in the PDF viewer's beta.
