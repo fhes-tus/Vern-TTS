@@ -23,7 +23,7 @@ class ReaderLineKindsTest {
         assertEquals(1, ReaderLineKinds.listPrefix("  • a")?.indent)
         assertEquals(0, ReaderLineKinds.listPrefix("• a")?.indent)
         assertEquals(4, ReaderLineKinds.listPrefix("  • a")?.contentStart)
-        for (line in listOf("I. Asimov wrote it", "3.5 kg of rice", "2.1 million people", "a man came", "2024 was wet", "– Hello, she said", "-5 degrees", "•"))
+        for (line in listOf("I. Asimov wrote it", "3.5 kg of rice", "2.1 million people", "a man came", "2024 was wet", "– Hello, she said", "-5 degrees", "•", "* * *", "- - -"))
             assertNull(line, ReaderLineKinds.listPrefix(line))
     }
 

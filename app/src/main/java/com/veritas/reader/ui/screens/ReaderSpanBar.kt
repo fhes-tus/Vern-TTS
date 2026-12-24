@@ -107,7 +107,8 @@ private fun SpanAction(label: Int, onClick: () -> Unit) =
 
 @Composable
 private fun spanLabel(model: ReaderTextModel, span: ReaderTextSelection): String {
-    val count = pluralStringResource(R.plurals.reading_sentences, span.sentenceIndexes.size, span.sentenceIndexes.size)
+    val sentences = SentenceSpan.readable(model, span)
+    val count = pluralStringResource(R.plurals.reading_sentences, sentences, sentences)
     val first = model.sentences[span.sentenceIndexes.first()].pageNumber
     val last = model.sentences[span.sentenceIndexes.last()].pageNumber
     return if (first == last) menuString(R.string.reader_span_page, count, first) else menuString(R.string.reader_span_pages, count, first, last)

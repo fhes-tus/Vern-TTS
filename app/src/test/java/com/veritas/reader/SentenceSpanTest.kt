@@ -10,6 +10,7 @@ class SentenceSpanTest {
         val all = SentenceSpan.select(model, 0, model.sentences.lastIndex)
         assertEquals("One. Two.\n\nA\tB\n1\t2\n\nThree.", all.text)
         assertEquals(model.sentences.indices.toList(), all.sentenceIndexes)
+        assertEquals("One, Two, two rows and Three; not the picture or the divider", 5, SentenceSpan.readable(model, all))
     }
 
     @Test fun aTapAboveTheStartWorksToo() = assertEquals(SentenceSpan.select(model, 0, 1), SentenceSpan.select(model, 1, 0))

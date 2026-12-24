@@ -46,7 +46,7 @@ internal object ReaderLineKinds {
         return text.split(Regex("""\s+""")).getOrNull(2)?.lowercase(Locale.ROOT)?.trim('.', ',', ':', ';') in sentenceVerbs
     }
 
-    fun listPrefix(line: String): ListPrefix? = list.find(line)?.let { match ->
+    fun listPrefix(line: String): ListPrefix? = list.find(line)?.takeIf { match -> line.drop(match.value.length).any(Char::isLetterOrDigit) }?.let { match ->
         val space = match.groupValues[1].length + match.groupValues[1].count { it == '\t' }
         ListPrefix((space / 2).coerceAtMost(4), match.groupValues[2], match.value.length)
     }

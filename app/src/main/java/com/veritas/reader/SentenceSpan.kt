@@ -9,13 +9,19 @@ internal object SentenceSpan {
 
     private val pictureMark = Regex("""\[\[VERITAS_IMAGE:\d+]]""")
 
+    /** How many sentences of [span] a reader sees: a picture's mark and a table's divider line are none. */
+    fun readable(model: ReaderTextModel, span: ReaderTextSelection): Int = span.sentenceIndexes.count { isReadable(words(model.sentences[it])) }
+
+    private fun words(sentence: ReaderSentence) = sentence.text.replace(pictureMark, "").trim()
+    private fun isReadable(words: String) = words.isNotEmpty() && !SpeechSanitizer.isTableSeparatorLine(words)
+
     fun select(model: ReaderTextModel, first: Int, last: Int): ReaderTextSelection {
         val from = minOf(first, last).coerceIn(0, model.sentences.lastIndex)
         val to = maxOf(first, last).coerceIn(from, model.sentences.lastIndex)
         val blocks = mutableListOf<Pair<ReaderSentence, String>>()
         for (sentence in model.sentences.subList(from, to + 1)) {
-            val words = sentence.text.replace(pictureMark, "").trim()
-            if (words.isEmpty() || SpeechSanitizer.isTableSeparatorLine(words)) continue
+            val words = words(sentence)
+            if (!isReadable(words)) continue
             val open = blocks.lastOrNull()
             // A cell can hold two sentences: the pieces of one line are one row.
             if (open != null && '|' in open.second && isTablePiece(open.second) && '\n' !in sentence.separatorBefore &&
