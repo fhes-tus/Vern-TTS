@@ -141,8 +141,8 @@ dependencies {
     implementation("androidx.window:window:1.5.1")
     // One shared network client for every request Vern makes, with IPv4-first lookups, a secure-DNS
     // fallback and connection racing for mobile networks whose IPv6 fails (16 December 2026).
-    implementation("com.squareup.okhttp3:okhttp:5.1.0")
-    implementation("com.squareup.okhttp3:okhttp-dnsoverhttps:5.1.0")
+    implementation("com.squareup.okhttp3:okhttp:5.5.1")
+    implementation("com.squareup.okhttp3:okhttp-dnsoverhttps:5.5.1")
     implementation("androidx.lifecycle:lifecycle-runtime-compose:2.10.0")
     implementation("androidx.lifecycle:lifecycle-viewmodel-compose:2.10.0")
     implementation("androidx.compose.ui:ui")
