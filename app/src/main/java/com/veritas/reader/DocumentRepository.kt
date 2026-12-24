@@ -546,6 +546,29 @@ class DocumentRepository(context: Context, internal val dbHelper: VeritasDatabas
     }
 
     internal fun saveEditedDocumentText(documentId: String, expectedText: String, text: String): SavedDocument? =
+        replaceDocumentText(documentId, expectedText, text, "${UUID.randomUUID()}.txt", null) { previousChunks, chunks, annotations, place ->
+            remapEditedAnnotations(annotations, documentId, previousChunks, chunks) to EditedSentences(previousChunks, chunks).position(place)
+        }
+
+    /** What reading [document] anew would change; nothing is saved. */
+    internal fun previewRefresh(document: SavedDocument, newText: String, pageCount: Int): TextRefreshPreview {
+        val previousText = readText(document)
+        val places = SentenceMatch.place(TextChunker.chunk(previousText, document.pageCount), TextChunker.chunk(newText.trim(), pageCount))
+        val marks = loadAllAnnotations().filter { it.documentId == document.id }
+        val matched = marks.count { places.getOrNull(it.chunkIndex)?.sure == true }
+        return TextRefreshPreview(document.id, previousText, newText.trim(), pageCount, matched, marks.size - matched, mayHoldEdits(document.id, document.fileName))
+    }
+
+    /** Null when the book changed since the preview was made. */
+    internal fun saveRefreshedText(preview: TextRefreshPreview): SavedDocument? =
+        replaceDocumentText(preview.documentId, preview.previousText, preview.newText, freshFileName(), preview.pageCount) { previousChunks, chunks, annotations, place ->
+            val places = SentenceMatch.place(previousChunks, chunks)
+            moveAnnotations(annotations, places, chunks.size) to (places.getOrNull(place)?.index ?: 0)
+        }
+
+    /** The new text, the notes on it and the row of the book change together or not at all. [follow] gives the notes and the reading place in the new text. */
+    private fun replaceDocumentText(documentId: String, expectedText: String, text: String, newFileName: String, newPageCount: Int?,
+        follow: (List<String>, List<String>, List<ReaderAnnotation>, Int) -> Pair<List<ReaderAnnotation>, Int>): SavedDocument? =
         synchronized(LIBRARY_WRITE_LOCK) {
             val cleanText = text.trim()
             if (cleanText.isBlank()) return@synchronized null
@@ -556,19 +579,18 @@ class DocumentRepository(context: Context, internal val dbHelper: VeritasDatabas
             if (current.partial || previousText != expectedText) return@synchronized null
             if (previousText == cleanText) return@synchronized current
 
-            val chunks = TextChunker.chunk(cleanText, current.pageCount)
-            val annotations = loadAllAnnotations()
+            val pageCount = newPageCount ?: current.pageCount
+            val chunks = TextChunker.chunk(cleanText, pageCount)
             val previousChunks = TextChunker.chunk(previousText, current.pageCount)
-            val updatedAnchors = remapEditedAnnotations(annotations.filter { it.documentId == documentId },
-                documentId, previousChunks, chunks)
+            val (updatedAnchors, place) = follow(previousChunks, chunks, loadAllAnnotations().filter { it.documentId == documentId }, current.currentIndex)
             val updated = current.copy(
-                fileName = "${UUID.randomUUID()}.txt",
+                fileName = newFileName,
                 updatedAt = System.currentTimeMillis(),
-                currentIndex = EditedSentences(previousChunks, chunks).position(current.currentIndex),
+                currentIndex = place,
                 chunkCount = chunks.size,
                 charCount = cleanText.length,
                 preview = previewText(cleanText),
-                pageCount = current.pageCount.takeIf { it > 0 } ?: ReaderTextIndex.build(cleanText).pageCount
+                pageCount = pageCount.takeIf { it > 0 } ?: ReaderTextIndex.build(cleanText).pageCount
             )
             val temporary = File.createTempFile(".vern-edit-", ".tmp", docsDir)
             val replacement = File(docsDir, updated.fileName)
