@@ -34,7 +34,7 @@ private fun DictionaryLookupSource.resolvedSource(entry: DictionaryEntry?) = whe
 
 internal fun DictionaryEntry.vocabularyMeaning() = VocabularyDefinition(
     senses.take(3).joinToString("; ") { "(${it.partOfSpeech}) ${it.definition}" },
-    sourceUrl = EnglishDictionaryPack.SOURCE,
+    pronunciation = pronunciation, sourceUrl = EnglishDictionaryPack.SOURCE,
     examples = senses.take(3).flatMap { it.examples }.distinct().take(4), senses = senses)
 
 /** Study Hub searches do not create notes or enqueue vocabulary work. */

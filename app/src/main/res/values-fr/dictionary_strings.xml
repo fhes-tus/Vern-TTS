@@ -33,8 +33,11 @@
     <string name="dict_downloading">Téléchargement… %1$d%%</string>
     <string name="dict_download_pack">Télécharger le dictionnaire anglais</string>
     <string name="dict_remove_pack">Supprimer le pack</string>
-    <string name="dict_pack_desc">Anglais · téléchargement facultatif de 9,2 Mo</string>
+    <string name="dict_pack_desc">Anglais · téléchargement facultatif de 9 Mo</string>
     <string name="dict_pack_installed">%1$s mots · %2$s Mo sur l\'appareil</string>
+    <string name="dict_pack_edition">Dictionnaire anglais %1$s · fonctionne hors ligne</string>
+    <string name="dict_update_ready">Une édition plus récente est disponible : %1$s · %2$s Mo</string>
+    <string name="dict_update">Mettre à jour</string>
     <string name="dict_browse_words">Parcourir les mots</string>
     <string name="dict_browse_hint">Choisissez une lettre ou filtrez ci-dessus. Appuyez sur un mot pour afficher sa définition.</string>
     <string name="dict_all_letters">Tous</string>

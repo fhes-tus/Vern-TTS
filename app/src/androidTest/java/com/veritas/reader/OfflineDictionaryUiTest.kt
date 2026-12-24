@@ -23,7 +23,7 @@ class OfflineDictionaryUiTest {
         org.junit.Assume.assumeTrue("Dictionary checks require their own disposable package.", ctx.packageName.endsWith(".dictionarychecks"))
         if (OfflineDictionaryStore.info(ctx) == null) {
             val fixture = File(ctx.cacheDir, "dictionary-ui-fixture.zip")
-            InstrumentationRegistry.getInstrumentation().context.assets.open("english-wordnet-2025.zip").use { input -> fixture.outputStream().use { output -> input.copyTo(output) } }
+            InstrumentationRegistry.getInstrumentation().context.assets.open("english-wordnet-2026-json.zip").use { input -> fixture.outputStream().use { output -> input.copyTo(output) } }
             OfflineDictionaryStore.install(ctx, fixture)
             fixture.delete()
         }

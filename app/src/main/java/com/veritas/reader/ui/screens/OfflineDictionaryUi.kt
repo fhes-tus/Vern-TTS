@@ -340,6 +340,9 @@ internal fun OfflineDictionaryPanel(initialQuery: String = "", anchor: Dictionar
                             Text(localizedUiValue(index + 1), style = MaterialTheme.typography.titleMedium, color = colors.onSurfaceVariant,
                                 modifier = Modifier.widthIn(min = 18.dp))
                             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                                sense.pronunciation?.takeIf { it != group.getOrNull(index - 1)?.value?.pronunciation }?.let {
+                                    Text(it, style = MaterialTheme.typography.bodyMedium, fontStyle = FontStyle.Italic, color = colors.onSurfaceVariant)
+                                }
                                 Text(sense.definition, style = MaterialTheme.typography.bodyLarge)
                                 sense.examples.forEach { example -> DictionaryExample(example) }
                                 if (sense.synonyms.isNotEmpty()) FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp),
