@@ -54,6 +54,8 @@ class VeritasPdfViewerActivity : AppCompatActivity() {
     internal var viewerFragment: PdfViewerFragment? = null
     internal var pdfView: PdfView? = null
     internal var isSyncEnabled = true
+    /** Opened to look at one table: the reader keeps its own place, whatever page is left here. */
+    private val atTable get() = intent.getBooleanExtra(EXTRA_AT_TABLE, false)
     /** What the Compose bars show (PdfViewerChrome.kt). */
     internal val pdfChrome = PdfChromeState()
     internal var highlightJob: Job? = null
@@ -121,6 +123,8 @@ class VeritasPdfViewerActivity : AppCompatActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        // The voice may be elsewhere in the book: it must not pull the page away from the table that was asked for.
+        isSyncEnabled = !(atTable && PlaybackStateStore.isPlaying)
         WindowCompat.enableEdgeToEdge(window)
         preferFastestRefreshRate()
         repository = DocumentRepository(applicationContext)
@@ -311,7 +315,7 @@ class VeritasPdfViewerActivity : AppCompatActivity() {
     }
 
     override fun finish() {
-        if (intent.hasExtra(EXTRA_READER_INDEX) && PlaybackStateStore.pendingOriginalSelection?.documentId != document?.id) {
+        if (intent.hasExtra(EXTRA_READER_INDEX) && !atTable && PlaybackStateStore.pendingOriginalSelection?.documentId != document?.id) {
             val position = currentReadingPosition()
             if (position != null) {
                 setResult(RESULT_OK, Intent()
@@ -605,7 +609,7 @@ class VeritasPdfViewerActivity : AppCompatActivity() {
                         }
                         val pdfDoc = runCatching { found.pdfDocument }.getOrNull() ?: return@launch
 
-                        val startIndex = if (PlaybackStateStore.activeDocumentId == metadata.id && PlaybackStateStore.isPlaying) {
+                        val startIndex = if (!atTable && PlaybackStateStore.activeDocumentId == metadata.id && PlaybackStateStore.isPlaying) {
                             PlaybackStateStore.currentIndex
                         } else intent.getIntExtra(EXTRA_READER_INDEX, metadata.currentIndex)
                         val safeIndex = startIndex.coerceIn(0, model.sentences.lastIndex.coerceAtLeast(0))
@@ -955,12 +959,14 @@ class VeritasPdfViewerActivity : AppCompatActivity() {
     companion object {
         internal const val EXTRA_DOCUMENT_ID = "document_id"
         internal const val EXTRA_READER_INDEX = "reader_index"
+        private const val EXTRA_AT_TABLE = "at_table"
         private const val VIEWER_TAG = "veritas_pdf_viewer"
         private const val CHROME_AUTO_HIDE_MS = 4_000L
 
-        fun intent(context: Context, documentId: String, readerIndex: Int? = null): Intent {
+        fun intent(context: Context, documentId: String, readerIndex: Int? = null, atTable: Boolean = false): Intent {
             return Intent(context, VeritasPdfViewerActivity::class.java)
                 .putExtra(EXTRA_DOCUMENT_ID, documentId)
+                .putExtra(EXTRA_AT_TABLE, atTable)
                 .apply { readerIndex?.let { putExtra(EXTRA_READER_INDEX, it) } }
         }
     }

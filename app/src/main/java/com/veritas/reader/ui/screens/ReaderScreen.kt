@@ -184,6 +184,8 @@ fun ReaderScreen(
     onOpenDocumentNotes: () -> Unit,
     onExportStudyGuidePdf: () -> Unit = {},
     onOpenCanvas: () -> Unit,
+    /** Shows the table that starts at this sentence in the original; null when the book has none. */
+    onOpenOriginalTable: ((Int) -> Unit)? = null,
     onOpenStudyTools: () -> Unit,
     onOpenTranslationTools: () -> Unit,
     onOpenSleepTimer: () -> Unit,
@@ -777,6 +779,7 @@ fun ReaderScreen(
                                     onLinkTap = { askedLink = it },
                                     onNoteTap = { words, goTo -> shownNote = words to goTo },
                                     onOpenOriginal = onOpenCanvas,
+                                    onOpenOriginalTable = onOpenOriginalTable,
                                     onToggleBars = {
                                         if (shownNote != null) shownNote = null
                                         else if (isCollapsible) {

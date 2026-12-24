@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -48,6 +49,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.TextStyle
@@ -99,6 +101,7 @@ internal fun ReaderComposeTableCard(
     onNote: (IntRange) -> Unit,
     onRowPlaced: (row: Int, top: Float, bottom: Float) -> Unit,
     onSkipTable: () -> Unit,
+    onSeeOriginal: (() -> Unit)? = null,
     modifier: Modifier = Modifier
 ) {
     val scheme = MaterialTheme.colorScheme
@@ -180,7 +183,7 @@ internal fun ReaderComposeTableCard(
 
     Surface(modifier = modifier.padding(vertical = 6.dp), shape = RoundedCornerShape(12.dp), color = cardBg) {
         Column(Modifier.fillMaxWidth().onGloballyPositioned { placedTable[0] = it }.padding(bottom = 6.dp)) {
-            TableTopRow(table.rows.size, isCardView, { isCardView = it }, paperAccent, rowTextColor, onSkipTable)
+            TableTopRow(table.rows.size, isCardView, { isCardView = it }, paperAccent, rowTextColor, onSkipTable, onSeeOriginal)
             HorizontalDivider(color = lineColor.copy(alpha = 0.5f), modifier = Modifier.padding(bottom = 4.dp))
 
             if (!isCardView) BoxWithConstraints {
@@ -321,17 +324,17 @@ private fun NoteMark(sentences: IntRange, marks: ReaderCellMarks, color: Color, 
     }
 }
 
-/** How many rows, how to show them, and the way past the table. */
+/** How many rows, how to show them, the original, and the way past the table. Wraps where one line is too narrow. */
 @Composable
-private fun TableTopRow(rows: Int, cards: Boolean, onCards: (Boolean) -> Unit, accent: Color, ink: Color, onSkip: () -> Unit) {
+private fun TableTopRow(rows: Int, cards: Boolean, onCards: (Boolean) -> Unit, accent: Color, ink: Color, onSkip: () -> Unit, onSeeOriginal: (() -> Unit)?) {
     val scheme = MaterialTheme.colorScheme
-    Row(
+    FlowRow(
         Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 6.dp),
-        horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically
+        horizontalArrangement = Arrangement.SpaceBetween, verticalArrangement = Arrangement.spacedBy(6.dp), itemVerticalAlignment = Alignment.CenterVertically
     ) {
         Text(menuString(R.string.l10n_dynamic_152, localizedUiValue(rows)), style = MaterialTheme.typography.labelSmall,
             fontWeight = FontWeight.SemiBold, color = accent)
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp), itemVerticalAlignment = Alignment.CenterVertically) {
             Surface(shape = RoundedCornerShape(12.dp), color = scheme.surfaceVariant.copy(alpha = 0.5f)) {
                 Row(Modifier.padding(2.dp), verticalAlignment = Alignment.CenterVertically) {
                     for ((label, isCards) in listOf(R.string.ui_table_view_grid to false, R.string.ui_table_view_cards to true)) {
@@ -347,10 +350,17 @@ private fun TableTopRow(rows: Int, cards: Boolean, onCards: (Boolean) -> Unit, a
                     }
                 }
             }
-            Surface(shape = RoundedCornerShape(12.dp), color = scheme.primary.copy(alpha = 0.12f), modifier = Modifier.clickable { onSkip() }) {
-                Text(menuString(R.string.ui_skip_table), Modifier.padding(horizontal = 8.dp, vertical = 3.dp),
-                    style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Medium, color = accent)
-            }
+            if (onSeeOriginal != null) TableChip(R.string.ui_open_original, accent, menuString(R.string.picture_open_original), onSeeOriginal)
+            TableChip(R.string.ui_skip_table, accent, null, onSkip)
         }
+    }
+}
+
+@Composable
+private fun TableChip(label: Int, accent: Color, action: String?, onClick: () -> Unit) {
+    Surface(shape = RoundedCornerShape(12.dp), color = MaterialTheme.colorScheme.primary.copy(alpha = 0.12f),
+        modifier = Modifier.clickable(onClickLabel = action, role = Role.Button, onClick = onClick)) {
+        Text(menuString(label), Modifier.padding(horizontal = 8.dp, vertical = 3.dp),
+            style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Medium, color = accent)
     }
 }

@@ -191,6 +191,7 @@ internal fun ReaderPageItemView(
     /** The words of a note whose number was tapped, and the way to its place on the page. */
     onNoteTap: (String, () -> Unit) -> Unit = { _, _ -> },
     onOpenOriginal: () -> Unit = {},
+    onOpenOriginalTable: ((Int) -> Unit)? = null,
     /** The sentence of a search match that stands in a picture. */
     foundInPicture: Int? = null,
     addedPicture: Pair<Int, Int>? = null,
@@ -763,6 +764,7 @@ internal fun ReaderPageItemView(
                                                 onSkipTable = {
                                                     onSentenceClick(segment.sentenceEndIndexExclusive.coerceAtMost((document.chunks.size - 1).coerceAtLeast(0)))
                                                 },
+                                                onSeeOriginal = onOpenOriginalTable?.let { open -> { open(segment.sentenceStartIndex) } },
                                                 modifier = Modifier
                                                     .fillMaxWidth()
                                                     .onGloballyPositioned {
