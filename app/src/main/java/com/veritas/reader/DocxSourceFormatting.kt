@@ -10,6 +10,9 @@ data class DocxSourceFormat(val runs: List<DocxTextRun>, val alignment: String =
 internal fun Element.children(): List<Element> = (0 until childNodes.length).mapNotNull { childNodes.item(it) as? Element }
 internal val Element.local: String get() = tagName.substringAfter(':')
 internal fun Element.child(tag: String): Element? = children().firstOrNull { it.local == tag }
+/** Every element of this name below this one, in reading order. */
+internal fun Element.all(tag: String): List<Element> = children().flatMap { (if (it.local == tag) listOf(it) else emptyList()) + it.all(tag) }
+internal fun Element.first(tag: String): Element? = children().firstNotNullOfOrNull { if (it.local == tag) it else it.first(tag) }
 /** The attribute under its usual prefix, or without one as some writers leave it. */
 internal fun Element.attribute(name: String): String = getAttribute(name).ifEmpty { getAttribute(name.substringAfter(':')) }
 private fun Element.value(tag: String) = child(tag)?.getAttribute("w:val").orEmpty()

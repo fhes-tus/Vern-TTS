@@ -1,6 +1,5 @@
 package com.veritas.reader
 
-import java.util.Locale
 
 data class PptxImportOptions(
     val includeSpeakerNotes: Boolean = true,
@@ -8,7 +7,7 @@ data class PptxImportOptions(
     val ocrSlideImages: Boolean = true
 )
 
-data class PptxSlideContent(
+data class PptxSlideContent internal constructor(
     val number: Int,
     // Title paragraphs, plain (always rendered first, followed by a blank line).
     val titleLines: List<String>,
@@ -18,7 +17,8 @@ data class PptxSlideContent(
     val notesLines: List<String>,
     // Zip paths of images referenced by this slide (for optional OCR).
     val mediaPaths: List<String>,
-    val layout: PptxSlideLayout? = null
+    val layout: PptxSlideLayout? = null,
+    internal val placement: SlidePlacement? = null
 )
 
 data class PptxDeck(
@@ -39,10 +39,6 @@ object PptxExtractor {
     private val slidePathRegex = Regex("""^ppt/slides/slide(\d+)\.xml$""")
     private val notesPathRegex = Regex("""^ppt/notesSlides/notesSlide(\d+)\.xml$""")
     private val relsPathRegex = Regex("""^ppt/slides/_rels/slide(\d+)\.xml\.rels$""")
-    private val tagRegex = Regex("""<[^>]+>""")
-    private val relationshipRegex =
-        Regex("""<Relationship\b[^>]*Id="([^"]+)"[^>]*Target="([^"]+)"[^>]*/?>""")
-    private val embedRegex = Regex("""r:embed="([^"]+)"""")
     private val terminalPunctuation = setOf('.', '!', '?', ':', ';', ',')
 
     fun isPptxEntryName(name: String): Boolean = name == "ppt/presentation.xml"
@@ -66,7 +62,7 @@ object PptxExtractor {
         val slides = orderedNumbers.mapIndexed { index, sourceNumber ->
             val number = index + 1
             val xml = slideXml.getValue(sourceNumber)
-            val body = parseSlideBody(xml)
+            val slidePath = "ppt/slides/slide$sourceNumber.xml"
             // PowerPoint pairs notesSlideN with slideN by number.
             val notesNumber = PptxSlideLayoutParser.relatedNumber(relsXml[sourceNumber].orEmpty(), "notesSlides/notesSlide") ?: sourceNumber
             val notes = notesXml[notesNumber]?.let { parseNotesBody(it) }.orEmpty()
@@ -74,17 +70,22 @@ object PptxExtractor {
             fun relationshipXml(part: String?): String = part?.let {
                 sourceStyles[it.substringBeforeLast('/') + "/_rels/" + it.substringAfterLast('/') + ".rels"]
             }.orEmpty()
-            val layoutPath = PptxSlideLayoutParser.relatedPart("ppt/slides/slide$sourceNumber.xml", relsXml[sourceNumber].orEmpty(), "slideLayout")
+            val layoutPath = PptxSlideLayoutParser.relatedPart(slidePath, relsXml[sourceNumber].orEmpty(), "slideLayout")
             val masterPath = layoutPath?.let { PptxSlideLayoutParser.relatedPart(it, relationshipXml(it), "slideMaster") }
             val themePath = masterPath?.let { PptxSlideLayoutParser.relatedPart(it, relationshipXml(it), "theme") }
+            fun source(path: String?) = sourceStyles[path].orEmpty()
+            val placement = PptxPlacements.read(xml, relsXml[sourceNumber].orEmpty(), source(layoutPath), relationshipXml(layoutPath),
+                source(masterPath), relationshipXml(masterPath), presentationXml) { path -> try { sourceStyles[path] } catch (_: java.io.IOException) { null } }
+            val blocks = placement?.let { PptxPlacements.inReadingOrder(it.texts) }.orEmpty().flatMap { it.blocks }
             PptxSlideContent(
                 number = number,
-                titleLines = body.titleLines,
-                contentLines = body.contentLines,
+                titleLines = blocks.filterIsInstance<DocBlock.Title>().flatMap { it.text.lines() },
+                contentLines = lines(blocks.filterNot { it is DocBlock.Title }),
                 notesLines = notes,
                 mediaPaths = media,
                 layout = PptxSlideLayoutParser.parse(xml, relsXml[sourceNumber].orEmpty(), presentationXml,
-                    sourceStyles[themePath].orEmpty(), sourceStyles[masterPath].orEmpty(), sourceStyles[layoutPath].orEmpty())
+                    sourceStyles[themePath].orEmpty(), sourceStyles[masterPath].orEmpty(), sourceStyles[layoutPath].orEmpty()),
+                placement = placement
             )
         }
         return PptxDeck(slides = slides, slideCount = slides.size)
@@ -101,11 +102,15 @@ object PptxExtractor {
         autoPunctuate: Boolean = false
     ): String {
         val output = StringBuilder()
-        deck.slides.forEach { slide ->
+        val shown = deck.slides.filter { it.placement?.hidden != true }
+        for (run in SlideBuildUps.runs(shown.map(::parts))) {
+            // Of a slide that was saved several times while it built up, the last one holds everything. Only the notes differ.
+            val slide = shown[run.last]
+            val notes = run.flatMap { shown[it].notesLines }.distinct()
             val lines = buildList {
                 addAll(slide.titleLines)
                 if (slide.titleLines.isNotEmpty() &&
-                    (slide.contentLines.isNotEmpty() || slide.notesLines.isNotEmpty() ||
+                    (slide.contentLines.isNotEmpty() || notes.isNotEmpty() ||
                         ocrLinesBySlide[slide.number].orEmpty().isNotEmpty())
                 ) {
                     add("")
@@ -117,9 +122,9 @@ object PptxExtractor {
                         addAll(ocr)
                     }
                 }
-                if (slide.notesLines.isNotEmpty()) {
+                if (notes.isNotEmpty()) {
                     add("")
-                    slide.notesLines.forEachIndexed { index, line ->
+                    notes.forEachIndexed { index, line ->
                         add(if (index == 0) "Notes: $line" else line)
                     }
                 }
@@ -150,152 +155,22 @@ object PptxExtractor {
         return "$trimmed."
     }
 
-    // ── Slide XML parsing ────────────────────────────────────────────────────
+    private fun lines(blocks: List<DocBlock>): List<String> =
+        DocumentTextWriter.write(listOf(DocumentPage(1, blocks, tight = true))).lines().drop(1)
 
-    private class ShapeState {
-        var placeholderType: String? = null
-        var hasPlaceholder = false
-        val paragraphs = mutableListOf<Pair<Int, String>>() // level to text
-    }
+    /** What stands on a slide, one part for each paragraph, so a list that grows line by line is seen as growing. */
+    private fun parts(slide: PptxSlideContent): List<SlidePart> = slide.placement?.let { placement ->
+        placement.texts.flatMap { text -> text.blocks.map { SlidePart(text.box ?: SlideBox.WHOLE, it.toString()) } } +
+            placement.pictures.filterNot { it.inherited }.map { SlidePart(it.box, it.path) }
+    }.orEmpty()
 
-    private data class SlideBody(
-        val titleLines: List<String>,
-        val contentLines: List<String>
-    )
-
-    private fun parseSlideBody(xml: String): SlideBody {
-        val titleLines = mutableListOf<String>()
-        val contentLines = mutableListOf<String>()
-
-        var shape: ShapeState? = null
-        var inTable = false
-        var paragraphLevel = 0
-        val paragraphBuffer = StringBuilder()
-        val cellBuffer = StringBuilder()
-        val rowCells = mutableListOf<String>()
-        var inTextRun = false
-
-        fun flushShape(state: ShapeState) {
-            val type = state.placeholderType?.lowercase(Locale.US)
-            val isTitle = type == "title" || type == "ctrtitle"
-            // Bullets only for list-style placeholders; free text boxes and
-            // subtitles stay plain so captions don't grow fake bullets.
-            val bulleted = state.hasPlaceholder && !isTitle && type != "subtitle"
-            state.paragraphs.forEach { (level, text) ->
-                text.split('\n').map { it.trim() }.filter { it.isNotBlank() }
-                    .forEachIndexed { lineIndex, line ->
-                        when {
-                            isTitle -> titleLines.add(line)
-                            bulleted && lineIndex == 0 && level <= 0 -> contentLines.add("• $line")
-                            bulleted && lineIndex == 0 -> contentLines.add("  ◦ $line")
-                            bulleted -> contentLines.add("  $line")
-                            else -> contentLines.add(line)
-                        }
-                    }
-            }
-        }
-
-        var cursor = 0
-        for (match in tagRegex.findAll(xml)) {
-            val text = xml.substring(cursor, match.range.first)
-            if (inTextRun && text.isNotEmpty()) {
-                if (inTable) cellBuffer.append(decodeXmlEntities(text))
-                else paragraphBuffer.append(decodeXmlEntities(text))
-            }
-            cursor = match.range.last + 1
-
-            val tag = match.value
-            val selfClosing = tag.endsWith("/>")
-            val closing = tag.startsWith("</")
-            val name = tag.trimStart('<', '/').substringBefore('>').substringBefore(' ')
-                .substringBefore('/').substringAfter(':').lowercase(Locale.US)
-
-            when {
-                name == "t" && !closing -> if (!selfClosing) inTextRun = true
-                name == "t" && closing -> inTextRun = false
-                name == "sp" && !closing && !selfClosing -> shape = ShapeState()
-                name == "sp" && closing -> {
-                    shape?.let { flushShape(it) }
-                    shape = null
-                }
-                name == "ph" && !closing -> {
-                    shape?.let {
-                        it.hasPlaceholder = true
-                        it.placeholderType = attributeValue(tag, "type") ?: it.placeholderType
-                    }
-                }
-                name == "ppr" && !closing ->
-                    paragraphLevel = attributeValue(tag, "lvl")?.toIntOrNull() ?: 0
-                name == "p" && !closing && !selfClosing -> {
-                    paragraphLevel = 0
-                    paragraphBuffer.clear()
-                }
-                name == "p" && closing -> {
-                    val paragraph = paragraphBuffer.toString().trim('\n')
-                    if (inTable) {
-                        if (paragraph.isNotBlank()) {
-                            if (cellBuffer.isNotBlank()) cellBuffer.append(' ')
-                            cellBuffer.append(paragraph.replace('\n', ' ').trim())
-                        }
-                    } else if (paragraph.isNotBlank()) {
-                        (shape ?: ShapeState().also { shape = it })
-                            .paragraphs.add(paragraphLevel to paragraph)
-                    }
-                    paragraphBuffer.clear()
-                }
-                name == "br" -> if (inTable) cellBuffer.append(' ') else paragraphBuffer.append('\n')
-                name == "tbl" && !closing -> inTable = true
-                name == "tbl" && closing -> inTable = false
-                name == "tc" && !closing && !selfClosing -> cellBuffer.clear()
-                name == "tc" && closing -> {
-                    rowCells.add(cellBuffer.toString().trim())
-                    cellBuffer.clear()
-                }
-                name == "tr" && !closing && !selfClosing -> rowCells.clear()
-                name == "tr" && closing -> {
-                    if (rowCells.any { it.isNotBlank() }) {
-                        val row = "| " + rowCells.joinToString(" | ") { it.trim().replace('\n', ' ') } + " |"
-                        contentLines.add(row)
-                    }
-                    rowCells.clear()
-                }
-            }
-        }
-        // Unclosed shape (malformed XML) — keep whatever was collected.
-        shape?.let { flushShape(it) }
-        return SlideBody(titleLines, contentLines)
-    }
-
-    private fun parseNotesBody(xml: String): List<String> {
-        // Notes pages contain slide-image, slide-number, and date placeholders too;
-        // only the "body" placeholder holds the presenter's notes.
-        val body = parseSlideBody(xml)
-        val skipMarkers = listOf(Regex("""^\d+$"""))
-        return (body.titleLines + body.contentLines)
-            .map { it.removePrefix("• ").removePrefix("  ◦ ").trim() }
-            .filter { line -> line.isNotBlank() && skipMarkers.none { it.matches(line) } }
-    }
+    /** Only the body placeholder of a notes page holds the presenter's notes. */
+    private fun parseNotesBody(xml: String): List<String> =
+        PptxPlacements.read(xml, "", "", "", "", "", "")?.texts.orEmpty().filter { it.role != "title" }.flatMap { it.blocks }
+            .flatMap { block -> when (block) { is DocBlock.ListItem -> block.text.lines(); is DocBlock.Paragraph -> block.text.lines(); else -> emptyList() } }
+            .filter { line -> line.isNotBlank() && !line.all { it.isDigit() } }
 
     private fun resolveMediaPaths(slideXml: String, relsXml: String?): List<String> {
         return PptxSlideLayoutParser.embeddedMediaPaths(slideXml, relsXml.orEmpty())
-    }
-
-    private fun attributeValue(tag: String, attribute: String): String? =
-        Regex("""\b$attribute="([^"]*)"""").find(tag)?.groupValues?.get(1)
-
-    private fun decodeXmlEntities(text: String): String {
-        if (!text.contains('&')) return text
-        return text
-            .replace("&lt;", "<")
-            .replace("&gt;", ">")
-            .replace("&quot;", "\"")
-            .replace("&apos;", "'")
-            .replace(Regex("""&#x([0-9a-fA-F]+);""")) { m ->
-                m.groupValues[1].toIntOrNull(16)?.let { String(Character.toChars(it)) } ?: m.value
-            }
-            .replace(Regex("""&#(\d+);""")) { m ->
-                m.groupValues[1].toIntOrNull()?.let { String(Character.toChars(it)) } ?: m.value
-            }
-            .replace("&amp;", "&")
     }
 }

@@ -182,4 +182,71 @@ class PptxExtractorTest {
         assertTrue(text.contains("Text inside a screenshot"))
         assertTrue(text.indexOf("Shot") < text.indexOf("Text inside a screenshot"))
     }
+
+    // ── What a slide holds ───────────────────────────────────────────────────
+
+    private fun textOf(vararg entries: Pair<String, String>): String =
+        PptxExtractor.renderDeckText(PptxExtractor.parseDeck(buildPptx(mapOf(*entries)), true))
+    private fun shape(paragraphs: String, ph: String = "") =
+        """<p:sp><p:nvSpPr><p:nvPr>$ph</p:nvPr></p:nvSpPr><p:txBody>$paragraphs</p:txBody></p:sp>"""
+    private fun run(text: String, properties: String = "") = "<a:r>$properties<a:t>$text</a:t></a:r>"
+
+    @Test
+    fun `slide numbers dates and footers are left out`() {
+        val furniture = listOf("sldNum" to "4", "dt" to "12 May", "ftr" to "Unit 3").joinToString("") { (type, text) ->
+            shape("<a:p>${run(text)}</a:p>", """<p:ph type="$type"/>""") }
+        assertEquals("[[VERITAS_PAGE:1]]\nHeat", textOf("ppt/slides/slide1.xml" to slideXml(titleShape("Heat") + furniture)))
+    }
+
+    @Test
+    fun `a hidden slide is not read and the others keep their numbers`() {
+        val deck = PptxExtractor.parseDeck(buildPptx(mapOf("ppt/slides/slide1.xml" to slideXml(titleShape("One")),
+            "ppt/slides/slide2.xml" to slideXml(titleShape("Two")).replace("<p:sld ", """<p:sld show="0" """),
+            "ppt/slides/slide3.xml" to slideXml(titleShape("Three")))), true)
+        assertEquals("[[VERITAS_PAGE:1]]\nOne\n\n[[VERITAS_PAGE:3]]\nThree", PptxExtractor.renderDeckText(deck))
+        assertEquals(3, deck.slideCount)
+    }
+
+    @Test
+    fun `a slide that builds up is read once with all its notes`() {
+        val entries = (1..3).associate { n -> "ppt/slides/slide$n.xml" to slideXml(titleShape("Pump") + (1..n).joinToString("") { plainTextBox("Step $it") }) } +
+            mapOf("ppt/notesSlides/notesSlide1.xml" to slideXml(bodyShape(0 to "Say this.")), "ppt/notesSlides/notesSlide3.xml" to slideXml(bodyShape(0 to "Then that.")))
+        val deck = PptxExtractor.parseDeck(buildPptx(entries), true)
+        assertEquals("[[VERITAS_PAGE:3]]\nPump\n\nStep 1\nStep 2\nStep 3\n\nNotes: Say this.\nThen that.", PptxExtractor.renderDeckText(deck))
+        assertEquals(3, deck.slideCount)
+    }
+
+    @Test
+    fun `cells powers and automatic numbers keep their meaning`() {
+        val table = "<p:graphicFrame><a:tbl><a:tr><a:tc><a:txBody><a:p>${run("2026")}</a:p><a:p>${run("DATE")}</a:p></a:txBody></a:tc></a:tr></a:tbl></p:graphicFrame>"
+        val power = shape("<a:p>${run("10")}${run("8", """<a:rPr baseline="30000"/>""")}</a:p>")
+        val numbered = shape(listOf("Weigh", "Heat").joinToString("") { """<a:p><a:pPr><a:buAutoNum type="arabicPeriod"/></a:pPr>${run(it)}</a:p>""" })
+        val text = textOf("ppt/slides/slide1.xml" to slideXml(table + power + numbered))
+        assertTrue(text, text.contains("| 2026; DATE |") && text.contains("10⁸") && text.contains("1. Weigh\n2. Heat"))
+    }
+
+    @Test
+    fun `the words of SmartArt are read as a list`() {
+        val data = """<dgm:dataModel xmlns:dgm="d" xmlns:a="a"><dgm:ptLst><dgm:pt modelId="0" type="doc"/>
+            <dgm:pt modelId="1"><dgm:t><a:p>${run("Plan")}</a:p></dgm:t></dgm:pt><dgm:pt modelId="2"><dgm:t><a:p>${run("Build")}</a:p></dgm:t></dgm:pt>
+            <dgm:pt modelId="9" type="sibTrans"><dgm:t><a:p>${run("arrow")}</a:p></dgm:t></dgm:pt></dgm:ptLst>
+            <dgm:cxnLst><dgm:cxn srcId="0" destId="2" srcOrd="1"/><dgm:cxn srcId="0" destId="1" srcOrd="0"/></dgm:cxnLst></dgm:dataModel>"""
+        val text = textOf("ppt/slides/slide1.xml" to slideXml("""<p:graphicFrame><a:graphic><dgm:relIds r:dm="rId3"/></a:graphic></p:graphicFrame>""")
+            .replace("xmlns:p", "xmlns:dgm=\"d\" xmlns:r=\"r\" xmlns:p"),
+            "ppt/slides/_rels/slide1.xml.rels" to """<Relationships><Relationship Id="rId3" Target="../diagrams/data1.xml"/></Relationships>""",
+            "ppt/diagrams/data1.xml" to data)
+        assertEquals("[[VERITAS_PAGE:1]]\n• Plan\n• Build", text)
+    }
+
+    @Test
+    fun `a chart is read as its title and its values`() {
+        fun points(tag: String, vararg values: String) = "<c:$tag><c:strRef><c:strCache>" + values.mapIndexed { i, v -> """<c:pt idx="$i"><c:v>$v</c:v></c:pt>""" }.joinToString("") + "</c:strCache></c:strRef></c:$tag>"
+        fun title(text: String) = "<c:title><c:tx><c:rich><a:p>${run(text)}</a:p></c:rich></c:tx></c:title>"
+        val chart = """<c:chartSpace xmlns:c="c" xmlns:a="a"><c:chart>${title("Yield")}<c:plotArea><c:barChart><c:ser>${points("tx", "2025")}${points("cat", "May", "June")}${points("val", "3.5", "0.30000000000000004")}</c:ser></c:barChart>
+            <c:catAx>${title("Month")}</c:catAx></c:plotArea></c:chart></c:chartSpace>"""
+        val text = textOf("ppt/slides/slide1.xml" to slideXml("""<p:graphicFrame><a:graphic><c:chart r:id="rId3"/></a:graphic></p:graphicFrame>""").replace("xmlns:p", "xmlns:c=\"c\" xmlns:p"),
+            "ppt/slides/_rels/slide1.xml.rels" to """<Relationships><Relationship Id="rId3" Target="../charts/chart1.xml"/></Relationships>""",
+            "ppt/charts/chart1.xml" to chart)
+        assertEquals("[[VERITAS_PAGE:1]]\nYield\n\n| Month | 2025 |\n| --- | --- |\n| May | 3.5 |\n| June | 0.3 |", text)
+    }
 }
