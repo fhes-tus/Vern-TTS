@@ -28,7 +28,6 @@ import androidx.compose.foundation.layout.displayCutout
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsIgnoringVisibility
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
@@ -38,9 +37,6 @@ import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.gestures.detectTransformGestures
-import androidx.compose.foundation.layout.statusBarsPadding
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
@@ -68,7 +64,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.asImageBitmap
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.PointerEventPass
@@ -84,8 +79,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
-import androidx.compose.ui.window.DialogProperties
-import com.veritas.reader.VernDialog as Dialog
 import com.veritas.reader.AnnotationPill
 import com.veritas.reader.AnnotationType
 import com.veritas.reader.CoverExtractor
@@ -196,7 +189,8 @@ internal fun ReaderPageItemView(
     onScrollPages: (Float) -> Unit = {},
     onLinkTap: (com.veritas.reader.PageLink) -> Unit = {},
     /** The words of a note whose number was tapped, and the way to its place on the page. */
-    onNoteTap: (String, () -> Unit) -> Unit = { _, _ -> }
+    onNoteTap: (String, () -> Unit) -> Unit = { _, _ -> },
+    onOpenOriginal: () -> Unit = {}
 ) {
     val context = LocalContext.current
     val haptics = LocalHapticFeedback.current
@@ -226,13 +220,14 @@ internal fun ReaderPageItemView(
                     ?: com.veritas.reader.DocumentPageMedia(emptyList())
             )
         }
-        val pageBitmaps = pageMedia.bitmaps
         var inlineFollowingTexts by remember(document.id, pageNumber) { mutableStateOf(pageMedia.followingTexts) }
         var pageMediaReady by remember(document.id, pageNumber) {
-            mutableStateOf(DocumentPageImageLoader.getCachedPageImages(document.id.orEmpty(), pageNumber) != null)
+            // Only a page that has a place for a picture, or may get one in the middle of its text, waits for them.
+            mutableStateOf(document.sourceLabel != "PDF" && "[[VERITAS_IMAGE:" !in pageItem.text ||
+                DocumentPageImageLoader.getCachedPageMedia(document.id.orEmpty(), pageNumber) != null)
         }
         LaunchedEffect(document.id, pageNumber) {
-            if (!pageMediaReady) {
+            if (!pageMediaReady || pageMedia.pictures.isEmpty()) {
                 try {
                     coroutineScope {
                         val loading = async { DocumentPageImageLoader.loadPageMedia(context, docRepository, document.id.orEmpty(), pageNumber) }
@@ -288,7 +283,7 @@ internal fun ReaderPageItemView(
             InlineIllustrationPlanner.anchors(part, inlineFollowingTexts)
         }
         val placedImageIndexes = imageAnchors.map { it.imageIndex }.toSet()
-        val unplacedBitmaps = pageBitmaps.filterIndexed { index, _ -> index !in placedImageIndexes }.filterNotNull()
+        val unplacedPictures = pageMedia.pictures.indices.filter { it !in placedImageIndexes && pageMedia.pictures[it].bitmap != null }
 
         val layoutDirection = LocalLayoutDirection.current
         val horizontalCutoutValues = WindowInsets.displayCutout.only(WindowInsetsSides.Horizontal).asPaddingValues()
@@ -642,13 +637,17 @@ internal fun ReaderPageItemView(
                                 ReaderCellMarks(bookmarkedSentences, annotations.filter { it.type == AnnotationType.NOTE }.map { it.chunkIndex }.toSet(),
                                     searchMatches.toSet(), searchMatches.getOrNull(searchCursor), state.searchQuery.trim(), selectedSentences)
                             }
+                            val pagePicture: @Composable (Int, String?, (() -> Unit)?) -> Unit = { index, caption, onTap ->
+                                ReaderPicture(pageMedia.pictures.getOrNull(index), index + 1, pageMedia.pictures.size, caption, canvasBg.luminance() < .5f,
+                                    loadFull = { DocumentPageImageLoader.loadFullPicture(context, docRepository, document.id.orEmpty(), pageNumber, index) },
+                                    onOpenOriginal = onOpenOriginal, onTap = onTap)
+                            }
                             segments.take(shownSegments).forEach { segment ->
                                 androidx.compose.runtime.key(segment.segmentIndex, segment::class) {
                                     when (segment) {
-                                        is PageContentSegment.Image -> ReaderInlineIllustration(
-                                            pageBitmaps.getOrNull(segment.imageIndex), segment.imageIndex,
-                                            onTap = onSentenceTap?.let { tap -> { sentenceBeside(segments, segment.segmentIndex)?.let(tap) } }
-                                        )
+                                        is PageContentSegment.Image -> pagePicture(segment.imageIndex,
+                                            (segments.getOrNull(segment.segmentIndex + 1) as? PageContentSegment.Prose)?.subPart?.text,
+                                            onSentenceTap?.let { tap -> { sentenceBeside(segments, segment.segmentIndex)?.let(tap) } })
                                         is PageContentSegment.Prose -> {
                                             ReaderProseBlock(
                                                 subPart = segment.subPart,
@@ -741,34 +740,7 @@ internal fun ReaderPageItemView(
                                 }
                             }
 
-                            if (unplacedBitmaps.isNotEmpty()) {
-                                unplacedBitmaps.forEachIndexed { imgIdx, bmp ->
-                                    var expanded by remember { mutableStateOf(false) }
-                                    if (expanded) {
-                                        ReaderImageViewerDialog(bitmap = bmp, onDismiss = { expanded = false })
-                                    }
-                                    Spacer(modifier = Modifier.height(14.dp))
-                                    Box(
-                                        modifier = Modifier
-                                            .fillMaxWidth()
-                                            .clip(RoundedCornerShape(12.dp))
-                                            .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.35f))
-                                            .clickable { expanded = true }
-                                            .padding(vertical = 4.dp),
-                                        contentAlignment = Alignment.Center
-                                    ) {
-                                        androidx.compose.foundation.Image(
-                                            bitmap = bmp.asImageBitmap(),
-                                            contentDescription = "Illustration ${imgIdx + 1}",
-                                            modifier = Modifier
-                                                .fillMaxWidth()
-                                                .heightIn(max = 320.dp),
-                                            contentScale = androidx.compose.ui.layout.ContentScale.Fit
-                                        )
-                                    }
-                                    Spacer(modifier = Modifier.height(14.dp))
-                                }
-                            }
+                            unplacedPictures.forEach { pagePicture(it, null, null) }
 
                             if (!note?.note.isNullOrBlank()) {
                                 Spacer(modifier = Modifier.height(10.dp))
@@ -812,115 +784,6 @@ internal fun ReaderPageItemView(
                     }
                 }
             }
-        }
-    }
-}
-
-@Composable
-internal fun ReaderImageViewerDialog(
-    bitmap: android.graphics.Bitmap,
-    onDismiss: () -> Unit
-) {
-    var scale by remember { mutableFloatStateOf(1f) }
-    var offsetX by remember { mutableFloatStateOf(0f) }
-    var offsetY by remember { mutableFloatStateOf(0f) }
-
-    Dialog(
-        onDismissRequest = onDismiss,
-        properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)
-    ) {
-        VernDialogBars(Color.Black)
-        Box(
-            modifier = Modifier
-                .fillMaxSize()
-                .background(Color.Black.copy(alpha = 0.95f))
-        ) {
-            androidx.compose.foundation.Image(
-                bitmap = bitmap.asImageBitmap(),
-                contentDescription = com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.l10n_full_view_image),
-                contentScale = androidx.compose.ui.layout.ContentScale.Fit,
-                modifier = Modifier
-                    .fillMaxSize()
-                    .pointerInput(Unit) {
-                        detectTransformGestures { _, pan, zoom, _ ->
-                            scale = (scale * zoom).coerceIn(0.8f, 5f)
-                            if (scale > 1f) {
-                                offsetX += pan.x
-                                offsetY += pan.y
-                            } else {
-                                offsetX = 0f
-                                offsetY = 0f
-                            }
-                        }
-                    }
-                    .graphicsLayer(
-                        scaleX = scale,
-                        scaleY = scale,
-                        translationX = offsetX,
-                        translationY = offsetY
-                    )
-            )
-
-            // Top control bar with close button
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .statusBarsPadding()
-                    .padding(horizontal = 16.dp, vertical = 12.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.End
-            ) {
-                IconButton(
-                    onClick = onDismiss,
-                    modifier = Modifier
-                        .background(Color.Black.copy(alpha = 0.6f), CircleShape)
-                        .size(40.dp)
-                ) {
-                    Icon(
-                        Icons.Filled.Close,
-                        contentDescription = com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.ui_close),
-                        tint = Color.White
-                    )
-                }
-            }
-        }
-    }
-}
-
-@Composable
-internal fun ReaderInlineIllustration(bitmap: android.graphics.Bitmap?, imageIndex: Int, onTap: (() -> Unit)? = null) {
-    var expanded by remember { mutableStateOf(false) }
-    if (expanded && bitmap != null) {
-        ReaderImageViewerDialog(bitmap = bitmap, onDismiss = { expanded = false })
-    }
-    // The frame exists before decoding and keeps the same height afterwards.
-    Box(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(vertical = 10.dp)
-            .height(280.dp)
-            .clip(RoundedCornerShape(12.dp))
-            .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.35f))
-            .then(if (bitmap != null || onTap != null) Modifier.clickable { if (onTap != null) onTap() else expanded = true } else Modifier),
-        contentAlignment = Alignment.Center
-    ) {
-        if (bitmap != null) {
-            androidx.compose.foundation.Image(
-                bitmap = bitmap.asImageBitmap(),
-                contentDescription = "Illustration ${imageIndex + 1}",
-                modifier = Modifier
-                    .fillMaxSize()
-                    .padding(6.dp),
-                contentScale = androidx.compose.ui.layout.ContentScale.Fit
-            )
-        } else {
-            Text(
-                com.veritas.reader.ui.screens.menuString(
-                    com.veritas.reader.R.string.l10n_dynamic_151,
-                    com.veritas.reader.ui.screens.localizedUiValue(imageIndex + 1)
-                ),
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
         }
     }
 }

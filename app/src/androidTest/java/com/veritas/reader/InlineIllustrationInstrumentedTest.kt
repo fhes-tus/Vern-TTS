@@ -20,7 +20,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.assertIsDisplayed
-import com.veritas.reader.ui.screens.ReaderInlineIllustration
+import com.veritas.reader.ui.screens.ReaderPicture
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 import org.junit.Assert.*
@@ -30,7 +30,7 @@ import org.junit.Test
 class InlineIllustrationInstrumentedTest {
     @get:Rule val rule = createComposeRule()
     @Test fun delayedBitmapDoesNotMoveThePageOrScrollPosition() {
-        val decoded = mutableStateOf<Bitmap?>(null)
+        val decoded = mutableStateOf<PagePicture?>(null)
         lateinit var pager: PagerState
         lateinit var scroll: ScrollState
         lateinit var scope: CoroutineScope
@@ -44,7 +44,7 @@ class InlineIllustrationInstrumentedTest {
                     Column(Modifier.fillMaxSize().verticalScroll(pageScroll)) {
                         Text("Before the illustration on page $page")
                         Spacer(Modifier.height(220.dp))
-                        ReaderInlineIllustration(decoded.value, 0)
+                        ReaderPicture(decoded.value, 1, 1, null, false, { null }, {})
                         Text("After the illustration on page $page")
                         Spacer(Modifier.height(600.dp))
                     }
@@ -57,13 +57,13 @@ class InlineIllustrationInstrumentedTest {
         rule.runOnIdle {
             before = scroll.value
             assertEquals(1, pager.settledPage)
-            decoded.value = Bitmap.createBitmap(200, 120, Bitmap.Config.ARGB_8888)
+            decoded.value = PagePicture(Bitmap.createBitmap(200, 120, Bitmap.Config.ARGB_8888), 200, 120, "")
         }
         rule.waitForIdle()
         rule.runOnIdle {
             assertEquals(1, pager.settledPage)
             assertEquals(before, scroll.value)
         }
-        rule.onNodeWithContentDescription("Illustration 1").assertIsDisplayed()
+        rule.onNodeWithContentDescription("Picture 1 of 1").assertIsDisplayed()
     }
 }

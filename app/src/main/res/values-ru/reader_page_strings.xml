@@ -33,4 +33,8 @@
     <string name="refresh_text_same">"Текст уже обновлён."</string>
     <string name="refresh_text_failed">"Не удалось прочитать текст заново. Ничего не изменилось."</string>
     <string name="refresh_text_done">"Используется новый текст."</string>
+    <string name="picture_not_here">"Это изображение нельзя показать здесь."</string>
+    <string name="picture_damaged">"Это изображение повреждено."</string>
+    <string name="picture_open_original">"Открыть исходный вид"</string>
+    <string name="picture_number">"Изображение %1$d из %2$d"</string>
 </resources>

@@ -224,7 +224,7 @@
     <string name="l10n_dynamic_148">"경기: %1$s"</string>
     <string name="l10n_dynamic_149">"단면도: %1$s"</string>
     <string name="l10n_dynamic_150">"의논문 %1$s 의 의 %2$s"</string>
-    <string name="l10n_dynamic_151">"의논문 %1$s"</string>
+    <string name="l10n_dynamic_151">"그림 %1$s"</string>
     <string name="l10n_dynamic_152">"테이블 • %1$s 행"</string>
     <string name="l10n_dynamic_159">"%1$s 완료"</string>
     <string name="l10n_dynamic_161">"· 마지막으로 %1$s"</string>
@@ -736,7 +736,7 @@
     <string name="ui_open_in_player" formatted="false">"의정부"</string>
     <string name="ui_open_library" formatted="false">"본문 바로가기"</string>
     <string name="ui_open_link" formatted="false">"링크를"</string>
-    <string name="ui_open_original" formatted="false">"의논하기"</string>
+    <string name="ui_open_original" formatted="false">"원본 열기"</string>
     <string name="ui_open_source_licenses" formatted="false">"오픈 소스 라이센스"</string>
     <string name="ui_opening_document" formatted="false">"문서 열기 …"</string>
     <string name="ui_opening_folder" formatted="false">"폴더 열기."</string>
@@ -745,7 +745,7 @@
     <string name="ui_original_document_view_is_unavailable" formatted="false">"원본 문서보기는 사용할 수 없습니다"</string>
     <string name="ui_original_passage" formatted="false">"원문"</string>
     <string name="ui_original_pdf_navigation" formatted="false">"PDF 버전"</string>
-    <string name="ui_original_view" formatted="false">"의 인기"</string>
+    <string name="ui_original_view" formatted="false">"원본 보기"</string>
     <string name="ui_others" formatted="false">"기타"</string>
     <string name="ui_outline" formatted="false">"의 특징"</string>
     <string name="ui_page_navigation" formatted="false">"관련 기사"</string>

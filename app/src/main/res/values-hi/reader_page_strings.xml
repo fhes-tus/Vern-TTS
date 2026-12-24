@@ -33,4 +33,8 @@
     <string name="refresh_text_same">"पाठ पहले से ताज़ा है।"</string>
     <string name="refresh_text_failed">"पाठ फिर से नहीं पढ़ा जा सका। कुछ नहीं बदला गया।"</string>
     <string name="refresh_text_done">"अब नया पाठ इस्तेमाल हो रहा है।"</string>
+    <string name="picture_not_here">"यह चित्र यहाँ नहीं दिखाया जा सकता।"</string>
+    <string name="picture_damaged">"यह चित्र ख़राब है।"</string>
+    <string name="picture_open_original">"मूल दृश्य खोलें"</string>
+    <string name="picture_number">"चित्र %1$d / %2$d"</string>
 </resources>

@@ -11,16 +11,17 @@ import com.tom_roush.pdfbox.pdmodel.PDPage
 import com.tom_roush.pdfbox.pdmodel.graphics.image.PDImage
 import com.tom_roush.pdfbox.text.PDFTextStripperByArea
 
-internal data class PdfIllustration(val bitmap: Bitmap, val followingText: String?)
+/** [width] and [height] are the size of the picture in the file; [bitmap] can be smaller. */
+internal data class PdfIllustration(val bitmap: Bitmap, val followingText: String?, val width: Int, val height: Int)
 
 /** Use drawn image positions (including Form XObjects), not resource enumeration order. */
-internal class PdfIllustrationExtractor(private val sourcePage: PDPage, columnLayout: () -> PdfColumnLayout?) : PDFGraphicsStreamEngine(sourcePage) {
+internal class PdfIllustrationExtractor(private val sourcePage: PDPage, private val longest: Int, private val only: Int?, columnLayout: () -> PdfColumnLayout?) : PDFGraphicsStreamEngine(sourcePage) {
     private val columns by lazy(columnLayout)
     val illustrations = mutableListOf<PdfIllustration>()
+    private var found = 0
     private var point = PointF()
     override fun drawImage(image: PDImage) {
-        if (illustrations.size >= 3 || image.width < 80 || image.height < 80 ||
-            image.width.toLong() * image.height > 4_000_000L) return
+        if (found >= MOST || image.width < 80 || image.height < 80) return
         // Rotation/crop geometry needs its own transform; retain a bottom illustration
         // rather than inventing an inline anchor for these pages.
         val box = sourcePage.cropBox
@@ -32,10 +33,11 @@ internal class PdfIllustrationExtractor(private val sourcePage: PDPage, columnLa
         val bottom = box.upperRightY - corners.minOf { it.y }
         val top = box.upperRightY - corners.maxOf { it.y }
         if (right - left < 30f || bottom - top < 30f) return
-        val bitmap = image.image ?: return
-        val ratio = minOf(1f, 720f / bitmap.width, 720f / bitmap.height)
-        val scaled = if (ratio < 1f) Bitmap.createScaledBitmap(bitmap,
-            (bitmap.width * ratio).toInt().coerceAtLeast(1), (bitmap.height * ratio).toInt().coerceAtLeast(1), true).also { bitmap.recycle() } else bitmap
+        // A scan of the whole page under its own words is no illustration; small ones were always shown.
+        if (right - left > box.width * .9f && bottom - top > box.height * .9f && image.width.toLong() * image.height > 4_000_000L) return
+        if (found++ != (only ?: found - 1)) return
+        val step = (maxOf(image.width, image.height) + longest - 1) / longest
+        val bitmap = image.getImage(null, step.coerceAtLeast(1)) ?: return
         val following = if (sourcePage.rotation == 0 && bottom < box.height - 12f) {
             val columns = this.columns
             val center = (left + right) / 2f
@@ -48,7 +50,7 @@ internal class PdfIllustrationExtractor(private val sourcePage: PDPage, columnLa
             stripper.extractRegions(sourcePage)
             stripper.getTextForRegion("after").lineSequence().map { it.trim() }.firstOrNull { it.length >= 12 }
         } else null
-        illustrations.add(PdfIllustration(scaled, following))
+        illustrations.add(PdfIllustration(bitmap, following, image.width, image.height))
     }
     override fun appendRectangle(p0: PointF, p1: PointF, p2: PointF, p3: PointF) { point = p0 }
     override fun clip(windingRule: Path.FillType) {}
@@ -64,10 +66,13 @@ internal class PdfIllustrationExtractor(private val sourcePage: PDPage, columnLa
     override fun shadingFill(shadingName: COSName) {}
 
     companion object {
-        fun extract(document: PDDocument, pageNumber: Int): List<PdfIllustration> {
+        private const val MOST = 12
+
+        /** The pictures of a page, at most [longest] pixels long, or only picture [only] of them. */
+        fun extract(document: PDDocument, pageNumber: Int, longest: Int = 720, only: Int? = null): List<PdfIllustration> {
             val page = document.getPage(pageNumber - 1)
             val box = page.cropBox
-            return PdfIllustrationExtractor(page) {
+            return PdfIllustrationExtractor(page, longest, only) {
                 if (page.rotation == 0) {
                     val probe = PdfLayoutProbeStripper.extract(document, pageNumber)
                     PdfColumnDetector.detect(probe.segments, box.width, box.height)

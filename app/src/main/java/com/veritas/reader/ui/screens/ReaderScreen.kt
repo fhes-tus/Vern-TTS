@@ -553,9 +553,7 @@ fun ReaderScreen(
         ).distinct()
         withContext(Dispatchers.IO) {
             for (pageNum in pagesToPrefetch) {
-                if (DocumentPageImageLoader.getCachedPageImages(document.id.orEmpty(), pageNum) == null) {
-                    DocumentPageImageLoader.loadPageImages(context, docRepository, document.id.orEmpty(), pageNum)
-                }
+                DocumentPageImageLoader.loadPageMedia(context, docRepository, document.id.orEmpty(), pageNum)
             }
         }
     }
@@ -767,6 +765,7 @@ fun ReaderScreen(
                                     bottomBarVisible = effectiveBottomBarVisible,
                                     onLinkTap = { askedLink = it },
                                     onNoteTap = { words, goTo -> shownNote = words to goTo },
+                                    onOpenOriginal = onOpenCanvas,
                                     onToggleBars = {
                                         if (shownNote != null) shownNote = null
                                         else if (isCollapsible) {

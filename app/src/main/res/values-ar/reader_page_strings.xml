@@ -33,4 +33,8 @@
     <string name="refresh_text_same">"النص محدَّث بالفعل."</string>
     <string name="refresh_text_failed">"تعذرت قراءة النص من جديد. لم يتغير شيء."</string>
     <string name="refresh_text_done">"النص الجديد قيد الاستخدام الآن."</string>
+    <string name="picture_not_here">"لا يمكن عرض هذه الصورة هنا."</string>
+    <string name="picture_damaged">"هذه الصورة تالفة."</string>
+    <string name="picture_open_original">"فتح العرض الأصلي"</string>
+    <string name="picture_number">"الصورة %1$d من %2$d"</string>
 </resources>

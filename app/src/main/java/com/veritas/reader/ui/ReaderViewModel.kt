@@ -721,12 +721,12 @@ class ReaderViewModel(application: Application) : AndroidViewModel(application) 
                         kotlinx.coroutines.delay(600L)
                         val model = ReaderTextModelCache.get(latestMetadata.id, readerDocument.rawText, readerDocument.pageCount)
                         val startPage = model.sentences.getOrNull(targetIndex)?.pageNumber ?: 1
-                        DocumentPageImageLoader.loadPageImages(getApplication(), repository, latestMetadata.id, startPage)
+                        DocumentPageImageLoader.loadPageMedia(getApplication(), repository, latestMetadata.id, startPage)
                         kotlinx.coroutines.delay(1200L)
                         if (startPage > 1) {
-                            DocumentPageImageLoader.loadPageImages(getApplication(), repository, latestMetadata.id, startPage - 1)
+                            DocumentPageImageLoader.loadPageMedia(getApplication(), repository, latestMetadata.id, startPage - 1)
                         }
-                        DocumentPageImageLoader.loadPageImages(getApplication(), repository, latestMetadata.id, startPage + 1)
+                        DocumentPageImageLoader.loadPageMedia(getApplication(), repository, latestMetadata.id, startPage + 1)
                     }
                 }
             } catch (cancelled: CancellationException) {

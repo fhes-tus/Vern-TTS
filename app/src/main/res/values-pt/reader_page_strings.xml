@@ -33,4 +33,8 @@
     <string name="refresh_text_same">"O texto já está atualizado."</string>
     <string name="refresh_text_failed">"Não foi possível ler o texto de novo. Nada foi alterado."</string>
     <string name="refresh_text_done">"O novo texto está em uso."</string>
+    <string name="picture_not_here">"Esta imagem não pode ser mostrada aqui."</string>
+    <string name="picture_damaged">"Esta imagem está danificada."</string>
+    <string name="picture_open_original">"Abrir a Vista Original"</string>
+    <string name="picture_number">"Imagem %1$d de %2$d"</string>
 </resources>
