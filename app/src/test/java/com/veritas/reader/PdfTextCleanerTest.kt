@@ -327,4 +327,39 @@ class PdfTextCleanerTest {
     }
 
     @Test fun bulletsOfSymbolFontsAreBullets() = assertEquals("• Heat\n• Cold", PdfTextCleaner.cleanPages(listOf("\uF0B7 Heat\n\uF0A7Cold")).text.substringAfter('\n'))
+
+    // ── With the rest of the file ────────────────────────────────────────────
+
+    private val first = PdfPageText("The most valuable people were not the ones with the best initial", emptyList())
+    private val second = PdfPageText("ideas but the ones who changed. Then more.", emptyList())
+    private fun joined(vararg pages: String, scan: PdfFileScan? = null) = PdfTextCleaner.cleanPages(pages.toList(), pages.indices.map { it + 1 }, PdfImportOptions(), PdfPageContext(scan = scan)).text
+        .split(Regex("\\s*\\[\\[VERITAS_PAGE:\\d+]]\\n")).drop(1)
+
+    @Test fun aWordKeepsTheHyphenItHasElsewhere() {
+        val scan = PdfFileScan(emptySet(), setOf("well-known"), 0f)
+        assertEquals(listOf("A well-known observation."), joined("A well-\nknown obser-\nvation.", scan = scan))
+        assertEquals("shown in the same batch", listOf("A well-known man.", "The well-known man."), joined("A well-\nknown man.", "The well-known man."))
+    }
+
+    @Test fun runningLinesOfTheFileAreRemovedFromASmallBatch() = assertEquals(listOf("It rained."),
+        joined("Rainfall and Maize 12\nIt rained.", scan = PdfFileScan(setOf("rainfall and maize #"), emptySet(), 0f)))
+
+    @Test fun aSentenceOverTwoPagesStandsWholeOnTheFirst() {
+        assertEquals(listOf("The most valuable people were not the ones with the best initial ideas but the ones who changed.", "Then more."), joined(first.text, second.text))
+        assertEquals("a word broken by the page", listOf("We made an observation.", "Then more."), joined("We made an obser-", "vation. Then more."))
+    }
+
+    @Test fun batchesAgreeOnTheSentenceBetweenThem() {
+        val options = PdfImportOptions()
+        val one = PdfTextCleaner.cleanPages(listOf(first.text), listOf(1), options, PdfPageContext(after = second)).text
+        val two = PdfTextCleaner.cleanPages(listOf(second.text), listOf(2), options, PdfPageContext(before = first)).text
+        assertEquals("[[VERITAS_PAGE:1]]\n${first.text} ideas but the ones who changed.", one)
+        assertEquals("[[VERITAS_PAGE:2]]\nThen more.", two)
+    }
+
+    @Test fun nothingElseMovesBetweenPages() {
+        for (next in listOf("# Methods\n\nWe looked.", "| a | b |\n| --- | --- |", "Ideas start here. Then more.", "“ideas,” she said. Then more.", "ideas that never end on this page", "ideas alone."))
+            assertEquals(next, 1, joined(first.text, next).first().lines().size.also { assertTrue(next, joined(first.text, next).first().endsWith("initial")) })
+        assertEquals(listOf("It rained.", "ideas grew. Then more."), joined("It rained.", "ideas grew. Then more."))
+    }
 }

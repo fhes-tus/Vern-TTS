@@ -106,46 +106,23 @@ object PdfTextCleaner {
         cleanPages(pageTexts, pageNumbers, options, PdfPageContext())
 
     internal fun cleanPages(pageTexts: List<String>, pageNumbers: List<Int>, options: PdfImportOptions, context: PdfPageContext): PdfCleanupResult {
-        val bodySize = context.bodySize.takeIf { it > 0f } ?: PdfLineStyles.bodySize(context.styles)
-        val pageLines = pageTexts.map { page ->
-            repairPdfSpacing(page.replace("\r\n", "\n").replace('\r', '\n'))
-                .split('\n')
-                .map { it.trimEnd().replace(symbolBullet, "$1• ") }
-        }
+        val scan = context.scan
+        val cleaner = PageCleaner(options, context.bodySize.takeIf { it > 0f } ?: scan?.bodySize?.takeIf { it > 0f } ?: PdfLineStyles.bodySize(context.styles),
+            scan?.hyphenated.orEmpty())
+        val running = scan?.runningLines.orEmpty()
+        val pages = pageTexts.mapIndexed { index, text -> PdfPageText(text, context.styles.getOrNull(index).orEmpty()) }
+        val repeatedKeys = running + findRepeatedHeaderFooterKeys(pages.map { splitLines(it.text) })
+        val hyphenated = PdfFileScanner.hyphenated(pageTexts)
 
-        val repeatedKeys = if (options.cleanupRepeatedLines) findRepeatedHeaderFooterKeys(pageLines) else emptySet()
-        var removedRepeated = 0
-        var removedPageNumbers = 0
-        var joinedHyphenations = 0
+        // Page n and the page after it, with the pages beside the batch at both ends.
+        val around = listOf(context.before) + pages + context.after
+        val moved = around.zipWithNext { page, next -> if (page == null || next == null) null else cleaner.sentenceEndOnNextPage(page, next, running) }
+
+        val cleaned = pages.map { cleaner.clean(it, repeatedKeys, hyphenated) }
         val documentOutput = StringBuilder()
-
-        pageLines.forEachIndexed { pageIndex, lines ->
-            val cleanedLines = mutableListOf<String>()
-            val cleanedStyles = mutableListOf<PdfLineStyle?>()
-            val styles = PdfLineStyles.match(lines, context.styles.getOrNull(pageIndex).orEmpty())
-            lines.forEachIndexed { lineIndex, line ->
-                val body = line.trimStart()
-                val tableLine = isPipeTableLine(body)
-                val cleanLine = if (tableLine) {
-                    body
-                } else {
-                    line.takeWhile { it == ' ' }.take(12) + body.replace(WHITESPACE_REGEX, " ")
-                }
-                val key = normalizedLineKey(cleanLine)
-                when {
-                    options.cleanupRepeatedLines && !tableLine && key in repeatedKeys &&
-                        (lineIndex < 3 || lineIndex >= lines.size - 3) -> removedRepeated++
-                    options.removePageNumbers && isStandalonePageNumber(cleanLine) -> removedPageNumbers++
-                    else -> {
-                        cleanedLines.add(cleanLine)
-                        cleanedStyles.add(styles[lineIndex])
-                    }
-                }
-            }
-
-            val look = PageLook(cleanedStyles, bodySize)
-            joinTitles(cleanedLines, look)
-            val merged = mergePdfLines(cleanedLines, look, repairHyphenation = options.repairHyphenation) { joinedHyphenations++ }
+        cleaned.forEachIndexed { pageIndex, page ->
+            val withoutStart = moved[pageIndex]?.let { withoutFirst(page.text, it) } ?: page.text
+            val merged = moved[pageIndex + 1]?.let { cleaner.join(withoutStart, it) } ?: withoutStart
             if (merged.isNotBlank()) {
                 if (documentOutput.isNotBlank()) documentOutput.append("\n\n")
                 val pageNumber = pageNumbers.getOrNull(pageIndex) ?: (pageIndex + 1)
@@ -154,38 +131,118 @@ object PdfTextCleaner {
                 // an audible "Page N" line would duplicate it in the prose.
                 documentOutput.append(merged)
             }
-            if (pageIndex < pageLines.lastIndex && merged.isNotBlank()) {
+            if (pageIndex < cleaned.lastIndex && merged.isNotBlank()) {
                 documentOutput.append("\n")
             }
         }
 
         return PdfCleanupResult(
             text = documentOutput.toString(),
-            removedRepeatedLineCount = removedRepeated,
-            removedPageNumberCount = removedPageNumbers,
-            joinedHyphenationCount = joinedHyphenations
+            removedRepeatedLineCount = cleaned.sumOf { it.repeatedLines },
+            removedPageNumberCount = cleaned.sumOf { it.pageNumbers },
+            joinedHyphenationCount = cleaned.sumOf { it.joinedWords }
         )
     }
 
-    private fun findRepeatedHeaderFooterKeys(pageLines: List<List<String>>): Set<String> {
-        if (pageLines.size < 3) return emptySet()
-        val counts = mutableMapOf<String, Int>()
-        pageLines.forEach { lines ->
-            val candidates = buildSet {
-                lines.take(3).forEach { add(it) }
-                lines.takeLast(3).forEach { add(it) }
-            }
-            candidates.forEach { line ->
-                val key = normalizedLineKey(line)
-                // Contents entries and real section headings may repeat within a short batch.
-                // Frequency alone must never turn them into disposable running headers.
-                if (key.length in 4..120 && !isPipeTableLine(line.trim()) && !isStandalonePageNumber(line) &&
-                    !isStructuralChapterHeading(line.trim()) &&
-                    key !in setOf("contents", "table of contents", "dedication", "acknowledgements", "acknowledgments")) {
-                    counts[key] = (counts[key] ?: 0) + 1
+    private class CleanedPage(val text: String, val repeatedLines: Int, val pageNumbers: Int, val joinedWords: Int)
+
+    private class PageCleaner(val options: PdfImportOptions, val bodySize: Float, val hyphenated: Set<String>) {
+        fun clean(page: PdfPageText, repeatedKeys: Set<String>, moreHyphenated: Set<String>): CleanedPage {
+            val lines = splitLines(page.text)
+            val styles = PdfLineStyles.match(lines, page.styles)
+            var removedRepeated = 0
+            var removedPageNumbers = 0
+            var joinedHyphenations = 0
+            val cleanedLines = mutableListOf<String>()
+            val cleanedStyles = mutableListOf<PdfLineStyle?>()
+            lines.forEachIndexed { lineIndex, line ->
+                val body = line.trimStart()
+                val tableLine = isPipeTableLine(body)
+                val cleanLine = if (tableLine) {
+                    body
+                } else {
+                    line.takeWhile { it == ' ' }.take(12) + body.replace(WHITESPACE_REGEX, " ")
+                }
+                when {
+                    options.cleanupRepeatedLines && !tableLine && (lineIndex < 3 || lineIndex >= lines.size - 3) &&
+                        normalizedLineKey(cleanLine) in repeatedKeys -> removedRepeated++
+                    options.removePageNumbers && isStandalonePageNumber(cleanLine) -> removedPageNumbers++
+                    else -> {
+                        cleanedLines.add(cleanLine)
+                        cleanedStyles.add(styles[lineIndex])
+                    }
                 }
             }
+            val look = PageLook(cleanedStyles, bodySize)
+            joinTitles(cleanedLines, look)
+            val merged = mergePdfLines(cleanedLines, look, options.repairHyphenation, hyphenated + moreHyphenated) { joinedHyphenations++ }
+            return CleanedPage(merged, removedRepeated, removedPageNumbers, joinedHyphenations)
         }
+
+        /**
+         * The end of [page]'s last sentence when it stands at the top of [next]. It is worked out from the two pages and the file
+         * alone, so two batches that share them come to the same words.
+         */
+        fun sentenceEndOnNextPage(page: PdfPageText, next: PdfPageText, running: Set<String>): String? {
+            if (page.text.isBlank() || next.text.isBlank()) return null
+            val shared = keysAtEdges(splitLines(page.text)).let { keys -> keys intersect keysAtEdges(splitLines(next.text)) }
+            val hyphenated = PdfFileScanner.hyphenated(listOf(page.text, next.text))
+            val start = clean(next, running + shared, hyphenated).text
+            if (start.trimStart().firstOrNull()?.isLowerCase() != true) return null
+            val lastLine = clean(page, running + shared, hyphenated).text.trimEnd().substringAfterLast('\n')
+            if (lastLine.isBlank() || lastLine.startsWith("#") || isPipeTableLine(lastLine) || looksLikeTableOfContentsRow(lastLine) ||
+                lastLine.replace(noteMarks, "").lastOrNull()?.let { it in SENTENCE_ENDS } != false) return null
+            val paragraph = start.substringBefore("\n\n")
+            val end = ReaderTextIndex.endOfFirstSentence(paragraph) ?: return null
+            return paragraph.substring(0, end).trim().takeIf { start.length > end && start.substring(end).isNotBlank() }
+        }
+
+        fun join(page: String, end: String): String {
+            val text = StringBuilder(page.trimEnd())
+            if (!options.repairHyphenation || !joinBrokenWord(text, end, hyphenated)) text.append(' ').append(end)
+            return text.toString()
+        }
+    }
+
+    /** [text] without the words of [moved] at its top; a page heading that stands before them is kept. */
+    private fun withoutFirst(text: String, moved: String): String {
+        val letters = text.indices.filter { text[it].isLetterOrDigit() }
+        val at = String(CharArray(letters.size) { text[letters[it]] }).indexOf(moved.filter { it.isLetterOrDigit() })
+        if (at !in 0..200) return text
+        val last = letters[at + moved.count { it.isLetterOrDigit() } - 1]
+        // Its full stop, and the quotation mark behind it.
+        val end = (last + 1 until text.length).firstOrNull { text[it].isWhitespace() } ?: text.length
+        return (text.substring(0, letters[at]) + text.substring(end).trimStart()).trim()
+    }
+
+    /** Puts [line] behind the broken word at the end of [output]; false when no word is broken there. */
+    private fun joinBrokenWord(output: StringBuilder, line: String, hyphenated: Set<String>): Boolean {
+        if (!output.endsWith("-") || line.firstOrNull()?.isLowerCase() != true) return false
+        val first = output.takeLastWhile { it.isLetter() || it == '-' }.toString()
+        if (first == "-") return false
+        // "well-" and "known" keep the hyphen when the book writes "well-known" inside a line.
+        if ((first + line.takeWhile { it.isLetter() || it == '-' }).trimEnd('-').lowercase() !in hyphenated) output.deleteCharAt(output.length - 1)
+        output.append(line)
+        return true
+    }
+
+    private fun splitLines(text: String): List<String> = repairPdfSpacing(text.replace("\r\n", "\n").replace('\r', '\n'))
+        .split('\n')
+        .map { it.trimEnd().replace(symbolBullet, "$1• ") }
+
+    /** The key of a line that may be a running header or footer; frequency alone must never remove any other. */
+    internal fun runningLineKey(line: String): String? = normalizedLineKey(line).takeIf { key ->
+        // Contents entries and real section headings may repeat within a short batch.
+        key.length in 4..120 && !isPipeTableLine(line.trim()) && !isStandalonePageNumber(line) &&
+            !isStructuralChapterHeading(line.trim()) &&
+            key !in setOf("contents", "table of contents", "dedication", "acknowledgements", "acknowledgments")
+    }
+
+    private fun keysAtEdges(lines: List<String>): Set<String> = (lines.take(3) + lines.takeLast(3)).mapNotNull(::runningLineKey).toSet()
+
+    private fun findRepeatedHeaderFooterKeys(pageLines: List<List<String>>): Set<String> {
+        if (pageLines.size < 3) return emptySet()
+        val counts = pageLines.flatMap(::keysAtEdges).groupingBy { it }.eachCount()
         val threshold = maxOf(2, (pageLines.size * 0.55f).toInt())
         return counts.filterValues { it >= threshold }.keys
     }
@@ -300,7 +357,7 @@ object PdfTextCleaner {
     /** "… protection, containing compounds that support growth.[1]" */
     internal fun endsLikeSentence(line: String) = line.replace(noteMarks, "").lastOrNull()?.let { it in ".,;" } == true && line.split(' ').size >= 8
 
-    private fun mergePdfLines(lines: List<String>, look: PageLook, repairHyphenation: Boolean = true, onHyphenationJoined: () -> Unit): String {
+    private fun mergePdfLines(lines: List<String>, look: PageLook, repairHyphenation: Boolean, hyphenated: Set<String>, onHyphenationJoined: () -> Unit): String {
         val output = StringBuilder()
         var previousWasHeading = false
         var previousHeadingText: String? = null
@@ -328,9 +385,7 @@ object PdfTextCleaner {
             val currentIsNumberedItem = !currentIsTable && !currentIsHeading &&
                 (looksLikeNumberedItemStart(line) || readsLikeHeading && NUMBERED_HEADING_REGEX.matches(line))
 
-            if (!currentIsTable && repairHyphenation && output.endsWith("-") && line.firstOrNull()?.isLowerCase() == true) {
-                output.deleteCharAt(output.length - 1)
-                output.append(line)
+            if (!currentIsTable && repairHyphenation && joinBrokenWord(output, line, hyphenated)) {
                 previousWasHeading = false
                 previousHeadingText = null
                 previousWasTable = false

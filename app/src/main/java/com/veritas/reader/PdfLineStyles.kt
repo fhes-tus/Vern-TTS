@@ -9,8 +9,12 @@ import kotlin.math.abs
  */
 internal data class PdfLineStyle(val text: String, val size: Float, val bold: Boolean, val gapBefore: Float, val indent: Float, val fill: Float = 1f)
 internal data class PdfPageText(val text: String, val styles: List<PdfLineStyle>)
-/** What is known about the pages beside their text. [bodySize] is the size most of the text is set in, 0 to find it from [styles]. */
-internal data class PdfPageContext(val styles: List<List<PdfLineStyle>> = emptyList(), val bodySize: Float = 0f)
+/**
+ * What is known about the pages beside their text. [bodySize] is the size most of the text is set in, 0 to find it from [styles].
+ * [before] and [after] are the pages next to a batch: a sentence between two batches is moved by the one and left out by the other.
+ */
+internal data class PdfPageContext(val styles: List<List<PdfLineStyle>> = emptyList(), val bodySize: Float = 0f,
+    val scan: PdfFileScan? = null, val before: PdfPageText? = null, val after: PdfPageText? = null)
 
 private const val RAISED = "⁰¹²³⁴⁵⁶⁷⁸⁹"
 /** A raised digit as the PDF itself holds it. */

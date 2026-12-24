@@ -208,6 +208,8 @@ class DocumentImportWorker(
                             val chunkSize = if (inputData.getBoolean("batchImport", false)) 48 else 25
                             var currentStart = start
                             var documentId: String? = null
+                            val scan = if (normalizedOptions.forceOcr) null else PdfFileScanner.scan(document, start..end)
+                            Log.i("DocumentImportWorker", "Looked over the file after ${android.os.SystemClock.elapsedRealtime() - importStarted}ms")
 
                             while (currentStart <= end) {
                                 currentCoroutineContext().ensureActive()
@@ -228,7 +230,8 @@ class DocumentImportWorker(
                                     document = document,
                                     totalPageCount = totalPages,
                                     displayName = title,
-                                    options = chunkOptions
+                                    options = chunkOptions,
+                                    scan = scan
                                 )
 
                                 currentCoroutineContext().ensureActive()

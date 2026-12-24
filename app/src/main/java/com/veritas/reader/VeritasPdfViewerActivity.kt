@@ -854,10 +854,9 @@ class VeritasPdfViewerActivity : AppCompatActivity() {
         }
         for (page in near) {
             val letters = chars.chars(page)
-            val start = PdfSentenceLocator.findStart(letters, sentence) ?: continue
-            lastHighlightPage = page
             val next = if (page + 1 < pageCount) chars.chars(page + 1) else emptyList()
-            val end = PdfSentenceLocator.findEnd(next, sentence)
+            val (start, end) = PdfSentenceLocator.findAcross(letters, next, sentence) ?: continue
+            lastHighlightPage = page
             return bands(page, letters, start) + (end?.let { bands(page + 1, next, it) } ?: emptyList())
         }
         return null

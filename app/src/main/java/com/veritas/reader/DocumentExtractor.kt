@@ -21,6 +21,7 @@ import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.suspendCancellableCoroutine
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.sync.withPermit
 import kotlinx.coroutines.yield
 import java.io.File
@@ -144,13 +145,14 @@ object DocumentExtractor {
      * Extracts text from a chunk of pages in an already-open PDDocument.
      * Does NOT open or close the document.
      */
-    suspend fun extractPdfChunk(
+    internal suspend fun extractPdfChunk(
         context: Context,
         uri: Uri,
         document: PDDocument,
         totalPageCount: Int,
         displayName: String,
-        options: PdfImportOptions
+        options: PdfImportOptions,
+        scan: PdfFileScan? = null
     ): ExtractedImport {
         coroutineContext.ensureActive()
         val normalizedOptions = options.normalized(totalPageCount)
@@ -184,13 +186,13 @@ object DocumentExtractor {
 
         val pageNumbers = mutableListOf<Int>()
         val pageTexts = mutableListOf<String>()
-        val styles = mutableListOf<List<PdfLineStyle>>()
+        val read = mutableListOf<PdfPageText>()
         var partial = false
 
         for (pageNumber in startPage..endPage) {
             coroutineContext.ensureActive()
             pageNumbers.add(pageNumber)
-            val page = extractPdfTextPage(context, uri, document, pageNumber, normalizedOptions, styles)
+            val page = extractPdfTextPage(context, uri, document, pageNumber, normalizedOptions, read)
             pageTexts.add(page.text)
             diagnostics.addAll(page.diagnostics)
             if (page.partial) { partial = true; break }
@@ -198,7 +200,11 @@ object DocumentExtractor {
         }
 
         yield()
-        val cleaned = PdfTextCleaner.cleanPages(pageTexts, pageNumbers, normalizedOptions, PdfPageContext(styles))
+        // A scanned page has no letters to read here, so no sentence can cross to it or from it.
+        fun beside(number: Int, neighbour: PdfPageText?) = number.takeIf { scan != null && it in scan.pages && neighbour?.text?.isNotBlank() == true }
+            ?.let { PdfPageTextExtractor.readPage(document, it) }
+        val cleaned = PdfTextCleaner.cleanPages(pageTexts, pageNumbers, normalizedOptions, PdfPageContext(read.map { it.styles }, scan = scan,
+            before = beside(startPage - 1, read.firstOrNull()), after = beside(endPage + 1, read.lastOrNull().takeIf { !partial })))
 
         if (normalizedOptions.cleanupRepeatedLines && cleaned.removedRepeatedLineCount > 0) {
             diagnostics.add("Removed ${cleaned.removedRepeatedLineCount} repeated header/footer line${if (cleaned.removedRepeatedLineCount == 1) "" else "s"}.")
@@ -242,10 +248,10 @@ object DocumentExtractor {
 
     /** A mixed PDF can have a scanned cover/page even when the book's average text count is high. */
     private suspend fun extractPdfTextPage(context: Context, uri: Uri, document: PDDocument, pageNumber: Int,
-        options: PdfImportOptions, styles: MutableList<List<PdfLineStyle>>, deadlineMillis: Long? = null): ExtractionBody {
+        options: PdfImportOptions, read: MutableList<PdfPageText>, deadlineMillis: Long? = null): ExtractionBody {
         val page = PdfPageTextExtractor.readPage(document, pageNumber)
         val direct = page.text
-        styles.add(page.styles)
+        read.add(page)
         if (direct.isNotBlank() || !options.preferOcrWhenLowText) return ExtractionBody(direct)
         fun hasImage(resources: com.tom_roush.pdfbox.pdmodel.PDResources?, depth: Int): Boolean {
             if (resources == null || depth > 3) return false
@@ -393,6 +399,8 @@ object DocumentExtractor {
 
                 // Each OCR page holds a full-size page picture; phones with little memory do one at a time.
                 val ocrSemaphore = kotlinx.coroutines.sync.Semaphore(if (AppMemory.lowRam) 1 else 3)
+                // PdfRenderer has one page open at a time.
+                val drawing = kotlinx.coroutines.sync.Mutex()
 
                 val deferredResults = (0 until pagesToProcess).map { offset ->
                     coroutineContext.ensureActive()
@@ -401,12 +409,18 @@ object DocumentExtractor {
 
                     if (cacheFile.exists()) {
                         kotlinx.coroutines.CompletableDeferred(pageIndex to cacheFile.readText(Charsets.UTF_8))
-                    } else {
-                        val page = renderer.openPage(pageIndex)
-                        val bitmap = try {
-                            renderPdfPage(page)
-                        } finally {
-                            page.close()
+                    } else this@coroutineScope.async(kotlinx.coroutines.Dispatchers.Default) {
+                        // The page is drawn only when its turn comes: 60 pages drawn at once ended the app.
+                        ocrSemaphore.withPermit {
+                        coroutineContext.ensureActive()
+                        if (!hasImportTimeRemaining(deadlineMillis)) return@withPermit pageIndex to ""
+                        val bitmap = drawing.withLock {
+                            val page = renderer.openPage(pageIndex)
+                            try {
+                                renderPdfPage(page)
+                            } finally {
+                                page.close()
+                            }
                         }
 
                         val croppedBitmap = if (options.cropRect != null) {
@@ -422,21 +436,14 @@ object DocumentExtractor {
                             bitmap
                         }
 
-                        this@coroutineScope.async(kotlinx.coroutines.Dispatchers.Default) {
-                            ocrSemaphore.withPermit {
-                                try {
-                                    coroutineContext.ensureActive()
-                                    if (!hasImportTimeRemaining(deadlineMillis)) {
-                                        return@withPermit pageIndex to ""
-                                    }
-                                    val recognized = recognizeText(InputImage.fromBitmap(croppedBitmap, 0))
-                                    val formatted = formatRecognizedText(recognized)
-                                    runCatching { cacheFile.writeText(formatted, Charsets.UTF_8) }
-                                    pageIndex to formatted
-                                } finally {
-                                    croppedBitmap.recycle()
-                                }
-                            }
+                        try {
+                            val recognized = recognizeText(InputImage.fromBitmap(croppedBitmap, 0))
+                            val formatted = formatRecognizedText(recognized)
+                            runCatching { cacheFile.writeText(formatted, Charsets.UTF_8) }
+                            pageIndex to formatted
+                        } finally {
+                            croppedBitmap.recycle()
+                        }
                         }
                     }
                 }
@@ -632,7 +639,7 @@ object DocumentExtractor {
 
             val pageNumbers = mutableListOf<Int>()
             val pageTexts = mutableListOf<String>()
-            val styles = mutableListOf<List<PdfLineStyle>>()
+            val read = mutableListOf<PdfPageText>()
             var partial = false
 
             for (pageNumber in startPage..endPage) {
@@ -642,7 +649,7 @@ object DocumentExtractor {
                     break
                 }
                 pageNumbers.add(pageNumber)
-                val page = extractPdfTextPage(context, uri, document, pageNumber, normalizedOptions, styles, deadlineMillis)
+                val page = extractPdfTextPage(context, uri, document, pageNumber, normalizedOptions, read, deadlineMillis)
                 pageTexts.add(page.text)
                 diagnostics.addAll(page.diagnostics)
                 if (page.partial) { partial = true; break }
@@ -650,7 +657,7 @@ object DocumentExtractor {
             }
 
             yield()
-            val cleaned = PdfTextCleaner.cleanPages(pageTexts, pageNumbers, normalizedOptions, PdfPageContext(styles))
+            val cleaned = PdfTextCleaner.cleanPages(pageTexts, pageNumbers, normalizedOptions, PdfPageContext(read.map { it.styles }, scan = PdfFileScanner.summarize(read)))
             if (partial) {
                 diagnostics.add("Opened ${pageTexts.size} of $selectedPageCount selected PDF pages after the foreground import window. Vern will continue extracting the rest in the background.")
             }

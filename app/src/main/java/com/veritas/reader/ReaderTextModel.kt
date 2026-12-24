@@ -420,6 +420,14 @@ object ReaderTextIndex {
         }
     }
 
+    /** Where the first sentence of [text] ends, its quotation marks included; null when no sentence ends in it. */
+    internal fun endOfFirstSentence(text: String): Int? {
+        var end = text.indices.firstOrNull { text[it] in sentenceEndMarks && isSentenceBoundary(text, it) } ?: return null
+        end++
+        while (end < text.length && text[end] in "!?.”’\"')]}»") end++
+        return end
+    }
+
     private fun splitSentenceFragments(source: String, legacy: Boolean = false): List<SentenceFragment> {
         val text = source.replace('\r', '\n').trim()
         if (text.isBlank()) return emptyList()
