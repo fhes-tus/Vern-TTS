@@ -1,6 +1,7 @@
 package com.veritas.reader
 
 import java.util.Locale
+import kotlin.math.abs
 
 data class PdfCleanupResult(
     val text: String,
@@ -22,6 +23,11 @@ object PdfTextCleaner {
     private val STANDALONE_PAGE_NUMBER_REGEX = Regex("""^[-–—]?\s*\d{1,4}\s*[-–—]?$""")
     private val STANDALONE_PAGE_WORD_REGEX = Regex("""^(page|p\.)\s*\d{1,4}(\s*(of|/)\s*\d{1,4})?$""", RegexOption.IGNORE_CASE)
 
+    /** Bullets of the Symbol and Wingdings fonts. */
+    private val symbolBullet = Regex("^( *)[\uF0B7\uF0A7\uF0D8\uF0FC\uF076] *")
+    private val startsWithBullet = Regex("^\\s*[•◦▪▫‣●○■□❏❑❖➢➤✓✔]")
+    private val noteMarks = Regex("(?:\\[[\\d ,–-]+]|[⁰¹²³⁴-⁹,]+(?<=[⁰¹²³⁴-⁹])|\\s)+$")
+    private const val SENTENCE_ENDS = ".!?:…\"”’')]"
     private val LINE_TO_FILL_IN = Regex("\\.{4,}|…{2,}|_{4,}|(?:\\. ){4,}")
 
     private val RUNNING_PROSE_VERBS = setOf(
@@ -96,11 +102,15 @@ object PdfTextCleaner {
         }
     }
 
-    fun cleanPages(pageTexts: List<String>, pageNumbers: List<Int> = pageTexts.indices.map { it + 1 }, options: PdfImportOptions = PdfImportOptions()): PdfCleanupResult {
+    fun cleanPages(pageTexts: List<String>, pageNumbers: List<Int> = pageTexts.indices.map { it + 1 }, options: PdfImportOptions = PdfImportOptions()): PdfCleanupResult =
+        cleanPages(pageTexts, pageNumbers, options, PdfPageContext())
+
+    internal fun cleanPages(pageTexts: List<String>, pageNumbers: List<Int>, options: PdfImportOptions, context: PdfPageContext): PdfCleanupResult {
+        val bodySize = context.bodySize.takeIf { it > 0f } ?: PdfLineStyles.bodySize(context.styles)
         val pageLines = pageTexts.map { page ->
             repairPdfSpacing(page.replace("\r\n", "\n").replace('\r', '\n'))
                 .split('\n')
-                .map { it.trimEnd() }
+                .map { it.trimEnd().replace(symbolBullet, "$1• ") }
         }
 
         val repeatedKeys = if (options.cleanupRepeatedLines) findRepeatedHeaderFooterKeys(pageLines) else emptySet()
@@ -111,6 +121,8 @@ object PdfTextCleaner {
 
         pageLines.forEachIndexed { pageIndex, lines ->
             val cleanedLines = mutableListOf<String>()
+            val cleanedStyles = mutableListOf<PdfLineStyle?>()
+            val styles = PdfLineStyles.match(lines, context.styles.getOrNull(pageIndex).orEmpty())
             lines.forEachIndexed { lineIndex, line ->
                 val body = line.trimStart()
                 val tableLine = isPipeTableLine(body)
@@ -124,11 +136,16 @@ object PdfTextCleaner {
                     options.cleanupRepeatedLines && !tableLine && key in repeatedKeys &&
                         (lineIndex < 3 || lineIndex >= lines.size - 3) -> removedRepeated++
                     options.removePageNumbers && isStandalonePageNumber(cleanLine) -> removedPageNumbers++
-                    else -> cleanedLines.add(cleanLine)
+                    else -> {
+                        cleanedLines.add(cleanLine)
+                        cleanedStyles.add(styles[lineIndex])
+                    }
                 }
             }
 
-            val merged = mergePdfLines(cleanedLines, repairHyphenation = options.repairHyphenation) { joinedHyphenations++ }
+            val look = PageLook(cleanedStyles, bodySize)
+            joinTitles(cleanedLines, look)
+            val merged = mergePdfLines(cleanedLines, look, repairHyphenation = options.repairHyphenation) { joinedHyphenations++ }
             if (merged.isNotBlank()) {
                 if (documentOutput.isNotBlank()) documentOutput.append("\n\n")
                 val pageNumber = pageNumbers.getOrNull(pageIndex) ?: (pageIndex + 1)
@@ -215,7 +232,75 @@ object PdfTextCleaner {
         return false
     }
 
-    private fun mergePdfLines(lines: List<String>, repairHyphenation: Boolean = true, onHyphenationJoined: () -> Unit): String {
+    /** The look of the lines of a page, one for each line of its text. */
+    private class PageLook(val styles: MutableList<PdfLineStyle?>, val bodySize: Float) {
+        private val usualGap = styles.mapNotNull { it?.gapBefore?.takeIf { gap -> gap > 0f } }.sorted().let { it.getOrElse(it.size / 2) { 1.2f } }
+
+        fun isLarge(style: PdfLineStyle?) = style != null && bodySize > 0f && style.size >= bodySize * 1.3f
+
+        /** Whether a line that reads like a title also looks like one: larger or bolder than the text, or set apart from it. */
+        fun standsOut(index: Int): Boolean {
+            val style = styles.getOrNull(index) ?: return true
+            if (bodySize <= 0f || style.bold || style.size >= bodySize * 1.05f) return true
+            val below = styles.getOrNull(index + 1)
+            return (style.gapBefore == 0f || style.gapBefore >= usualGap * 1.35f) && (below == null || below.gapBefore >= usualGap * 1.35f)
+        }
+
+        /** The line above ended long before the margin, as the lines of a contents list, an address or a verse do. */
+        fun followsShortLine(index: Int, line: String): Boolean {
+            val above = styles.getOrNull(index - 1) ?: return false
+            return styles.getOrNull(index) != null && above.fill < .7f && line.trimStart('“', '"', '‘', '\'', '(').firstOrNull()?.let { it.isUpperCase() || it.isDigit() } == true
+        }
+
+        fun isFull(index: Int) = styles.getOrNull(index)?.let { it.fill >= .7f } == true
+
+        fun startsParagraph(index: Int, before: String): Boolean {
+            val style = styles.getOrNull(index) ?: return false
+            val above = styles.getOrNull(index - 1) ?: return false
+            if (before.trimEnd().lastOrNull()?.let { it in SENTENCE_ENDS } != true) return false
+            if (style.gapBefore >= usualGap * 1.35f) return true
+            if (style.indent < 1f || style.indent > 5f) return false
+            val below = styles.getOrNull(index + 1)
+            // The further lines of a source or a list item hang below its first; a talk has one short line after another.
+            return if (above.indent < .5f) below == null || below.indent < .5f || below.gapBefore >= usualGap * 1.35f
+            else abs(above.indent - style.indent) < .5f && above.fill < .85f
+        }
+    }
+
+    /** A title in large type that runs over two or three lines becomes one line, marked as a heading. */
+    private fun joinTitles(lines: MutableList<String>, look: PageLook) {
+        fun large(index: Int) = look.isLarge(look.styles.getOrNull(index)) && lines[index].trim().let { line ->
+            line.length <= 90 && line.count { it.isLetter() } >= 3 && !isPipeTableLine(line) && !startsWithBullet.containsMatchIn(line) &&
+                !looksLikeTableOfContentsRow(line) && !isLineToFillIn(line)
+        }
+        var index = 0
+        while (index < lines.size) {
+            if (!large(index) || BARE_CHAPTER_PREFIX_REGEX.matches(lines[index].trim())) { index++; continue }
+            val size = look.styles[index]!!.size
+            var last = index
+            while (true) {
+                val next = (last + 1 until lines.size).firstOrNull { lines[it].isNotBlank() } ?: break
+                val style = look.styles[next] ?: break
+                if (next > last + 2 || !large(next) || abs(style.size - size) > .5f || style.gapBefore !in .1f..1.6f ||
+                    NUMBERED_HEADING_REGEX.matches(lines[next].trim()) || isStructuralChapterHeading(lines[next].trim())) break
+                last = next
+            }
+            val title = (index..last).map { lines[it].trim().removePrefix("## ") }.filter { it.isNotBlank() }.joinToString(" ").replace("</u> <u>", " ")
+            // The sentence of a large first line can go on in the size of the text.
+            val goesOn = look.styles.getOrNull(last + 1)?.let { !look.isLarge(it) } != true &&
+                lines.getOrNull(last + 1)?.trim()?.firstOrNull()?.isLowerCase() == true
+            if (title.length <= 150 && !goesOn && !endsLikeSentence(title) && title.substringAfterLast(' ', "").lowercase(Locale.ROOT) !in MINOR_WORDS) {
+                lines[index] = "# $title"
+                for (extra in last downTo index + 1) { lines.removeAt(extra); look.styles.removeAt(extra) }
+                index++
+            } else index = last + 1
+        }
+    }
+
+    /** "… protection, containing compounds that support growth.[1]" */
+    internal fun endsLikeSentence(line: String) = line.replace(noteMarks, "").lastOrNull()?.let { it in ".,;" } == true && line.split(' ').size >= 8
+
+    private fun mergePdfLines(lines: List<String>, look: PageLook, repairHyphenation: Boolean = true, onHyphenationJoined: () -> Unit): String {
         val output = StringBuilder()
         var previousWasHeading = false
         var previousHeadingText: String? = null
@@ -237,8 +322,11 @@ object PdfTextCleaner {
             val currentIsTable = isPipeTableLine(line)
             val prevLine = lines.getOrNull(index - 1)
             val nextLine = lines.getOrNull(index + 1)
-            val currentIsHeading = !currentIsTable && looksLikeHeading(line, prevLine, nextLine)
-            val currentIsNumberedItem = !currentIsTable && !currentIsHeading && looksLikeNumberedItemStart(line)
+            val readsLikeHeading = !currentIsTable && looksLikeHeading(line, prevLine, nextLine)
+            val currentIsHeading = readsLikeHeading && (line.startsWith("#") || isStructuralChapterHeading(line) || look.standsOut(index))
+            // "2.1 Rainfall" in the type of the text is an entry of a contents list.
+            val currentIsNumberedItem = !currentIsTable && !currentIsHeading &&
+                (looksLikeNumberedItemStart(line) || readsLikeHeading && NUMBERED_HEADING_REGEX.matches(line))
 
             if (!currentIsTable && repairHyphenation && output.endsWith("-") && line.firstOrNull()?.isLowerCase() == true) {
                 output.deleteCharAt(output.length - 1)
@@ -321,9 +409,11 @@ object PdfTextCleaner {
                         output.append("\n\n")
                     }
                 }
-                previousWasHeading -> {
+                previousWasHeading || look.startsParagraph(index, prevLine.orEmpty()) -> {
                     output.append("\n\n")
                 }
+                look.followsShortLine(index, line) ->
+                    output.append(if (look.isFull(index) && prevLine?.trimEnd()?.lastOrNull()?.let { it in SENTENCE_ENDS } == true) "\n\n" else "\n")
                 else -> {
                     output.append(' ')
                 }
@@ -346,7 +436,7 @@ object PdfTextCleaner {
         if (trimmed.length > 90 || trimmed.isEmpty()) return false
         if (trimmed.startsWith("[[VERITAS_") || trimmed.contains("VERITAS_PAGE", ignoreCase = true) || trimmed.contains("veritas page", ignoreCase = true)) return false
         if (trimmed.startsWith("#")) return true
-        if (looksLikeTableOfContentsRow(trimmed) || isLineToFillIn(trimmed)) return false
+        if (looksLikeTableOfContentsRow(trimmed) || isLineToFillIn(trimmed) || startsWithBullet.containsMatchIn(trimmed)) return false
 
         // Check whether next line starts with lowercase (sentence continues across wrapped line)
         val nextTrimmed = nextLine?.trim().orEmpty()
@@ -357,7 +447,7 @@ object PdfTextCleaner {
         }
 
         val isExplicitChapter = isStructuralChapterHeading(trimmed)
-        val isNumberedHeading = NUMBERED_HEADING_REGEX.containsMatchIn(trimmed)
+        val isNumberedHeading = NUMBERED_HEADING_REGEX.containsMatchIn(trimmed) && !endsLikeSentence(trimmed)
 
         // Check whether previous line was an unfinished sentence
         val prevTrimmed = prevLine?.trim().orEmpty()

@@ -47,7 +47,9 @@ internal data class PdfPageProbe(
     val narrowCrossingLines: Set<Int> = emptySet(),
     /** The direction the page's text runs in, when some of it runs another way; and that other text, line by line. */
     val direction: Float? = null,
-    val turnedLines: List<String> = emptyList()
+    val turnedLines: List<String> = emptyList(),
+    /** The letters of each of [lines]. */
+    val rows: List<List<TextPosition>> = emptyList()
 )
 
 internal data class PdfColumnLayout(
@@ -100,7 +102,7 @@ internal class PdfLayoutProbeStripper(
 
     override fun writeString(text: String, textPositions: MutableList<TextPosition>) {
         glyphs.addAll(textPositions)
-        super.writeString(text, textPositions)
+        super.writeString(raisedDigits(text, textPositions), textPositions)
     }
 
     private fun buildGeometry(): List<List<TextPosition>> {
@@ -197,7 +199,8 @@ internal class PdfLayoutProbeStripper(
                 narrowColumns = narrow?.first,
                 narrowCrossingLines = narrow?.second.orEmpty(),
                 direction = direction,
-                turnedLines = stripper.turnedLines()
+                turnedLines = stripper.turnedLines(),
+                rows = rows
             )
         }
 
@@ -289,13 +292,16 @@ internal class PdfLayoutProbeStripper(
 }
 
 internal object PdfPageTextExtractor {
-    fun extractPage(document: PDDocument, pageNumber: Int): String {
+    fun extractPage(document: PDDocument, pageNumber: Int): String = readPage(document, pageNumber).text
+
+    fun readPage(document: PDDocument, pageNumber: Int): PdfPageText {
         val page = document.getPage((pageNumber - 1).coerceAtLeast(0))
         val originalProbe = PdfLayoutProbeStripper.extract(document, pageNumber)
-        return (listOf(extractBody(document, page, pageNumber, originalProbe)) + originalProbe.turnedLines).filter { it.isNotBlank() }.joinToString("\n\n")
+        val body = extractBody(document, page, pageNumber, originalProbe)
+        return body.copy(text = (listOf(body.text) + originalProbe.turnedLines).filter { it.isNotBlank() }.joinToString("\n\n"))
     }
 
-    private fun extractBody(document: PDDocument, page: PDPage, pageNumber: Int, originalProbe: PdfPageProbe): String {
+    private fun extractBody(document: PDDocument, page: PDPage, pageNumber: Int, originalProbe: PdfPageProbe): PdfPageText {
 
         val box = page.cropBox ?: page.mediaBox
         val sideways = ((page.rotation % 360) + 360) % 360 in listOf(90, 270)
@@ -331,16 +337,17 @@ internal object PdfPageTextExtractor {
         } else {
             extractColumnPage(page, layout, underlines, callouts, probe.direction).ifBlank { probe.plainText }
         }
-        if (callouts.isEmpty()) return body
+        val styles = PdfLineStyles.of(probe.rows, layout)
+        if (callouts.isEmpty()) return PdfPageText(body, styles)
         val passages = callouts.zip(requireNotNull(calloutText)).map { (callout, text) ->
             val beside = probe.lines.lastOrNull { it.y in callout.top..callout.bottom }
             val anchor = beside?.segments?.minByOrNull { maxOf(it.minX - callout.right, callout.left - it.maxX) }?.text ?: beside?.text.orEmpty()
             anchor to cleanRegionText(text)
         }
-        return PdfCalloutExtractor.place(body, passages)
+        return PdfPageText(PdfCalloutExtractor.place(body, passages), styles)
     }
 
-    private fun letterCounts(text: String) = text.asSequence().filter { it.isLetterOrDigit() }.groupingBy { it }.eachCount()
+    private fun letterCounts(text: String) = text.asSequence().map(::plainDigit).filter { it.isLetterOrDigit() }.groupingBy { it }.eachCount()
 
     private fun isColumnProseRegion(
         probe: PdfPageProbe,
@@ -584,7 +591,8 @@ internal object PdfPageTextExtractor {
             val underline = rules.any { rule ->
                 rule.axis - baseline in -.4f..3f && rule.start <= left + .8f && rule.end >= right - .8f
             }
-            super.writeString(if (underline) "<u>$text</u>" else text, textPositions)
+            val shown = raisedDigits(text, textPositions)
+            super.writeString(if (underline) "<u>$shown</u>" else shown, textPositions)
         }
 
         override fun writeLineSeparator() { newLine = true }

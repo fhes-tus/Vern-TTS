@@ -184,12 +184,13 @@ object DocumentExtractor {
 
         val pageNumbers = mutableListOf<Int>()
         val pageTexts = mutableListOf<String>()
+        val styles = mutableListOf<List<PdfLineStyle>>()
         var partial = false
 
         for (pageNumber in startPage..endPage) {
             coroutineContext.ensureActive()
             pageNumbers.add(pageNumber)
-            val page = extractPdfTextPage(context, uri, document, pageNumber, normalizedOptions)
+            val page = extractPdfTextPage(context, uri, document, pageNumber, normalizedOptions, styles)
             pageTexts.add(page.text)
             diagnostics.addAll(page.diagnostics)
             if (page.partial) { partial = true; break }
@@ -197,7 +198,7 @@ object DocumentExtractor {
         }
 
         yield()
-        val cleaned = PdfTextCleaner.cleanPages(pageTexts, pageNumbers, normalizedOptions)
+        val cleaned = PdfTextCleaner.cleanPages(pageTexts, pageNumbers, normalizedOptions, PdfPageContext(styles))
 
         if (normalizedOptions.cleanupRepeatedLines && cleaned.removedRepeatedLineCount > 0) {
             diagnostics.add("Removed ${cleaned.removedRepeatedLineCount} repeated header/footer line${if (cleaned.removedRepeatedLineCount == 1) "" else "s"}.")
@@ -241,8 +242,10 @@ object DocumentExtractor {
 
     /** A mixed PDF can have a scanned cover/page even when the book's average text count is high. */
     private suspend fun extractPdfTextPage(context: Context, uri: Uri, document: PDDocument, pageNumber: Int,
-        options: PdfImportOptions, deadlineMillis: Long? = null): ExtractionBody {
-        val direct = PdfPageTextExtractor.extractPage(document, pageNumber)
+        options: PdfImportOptions, styles: MutableList<List<PdfLineStyle>>, deadlineMillis: Long? = null): ExtractionBody {
+        val page = PdfPageTextExtractor.readPage(document, pageNumber)
+        val direct = page.text
+        styles.add(page.styles)
         if (direct.isNotBlank() || !options.preferOcrWhenLowText) return ExtractionBody(direct)
         fun hasImage(resources: com.tom_roush.pdfbox.pdmodel.PDResources?, depth: Int): Boolean {
             if (resources == null || depth > 3) return false
@@ -629,6 +632,7 @@ object DocumentExtractor {
 
             val pageNumbers = mutableListOf<Int>()
             val pageTexts = mutableListOf<String>()
+            val styles = mutableListOf<List<PdfLineStyle>>()
             var partial = false
 
             for (pageNumber in startPage..endPage) {
@@ -638,7 +642,7 @@ object DocumentExtractor {
                     break
                 }
                 pageNumbers.add(pageNumber)
-                val page = extractPdfTextPage(context, uri, document, pageNumber, normalizedOptions, deadlineMillis)
+                val page = extractPdfTextPage(context, uri, document, pageNumber, normalizedOptions, styles, deadlineMillis)
                 pageTexts.add(page.text)
                 diagnostics.addAll(page.diagnostics)
                 if (page.partial) { partial = true; break }
@@ -646,7 +650,7 @@ object DocumentExtractor {
             }
 
             yield()
-            val cleaned = PdfTextCleaner.cleanPages(pageTexts, pageNumbers, normalizedOptions)
+            val cleaned = PdfTextCleaner.cleanPages(pageTexts, pageNumbers, normalizedOptions, PdfPageContext(styles))
             if (partial) {
                 diagnostics.add("Opened ${pageTexts.size} of $selectedPageCount selected PDF pages after the foreground import window. Vern will continue extracting the rest in the background.")
             }
@@ -953,7 +957,10 @@ fun String.smartFormatPdfContent(): String {
             trimmed.filter { it.isLetter() }.length >= 4 && trimmed.filter { it.isLetter() }.all { it.isUpperCase() } &&
             !trimmed.endsWith(".") && !trimmed.endsWith(",") && !trimmed.endsWith(";")
 
-        val isChapterOrTopic = !isMiddleOfSentence && (isExplicitChapterOrSection || isIsolatedHeader)
+        // "2 In the second part of this study we measured …." is a sentence.
+        val runsOn = trimmed.length > 90 || PdfTextCleaner.endsLikeSentence(trimmed)
+
+        val isChapterOrTopic = !isMiddleOfSentence && !runsOn && (isExplicitChapterOrSection || isIsolatedHeader)
 
         if (isChapterOrTopic && !isExplicitHeader) {
             if (formatted.isNotEmpty() && formatted.last().isNotBlank()) {

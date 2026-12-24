@@ -320,12 +320,14 @@ internal object PdfTableDetector {
         } ?: 0
     }
 
+    private val cellSpace = Regex("\\s+")
+
     internal fun formatTableMarkdown(rows: List<List<String>>): String {
         if (rows.isEmpty()) return ""
         val numCols = (rows.maxOfOrNull { it.size } ?: 1).coerceAtLeast(1)
 
         fun sanitizeCell(cell: String): String =
-            cell.replace("|", "/").replace("\n", " ").trim()
+            cell.replace("|", "/").replace(cellSpace, " ").trim()
 
         val headerRow = rows.first()
         val dataRows = rows.drop(1)
