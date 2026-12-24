@@ -45,6 +45,12 @@ class ImportTextCleanupTest {
         listOf("**", "](", "`", "~~", "[ref]").forEach { assertFalse("$it left in: $text", it in text) }
     }
 
+    @Test fun markdownKeepsItsCodeQuotationsAndBreaks() {
+        assertEquals("Run this:\n\n`if (a) {`\n`    b()`\n`}`\n\nDone.", ImportTextCleanup.markdown("Run this:\n```kotlin\nif (a) {\n    b()\n}\n```\nDone."))
+        assertEquals("He wrote:\n\n> Quoted words that go on.\n\n> A second one.\n\nMore.", ImportTextCleanup.markdown("He wrote:\n> Quoted\n> words that go on.\n>\n> A second one.\n\nMore."))
+        assertEquals("One.\n\n* * *\n\nTwo.", ImportTextCleanup.markdown("One.\n\n---\n\nTwo."))
+    }
+
     @Test fun webPagesDropTheirHeadAndMarkHeadings() {
         val html = "<html><head><title>Site name</title></head><body><!-- hidden --><noscript>Enable JS</noscript>" +
             "<h1>Chapter</h1><p>Text</p><ul><li>One</li></ul></body></html>"

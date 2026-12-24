@@ -42,7 +42,7 @@ internal object DocumentTextWriter {
                 add(block, "  ".repeat(block.level.coerceIn(0, 6)) + block.marker + " " + if (page.tight) block.text.replace("\n", "\n  ") else block.text)
             is DocBlock.Table -> add(block, table(block.rows))
             is DocBlock.Image -> add(block, "[[VERITAS_IMAGE:${images++}]]")
-            is DocBlock.Code -> add(block, block.text.lines().joinToString("\n") { if (it.isBlank() || '`' in it) it else "`$it`" })
+            is DocBlock.Code -> add(block, code(block.text))
             is DocBlock.Note -> Unit
         }
         val notes = page.blocks.filterIsInstance<DocBlock.Note>().filter { it.text.isNotBlank() }
@@ -50,6 +50,9 @@ internal object DocumentTextWriter {
             .append(notes.joinToString("") { "\n\n${it.label}. ${it.text}" })
         return output.toString()
     }
+
+    /** Each line of code between backticks, as the reader shows it. */
+    fun code(text: String): String = text.lines().joinToString("\n") { if (it.isBlank() || '`' in it) it else "`$it`" }
 
     private fun isLine(block: DocBlock) = block is DocBlock.ListItem || block is DocBlock.Paragraph
 

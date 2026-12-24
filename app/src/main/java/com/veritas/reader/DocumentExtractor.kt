@@ -538,16 +538,20 @@ object DocumentExtractor {
     internal fun normalizePlainTextParagraphs(raw: String): String {
         val clean = raw.replace("\r\n", "\n").replace('\r', '\n')
         val blocks = clean.split(PARAGRAPH_SPLIT_REGEX)
+        val width = PlainTextLayout.width(clean)
         return blocks.mapNotNull { block ->
-            val rawLines = block.lines().map { it.trim() }.filter { it.isNotBlank() }
-            if (rawLines.isEmpty()) return@mapNotNull null
-            val lines = rawLines
+            val lines = block.lines().map { it.trim() }.filter { it.isNotBlank() }
+            if (lines.isEmpty()) return@mapNotNull null
 
             val isTable = lines.all { it.startsWith("|") && it.endsWith("|") }
             val isList = lines.all { it.startsWith("•") || it.startsWith("-") || it.startsWith("*") || NUMBERED_LIST_ITEM_REGEX.containsMatchIn(it) }
 
             if (isTable || isList) {
                 lines.joinToString("\n")
+            } else if (width == null || lines.size > 2 && lines.dropLast(1).all { it.length < width - 15 }) {
+                // Verse, addresses, code: the lines are the writer's own. Long ones are paragraphs.
+                block.lines().map { it.trimEnd() }.filter { it.isNotEmpty() }
+                    .reduce { text, line -> text + (if (line.length > 100 || text.length - text.lastIndexOf('\n') > 101) "\n\n" else "\n") + line }
             } else {
                 val sb = StringBuilder()
                 lines.forEachIndexed { idx, line ->
@@ -576,6 +580,10 @@ object DocumentExtractor {
         if (bytes.isEmpty()) return ExtractionBody("")
         val decoded = TextImportDecoder.decode(bytes, options, isHtml = htmlish)
         ImportFilePolicy.validateText(decoded.text)
+        if (fileName.substringAfterLast('.', "").lowercase(Locale.ROOT) in setOf("csv", "tsv")) PlainTextLayout.table(decoded.text)?.let { table ->
+            val pages = PlainTextLayout.pages(table)
+            return ExtractionBody(DocumentTextWriter.write(pages), decoded.diagnostics, pageCount = pages.size)
+        }
         // Subtitles and Markdown lose their markup first (ImportTextCleanup), so it is not read aloud.
         val text = if (htmlish) htmlishToText(decoded.text)
             else normalizePlainTextParagraphs(ImportTextCleanup.forFile(fileName, decoded.text))
@@ -913,7 +921,8 @@ fun String.normalizeExtractedText(): String {
             val leadingIndent = " ".repeat(leadingSpaces)
             val body = expanded
                 .drop(leadingSpaces)
-                .replace(MULTI_SPACE_3_REGEX, "  ")
+                // Code, stored between backticks, means its spaces.
+                .let { if (it.startsWith('`')) it else it.replace(MULTI_SPACE_3_REGEX, "  ") }
                 .trimEnd()
             if (body.isBlank()) {
                 ""
