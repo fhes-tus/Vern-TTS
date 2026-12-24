@@ -15,4 +15,7 @@
     <string name="reader_open_link">"要在浏览器中打开此链接吗？"</string>
     <string name="reader_open_mail">"要在邮件应用中给此地址写信吗？"</string>
     <string name="reader_go_to_note">"前往注释"</string>
+    <string name="import_without_text">"在“%1$s”中未找到文字。你可以在原始视图中查看，但 Vern 无法朗读。"</string>
+    <string name="import_pictures_skipped">"已添加“%1$s”。无法读取的图片数：%2$d。"</string>
+    <string name="import_batch_without_text">"没有文字的文件数：%1$d。"</string>
 </resources>

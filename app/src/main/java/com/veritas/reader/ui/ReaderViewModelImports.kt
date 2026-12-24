@@ -24,6 +24,7 @@ import com.veritas.reader.buildReaderDocument
 import com.veritas.reader.getDisplayName
 import com.veritas.reader.findImportedCopy
 import com.veritas.reader.importFileIdentity
+import com.veritas.reader.importShortfall
 import com.veritas.reader.PdfTextCleaner
 import com.veritas.reader.loadAnnotations
 import kotlinx.coroutines.Dispatchers
@@ -332,8 +333,11 @@ fun ReaderViewModel.importDocumentFromUri(
                             }
                             pendingImportIds.remove(request.id)
                             val warning = workInfo.outputData.getString("originalCopyWarning")
+                            val shortfall = importShortfall(getApplication(), title, workInfo.outputData.getBoolean("withoutText", false),
+                                workInfo.outputData.getInt("skippedPictures", 0))
                             val message = when {
                                 workInfo.outputData.getBoolean("duplicate", false) -> "Already in your library."
+                                shortfall != null -> listOfNotNull(shortfall, warning).joinToString(" ")
                                 warning == null -> "Successfully imported $title."
                                 else -> "$title was added. $warning"
                             }

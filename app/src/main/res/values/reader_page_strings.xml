@@ -15,4 +15,7 @@
     <string name="reader_open_link">"Open this link in the browser?"</string>
     <string name="reader_open_mail">"Write to this address in your mail app?"</string>
     <string name="reader_go_to_note">"Go to note"</string>
+    <string name="import_without_text">"No text was found in %1$s. You can look at it in Original View, but Vern cannot read it aloud."</string>
+    <string name="import_pictures_skipped">"%1$s was added. Pictures that could not be read: %2$d."</string>
+    <string name="import_batch_without_text">"Files without text: %1$d."</string>
 </resources>

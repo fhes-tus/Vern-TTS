@@ -5,9 +5,6 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
-import java.io.ByteArrayOutputStream
-import java.util.zip.ZipEntry
-import java.util.zip.ZipOutputStream
 
 /**
  * The extracted-text view and the original-document view have to agree on what page a
@@ -204,18 +201,6 @@ class PageSentenceSyncTest {
 
     // --- Extractor and parser must agree -----------------------------------------
 
-    private fun zipOf(vararg entries: Pair<String, String>): ByteArray {
-        val baos = ByteArrayOutputStream()
-        ZipOutputStream(baos).use { zip ->
-            entries.forEach { (name, body) ->
-                zip.putNextEntry(ZipEntry(name))
-                zip.write(body.toByteArray())
-                zip.closeEntry()
-            }
-        }
-        return baos.toByteArray()
-    }
-
     @Test
     fun docxExtractionPageCountMatchesTheParsersPageCount() {
         val paragraphs = (1..40).joinToString("") {
@@ -230,7 +215,7 @@ class PageSentenceSyncTest {
         val bytes = zipOf("word/document.xml" to documentXml)
 
         val parsed = DocxDocumentParser.parse(bytes, "Doc")
-        val extracted = DocumentExtractor.extractDocx(bytes)
+        val extracted = DocumentExtractor.extractDocx(fileOf(bytes))
 
         // The whole point of routing extraction through the parser: one page count, and
         // markers that address exactly the pages the canvas will render.
@@ -268,7 +253,7 @@ class PageSentenceSyncTest {
         )
 
         val parsed = EpubDocumentParser.parse(bytes, "Book")
-        val extracted = DocumentExtractor.extractEpub(bytes)
+        val extracted = DocumentExtractor.extractEpub(fileOf(bytes))
 
         assertEquals(3, parsed.totalChapters)
         assertEquals(parsed.totalChapters, extracted.pageCount)

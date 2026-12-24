@@ -22,6 +22,13 @@ import kotlinx.coroutines.sync.withPermit
 
 private val importExtractionSlots = Semaphore(2)
 
+/** What an added document is missing, in the reader's words, or null when nothing is. */
+internal fun importShortfall(context: Context, title: String, withoutText: Boolean, skippedPictures: Int): String? = when {
+    withoutText -> AppText.get(context, R.string.import_without_text, title)
+    skippedPictures > 0 -> AppText.get(context, R.string.import_pictures_skipped, title, skippedPictures)
+    else -> null
+}
+
 class DocumentImportWorker(
     appContext: Context,
     workerParams: WorkerParameters
@@ -29,7 +36,8 @@ class DocumentImportWorker(
     private val notificationId = (id.hashCode() and 0x3fffffff) * 2
 
     private sealed interface ImportOutcome {
-        data class Imported(val documentId: String?, val originalCopyWarning: String? = null, val duplicate: Boolean = false) : ImportOutcome
+        data class Imported(val documentId: String?, val originalCopyWarning: String? = null, val duplicate: Boolean = false,
+            val withoutText: Boolean = false, val skippedPictures: Int = 0) : ImportOutcome
         data class Rejected(val output: Data = Data.EMPTY) : ImportOutcome
     }
 
@@ -69,7 +77,7 @@ class DocumentImportWorker(
                     }
                 }
                 return Result.success(workDataOf("documentId" to documentId, "originalCopyWarning" to outcome.originalCopyWarning,
-                    "duplicate" to outcome.duplicate))
+                    "duplicate" to outcome.duplicate, "withoutText" to outcome.withoutText, "skippedPictures" to outcome.skippedPictures))
             }
         }
     }
@@ -108,6 +116,7 @@ class DocumentImportWorker(
         var originalCopyWarning = existingImport?.takeIf { it.originalFileName.isBlank() }
             ?.let { "No original file was saved. Original View is unavailable." }
         var publishedDocumentId: String? = existingImport?.id
+        var withoutText = false
 
         // Setup notification channel
         val notificationManager = applicationContext.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
@@ -219,19 +228,17 @@ class DocumentImportWorker(
                                 val isComplete = currentEnd >= end
 
                                 if (documentId == null) {
-                                    if (ReaderTextIndex.stripInternalMarkers(extracted.text).isBlank()) {
-                                        if (!isComplete) {
-                                            currentStart = currentEnd + 1
-                                            continue
-                                        }
-                                        showCompletionNotification("Import Failed", "No readable text was found in $title.")
-                                        return ImportOutcome.Rejected(workDataOf("error" to "No readable text was found."))
+                                    val blank = ReaderTextIndex.stripInternalMarkers(extracted.text).isBlank()
+                                    if (blank && !isComplete) {
+                                        currentStart = currentEnd + 1
+                                        continue
                                     }
+                                    withoutText = blank
 
                                     val detectedLanguage = LanguageDetector.detectLanguage(extracted.text)
                                     val (newDocument, originalCopyError) = repository.createDocumentWithResult(
                                         title = extracted.title,
-                                        text = extracted.text,
+                                        text = if (blank) "" else extracted.text,
                                         sourceLabel = extracted.sourceLabel,
                                         originalUri = uri,
                                         originalDisplayName = validated.name,
@@ -269,7 +276,7 @@ class DocumentImportWorker(
                                 currentStart = currentEnd + 1
                             }
 
-                            return completeImport(title, documentId, originalCopyWarning)
+                            return completeImport(title, documentId, originalCopyWarning, withoutText)
                         }
                     } finally {
                         managedPdf.close()
@@ -295,7 +302,9 @@ class DocumentImportWorker(
             )
 
             currentCoroutineContext().ensureActive()
-            if (ReaderTextIndex.stripInternalMarkers(extracted.text).isBlank()) {
+            withoutText = ReaderTextIndex.stripInternalMarkers(extracted.text).isBlank()
+            // A document that opens can still be looked at in Original View; a text file or a photo without words is of no use.
+            if (withoutText && validated.format in setOf(ImportFormat.TEXT, ImportFormat.HTML, ImportFormat.IMAGE)) {
                 showCompletionNotification("Import Failed", "No readable text was found in $title.")
                 ImportOutcome.Rejected(workDataOf("error" to "No readable text was found."))
             } else {
@@ -306,7 +315,7 @@ class DocumentImportWorker(
                 } else {
                     val (document, originalCopyError) = repository.createDocumentWithResult(
                         title = extracted.title,
-                        text = extracted.text,
+                        text = if (withoutText) "" else extracted.text,
                         sourceLabel = extracted.sourceLabel,
                         originalUri = uri,
                         originalDisplayName = validated.name,
@@ -327,7 +336,7 @@ class DocumentImportWorker(
                     }
                 }
 
-                completeImport(title, newDocument.id, originalCopyWarning)
+                completeImport(title, newDocument.id, originalCopyWarning, withoutText, extracted.skippedPictures)
             }
         } catch (e: CancellationException) {
             Log.d("DocumentImportWorker", "Import cancelled")
@@ -339,11 +348,13 @@ class DocumentImportWorker(
         }
     }
 
-    private fun completeImport(title: String, documentId: String?, originalCopyWarning: String?): ImportOutcome.Imported {
+    private fun completeImport(title: String, documentId: String?, originalCopyWarning: String?, withoutText: Boolean = false,
+        skippedPictures: Int = 0): ImportOutcome.Imported {
         val headline = if (originalCopyWarning == null) "Import Complete" else "Reading added without its original"
-        val detail = "$title has been added to your library." + originalCopyWarning?.let { " $it" }.orEmpty()
-        showCompletionNotification(headline, detail)
-        return ImportOutcome.Imported(documentId, originalCopyWarning)
+        val outcome = ImportOutcome.Imported(documentId, originalCopyWarning, withoutText = withoutText, skippedPictures = skippedPictures)
+        val detail = importShortfall(applicationContext, title, withoutText, skippedPictures) ?: "$title has been added to your library."
+        showCompletionNotification(headline, detail + originalCopyWarning?.let { " $it" }.orEmpty())
+        return outcome
     }
 
     private fun showCompletionNotification(title: String, message: String) {

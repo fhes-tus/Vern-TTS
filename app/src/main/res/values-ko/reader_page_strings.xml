@@ -15,4 +15,7 @@
     <string name="reader_open_link">"이 링크를 브라우저에서 열까요?"</string>
     <string name="reader_open_mail">"메일 앱에서 이 주소로 메일을 쓸까요?"</string>
     <string name="reader_go_to_note">"주석으로 이동"</string>
+    <string name="import_without_text">"%1$s에서 텍스트를 찾지 못했습니다. 원본 보기에서 볼 수 있지만 Vern이 소리 내어 읽을 수는 없습니다."</string>
+    <string name="import_pictures_skipped">"%1$s을(를) 추가했습니다. 읽을 수 없는 그림: %2$d개."</string>
+    <string name="import_batch_without_text">"텍스트가 없는 파일: %1$d개."</string>
 </resources>

@@ -1,8 +1,6 @@
 package com.veritas.reader
 
-import java.io.ByteArrayInputStream
 import java.util.Locale
-import java.util.zip.ZipInputStream
 
 data class PptxImportOptions(
     val includeSpeakerNotes: Boolean = true,
@@ -25,7 +23,9 @@ data class PptxSlideContent(
 
 data class PptxDeck(
     val slides: List<PptxSlideContent>,
-    val slideCount: Int
+    val slideCount: Int,
+    /** The file is not a whole zip, or holds no presentation. */
+    val damaged: Boolean = false
 )
 
 /**
@@ -47,49 +47,16 @@ object PptxExtractor {
 
     fun isPptxEntryName(name: String): Boolean = name == "ppt/presentation.xml"
 
-    fun parseDeck(zipBytes: ByteArray, includeSpeakerNotes: Boolean): PptxDeck {
-        val slideXml = sortedMapOf<Int, String>()
-        val notesXml = mutableMapOf<Int, String>()
-        val relsXml = mutableMapOf<Int, String>()
-        var presentationXml = ""
-        var presentationRels = ""
-        val sourceStyles = mutableMapOf<String, String>()
-        BoundedZipInputStream(ByteArrayInputStream(zipBytes)).use { zip ->
-            while (true) {
-                val entry = zip.nextEntry ?: break
-                if (entry.isDirectory) continue
-                val name = entry.name.trimStart('/')
-                if ((name.startsWith("ppt/theme/") || name.startsWith("ppt/slideLayouts/") || name.startsWith("ppt/slideMasters/")) &&
-                    (name.endsWith(".xml") || name.endsWith(".rels"))) {
-                    sourceStyles[name] = OriginalArchiveEntries.readBounded(zip, 16 * 1024 * 1024).toString(Charsets.UTF_8)
-                }
-                if (name == "ppt/presentation.xml") presentationXml = OriginalArchiveEntries.readBounded(zip, 16 * 1024 * 1024).toString(Charsets.UTF_8)
-                if (name == "ppt/_rels/presentation.xml.rels") presentationRels = OriginalArchiveEntries.readBounded(zip, 16 * 1024 * 1024).toString(Charsets.UTF_8)
-                slidePathRegex.matchEntire(name)?.let {
-                    slideXml[it.groupValues[1].toInt()] = zip.readBytes().toString(Charsets.UTF_8)
-                }
-                notesPathRegex.matchEntire(name)?.let {
-                    if (includeSpeakerNotes) {
-                        notesXml[it.groupValues[1].toInt()] = zip.readBytes().toString(Charsets.UTF_8)
-                    }
-                }
-                relsPathRegex.matchEntire(name)?.let {
-                    relsXml[it.groupValues[1].toInt()] = zip.readBytes().toString(Charsets.UTF_8)
-                }
-            }
-        }
-
-        return parseEntries(slideXml, notesXml, relsXml, presentationXml, presentationRels, sourceStyles)
-    }
-
     fun parseDeck(file: java.io.File, includeSpeakerNotes: Boolean): PptxDeck {
-        val archive = OriginalArchiveEntries(file)
+        val archive = OriginalArchiveEntries.open(file) ?: return PptxDeck(emptyList(), 0, damaged = true)
         val entries = archive.textMap { it.endsWith(".xml") || it.endsWith(".rels") }
         fun byPattern(pattern: Regex): Map<Int, String> = entries.keys.mapNotNull { path ->
-            pattern.matchEntire(path)?.let { it.groupValues[1].toInt() to entries.getValue(path) }
+            // A damaged slide keeps its number and stays empty, so the others can still be read.
+            pattern.matchEntire(path)?.let { it.groupValues[1].toInt() to (try { entries.getValue(path) } catch (_: java.io.IOException) { "" }) }
         }.toMap()
-        return parseEntries(byPattern(slidePathRegex), if (includeSpeakerNotes) byPattern(notesPathRegex) else emptyMap(), byPattern(relsPathRegex),
+        val deck = parseEntries(byPattern(slidePathRegex), if (includeSpeakerNotes) byPattern(notesPathRegex) else emptyMap(), byPattern(relsPathRegex),
             entries["ppt/presentation.xml"].orEmpty(), entries["ppt/_rels/presentation.xml.rels"].orEmpty(), entries)
+        return if (deck.slides.isEmpty() && "ppt/presentation.xml" !in entries) deck.copy(damaged = true) else deck
     }
 
     private fun parseEntries(slideXml: Map<Int, String>, notesXml: Map<Int, String>, relsXml: Map<Int, String>, presentationXml: String, presentationRels: String,

@@ -388,7 +388,8 @@ data class ExtractedImport(
     val sourceLabel: String,
     val note: String? = null,
     val pageCount: Int = 0,
-    val partial: Boolean = false
+    val partial: Boolean = false,
+    val skippedPictures: Int = 0
 )
 
 data class DocumentCreateResult(

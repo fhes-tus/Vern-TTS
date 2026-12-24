@@ -15,4 +15,7 @@
     <string name="reader_open_link">"यह लिंक ब्राउज़र में खोलें?"</string>
     <string name="reader_open_mail">"अपने मेल ऐप में इस पते पर लिखें?"</string>
     <string name="reader_go_to_note">"नोट पर जाएँ"</string>
+    <string name="import_without_text">"%1$s में कोई पाठ नहीं मिला। आप इसे मूल दृश्य में देख सकते हैं, लेकिन Vern इसे ज़ोर से नहीं पढ़ सकता।"</string>
+    <string name="import_pictures_skipped">"%1$s जोड़ा गया। जो चित्र पढ़े नहीं जा सके: %2$d।"</string>
+    <string name="import_batch_without_text">"बिना पाठ वाली फ़ाइलें: %1$d।"</string>
 </resources>

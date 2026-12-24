@@ -1,9 +1,7 @@
 package com.veritas.reader
 
-import java.io.ByteArrayInputStream
 import java.net.URLDecoder
 import java.util.Locale
-import java.util.zip.ZipInputStream
 
 data class EpubChapter(
     val number: Int,
@@ -15,43 +13,17 @@ data class EpubChapter(
 data class EpubBook(
     val title: String,
     val chapters: List<EpubChapter>,
-    val totalChapters: Int = chapters.size
+    val totalChapters: Int = chapters.size,
+    /** False when no chapter could be read and [chapters] holds only a sentence that says so. */
+    val readable: Boolean = true,
+    /** The file has neither a contents file nor any chapter. */
+    val damaged: Boolean = false
 )
 
 object EpubDocumentParser {
 
-    fun parse(bytes: ByteArray, defaultTitle: String, includeImages: Boolean = true): EpubBook {
-        val entries = linkedMapOf<String, String>()
-        val imageEntries = if (includeImages) linkedMapOf<String, ByteArray>() else emptyMap<String, ByteArray>()
-        val knownImagePaths = mutableSetOf<String>()
-        BoundedZipInputStream(ByteArrayInputStream(bytes)).use { zip ->
-            while (true) {
-                val entry = zip.nextEntry ?: break
-                if (!entry.isDirectory) {
-                    val normalizedName = entry.name.trimStart('/')
-                    val lower = normalizedName.lowercase(Locale.getDefault())
-                    val shouldReadText = lower == "meta-inf/container.xml" ||
-                            lower.endsWith(".opf") || lower.endsWith(".xhtml") ||
-                            lower.endsWith(".html") || lower.endsWith(".htm")
-                    val isImage = lower.endsWith(".jpg") || lower.endsWith(".jpeg") ||
-                            lower.endsWith(".png") || lower.endsWith(".webp") || lower.endsWith(".gif")
-                    if (isImage) {
-                        knownImagePaths.add(normalizedName)
-                    }
-                    if (shouldReadText) {
-                        entries[normalizedName] = zip.readBytes().toString(Charsets.UTF_8)
-                    } else if (includeImages && isImage) {
-                        (imageEntries as MutableMap)[normalizedName] = zip.readBytes()
-                    }
-                }
-            }
-        }
-
-        return parseEntries(entries, imageEntries, knownImagePaths, defaultTitle)
-    }
-
     fun parse(file: java.io.File, defaultTitle: String, includeImages: Boolean = true): EpubBook {
-        val archive = OriginalArchiveEntries(file)
+        val archive = OriginalArchiveEntries.open(file) ?: return parseEntries(emptyMap(), emptyMap(), emptySet(), defaultTitle)
         val imageNames = archive.names.filter { it.substringAfterLast('.').lowercase(Locale.ROOT) in setOf("jpg", "jpeg", "png", "webp", "gif") }.toSet()
         val entries = archive.textMap { it.equals("META-INF/container.xml", true) || it.endsWith(".opf", true) || isHtmlish(it) }
         return parseEntries(entries, if (includeImages) archive.imageMap { it in imageNames } else emptyMap(), imageNames, defaultTitle)
@@ -80,7 +52,10 @@ object EpubDocumentParser {
         var chapterIndex = 1
 
         for (path in orderedContentPaths) {
-            val rawHtml = entries[path] ?: entries.entries.firstOrNull { it.key.equals(path, ignoreCase = true) }?.value ?: continue
+            // One damaged chapter leaves the others readable.
+            val rawHtml = try {
+                entries[path] ?: entries.keys.firstOrNull { it.equals(path, ignoreCase = true) }?.let { entries[it] }
+            } catch (_: java.io.IOException) { null } ?: continue
             val baseDir = path.substringBeforeLast('/', missingDelimiterValue = "")
             val (chapterTitle, paragraphs, chapterImages) = extractChapterContent(rawHtml, chapterIndex, baseDir, imageEntries, knownImagePaths)
             if (paragraphs.isNotEmpty() || chapterImages.isNotEmpty()) {
@@ -96,7 +71,8 @@ object EpubDocumentParser {
             }
         }
 
-        if (chapters.isEmpty()) {
+        val readable = chapters.isNotEmpty()
+        if (!readable) {
             chapters.add(
                 EpubChapter(
                     number = 1,
@@ -109,7 +85,9 @@ object EpubDocumentParser {
         return EpubBook(
             title = bookTitle,
             chapters = chapters,
-            totalChapters = chapters.size
+            totalChapters = chapters.size,
+            readable = readable,
+            damaged = !readable && opfXml == null && orderedContentPaths.isEmpty()
         )
     }
 

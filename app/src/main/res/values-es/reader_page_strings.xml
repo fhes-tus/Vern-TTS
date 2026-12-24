@@ -15,4 +15,7 @@
     <string name="reader_open_link">"¿Abrir este enlace en el navegador?"</string>
     <string name="reader_open_mail">"¿Escribir a esta dirección en tu aplicación de correo?"</string>
     <string name="reader_go_to_note">"Ir a la nota"</string>
+    <string name="import_without_text">"No se encontró texto en %1$s. Puedes verlo en Vista original, pero Vern no puede leerlo en voz alta."</string>
+    <string name="import_pictures_skipped">"Se añadió %1$s. Imágenes que no se pudieron leer: %2$d."</string>
+    <string name="import_batch_without_text">"Archivos sin texto: %1$d."</string>
 </resources>

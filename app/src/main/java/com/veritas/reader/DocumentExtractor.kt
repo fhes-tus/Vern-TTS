@@ -24,9 +24,8 @@ import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.sync.withPermit
 import kotlinx.coroutines.yield
-import java.io.ByteArrayInputStream
+import java.io.File
 import java.util.Locale
-import java.util.zip.ZipInputStream
 import kotlin.coroutines.coroutineContext
 import kotlin.coroutines.resume
 import kotlin.coroutines.resumeWithException
@@ -279,10 +278,10 @@ object DocumentExtractor {
         val extracted = when (sourceLabel) {
             "OCR" -> extractImageOcr(context, uri)
             "PDF" -> extractPdf(context, uri, pdfOptions, foregroundBudgetMillis)
-            "DOCX" -> extractDocx(readAllBytes(context, uri))
-            "PPTX" -> extractPptx(readAllBytes(context, uri), pptxOptions, foregroundBudgetMillis)
+            "DOCX" -> withCopy(context, uri, ::extractDocx)
+            "PPTX" -> withCopy(context, uri) { extractPptx(it, pptxOptions, foregroundBudgetMillis) }
             "PPT" -> PptLegacyExtractor.extract(readAllBytes(context, uri))
-            "EPUB" -> extractEpub(readAllBytes(context, uri))
+            "EPUB" -> withCopy(context, uri, ::extractEpub)
             else -> extractPlainText(context, uri, textOptions, validated.format == ImportFormat.HTML, validated.name.ifBlank { displayName })
         }
 
@@ -318,7 +317,8 @@ object DocumentExtractor {
             sourceLabel = sourceLabel,
             note = note,
             pageCount = extracted.pageCount,
-            partial = extracted.partial
+            partial = extracted.partial,
+            skippedPictures = extracted.skippedPictures
         )
     }
 
@@ -689,8 +689,10 @@ object DocumentExtractor {
      * them by block weight — so these numbers are arbitrary but, crucially, identical on
      * both sides.
      */
-    internal fun extractDocx(bytes: ByteArray): ExtractionBody {
-        val parsed = DocxDocumentParser.parse(bytes, "", includeImages = false)
+    internal fun extractDocx(file: File): ExtractionBody {
+        val parsed = readMainText("Word") { DocxDocumentParser.parse(file, "", includeImages = false) }
+        if (parsed.damaged) throw DamagedDocumentException.mainText("Word")
+        if (!parsed.readable) return ExtractionBody("", pageCount = parsed.totalPages)
         val output = StringBuilder()
         parsed.pages.forEach { page ->
             var imageCounter = 0
@@ -703,7 +705,7 @@ object DocumentExtractor {
                 output.append(rendered)
             }
         }
-        return ExtractionBody(output.toString(), pageCount = parsed.totalPages)
+        return ExtractionBody(output.toString(), pageCount = parsed.totalPages, skippedPictures = picturesTooLarge(file))
     }
 
     private fun docxBlockToText(block: DocxBlock, nextImageIndex: () -> Int = { 0 }): String? = when (block) {
@@ -733,12 +735,21 @@ object DocumentExtractor {
         is DocxBlock.Image -> "[[VERITAS_IMAGE:${nextImageIndex()}]]"
     }
 
+    private fun <T> readMainText(kind: String, read: () -> T): T = try { read() }
+        catch (_: java.io.IOException) { throw DamagedDocumentException.mainText(kind) }
+        catch (_: org.xml.sax.SAXException) { throw DamagedDocumentException.mainText(kind) }
+
+    private fun picturesTooLarge(file: File): Int = OriginalArchiveEntries(file).tooLarge {
+        it.substringAfterLast('.').lowercase(Locale.ROOT) in PICTURE_EXTENSIONS
+    }
+
     private suspend fun extractPptx(
-        bytes: ByteArray,
+        file: File,
         options: PptxImportOptions,
         foregroundBudgetMillis: Long?
     ): ExtractionBody {
-        val deck = PptxExtractor.parseDeck(bytes, includeSpeakerNotes = options.includeSpeakerNotes)
+        val deck = readMainText("PowerPoint") { PptxExtractor.parseDeck(file, includeSpeakerNotes = options.includeSpeakerNotes) }
+        if (deck.damaged) throw DamagedDocumentException.mainText("PowerPoint")
         if (deck.slides.isEmpty()) {
             return ExtractionBody("", listOf("No slides were found in this presentation."))
         }
@@ -747,7 +758,7 @@ object DocumentExtractor {
 
         val ocrLinesBySlide = if (options.ocrSlideImages) {
             val deadlineMillis = foregroundBudgetMillis?.let { System.currentTimeMillis() + it }
-            // One second pass over the zip pulls only the images slides reference.
+            val pictures = OriginalArchiveEntries(file).imageMap { it.startsWith("ppt/media/") }
             val wantedPaths = deck.slides.flatMap { it.mediaPaths }
                 .distinct()
                 .take(MAX_PPTX_OCR_IMAGES)
@@ -776,25 +787,16 @@ object DocumentExtractor {
                     bitmap.recycle()
                 }
             }
-            if (wantedPaths.isNotEmpty()) {
-                var seen = 0
-                BoundedZipInputStream(ByteArrayInputStream(bytes)).use { zip ->
-                    while (true) {
-                        val entry = zip.nextEntry ?: break
-                        val name = entry.name.trimStart('/')
-                        if (!entry.isDirectory && name in wantedPaths) {
-                            seen++
-                            coroutineContext.ensureActive()
-                            if (!hasImportTimeRemaining(deadlineMillis)) {
-                                partial = true
-                                diagnostics.add("Some slide images ran out of time during OCR; re-import to retry.")
-                                break
-                            }
-                            readPicture(name, zip.readBytes())
-                            if (seen == wantedPaths.size) break
-                        }
-                    }
+            for (name in wantedPaths) {
+                coroutineContext.ensureActive()
+                if (!hasImportTimeRemaining(deadlineMillis)) {
+                    partial = true
+                    diagnostics.add("Some slide images ran out of time during OCR; re-import to retry.")
+                    break
                 }
+                // A picture that is damaged or too large does not stop the others.
+                val picture = try { pictures[name] } catch (_: java.io.IOException) { null } catch (_: IllegalArgumentException) { null }
+                if (picture != null) readPicture(name, picture)
             }
             if (ocrByPath.isNotEmpty()) {
                 diagnostics.add("OCR read text from ${ocrByPath.size} slide image${if (ocrByPath.size == 1) "" else "s"}.")
@@ -815,7 +817,8 @@ object DocumentExtractor {
             text = text,
             diagnostics = diagnostics,
             pageCount = deck.slideCount,
-            partial = partial
+            partial = partial,
+            skippedPictures = picturesTooLarge(file)
         )
     }
 
@@ -825,8 +828,10 @@ object DocumentExtractor {
      * is showing. The parser numbers chapters contiguously from 1 and only counts chapters
      * that actually produced paragraphs, so marker numbers and chapter indices cannot drift.
      */
-    internal fun extractEpub(bytes: ByteArray): ExtractionBody {
-        val book = EpubDocumentParser.parse(bytes, "", includeImages = false)
+    internal fun extractEpub(file: File): ExtractionBody {
+        val book = readMainText("EPUB") { EpubDocumentParser.parse(file, "", includeImages = false) }
+        if (book.damaged) throw DamagedDocumentException.mainText("EPUB")
+        if (!book.readable) return ExtractionBody("")
         val output = StringBuilder()
         book.chapters.forEach { chapter ->
             // extractChapterContent already drops the title from the paragraph list, so
@@ -838,7 +843,7 @@ object DocumentExtractor {
                 output.append(body)
             }
         }
-        return ExtractionBody(output.toString(), pageCount = book.totalChapters)
+        return ExtractionBody(output.toString(), pageCount = book.totalChapters, skippedPictures = picturesTooLarge(file))
     }
 
     private fun isHtmlish(path: String): Boolean {
@@ -897,6 +902,17 @@ object DocumentExtractor {
         }.getOrDefault(text)
     }
 
+    /** Zip files are read from a copy on disk: the parts that hold no text, such as a video, are then never opened. */
+    private inline fun <T> withCopy(context: Context, uri: Uri, read: (File) -> T): T {
+        val copy = File.createTempFile("import_", ".zip", context.cacheDir)
+        try {
+            requireNotNull(context.contentResolver.openInputStream(uri)) { "The file could not be opened." }.use { input ->
+                copy.outputStream().use { ResourceLimits.copy(input, it, ResourceLimits.DOCUMENT_INPUT_BYTES) }
+            }
+            return read(copy)
+        } finally { copy.delete() }
+    }
+
     private fun readAllBytes(context: Context, uri: Uri, limit: Long = ResourceLimits.DOCUMENT_INPUT_BYTES): ByteArray {
         context.contentResolver.openInputStream(uri).use { stream ->
             return stream?.let { ResourceLimits.read(it, limit) } ?: ByteArray(0)
@@ -904,6 +920,7 @@ object DocumentExtractor {
     }
 
     private const val OCR_RENDER_TARGET_WIDTH = 1600
+    private val PICTURE_EXTENSIONS = setOf("png", "jpg", "jpeg", "gif", "webp", "bmp", "emf", "wmf", "tif", "tiff", "svg")
     private const val MAX_PDF_OCR_PAGES = 150 // Increased to support longer scanned documents
     private const val MAX_PPTX_OCR_IMAGES = 80
     private const val MIN_PPTX_OCR_IMAGE_DIMENSION = 200 // px; skips logos/icons/dividers
@@ -913,7 +930,9 @@ data class ExtractionBody(
     val text: String,
     val diagnostics: List<String> = emptyList(),
     val pageCount: Int = 0,
-    val partial: Boolean = false
+    val partial: Boolean = false,
+    /** Pictures over the size limit; the text is complete without them. */
+    val skippedPictures: Int = 0
 )
 
 private val MULTI_SPACE_3_REGEX = Regex(" {3,}")

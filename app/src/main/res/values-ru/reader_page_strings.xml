@@ -15,4 +15,7 @@
     <string name="reader_open_link">"Открыть эту ссылку в браузере?"</string>
     <string name="reader_open_mail">"Написать на этот адрес в почтовом приложении?"</string>
     <string name="reader_go_to_note">"Перейти к примечанию"</string>
+    <string name="import_without_text">"В файле %1$s текст не найден. Его можно посмотреть в исходном виде, но Vern не сможет прочитать его вслух."</string>
+    <string name="import_pictures_skipped">"%1$s добавлен. Изображений, которые не удалось прочитать: %2$d."</string>
+    <string name="import_batch_without_text">"Файлов без текста: %1$d."</string>
 </resources>

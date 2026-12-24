@@ -15,4 +15,7 @@
     <string name="reader_open_link">"هل تريد فتح هذا الرابط في المتصفح؟"</string>
     <string name="reader_open_mail">"هل تريد الكتابة إلى هذا العنوان في تطبيق البريد؟"</string>
     <string name="reader_go_to_note">"الانتقال إلى الملاحظة"</string>
+    <string name="import_without_text">"لم يُعثر على نص في %1$s. يمكنك مشاهدته في العرض الأصلي، لكن Vern لا يستطيع قراءته بصوت عالٍ."</string>
+    <string name="import_pictures_skipped">"تمت إضافة %1$s. عدد الصور التي تعذرت قراءتها: %2$d."</string>
+    <string name="import_batch_without_text">"ملفات بلا نص: %1$d."</string>
 </resources>

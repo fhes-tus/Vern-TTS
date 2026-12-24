@@ -131,6 +131,7 @@ private suspend fun ReaderViewModel.observeBatchImport(manager: WorkManager, gro
                 if (it.state == WorkInfo.State.FAILED) 1 else 0 }
         val duplicates = work.count { it.outputData.getBoolean("duplicate", false) }
         val missingOriginals = work.count { it.outputData.getString("originalCopyWarning") != null }
+        val withoutText = work.count { it.outputData.getBoolean("withoutText", false) }
         if (complete && allWork.size != work.size) refreshAll()
         _uiState.update { it.copy(isBatchImporting = !complete, batchImportTotal = work.size,
             batchImportCurrent = finished, batchImportFailed = failed,
@@ -139,6 +140,7 @@ private suspend fun ReaderViewModel.observeBatchImport(manager: WorkManager, gro
             importMessage = if (complete) "Batch finished: ${finished - failed - duplicates} imported, $failed failed." +
                 (if (duplicates > 0) " $duplicates already in your library." else "") +
                 (if (queueFailures > 0) " $queueFailures could not be added to the reading queue." else "") +
+                (if (withoutText > 0) " " + com.veritas.reader.AppText.get(getApplication(), com.veritas.reader.R.string.import_batch_without_text, withoutText) else "") +
                 (if (missingOriginals > 0) " Original View is unavailable for $missingOriginals." else "") else it.importMessage) }
         complete
     }

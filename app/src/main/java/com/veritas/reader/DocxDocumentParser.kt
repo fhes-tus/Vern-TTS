@@ -2,7 +2,6 @@ package com.veritas.reader
 
 import java.io.ByteArrayInputStream
 import java.util.Locale
-import java.util.zip.ZipInputStream
 
 sealed class DocxBlock {
     data class Heading(val level: Int, val text: String, val sourceFormat: DocxSourceFormat? = null) : DocxBlock()
@@ -23,39 +22,17 @@ data class DocxPage(
 data class DocxDocument(
     val title: String,
     val pages: List<DocxPage>,
-    val totalPages: Int = pages.size
+    val totalPages: Int = pages.size,
+    /** False when there is no text or picture to show and [pages] holds only a sentence that says so. */
+    val readable: Boolean = true,
+    /** The part that holds the text is missing. */
+    val damaged: Boolean = false
 )
 
 object DocxDocumentParser {
 
-    fun parse(bytes: ByteArray, defaultTitle: String, includeImages: Boolean = true, preserveSourceFormatting: Boolean = false): DocxDocument {
-        var documentXml: String? = null
-        var relsXml: String? = null
-        var stylesXml = ""
-        val mediaMap = if (includeImages) mutableMapOf<String, ByteArray>() else emptyMap<String, ByteArray>()
-        BoundedZipInputStream(ByteArrayInputStream(bytes)).use { zip ->
-            while (true) {
-                val entry = zip.nextEntry ?: break
-                if (!entry.isDirectory) {
-                    val name = entry.name.trimStart('/')
-                    if (name == "word/document.xml" || name == "document.xml") {
-                        documentXml = zip.readBytes().toString(Charsets.UTF_8)
-                    } else if (name == "word/_rels/document.xml.rels" || name == "_rels/document.xml.rels") {
-                        relsXml = zip.readBytes().toString(Charsets.UTF_8)
-                    } else if (preserveSourceFormatting && name == "word/styles.xml") {
-                        stylesXml = zip.readBytes().toString(Charsets.UTF_8)
-                    } else if (includeImages && (name.startsWith("word/media/") || name.startsWith("media/"))) {
-                        (mediaMap as MutableMap)[name] = zip.readBytes()
-                    }
-                }
-            }
-        }
-
-        return parseContents(documentXml, relsXml, mediaMap, defaultTitle, preserveSourceFormatting, stylesXml)
-    }
-
     fun parse(file: java.io.File, defaultTitle: String, includeImages: Boolean = true, preserveSourceFormatting: Boolean = false): DocxDocument {
-        val archive = OriginalArchiveEntries(file)
+        val archive = OriginalArchiveEntries.open(file) ?: return parseContents(null, null, emptyMap(), defaultTitle, preserveSourceFormatting)
         val text = archive.textMap { it.endsWith("document.xml") || it.endsWith("document.xml.rels") || (preserveSourceFormatting && it == "word/styles.xml") }
         val media = if (includeImages) archive.imageMap { it.startsWith("word/media/") || it.startsWith("media/") } else emptyMap()
         return parseContents(text["word/document.xml"] ?: text["document.xml"], text["word/_rels/document.xml.rels"] ?: text["_rels/document.xml.rels"], media, defaultTitle, preserveSourceFormatting, text["word/styles.xml"].orEmpty())
@@ -70,7 +47,9 @@ object DocxDocumentParser {
                         pageNumber = 1,
                         blocks = listOf(DocxBlock.Paragraph("Could not read Word document content."))
                     )
-                )
+                ),
+                readable = false,
+                damaged = true
             )
         }
 
@@ -90,7 +69,8 @@ object DocxDocumentParser {
 
         return DocxDocument(
             title = defaultTitle,
-            pages = if (pages.isNotEmpty()) pages else listOf(DocxPage(1, listOf(DocxBlock.Paragraph("Empty document."))))
+            pages = if (pages.isNotEmpty()) pages else listOf(DocxPage(1, listOf(DocxBlock.Paragraph("Empty document.")))),
+            readable = pages.isNotEmpty()
         )
     }
 
