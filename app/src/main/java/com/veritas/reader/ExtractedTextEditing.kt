@@ -29,6 +29,52 @@ internal class EditedSentences(private val old: List<String>, private val new: L
     }
 }
 
+/** Notes move with their words; when two sentences become one, what was on both is kept. */
+internal fun remapEditedAnnotations(
+    annotations: List<ReaderAnnotation>,
+    documentId: String,
+    oldChunks: List<String>,
+    newChunks: List<String>
+): List<ReaderAnnotation> {
+    if (oldChunks.isEmpty() || newChunks.isEmpty()) return annotations
+    val moved = EditedSentences(oldChunks, newChunks)
+    val newIndexByText = HashMap<String, MutableList<Int>>()
+    newChunks.forEachIndexed { idx, chunk ->
+        newIndexByText.getOrPut(normalizeChunkForRemap(chunk)) { mutableListOf() }.add(idx)
+    }
+    return mergeOnSameSentence(annotations.map { ann ->
+        if (ann.documentId != documentId) return@map ann
+        val oldText = oldChunks.getOrNull(ann.chunkIndex) ?: return@map ann
+        val candidates = newIndexByText[normalizeChunkForRemap(oldText)]
+        // An edited sentence keeps its notes at the place it moved to; a repeated one takes the nearest copy.
+        val place = moved.position(ann.chunkIndex)
+        val newIndex = candidates?.minByOrNull { kotlin.math.abs(it - place) } ?: place
+        if (newIndex != ann.chunkIndex) ann.copy(chunkIndex = newIndex) else ann
+    })
+}
+
+private fun normalizeChunkForRemap(chunk: String): String =
+    chunk.trim().replace(Regex("\\s+"), " ").lowercase(java.util.Locale.US)
+
+/** One sentence holds one note: several that land on it become one with every text and recording. */
+internal fun mergeOnSameSentence(annotations: List<ReaderAnnotation>): List<ReaderAnnotation> =
+    annotations.groupBy { it.stableKey }.values.map { same ->
+        if (same.size == 1) return@map same.single()
+        val latest = same.maxBy { it.updatedAt }
+        val texts = same.map { it.note }.filter { it.isNotBlank() }.distinct()
+        val voices = same.filter { !it.audioPath.isNullOrBlank() }.distinctBy { it.audioPath }
+        latest.copy(
+            note = texts.joinToString("\n\n"),
+            // Several recordings share the field as in SentenceNoteDialog.
+            audioPath = voices.joinToString("||") { it.audioPath.orEmpty() }.ifEmpty { null },
+            audioDurationSeconds = voices.sumOf { it.audioDurationSeconds },
+            audioAttachment = voices.singleOrNull()?.audioAttachment,
+            highlightColor = latest.highlightColor ?: same.firstNotNullOfOrNull { it.highlightColor },
+            // A group shows its first sentence's note, which would hide the text added here.
+            selectionGroupId = latest.selectionGroupId.takeIf { texts.size < 2 && voices.size < 2 }
+        )
+    }
+
 /** Repairs what reading text out of a PDF usually breaks: lines cut mid-sentence, split words, stray spaces. */
 internal object ExtractedTextCleanup {
     private val structural = Regex("^\\s*(?:#|>|\\||[-*•]\\s|\\d{1,4}[.)]\\s|\\[\\[)")

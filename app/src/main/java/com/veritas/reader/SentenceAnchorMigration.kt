@@ -65,12 +65,8 @@ internal fun DocumentRepository.ensureSentenceIndex(document: SavedDocument): Sa
         val storedAnnotations = dbHelper.getAllAnnotations()
         val allAnnotations = storedAnnotations.ifEmpty { loadAllAnnotationsFromPrefsRaw() }
         if (storedAnnotations.isEmpty() && allAnnotations.isNotEmpty()) dbHelper.replaceAllAnnotations(allAnnotations)
-        val mapped = allAnnotations.filter { it.documentId == current.id }
-            .map { it.copy(chunkIndex = map.position(it.chunkIndex).first) }
-            .groupBy { it.stableKey }.values.map { overlapping ->
-                val latest = overlapping.maxBy { it.updatedAt }
-                latest.copy(note = overlapping.map { it.note }.filter { it.isNotBlank() }.distinct().joinToString("\n\n"))
-            }
+        val mapped = mergeOnSameSentence(allAnnotations.filter { it.documentId == current.id }
+            .map { it.copy(chunkIndex = map.position(it.chunkIndex).first) })
         val journal = JSONObject().put("id", current.id)
         val documents = JSONArray()
         dbHelper.getAllDocuments(docsDir).forEach { documents.put((if (it.id == current.id) updated else it).toJson()) }

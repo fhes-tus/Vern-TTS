@@ -617,32 +617,6 @@ class DocumentRepository(context: Context, internal val dbHelper: VeritasDatabas
         if (updated != all) saveAllAnnotations(updated)
     }
 
-    private fun remapEditedAnnotations(
-        annotations: List<ReaderAnnotation>,
-        documentId: String,
-        oldChunks: List<String>,
-        newChunks: List<String>
-    ): List<ReaderAnnotation> {
-        if (oldChunks.isEmpty() || newChunks.isEmpty()) return annotations
-        val moved = EditedSentences(oldChunks, newChunks)
-        val newIndexByText = HashMap<String, MutableList<Int>>()
-        newChunks.forEachIndexed { idx, chunk ->
-            newIndexByText.getOrPut(normalizeChunkForRemap(chunk)) { mutableListOf() }.add(idx)
-        }
-        return annotations.map { ann ->
-            if (ann.documentId != documentId) return@map ann
-            val oldText = oldChunks.getOrNull(ann.chunkIndex) ?: return@map ann
-            val candidates = newIndexByText[normalizeChunkForRemap(oldText)]
-            // An edited sentence keeps its notes at the place it moved to; a repeated one takes the nearest copy.
-            val place = moved.position(ann.chunkIndex)
-            val newIndex = candidates?.minByOrNull { kotlin.math.abs(it - place) } ?: place
-            if (newIndex != ann.chunkIndex) ann.copy(chunkIndex = newIndex) else ann
-        }.distinctBy { it.stableKey }
-    }
-
-    private fun normalizeChunkForRemap(chunk: String): String =
-        chunk.trim().replace(Regex("\\s+"), " ").lowercase(Locale.US)
-
     fun appendDocumentText(documentId: String, text: String, isComplete: Boolean = false): SavedDocument? = synchronized(LIBRARY_WRITE_LOCK) {
         val cleanText = text.trim()
         if (cleanText.isBlank() && !isComplete) return@synchronized null
