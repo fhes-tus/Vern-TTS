@@ -65,6 +65,14 @@ class OriginalRendererProofTest {
         assertSame("drawn once", page.bitmap, renderer.page(2, 1080, true)!!.bitmap)
     }
 
+    @Test fun wordsAndPagesMayBeAskedForFromAnyThread() = withRenderer(files(word), RenderedKind.WORD) { renderer ->
+        renderer.opened()
+        withContext(Dispatchers.Default) {
+            assertEquals("This is page number 5 of the letter.", renderer.words(4)!!.joinToString(" ") { it.text })
+            assertNotNull(renderer.page(5, 1080, true))
+        }
+    }
+
     @Test fun theNewestPageComesFirst() = withRenderer(files(word), RenderedKind.WORD) { renderer ->
         renderer.opened()
         val order = mutableListOf<Int>()

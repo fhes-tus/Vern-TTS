@@ -62,7 +62,7 @@ internal class PageRequest(val what: String, val page: Int, val width: Int, var 
 
 /**
  * The one WebView that draws the pages of an open document, or shows its chapters. It has no way out: [OriginalPageServer]
- * answers all it asks for. Everything here runs on the main thread. When its process stops, a new one takes over once; the
+ * answers all it asks for. Everything here runs on the main thread; [page] and [words] go there by themselves. When its process stops, a new one takes over once; the
  * second time the simple view does.
  */
 internal class OriginalRenderer(private val context: Context, private val book: BookFiles, private val bookId: String, private val kind: RenderedKind) : AutoCloseable {
@@ -100,13 +100,12 @@ internal class OriginalRenderer(private val context: Context, private val book: 
     private fun open(path: String): InputStream? = try { context.assets.open(path) } catch (_: java.io.IOException) { null }
 
     /** The page as a picture at least [widthPx] wide, from the last few pages or drawn now; null when it cannot be had. */
-    suspend fun page(index: Int, widthPx: Int, visible: Boolean): RenderedOriginalPage? {
-        cache[index]?.takeIf { it.bitmap.width >= widthPx }?.let { return it }
-        return ask("draw", index, widthPx, visible) as? RenderedOriginalPage
+    suspend fun page(index: Int, widthPx: Int, visible: Boolean): RenderedOriginalPage? = withContext(Dispatchers.Main.immediate) {
+        cache[index]?.takeIf { it.bitmap.width >= widthPx } ?: ask("draw", index, widthPx, visible) as? RenderedOriginalPage
     }
 
     @Suppress("UNCHECKED_CAST")
-    suspend fun words(index: Int): List<PdfPageChar>? = cache[index]?.words ?: ask("words", index, 0, false) as? List<PdfPageChar>
+    suspend fun words(index: Int): List<PdfPageChar>? = withContext(Dispatchers.Main.immediate) { cache[index]?.words ?: ask("words", index, 0, false) as? List<PdfPageChar> }
 
     private suspend fun ask(what: String, page: Int, width: Int, visible: Boolean): Any? {
         if (closed || failure.value != null) return null
