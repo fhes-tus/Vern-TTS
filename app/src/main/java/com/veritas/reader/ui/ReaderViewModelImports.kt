@@ -120,7 +120,7 @@ fun ReaderViewModel.prepareImport(uri: Uri, sourceNameHint: String? = null) {
             if (duplicate != null && !repairExisting) {
                 withContext(Dispatchers.Main) {
                     _uiState.update {
-                        it.withVisibility(VeritasScreen.FILE_BROWSER, false).copy(
+                        it.copy(
                             isOpeningDocument = false,
                             importMessage = "Already in your library - opening \"${duplicate.title}\"."
                         )

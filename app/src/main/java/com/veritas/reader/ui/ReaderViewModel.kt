@@ -636,7 +636,7 @@ class ReaderViewModel(application: Application) : AndroidViewModel(application) 
             repository.setDismissedHeroDocId(null)
         }
         _uiState.update {
-            it.withVisibility(VeritasScreen.FILE_BROWSER, false).copy(
+            it.copy(
                 isOpeningDocument = true,
                 importSourceName = metadata.title,
                 dismissedHeroDocId = if (it.dismissedHeroDocId == metadata.id) null else it.dismissedHeroDocId,
@@ -673,6 +673,16 @@ class ReaderViewModel(application: Application) : AndroidViewModel(application) 
                 repository.markImportedOrOpenedDocument()
                 val tracker = repository.loadReaderTrackerSnapshot()
                 val history = repository.addReadingHistory(latestMetadata, targetIndex)
+                // Laid out and with its pictures before it slides in. The page used to change in the middle of the slide,
+                // which held it still halfway. A file that takes long to read must not hold the book back.
+                val firstPage = viewModelScope.launch(Dispatchers.IO) {
+                    runCatching {
+                        val model = ReaderTextModelCache.get(latestMetadata.id, readerDocument.rawText, readerDocument.pageCount)
+                        val page = model.sentences.getOrNull(targetIndex)?.pageNumber ?: 1
+                        DocumentPageImageLoader.loadPageMedia(getApplication(), repository, latestMetadata.id, page)
+                    }
+                }
+                kotlinx.coroutines.withTimeoutOrNull(400L) { firstPage.join() }
 
                 withContext(Dispatchers.Main) {
                     _uiState.update {
@@ -694,6 +704,14 @@ class ReaderViewModel(application: Application) : AndroidViewModel(application) 
                     }
                     startActiveDocSessionTime()
                     syncPlaybackStateForDocument(readerDocument, targetIndex)
+                    // The page it was opened from leaves once the book is drawn behind it, so the library never shows between them.
+                    viewModelScope.launch {
+                        repeat(2) { kotlinx.coroutines.android.awaitFrame() }
+                        _uiState.update {
+                            it.withVisibility(VeritasScreen.FILE_BROWSER, false).withVisibility(VeritasScreen.READING_HISTORY, false)
+                                .withVisibility(VeritasScreen.READING_LISTS, false).copy(detailsTarget = null)
+                        }
+                    }
                 }
                 loadOutlineInBackground(latestMetadata, readerDocument.chunks)
 

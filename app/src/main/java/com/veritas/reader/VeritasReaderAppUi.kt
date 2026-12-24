@@ -379,7 +379,8 @@ internal fun VeritasReaderApp(
             // It is first built when it is first needed, so opening straight into a book costs nothing extra.
             // The library gives way a little as a book slides over it and comes back with it, so the two move as one stack.
             // Not when the Listen page rises out of the mini player: that opens over the library, not beside it.
-            val slides = remember(readerOpen) { com.veritas.reader.ui.PageOpenOrigin.fraction == null }
+            // Nor when the book opens behind a page, which then slides off it.
+            val slides = remember(readerOpen) { com.veritas.reader.ui.PageOpenOrigin.fraction == null && !com.veritas.reader.ui.pageCoversApp() }
             val pageMotion = VeritasMotion.scheme
             val behind = readerTransition.animateFloat({ pageMotion.page() }, label = "libraryBehind") { book ->
                 if (book != null && slides && !pageMotion.reduceMotion) 1f else 0f
@@ -591,6 +592,8 @@ internal fun VeritasReaderApp(
                             (scaleIn(motion.page(), initialScale = .6f, transformOrigin = TransformOrigin(origin.x, origin.y)) +
                                 fadeIn(tween(160, easing = LinearOutSlowInEasing))) togetherWith ExitTransition.None
                         }
+                        // Opened from a page, such as the book's details: it is already there when that page leaves.
+                        initialState == null && com.veritas.reader.ui.pageCoversApp() -> EnterTransition.None togetherWith ExitTransition.None
                         // The book slides over the library and off it again. Fading a whole page is slower to draw.
                         initialState == null -> slideInHorizontally(motion.page()) { it * fromEnd } togetherWith ExitTransition.None
                         else -> EnterTransition.None togetherWith slideOutHorizontally(motion.page()) { it * fromEnd }

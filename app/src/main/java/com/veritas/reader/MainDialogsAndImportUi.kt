@@ -192,7 +192,7 @@ internal fun MainDialogsHost(
             )
         }
 
-        if (uiState.showFileBrowser && uiState.pendingImport == null) {
+        if (uiState.showFileBrowser) {
             val lifecycleOwner = LocalLifecycleOwner.current
             DisposableEffect(lifecycleOwner) {
                 var attached = false
@@ -245,11 +245,7 @@ internal fun MainDialogsHost(
                 history = uiState.readingHistory,
                 documents = uiState.documents,
                 onDismiss = { viewModel.updateState { it.withVisibility(VeritasScreen.READING_HISTORY, false) } },
-                onOpenDocument = { doc ->
-                    viewModel.updateState { it.withVisibility(VeritasScreen.READING_HISTORY, false) }; viewModel.openSavedDocument(
-                    doc
-                )
-                },
+                onOpenDocument = { doc -> viewModel.openSavedDocument(doc) },
                 onClearHistory = { viewModel.clearReadingHistory() }
             )
         }
@@ -586,9 +582,10 @@ internal fun MainDialogsHost(
             }
 
             val closeDetails = { viewModel.updateState { it.copy(detailsTarget = null) } }
+            val beside = com.veritas.reader.ui.kit.hasTwoPanes() && uiState.activeDocument == null
             com.veritas.reader.ui.screens.BookDetailPage(
                 onClose = closeDetails,
-                beside = com.veritas.reader.ui.kit.hasTwoPanes() && uiState.activeDocument == null,
+                beside = beside,
                 onShare = ::shareDocument,
                 coverBitmap = coverBitmap,
                 coverFallback = {
@@ -619,7 +616,7 @@ internal fun MainDialogsHost(
                         painter = { androidx.compose.ui.graphics.vector.rememberVectorPainter(Icons.AutoMirrored.Outlined.MenuBook) },
                         label = if (target.currentIndex > 0) com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.ui_resume)
                             else com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.ui_read),
-                        onClick = { closeDetails(); viewModel.openSavedDocument(target) },
+                        onClick = { if (beside) closeDetails(); viewModel.openSavedDocument(target) },
                         tag = "book-detail-read"
                     ),
                     com.veritas.reader.ui.screens.BookDetailAction(

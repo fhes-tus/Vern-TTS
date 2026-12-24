@@ -104,6 +104,9 @@ internal fun Modifier.givesWayToPages(): Modifier {
     return graphicsLayer { translationX = towardsStart * PageGiveWay * size.width * aside.value }
 }
 
+/** True when a full-screen page hides the app's own screens, so one of them can change without being seen. */
+internal fun pageCoversApp(): Boolean = openPages.any { it.slides }
+
 /** True while a full-screen page that slides, so not the side menu or the contents, lies over this content. */
 @Composable
 internal fun rememberPageOver(): Boolean {
