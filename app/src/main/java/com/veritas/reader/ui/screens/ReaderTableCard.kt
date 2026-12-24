@@ -39,23 +39,30 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.layout.LayoutCoordinates
+import androidx.compose.ui.layout.Measurable
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
@@ -65,6 +72,8 @@ import com.veritas.reader.PlaybackStateStore
 import com.veritas.reader.R
 import com.veritas.reader.ReaderSettings
 import com.veritas.reader.ReaderTableRules
+import com.veritas.reader.TableLayout
+import com.veritas.reader.TableSpan
 import com.veritas.reader.getCanvasColors
 import com.veritas.reader.readableDocumentInk
 import com.veritas.reader.readerTextFontId
@@ -88,6 +97,7 @@ private const val ROWS_MEASURED = 200
 @Composable
 internal fun ReaderComposeTableCard(
     table: PageContentSegment.Table,
+    layout: TableLayout? = null,
     activeSentenceIndex: Int,
     marks: ReaderCellMarks,
     readerSettings: ReaderSettings,
@@ -180,6 +190,20 @@ internal fun ReaderComposeTableCard(
             .then(if (row == activeRow) Modifier.background(scheme.primary.copy(alpha = 0.18f)) else Modifier)
             .then(if (selected) Modifier.background(selectionColor) else Modifier)
     }
+    @Composable
+    fun CellWords(row: Int, column: Int, across: Int, modifier: Modifier = Modifier) {
+        val spoken = row == activeRow && activeColumn in column until column + across
+        val isHeaderRow = hasHeader && row == 0
+        val side = when (layout?.align?.getOrNull(row)?.getOrNull(column)) { TableLayout.ALIGN_CENTER -> TextAlign.Center; TableLayout.ALIGN_END -> TextAlign.End; else -> null }
+        Box(
+            modifier.padding(horizontal = CellPadding - 4.dp, vertical = 4.dp)
+                .background(if (spoken) scheme.primary.copy(alpha = 0.22f) else Color.Transparent, RoundedCornerShape(4.dp))
+                .padding(horizontal = 4.dp, vertical = 2.dp)
+        ) {
+            Text(cellText(table.rows[row].getOrNull(column).orEmpty(), sentencesOf(row)), if (side == null) Modifier else Modifier.fillMaxWidth(),
+                style = if (isHeaderRow) headerStyle else cellStyle, color = if (spoken || isHeaderRow) paperAccent else rowTextColor, textAlign = side)
+        }
+    }
 
     Surface(modifier = modifier.padding(vertical = 6.dp), shape = RoundedCornerShape(12.dp), color = cardBg) {
         Column(Modifier.fillMaxWidth().onGloballyPositioned { placedTable[0] = it }.padding(bottom = 6.dp)) {
@@ -189,18 +213,25 @@ internal fun ReaderComposeTableCard(
             if (!isCardView) BoxWithConstraints {
                 val noteMark = if (table.rows.indices.any { row -> sentencesOf(row).any { it in marks.noted } }) 36.dp else 0.dp
                 val available = maxWidth - noteMark
-                val widths: List<Dp> = remember(table, available, typeface, boldTypeface, cellSize, density) {
+                val widths: List<Dp> = remember(table, layout, available, typeface, boldTypeface, cellSize, density) {
                     with(density) {
                         val paint = android.text.TextPaint().apply { this.typeface = typeface; textSize = cellSize.toPx() }
                         val bold = android.text.TextPaint().apply { this.typeface = boldTypeface; textSize = cellSize.toPx() }
                         val measured = table.rows.take(ROWS_MEASURED)
                         val heads = if (hasHeader) measured.first().toSet() else emptySet()
                         val room = (CellPadding * 2).toPx() + 2f
-                        ReaderTableRules.columnWidths(measured, available.toPx(), paint.measureText("m") * 4 + room, paint.measureText("m") * 18 + room) { cell ->
+                        // The words of a cell over several columns do not widen the first of them.
+                        val wide = layout?.spans.orEmpty().filter { it.across > 1 }.map { it.row to it.column }.toSet()
+                        val single = if (wide.isEmpty()) measured else measured.mapIndexed { row, cells -> cells.mapIndexed { column, cell -> if (row to column in wide) "" else cell } }
+                        ReaderTableRules.columnWidths(single, available.toPx(), paint.measureText("m") * 4 + room, paint.measureText("m") * 18 + room, layout?.widths.orEmpty()) { cell ->
                             (if (cell in heads) bold else paint).measureText(cell) + room
-                        }.map { it.toDp() }
+                            // Whole pixels, so that a merged cell is as wide as the cells above it.
+                        }.map { if (layout == null) it.toDp() else kotlin.math.floor(it).toDp() }
                     }
                 }
+                val grid = remember(table, layout) { layout?.spans?.takeIf { it.isNotEmpty() }?.let { ReaderTableRules.grid(table.rows, it) } }
+                val runs = remember(table, grid) { grid?.let(ReaderTableRules::runs) ?: table.rows.indices.map { it..it } }
+                fun lineBelow(row: Int) = if (hasHeader && row == 0) paperAccent.copy(alpha = 0.5f) else lineColor.copy(alpha = lineColor.alpha * 0.6f)
                 val sideways = rememberScrollState()
                 LaunchedEffect(activeRow, activeColumn, widths) {
                     if (activeColumn !in widths.indices || sideways.maxValue == 0) return@LaunchedEffect
@@ -211,7 +242,35 @@ internal fun ReaderComposeTableCard(
                     if (left < sideways.value || right > sideways.value + sideways.viewportSize) sideways.animateScrollTo(left)
                 }
                 Column(Modifier.horizontalScroll(sideways).testTag("reader-table-${table.segmentIndex}")) {
-                    table.rows.take(shownRows).forEachIndexed { rowIndex, row ->
+                    runs.takeWhile { it.first < shownRows }.forEach { run ->
+                        if (grid != null && run.first < run.last) TiedRows(run, run.flatMap { grid[it] }, widths, noteMark,
+                            band = { row -> Box(Modifier.reportRow(row)) },
+                            cell = { cell ->
+                                val sentences = sentencesOf(cell.row)
+                                Box(
+                                    Modifier.lineUnder(if (cell.row + cell.down - 1 < run.last) lineBelow(cell.row + cell.down - 1) else null)
+                                        .then(if (hasHeader && cell.row == 0) Modifier.background(headerBg) else Modifier)
+                                        .rowMarks(cell.row, sentences)
+                                        .then(if (table.rows[cell.row].getOrNull(cell.column).isNullOrBlank()) Modifier.clearAndSetSemantics { } else Modifier)
+                                        .combinedClickable(
+                                            onClick = { onSentenceClick(sentences.first) },
+                                            onDoubleClick = { onSentenceDoubleTap(sentences.first) },
+                                            onLongClickLabel = menuString(R.string.ui_more),
+                                            onLongClick = { menuCell = cell.row to cell.column }
+                                        ),
+                                    contentAlignment = Alignment.CenterStart
+                                ) { CellWords(cell.row, cell.column, cell.across) }
+                            },
+                            note = { row ->
+                                val sentences = sentencesOf(row)
+                                Box(Modifier.lineUnder(if (row < run.last) lineBelow(row) else null)
+                                    .then(if (hasHeader && row == 0) Modifier.background(headerBg) else Modifier).rowMarks(row, sentences), contentAlignment = Alignment.CenterStart) {
+                                    NoteMark(sentences, marks, paperAccent, onNote)
+                                }
+                            }
+                        ) else {
+                        val rowIndex = run.first
+                        val cells = grid?.get(rowIndex) ?: widths.indices.map { TableSpan(rowIndex, it, 1, 1) }
                         val isHeaderRow = hasHeader && rowIndex == 0
                         val sentences = sentencesOf(rowIndex)
                         val pressedAt = remember { FloatArray(1) }
@@ -231,27 +290,18 @@ internal fun ReaderComposeTableCard(
                                     onLongClick = {
                                         var edge = 0f
                                         val column = widths.indexOfFirst { width -> edge += with(density) { width.toPx() }; pressedAt[0] < edge }
-                                        menuCell = rowIndex to (if (column < 0) widths.lastIndex else column)
+                                        menuCell = rowIndex to cells.last { it.column <= (if (column < 0) widths.lastIndex else column) }.column
                                     }
                                 ),
                             verticalAlignment = Alignment.CenterVertically
                         ) {
-                            widths.forEachIndexed { column, width ->
-                                val spoken = rowIndex == activeRow && column == activeColumn
-                                Box(
-                                    Modifier.width(width).padding(horizontal = CellPadding - 4.dp, vertical = 4.dp)
-                                        .background(if (spoken) scheme.primary.copy(alpha = 0.22f) else Color.Transparent, RoundedCornerShape(4.dp))
-                                        .padding(horizontal = 4.dp, vertical = 2.dp)
-                                ) {
-                                    Text(cellText(row.getOrNull(column).orEmpty(), sentences), style = if (isHeaderRow) headerStyle else cellStyle,
-                                        color = if (spoken || isHeaderRow) paperAccent else rowTextColor)
-                                }
-                            }
+                            for (cell in cells) CellWords(rowIndex, cell.column, cell.across,
+                                Modifier.width(widths.subList(cell.column, cell.column + cell.across).fold(0.dp) { sum, width -> sum + width }))
                             if (noteMark > 0.dp) Box(Modifier.width(noteMark)) { NoteMark(sentences, marks, paperAccent, onNote) }
                         }
-                        if (rowIndex < table.rows.lastIndex) HorizontalDivider(
-                            Modifier.width(widths.fold(noteMark) { sum, width -> sum + width }),
-                            color = if (isHeaderRow) paperAccent.copy(alpha = 0.5f) else lineColor.copy(alpha = lineColor.alpha * 0.6f)
+                        }
+                        if (run.last < table.rows.lastIndex) HorizontalDivider(
+                            Modifier.width(widths.fold(noteMark) { sum, width -> sum + width }), color = lineBelow(run.last)
                         )
                     }
                 }
@@ -316,6 +366,36 @@ internal fun ReaderComposeTableCard(
 }
 
 private val CellPadding = 8.dp
+
+private fun Modifier.lineUnder(color: Color?) = if (color == null) this else drawBehind { drawRect(color, Offset(0f, size.height), Size(size.width, 1.dp.roundToPx().toFloat())) }
+
+/** Rows that share a merged cell, with every cell as tall as its rows. [band] marks where a row stands and draws nothing. */
+@Composable
+private fun TiedRows(run: IntRange, cells: List<TableSpan>, widths: List<Dp>, noteMark: Dp,
+    band: @Composable (Int) -> Unit, cell: @Composable (TableSpan) -> Unit, note: @Composable (Int) -> Unit) {
+    val rows = run.toList()
+    Layout({
+        rows.forEach { band(it) }
+        cells.forEach { cell(it) }
+        if (noteMark > 0.dp) rows.forEach { note(it) }
+    }) { parts, _ ->
+        val line = 1.dp.roundToPx()
+        val columns = widths.map { it.roundToPx() }
+        val left = columns.runningFold(0) { sum, width -> sum + width }
+        val boxes = parts.subList(rows.size, rows.size + cells.size)
+        val notes = parts.drop(rows.size + cells.size)
+        fun width(cell: TableSpan) = left[cell.column + cell.across] - left[cell.column]
+        val heights = ReaderTableRules.rowHeights(run, cells.mapIndexed { index, cell -> cell to boxes[index].maxIntrinsicHeight(width(cell)) } +
+            notes.mapIndexed { index, part -> TableSpan(rows[index], 0, 1, 1) to part.maxIntrinsicHeight(noteMark.roundToPx()) }, line)
+        val top = heights.runningFold(0) { sum, height -> sum + height + line }
+        val all = left.last() + noteMark.roundToPx()
+        fun Measurable.fixed(width: Int, first: Int, count: Int = 1) = measure(Constraints.fixed(width, top[first + count] - top[first] - line))
+        val placed = parts.take(rows.size).mapIndexed { index, part -> Triple(part.fixed(all, index), 0, top[index]) } +
+            cells.mapIndexed { index, cell -> Triple(boxes[index].fixed(width(cell), cell.row - run.first, cell.down), left[cell.column], top[cell.row - run.first]) } +
+            notes.mapIndexed { index, part -> Triple(part.fixed(noteMark.roundToPx(), index), left.last(), top[index]) }
+        layout(all, top.last() - line) { for ((part, x, y) in placed) part.placeRelative(x, y) }
+    }
+}
 
 @Composable
 private fun NoteMark(sentences: IntRange, marks: ReaderCellMarks, color: Color, onNote: (IntRange) -> Unit) {

@@ -614,7 +614,7 @@ class ReaderViewModel(application: Application) : AndroidViewModel(application) 
         val updatedMetadata = if (repairedText != rawText) {
             repository.updateDocumentText(metadata.id, repairedText) ?: metadata
         } else metadata
-        buildReaderDocument(updatedMetadata, repairedText)
+        buildReaderDocument(updatedMetadata, repairedText, repository.readTableLayouts(updatedMetadata))
     }
 
     fun openSavedDocument(metadata: SavedDocument, startIndex: Int? = null) {

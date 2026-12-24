@@ -162,6 +162,43 @@ class DocumentReliabilityInstrumentedTest {
         assertTrue(File(repository.docsDir, restored.fileName).exists())
     }
 
+    @Test fun theLayoutsOfTheTablesStayWithTheirText() {
+        fun layouts(document: SavedDocument) = TableLayouts.read(repository.readTableLayouts(document))
+        fun files() = repository.docsDir.listFiles()!!.map { it.name }.toSet()
+        fun of(document: SavedDocument) = setOf(document.fileName, document.fileName.removeSuffix(".txt") + ".tables.json")
+        val rows = listOf(listOf("Crop", ""), listOf("Maize", "2.4"))
+        fun written(span: TableSpan) = DocumentPage(1, listOf(DocBlock.Paragraph("Before."), DocBlock.Table(rows).also { it.layout = TableLayout(listOf(span)) }))
+            .let { DocumentTextWriter.write(listOf(it)) to TableLayouts.write(listOf(it)) }
+        val (text, first) = written(TableSpan(0, 0, 1, 2))
+        val doc = repository.createDocumentWithResult("Crops", text, "DOCX", tableLayouts = first).document
+        assertNotNull(layouts(doc).find(1, rows))
+        assertEquals(of(doc), files())
+
+        val edited = repository.saveEditedDocumentText(doc.id, text, text.replace("Before.", "Long before."))!!
+        assertNotNull("an edit beside the table keeps its layout", layouts(edited).find(1, rows))
+        assertEquals(of(edited), files())
+
+        val second = TableLayouts.write(listOf(DocumentPage(1, listOf(DocBlock.Table(rows).also { it.layout = TableLayout(widths = listOf(300, 700)) }))))
+        val refreshed = repository.saveRefreshedText(repository.previewRefresh(edited, text, 1).copy(tableLayouts = second))!!
+        assertEquals(TableLayout(widths = listOf(300, 700)), layouts(refreshed).find(1, rows))
+        assertEquals(of(refreshed), files())
+
+        val backup = JSONObject(repository.buildBackupJson())
+        repository.deleteDocument(doc.id)
+        assertEquals(emptySet<String>(), files())
+        repository.restoreBackupJson(backup.toString())
+        assertEquals(TableLayout(widths = listOf(300, 700)), layouts(repository.findDocument(doc.id)!!).find(1, rows))
+
+        // A backup from before layouts were kept, and one whose layouts are broken.
+        for (kept in listOf<String?>(null, "{broken")) {
+            backup.getJSONArray("documents").getJSONObject(0).put("tableLayouts", kept)
+            repository.restoreBackupJson(backup.toString(), replaceExisting = true)
+            val restored = repository.findDocument(doc.id)!!
+            assertEquals(text, repository.readText(restored))
+            assertEquals(setOf(restored.fileName), files())
+        }
+    }
+
     @Test fun mergePreservesLocalEditsAndSkipsAnnotationsFromTheOtherRevision() {
         val doc = repository.createDocument("Reading", "Previous first sentence. Previous second sentence.", "TXT")
         repository.upsertAnnotation(doc.id, 0, AnnotationType.BOOKMARK)

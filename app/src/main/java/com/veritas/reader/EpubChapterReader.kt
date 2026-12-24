@@ -15,6 +15,8 @@ internal object EpubChapterReader {
     private val NOTE_KINDS = setOf("footnote", "endnote", "rearnote", "note", "doc-footnote", "doc-endnote")
     private val TYPED_MARKER = Regex("""^(\(?(?:\d{1,3}|[a-zA-Z])[.)])\s+(?=\S)""")
 
+    private val WIDTH = Regex("""(\d{1,6}(?:\.\d{1,6})?)\s*(%|[a-zA-Z]{0,3})""")
+
     /** [note] gives the text of a note that stands in a file the book does not show by itself, by path and id. */
     fun read(html: String, chapterPath: String, note: (String, String) -> String? = { _, _ -> null }): List<DocBlock> = read(parse(html), chapterPath, note)
 
@@ -214,24 +216,62 @@ internal object EpubChapterReader {
             val pictures = mutableListOf<DocBlock.Image>()
             /** Rows that a cell above still covers, by column. */
             val covered = mutableMapOf<Int, Int>()
-            val cells = rows.map { row ->
+            val spans = mutableListOf<TableSpan>()
+            val align = mutableListOf<String>()
+            val all = rows.mapIndexed { index, row ->
                 val line = mutableListOf<String>()
+                val sides = StringBuilder()
                 fun skipCovered() { while ((covered[line.size] ?: 0) > 0) { covered[line.size] = covered.getValue(line.size) - 1; line += "" } }
                 for (cell in row) {
                     skipCovered()
                     val inside = Reader(chapter, level).read(cell)
                     pictures += inside.filterIsInstance<DocBlock.Image>()
                     val down = (cell.attr("rowspan").toIntOrNull() ?: 1).coerceIn(1, 1_000)
-                    repeat((cell.attr("colspan").toIntOrNull() ?: 1).coerceIn(1, 63)) { across ->
+                    val columns = (cell.attr("colspan").toIntOrNull() ?: 1).coerceIn(1, 63)
+                    spans += TableSpan(index, line.size, down, columns)
+                    sides.append(".".repeat(line.size - sides.length)).append(side(cell, table))
+                    repeat(columns) { across ->
                         if (down > 1) covered[line.size] = down - 1
                         line += if (across == 0) inside.mapNotNull(::cellText).joinToString("\n") else ""
                     }
                 }
                 skipCovered()
+                align += sides.toString()
                 line.toList()
-            }.filter { row -> row.any { it.isNotBlank() } }
-            if (cells.isNotEmpty()) blocks += DocBlock.Table(cells)
+            }
+            val cells = all.filter { row -> row.any { it.isNotBlank() } }
+            if (cells.isNotEmpty()) blocks += DocBlock.Table(cells).also { it.layout = TableLayout.of(all, spans, widths(table, rows), align) }
             blocks += pictures
+        }
+
+        /** Where the words of a cell stand, as the page itself says it. shortcut: style sheets are not read, add them when books turn out to need it. */
+        private fun side(cell: Element, table: Element): Char {
+            val inside = cell.children().singleOrNull()
+            val said = (listOfNotNull(inside, cell) + cell.parents().takeWhile { it != table } + listOf(table)).firstNotNullOfOrNull { element ->
+                style(element, "text-align").ifEmpty { if (element === table) "" else element.attr("align") }.trim().lowercase().takeIf { it.isNotEmpty() }
+            }
+            val fromTheRight = cell.closest("[dir]")?.attr("dir").equals("rtl", ignoreCase = true)
+            return when (said) {
+                "center" -> TableLayout.ALIGN_CENTER
+                "end" -> TableLayout.ALIGN_END
+                "right" -> if (fromTheRight) TableLayout.ALIGN_START else TableLayout.ALIGN_END
+                "left" -> if (fromTheRight) TableLayout.ALIGN_END else TableLayout.ALIGN_START
+                else -> TableLayout.ALIGN_START
+            }
+        }
+
+        private fun style(element: Element, name: String): String = element.attr("style").split(';')
+            .firstOrNull { it.substringBefore(':').trim().equals(name, ignoreCase = true) }?.substringAfter(':', "")?.substringBefore('!')?.trim().orEmpty()
+
+        /** The widths of the columns when all are given in one unit: on their own elements, or on the first row that names every column. */
+        private fun widths(table: Element, rows: List<List<Element>>): List<Double?> {
+            val columns = table.children().flatMap { child -> if (child.name() == "colgroup" && child.children().isNotEmpty()) child.children() else listOf(child) }
+                .filter { it.name() == "col" || it.name() == "colgroup" }
+                .flatMap { column -> List((column.attr("span").toIntOrNull() ?: 1).coerceIn(1, 63)) { column } }
+            val named = columns.ifEmpty { rows.firstOrNull { row -> row.isNotEmpty() && row.none { it.hasAttr("colspan") } }.orEmpty() }
+                .map { WIDTH.matchEntire(style(it, "width").ifEmpty { it.attr("width").trim() }) }
+            return if (named.mapNotNull { it?.groupValues?.get(2)?.lowercase()?.ifEmpty { "px" } }.distinct().size > 1) emptyList()
+                else named.map { it?.groupValues?.get(1)?.toDoubleOrNull() }
         }
 
         private fun cellText(block: DocBlock): String? = when (block) {

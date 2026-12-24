@@ -36,9 +36,13 @@ class TextRefreshWorker(context: Context, parameters: WorkerParameters) : Corout
             val text = DocumentTextRepairer.repairPseudoTables(fresh.text).trim()
             when (refreshOutcome(previous, text)) {
                 RefreshOutcome.EMPTY -> Result.failure()
-                RefreshOutcome.SAME -> Result.success(workDataOf(SAME to true))
+                RefreshOutcome.SAME -> {
+                    // A book imported before layouts were kept gets them here; its text needs no answer.
+                    repository.saveTableLayouts(document.id, fresh.tableLayouts)
+                    Result.success(workDataOf(SAME to true))
+                }
                 RefreshOutcome.NEW -> {
-                    WaitingText(applicationContext, document.id).write(text, fresh.pageCount)
+                    WaitingText(applicationContext, document.id).write(text, fresh.pageCount, fresh.tableLayouts)
                     Result.success()
                 }
             }
@@ -75,17 +79,22 @@ class TextRefreshWorker(context: Context, parameters: WorkerParameters) : Corout
     }
 }
 
-/** The new text of a book that waits for the reader's answer. The number of pages is its first line. */
-internal class WaitingText(context: Context, documentId: String) {
-    private val file = File(File(context.cacheDir, "refresh"), "$documentId.txt")
+internal data class RefreshedText(val text: String, val pageCount: Int, val tableLayouts: String)
 
-    fun write(text: String, pageCount: Int) {
+/** The new text of a book that waits for the reader's answer. Its first line holds the number of pages and the layouts of the tables. */
+internal class WaitingText(private val file: File) {
+    constructor(context: Context, documentId: String) : this(File(File(context.cacheDir, "refresh"), "$documentId.txt"))
+
+    fun write(text: String, pageCount: Int, tableLayouts: String) {
         file.parentFile?.mkdirs()
         val temporary = File(file.path + ".tmp")
-        temporary.writeText("$pageCount\n$text")
+        temporary.writeText("$pageCount $tableLayouts\n$text")
         check(temporary.renameTo(file)) { "Could not keep the new text." }
     }
 
-    fun read(): Pair<String, Int>? = file.takeIf { it.isFile }?.readText()?.let { it.substringAfter('\n') to (it.substringBefore('\n').toIntOrNull() ?: 0) }
+    fun read(): RefreshedText? = file.takeIf { it.isFile }?.readText()?.let { all ->
+        val first = all.substringBefore('\n')
+        RefreshedText(all.substringAfter('\n'), first.substringBefore(' ').toIntOrNull() ?: 0, first.substringAfter(' ', ""))
+    }
     fun discard() { file.delete() }
 }

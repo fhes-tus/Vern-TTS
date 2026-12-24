@@ -2,7 +2,7 @@ package com.veritas.reader
 
 /** What a freshly read text would change. [matched] and [unmatched] count the notes, highlights and bookmarks. */
 internal data class TextRefreshPreview(val documentId: String, val previousText: String, val newText: String, val pageCount: Int,
-    val matched: Int, val unmatched: Int, val mayHoldEdits: Boolean)
+    val matched: Int, val unmatched: Int, val mayHoldEdits: Boolean, val tableLayouts: String = "")
 
 internal enum class RefreshOutcome { NEW, SAME, EMPTY }
 

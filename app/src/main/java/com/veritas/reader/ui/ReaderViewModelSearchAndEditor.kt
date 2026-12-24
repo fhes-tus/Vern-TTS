@@ -131,7 +131,7 @@ private fun ReaderViewModel.changePictureText(change: (ReaderDocument, String, P
 /** Puts the changed text of a book on the screen, if that book is still open. */
 internal suspend fun ReaderViewModel.showChangedText(saved: com.veritas.reader.SavedDocument, text: String, place: (ReaderDocument) -> Int) {
     if (uiState.value.activeDocument?.id != saved.id) return
-    val fresh = withContext(Dispatchers.IO) { buildReaderDocument(saved, text) }
+    val fresh = withContext(Dispatchers.IO) { buildReaderDocument(saved, text, repository.readTableLayouts(saved)) }
     val annotations = withContext(Dispatchers.IO) { repository.loadAnnotations(saved.id) }
     val count = withContext(Dispatchers.IO) { repository.loadAnnotationCount() }
     val outline = withContext(Dispatchers.IO) { repository.loadDocumentOutline(saved, fresh.chunks) }
@@ -225,7 +225,7 @@ fun ReaderViewModel.saveTextEditorChanges(pages: Map<Int, String> = emptyMap(), 
                     }
                     return@persist
                 }
-                val updatedDocument = buildReaderDocument(updated, updatedText)
+                val updatedDocument = buildReaderDocument(updated, updatedText, repository.readTableLayouts(updated))
                 val annotations = repository.loadAnnotations(docId)
                 val documents = repository.loadDocuments()
                 val annotationCount = repository.loadAnnotationCount()

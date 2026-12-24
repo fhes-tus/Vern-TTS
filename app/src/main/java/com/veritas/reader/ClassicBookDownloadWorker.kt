@@ -48,7 +48,7 @@ class ClassicBookDownloadWorker(context: Context, params: WorkerParameters) : Co
                 java.io.File(applicationContext.cacheDir, "classic_${book.id.filter { it.isLetterOrDigit() }}.epub").apply { writeBytes(bytes) }
             }
             val document = try {
-                repository.installClassic(book, cleaned, epubFile, epubBook?.second?.pageCount ?: 0) { job.ensureActive() }
+                repository.installClassic(book, cleaned, epubFile, epubBook?.second?.pageCount ?: 0, epubBook?.second?.tableLayouts.orEmpty()) { job.ensureActive() }
             } finally {
                 epubFile?.delete()
             }

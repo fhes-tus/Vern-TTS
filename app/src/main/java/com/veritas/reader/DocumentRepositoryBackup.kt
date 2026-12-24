@@ -48,6 +48,7 @@ private fun DocumentRepository.buildBackupSnapshot(
     val documentArray = JSONArray()
     documents.forEach { document ->
         val json = document.toJson().put("text", readText(document))
+        readTableLayouts(document).takeIf { it.isNotEmpty() }?.let { json.put("tableLayouts", it) }
         // A book read in place keeps its place, and a plain name for the copy a full backup carries.
         if (originalIsInPlace(document)) json.put("originalPath", document.originalFileName).put("originalFileName", backupOriginalName(document))
         documentArray.put(json)
@@ -167,7 +168,7 @@ internal fun DocumentRepository.restoreBackupAuto(
 fun DocumentRepository.estimateFullBackupBytes(): Long {
     var total = 0L
     loadDocuments().forEach { doc ->
-        total += File(docsDir, doc.fileName).length()
+        total += File(docsDir, doc.fileName).length() + TableLayoutFile.of(File(docsDir, doc.fileName)).length()
         originalFile(doc)?.let { total += it.length() }
         CoverExtractor.coverFile(appContext, doc.id)?.let { total += it.length() }
     }
@@ -460,7 +461,7 @@ private fun DocumentRepository.restoreValidatedBackupWithMap(
             // cleaned up after a successful commit; originals may still be referenced.
             val retainedFiles = loadDocuments().map { it.fileName }.toSet()
             previousDocuments.filter { it.fileName !in retainedFiles }.forEach {
-                runCatching { File(docsDir, it.fileName).delete() }
+                TableLayoutFile.deleteBoth(File(docsDir, it.fileName))
             }
             result
         } catch (error: Throwable) {
@@ -523,6 +524,8 @@ private fun DocumentRepository.applyBackupJsonWithMap(
         // Publish a fresh text file so rollback can keep the previous body intact.
         val fileName = "${UUID.randomUUID()}.txt"
         files.stage(File(docsDir, fileName)) { it.write(text.toByteArray(Charsets.UTF_8)) }
+        val layouts = obj.optString("tableLayouts")
+        if (TableLayouts.read(layouts) != TableLayouts.NONE) files.stage(TableLayoutFile.of(File(docsDir, fileName))) { it.write(layouts.toByteArray(Charsets.UTF_8)) }
         val base = runCatching { SavedDocument.fromJson(obj) }.getOrNull()
         val chunks = TextChunker.chunk(text, base?.pageCount ?: 0)
         val now = System.currentTimeMillis()

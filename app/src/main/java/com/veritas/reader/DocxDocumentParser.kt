@@ -8,7 +8,9 @@ sealed class DocxBlock {
     data class Heading(val level: Int, val text: String, val sourceFormat: DocxSourceFormat? = null) : DocxBlock()
     data class Paragraph(val text: String, val sourceFormat: DocxSourceFormat? = null) : DocxBlock()
     data class Bullet(val level: Int, val text: String, val sourceFormat: DocxSourceFormat? = null, val marker: String = "•") : DocxBlock()
-    data class Table(val rows: List<List<String>>) : DocxBlock()
+    data class Table(val rows: List<List<String>>) : DocxBlock() {
+        internal var layout: TableLayout? = null
+    }
     class Image(private val loadBytes: () -> ByteArray, val description: String = "", val path: String = "") : DocxBlock() {
         constructor(imageBytes: ByteArray, description: String = "") : this({ imageBytes }, description)
         val imageBytes: ByteArray get() = loadBytes()
@@ -400,32 +402,77 @@ private class DocxBlockReader(
         val cells = element.children().filter { it.local == "tr" }.map { row -> row.children().filter { it.local == "tc" } }
         if (cells.all { it.size == 1 } && cells.any { it[0].child("tbl") != null }) return cells.flatMap { it[0].children().flatMap(::block) }
         val graphics = mutableListOf<Element>()
-        val rows = rows(element, graphics).filter { row -> row.any { it.isNotBlank() } }
-        return (if (rows.isEmpty()) emptyList() else listOf(DocxBlock.Table(rows))) + graphics.flatMap(::graphic)
+        val source = tableRows(element)
+        val all = source.map { cells(it, graphics) }
+        val rows = all.filter { row -> row.any { it.isNotBlank() } }
+        return (if (rows.isEmpty()) emptyList() else listOf(DocxBlock.Table(rows).also { it.layout = layout(element, source, all) })) + graphics.flatMap(::graphic)
     }
 
-    private fun rows(table: Element, graphics: MutableList<Element>): List<List<String>> = table.children().flatMap { child ->
+    private fun tableRows(table: Element): List<Element> = table.children().flatMap { child ->
         when (child.local) {
-            "tr" -> if (child.child("trPr")?.child("del") != null) emptyList() else listOf(cells(child, graphics))
-            "sdt", "sdtContent", "customXml", "ins", "moveTo" -> rows(child, graphics)
+            "tr" -> if (child.child("trPr")?.child("del") != null) emptyList() else listOf(child)
+            "sdt", "sdtContent", "customXml", "ins", "moveTo" -> tableRows(child)
             else -> emptyList()
         }
     }
 
-    private fun cells(row: Element, graphics: MutableList<Element>): List<String> = row.children().flatMap { child ->
+    private fun rowCells(row: Element): List<Element> = row.children().flatMap { child ->
         when (child.local) {
-            // A cell over several columns leaves the others empty, so the cells after it stay under their own heading.
-            "tc" -> listOf(cellLines(child, graphics).joinToString("\n")) +
-                List(((child.child("tcPr")?.child("gridSpan")?.attribute("w:val")?.toIntOrNull() ?: 1) - 1).coerceIn(0, 62)) { "" }
-            "sdt", "sdtContent", "customXml" -> cells(child, graphics)
+            "tc" -> listOf(child)
+            "sdt", "sdtContent", "customXml" -> rowCells(child)
             else -> emptyList()
+        }
+    }
+
+    private fun across(cell: Element): Int = (cell.child("tcPr")?.child("gridSpan")?.attribute("w:val")?.toIntOrNull() ?: 1).coerceIn(1, 63)
+
+    // A cell over several columns leaves the others empty, so the cells after it stay under their own heading.
+    private fun cells(row: Element, graphics: MutableList<Element>): List<String> = rowCells(row).flatMap { cell ->
+        listOf(cellLines(cell, graphics).joinToString("\n")) + List(across(cell) - 1) { "" }
+    }
+
+    /** [texts] holds the words of every one of the [rows], the blank ones too. */
+    private fun layout(table: Element, rows: List<Element>, texts: List<List<String>>): TableLayout? {
+        val spans = mutableListOf<TableSpan>()
+        /** The cells of the row above that may go on, by their place on Word's grid: a row can begin further in. */
+        var open = emptyMap<Int, Int>()
+        val align = rows.mapIndexed { index, row ->
+            val next = mutableMapOf<Int, Int>()
+            val before = row.child("trPr")?.child("gridBefore")?.attribute("w:val")?.toIntOrNull() ?: 0
+            var column = 0
+            rowCells(row).joinToString("") { cell ->
+                val across = across(cell)
+                val merge = cell.child("tcPr")?.child("vMerge")
+                val above = open[before + column].takeIf { merge != null && merge.attribute("w:val") != "restart" }
+                if (above != null && spans[above].column == column && spans[above].across == across) {
+                    spans[above] = spans[above].run { copy(down = down + 1) }
+                    next[before + column] = above
+                } else {
+                    spans += TableSpan(index, column, 1, across)
+                    if (merge != null) next[before + column] = spans.lastIndex
+                }
+                column += across
+                alignment(cell) + ".".repeat(across - 1)
+            }.also { open = next }
+        }
+        val widths = table.child("tblGrid")?.children().orEmpty().filter { it.local == "gridCol" }.map { it.attribute("w:w").toDoubleOrNull() }
+        return TableLayout.of(texts, spans, widths, align)
+    }
+
+    private fun alignment(cell: Element): String {
+        val words = cell.children().firstOrNull { it.local == "p" && it.first("t") != null } ?: return "."
+        return when (styles.properties(words, "pPr").mapNotNull { it.child("jc")?.attribute("w:val") }.lastOrNull()) {
+            "center" -> "c"
+            // Word means the end of the line, which is the left side of a paragraph that runs from right to left.
+            "right", "end" -> "r"
+            else -> "."
         }
     }
 
     private fun cellLines(cell: Element, graphics: MutableList<Element>): List<String> = cell.children().flatMap { child ->
         when (child.local) {
             "p" -> listOf(join(runs(child, graphics)).replace('\t', ' ').trim()).filter { it.isNotEmpty() }
-            "tbl" -> rows(child, graphics).map { row -> row.filter { it.isNotBlank() }.joinToString(", ") }.filter { it.isNotEmpty() }
+            "tbl" -> tableRows(child).map { cells(it, graphics) }.map { row -> row.filter { it.isNotBlank() }.joinToString(", ") }.filter { it.isNotEmpty() }
             "sdt", "sdtContent", "customXml", "ins", "moveTo" -> cellLines(child, graphics)
             else -> emptyList()
         }

@@ -322,7 +322,7 @@ class DocumentImportWorker(
                 val detectedLanguage = LanguageDetector.detectLanguage(extracted.text)
                 val newDocument = if (existingImport != null) {
                     checkNotNull(repository.updateDocumentText(existingImport.id, extracted.text,
-                        partial = extracted.partial || isPartial)) { "The partial reading could not be resumed." }
+                        partial = extracted.partial || isPartial, tableLayouts = extracted.tableLayouts)) { "The partial reading could not be resumed." }
                 } else {
                     val (document, originalCopyError) = repository.createDocumentWithResult(
                         title = extracted.title,
@@ -334,7 +334,8 @@ class DocumentImportWorker(
                         pageCount = extracted.pageCount,
                         partial = extracted.partial || isPartial,
                         language = detectedLanguage,
-                        documentId = id.toString()
+                        documentId = id.toString(),
+                        tableLayouts = extracted.tableLayouts
                     )
                     originalCopyWarning = originalCopyError?.take(1024)
                     document

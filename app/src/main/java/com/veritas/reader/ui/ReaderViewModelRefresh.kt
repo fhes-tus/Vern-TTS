@@ -25,7 +25,9 @@ internal fun ReaderViewModel.refreshText(document: SavedDocument) {
 /** The new text that waits for an answer, or null. */
 internal suspend fun ReaderViewModel.waitingRefresh(document: SavedDocument): TextRefreshPreview? = withContext(Dispatchers.IO) {
     runCatching {
-        WaitingText(getApplication(), document.id).read()?.let { (text, pages) -> repository.previewRefresh(repository.findDocument(document.id) ?: document, text, pages) }
+        WaitingText(getApplication(), document.id).read()?.let { (text, pages, layouts) ->
+            repository.previewRefresh(repository.findDocument(document.id) ?: document, text, pages).copy(tableLayouts = layouts)
+        }
     }.getOrNull()
 }
 

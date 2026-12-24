@@ -234,7 +234,8 @@ object ReaderTextModelCache {
     }
 }
 
-fun buildReaderDocument(metadata: SavedDocument, rawText: String): ReaderDocument {
+/** [tableLayouts]: as [DocumentRepository.readTableLayouts] gives them; only a page that draws tables needs them. */
+fun buildReaderDocument(metadata: SavedDocument, rawText: String, tableLayouts: String = ""): ReaderDocument {
     val model = ReaderTextModelCache.get(metadata.id, rawText, metadata.pageCount)
     return ReaderDocument(
         id = metadata.id,
@@ -243,7 +244,8 @@ fun buildReaderDocument(metadata: SavedDocument, rawText: String): ReaderDocumen
         rawText = rawText,
         sentences = model.sentences.map { it.text },
         pageCount = model.pageCount,
-        partial = metadata.partial
+        partial = metadata.partial,
+        tableLayouts = TableLayouts.read(tableLayouts)
     )
 }
 

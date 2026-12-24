@@ -382,7 +382,7 @@ fun ReaderViewModel.importDocumentFromUri(
 /** Append ready pages without reopening the reader or resetting selection/navigation. */
 internal suspend fun ReaderViewModel.refreshImportedReader(documentId: String) = withContext(Dispatchers.IO) {
     val saved = repository.findDocument(documentId) ?: return@withContext
-    val reader = buildReaderDocument(saved, repository.readText(saved))
+    val reader = buildReaderDocument(saved, repository.readText(saved), repository.readTableLayouts(saved))
     coroutineContext.ensureActive()
     withContext(Dispatchers.Main) {
         _uiState.update { state ->

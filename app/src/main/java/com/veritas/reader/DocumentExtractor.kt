@@ -330,7 +330,8 @@ object DocumentExtractor {
             partial = extracted.partial,
             skippedPictures = extracted.skippedPictures,
             picturePages = extracted.picturePages,
-            emptyPicturePages = extracted.emptyPicturePages
+            emptyPicturePages = extracted.emptyPicturePages,
+            tableLayouts = extracted.tableLayouts
         )
     }
 
@@ -738,14 +739,14 @@ object DocumentExtractor {
         if (!parsed.readable) return ExtractionBody("", pageCount = parsed.totalPages)
         val pages = parsed.pages.map { page -> DocumentPage(page.pageNumber, page.blocks.flatMapIndexed { place, block ->
             listOf(docBlock(block)) + pictureText[page.pageNumber to place].orEmpty() } + page.notes.map { (label, text) -> DocBlock.Note(label, text) }) }
-        return ExtractionBody(DocumentTextWriter.write(pages), pageCount = parsed.totalPages, skippedPictures = picturesTooLarge(file))
+        return ExtractionBody(DocumentTextWriter.write(pages), pageCount = parsed.totalPages, skippedPictures = picturesTooLarge(file), tableLayouts = TableLayouts.write(pages))
     }
 
     private fun docBlock(block: DocxBlock): DocBlock = when (block) {
         is DocxBlock.Heading -> DocBlock.Heading(block.level, block.text)
         is DocxBlock.Paragraph -> DocBlock.Paragraph(block.text)
         is DocxBlock.Bullet -> DocBlock.ListItem(block.level, block.marker, block.text)
-        is DocxBlock.Table -> DocBlock.Table(block.rows)
+        is DocxBlock.Table -> DocBlock.Table(block.rows).also { it.layout = block.layout }
         is DocxBlock.Image -> DocBlock.Image(block.path)
     }
 
@@ -800,7 +801,8 @@ object DocumentExtractor {
             pageCount = deck.slideCount,
             picturePages = read.count { it.value.isNotEmpty() },
             emptyPicturePages = jobs.filter { seen[it.key].isNullOrEmpty() }.map { it.page },
-            skippedPictures = picturesTooLarge(file)
+            skippedPictures = picturesTooLarge(file),
+            tableLayouts = PptxExtractor.tableLayouts(deck)
         )
     }
 
@@ -818,7 +820,8 @@ object DocumentExtractor {
             chapter.number to if (pictureText.keys.none { it.first == chapter.number }) chapter.text
                 else EpubDocumentParser.text(chapter.blocks.flatMapIndexed { place, block -> listOf(block) + pictureText[chapter.number to place].orEmpty() })
         }.filter { it.second.isNotBlank() }.joinToString("\n\n") { (number, text) -> ReaderTextIndex.pageMarker(number) + "\n" + text }
-        return ExtractionBody(text, pageCount = book.totalChapters, skippedPictures = picturesTooLarge(file))
+        return ExtractionBody(text, pageCount = book.totalChapters, skippedPictures = picturesTooLarge(file),
+            tableLayouts = TableLayouts.write(book.chapters.map { DocumentPage(it.number, it.blocks) }))
     }
 
     /** Chapters that hold nothing but pictures, as in a scanned book, take their text from the pictures. */
@@ -912,7 +915,9 @@ data class ExtractionBody(
     val skippedPictures: Int = 0,
     /** Pages that are pictures of their text: how many were read, and the numbers of those that gave nothing. */
     val picturePages: Int = 0,
-    val emptyPicturePages: List<Int> = emptyList()
+    val emptyPicturePages: List<Int> = emptyList(),
+    /** How the document draws its tables, see [TableLayouts]. */
+    val tableLayouts: String = ""
 )
 
 private val MULTI_SPACE_3_REGEX = Regex(" {3,}")

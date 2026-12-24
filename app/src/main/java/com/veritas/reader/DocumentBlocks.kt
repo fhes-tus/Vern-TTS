@@ -9,7 +9,10 @@ internal sealed interface DocBlock {
     data class Paragraph(val text: String) : DocBlock
     /** [marker] is what stands before the text: "•", "◦", "3.", "a)". */
     data class ListItem(val level: Int, val marker: String, val text: String) : DocBlock
-    data class Table(val rows: List<List<String>>) : DocBlock
+    data class Table(val rows: List<List<String>>) : DocBlock {
+        /** How the document draws it. Not in the constructor: tables with the same words are the same block. */
+        var layout: TableLayout? = null
+    }
     data class Note(val label: String, val text: String) : DocBlock
     /** Written as [[VERITAS_IMAGE:n]], with n counted from 0 on each page. */
     data class Image(val path: String, val description: String = "") : DocBlock
@@ -53,6 +56,10 @@ internal object DocumentTextWriter {
 
     /** Each line of code between backticks, as the reader shows it. */
     fun code(text: String): String = text.lines().joinToString("\n") { if (it.isBlank() || '`' in it) it else "`$it`" }
+
+    /** The cells of [table] as the page finds them in the finished text of a book. */
+    fun storedRows(table: DocBlock.Table): List<List<String>> = MathText.beautify(table(table.rows).normalizeExtractedText()).lines()
+        .filterIndexed { index, _ -> index != 1 }.map(ReaderTableRules::cells)
 
     private fun isLine(block: DocBlock) = block is DocBlock.ListItem || block is DocBlock.Paragraph
 

@@ -581,7 +581,8 @@ data class ReaderDocument(
     val rawText: String,
     val sentences: List<String>,
     val pageCount: Int = 0,
-    val partial: Boolean = false
+    val partial: Boolean = false,
+    val tableLayouts: TableLayouts = TableLayouts.NONE
 ) {
     // Legacy alias while older playback/storage code is migrated from chunks to sentences.
     val chunks: List<String>

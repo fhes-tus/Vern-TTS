@@ -242,16 +242,37 @@ internal object PptxPlacements {
             }
         }
 
+        /** The cells under a merged cell are in the file too, marked with hMerge or vMerge. */
+        private fun layout(table: Element, cells: List<List<Element>>, texts: List<List<String>>): TableLayout? {
+            fun Element.isOn(name: String) = getAttribute(name).let { it == "1" || it == "true" }
+            val spans = cells.flatMapIndexed { row, line -> line.mapIndexedNotNull { column, cell ->
+                if (cell.isOn("hMerge") || cell.isOn("vMerge")) null
+                else TableSpan(row, column, cell.getAttribute("rowSpan").toIntOrNull() ?: 1, cell.getAttribute("gridSpan").toIntOrNull() ?: 1)
+            } }
+            val align = cells.map { line -> line.joinToString("") { cell ->
+                val style = cell.child("txBody")?.children().orEmpty().firstOrNull { it.local == "p" && it.first("t") != null }?.child("pPr")
+                when (style?.getAttribute("algn")) {
+                    "ctr" -> "c"
+                    "r" -> if (style.isOn("rtl")) "." else "r"
+                    "l" -> if (style.isOn("rtl")) "r" else "."
+                    else -> "."
+                }
+            } }
+            return TableLayout.of(texts, spans, table.child("tblGrid")?.children().orEmpty().filter { it.local == "gridCol" }.map { it.getAttribute("w").toDoubleOrNull() }, align)
+        }
+
         private fun frame(element: Element, targets: Map<String, String>, scale: Scale, groups: List<SlideGroup>) {
             fun related(reference: Element?, name: String): String? = reference?.getAttribute(name)?.let(targets::get)
                 ?.let { "ppt/" + it.removePrefix("/ppt/").removePrefix("../") }?.let(part)
             val table = element.first("tbl")
             val blocks = when {
-                table != null -> listOf(DocBlock.Table(table.children().filter { it.local == "tr" }.map { row ->
-                    row.children().filter { it.local == "tc" }.map { cell ->
+                table != null -> {
+                    val cells = table.children().filter { it.local == "tr" }.map { row -> row.children().filter { it.local == "tc" } }
+                    val texts = cells.map { row -> row.map { cell ->
                         cell.child("txBody")?.children().orEmpty().filter { it.local == "p" }.map { words(it).trim() }.filter { it.isNotEmpty() }.joinToString("\n")
-                    }
-                }.filter { row -> row.any { it.isNotEmpty() } })).filter { it.rows.isNotEmpty() }
+                    } }
+                    listOf(DocBlock.Table(texts.filter { row -> row.any { it.isNotEmpty() } }).also { it.layout = layout(table, cells, texts) }).filter { it.rows.isNotEmpty() }
+                }
                 else -> related(element.first("relIds"), "r:dm")?.let(PptxGraphics::smartArt)
                     ?: related(element.first("chart"), "r:id")?.let(PptxGraphics::chart)
             }.orEmpty()

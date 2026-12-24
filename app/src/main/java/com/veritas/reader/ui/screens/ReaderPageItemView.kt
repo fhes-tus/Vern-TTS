@@ -747,6 +747,7 @@ internal fun ReaderPageItemView(
                                         is PageContentSegment.Table -> {
                                             ReaderComposeTableCard(
                                                 table = segment,
+                                                layout = remember(segment, pageNumber, document.tableLayouts) { document.tableLayouts.find(pageNumber, segment.rows, segment.tableStarts) },
                                                 activeSentenceIndex = activeSentenceOnThisPage,
                                                 marks = cellMarks,
                                                 readerSettings = readerSettings,
@@ -841,7 +842,9 @@ internal sealed class PageContentSegment {
         /** The sentences of each row: a cell can hold more than one. */
         val rowSentences: List<IntRange> = emptyList(),
         /** The column where a sentence begins, for one that does not begin its row. */
-        val firstColumn: Map<Int, Int> = emptyMap()
+        val firstColumn: Map<Int, Int> = emptyMap(),
+        /** The first row of each table of the text: those with nothing between them are shown as one. */
+        val tableStarts: List<Int> = emptyList()
     ) : PageContentSegment()
 }
 
@@ -982,15 +985,15 @@ private fun parseTableContentSegments(part: ReaderPart): List<PageContentSegment
         val parsedRows = mutableListOf<List<String>>()
         val rowSentences = mutableListOf<IntRange>()
         val firstColumn = mutableMapOf<Int, Int>()
+        val tableStarts = mutableListOf<Int>()
 
         groupLines.forEach { lineInfo ->
             val rowStr = lineInfo.text.trim()
+            if (isTableSeparator(rowStr) && parsedRows.isNotEmpty()) tableStarts.add(parsedRows.lastIndex)
             if (isTableSeparator(rowStr) || rowStr.isEmpty()) return@forEach
 
             if (isTableLine(rowStr)) {
-                val cells = rowStr.removePrefix("|").removeSuffix("|")
-                    .split('|')
-                    .map { cell -> com.veritas.reader.ReadingTextCleanup.forDisplay(cell).ifEmpty { cell.trim() } }
+                val cells = com.veritas.reader.ReaderTableRules.cells(rowStr)
                 if (cells.any { it.isNotBlank() }) {
                     parsedRows.add(cells)
                     fun inRow(range: ReaderPartSentenceRange) =
@@ -1025,7 +1028,8 @@ private fun parseTableContentSegments(part: ReaderPart): List<PageContentSegment
                     sentenceEndIndexExclusive = endSentence,
                     segmentIndex = segIndex++,
                     rowSentences = rowSentences,
-                    firstColumn = firstColumn
+                    firstColumn = firstColumn,
+                    tableStarts = tableStarts
                 )
             )
         }

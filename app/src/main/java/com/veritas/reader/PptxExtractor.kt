@@ -175,6 +175,8 @@ object PptxExtractor {
         return output.toString()
     }
 
+    internal fun tableLayouts(deck: PptxDeck): String = TableLayouts.write(deck.slides.map { DocumentPage(it.number, it.blocks) })
+
     /**
      * Gentle terminal punctuation: appends a period only to lines that end with no
      * punctuation at all; existing . ! ? : ; , endings are respected untouched.
