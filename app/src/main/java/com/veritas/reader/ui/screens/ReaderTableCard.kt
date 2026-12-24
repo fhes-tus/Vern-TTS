@@ -1,0 +1,356 @@
+package com.veritas.reader.ui.screens
+
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.selection.LocalTextSelectionColors
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.EditNote
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.withFrameNanos
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.LayoutCoordinates
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.LayoutDirection
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.veritas.reader.PaperToneMode
+import com.veritas.reader.PlaybackStateStore
+import com.veritas.reader.R
+import com.veritas.reader.ReaderSettings
+import com.veritas.reader.ReaderTableRules
+import com.veritas.reader.getCanvasColors
+import com.veritas.reader.readableDocumentInk
+import com.veritas.reader.readerTextFontId
+import com.veritas.reader.readerTextTypeface
+import com.veritas.reader.ui.kit.DropdownMenu
+import com.veritas.reader.ui.kit.DropdownMenuItem
+import com.veritas.reader.ui.kit.Surface
+
+/** What the reader or a search has marked, by sentence. A row carries a mark when any of its sentences does. */
+internal data class ReaderCellMarks(
+    val highlights: Map<Int, String>, val noted: Set<Int>, val matches: Set<Int>, val currentMatch: Int?, val query: String,
+    val selected: IntRange? = null
+)
+
+/** Rows added a frame, so a long table never holds up a touch. */
+private const val ROWS_A_FRAME = 20
+/** Rows measured for the width of the columns. */
+private const val ROWS_MEASURED = 200
+
+@OptIn(ExperimentalFoundationApi::class)
+@Composable
+internal fun ReaderComposeTableCard(
+    table: PageContentSegment.Table,
+    activeSentenceIndex: Int,
+    marks: ReaderCellMarks,
+    readerSettings: ReaderSettings,
+    paperTone: PaperToneMode,
+    canvasTextColor: Color,
+    onSentenceClick: (Int) -> Unit,
+    onSentenceDoubleTap: (Int) -> Unit,
+    onCopy: (String) -> Unit,
+    onTranslate: (String, IntRange) -> Unit,
+    onHighlight: (IntRange) -> Unit,
+    onNote: (IntRange) -> Unit,
+    onRowPlaced: (row: Int, top: Float, bottom: Float) -> Unit,
+    onSkipTable: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val scheme = MaterialTheme.colorScheme
+    val paperAccent = readableDocumentInk(scheme.primary, getCanvasColors(paperTone).first)
+    val hasHeader = remember(table) { ReaderTableRules.hasHeader(table.rows) }
+    var isCardView by rememberSaveable(table.segmentIndex) { mutableStateOf(false) }
+    val cardBg = when (paperTone) {
+        PaperToneMode.WARM_SEPIA -> Color(0xFFEFE4CC)
+        PaperToneMode.AGED_PAPER -> Color(0xFFE0CEA6)
+        PaperToneMode.DARK -> Color(0xFF22252A)
+        PaperToneMode.NATURAL_WHITE -> Color(0xFFF8F9FA)
+        else -> scheme.surfaceVariant.copy(alpha = 0.45f)
+    }
+    val lineColor = when (paperTone) {
+        PaperToneMode.WARM_SEPIA, PaperToneMode.AGED_PAPER -> Color(0xFF8D6E63).copy(alpha = 0.25f)
+        PaperToneMode.DARK -> Color(0xFF44474E).copy(alpha = 0.35f)
+        PaperToneMode.NATURAL_WHITE -> Color(0xFFE2E4E8)
+        else -> scheme.outlineVariant.copy(alpha = 0.25f)
+    }
+    val headerBg = when (paperTone) {
+        PaperToneMode.WARM_SEPIA, PaperToneMode.AGED_PAPER -> Color(0xFF8D6E63).copy(alpha = 0.12f)
+        else -> scheme.primary.copy(alpha = 0.08f)
+    }
+    val rowTextColor = if (paperTone == PaperToneMode.NATURAL_WHITE) Color(0xFF1C1B1F) else canvasTextColor
+    val selectionColor = LocalTextSelectionColors.current.backgroundColor
+
+    // Cells read like the text around them: the reader's own font at nine tenths of its size.
+    val context = LocalContext.current
+    val density = LocalDensity.current
+    val fontId = readerSettings.readerTextFontId()
+    val typeface = remember(fontId, paperTone) { readerTextTypeface(context, fontId, if (paperTone == PaperToneMode.DARK) 400 else 450) }
+    val boldTypeface = remember(fontId) { readerTextTypeface(context, fontId, 700, isBold = true) }
+    val cellSize = (readerSettings.fontSizeSp * 0.9f).sp
+    val cellStyle = remember(typeface, cellSize) { TextStyle(fontFamily = FontFamily(typeface), fontSize = cellSize, lineHeight = cellSize * 1.35f) }
+    val headerStyle = remember(boldTypeface, cellSize) { TextStyle(fontFamily = FontFamily(boldTypeface), fontSize = cellSize, lineHeight = cellSize * 1.35f) }
+
+    fun sentencesOf(row: Int): IntRange = table.rowSentences.getOrNull(row)
+        ?: (table.sentenceStartIndex + row).coerceAtMost((table.sentenceEndIndexExclusive - 1).coerceAtLeast(table.sentenceStartIndex)).let { it..it }
+    val activeRow = table.rows.indices.firstOrNull { activeSentenceIndex in sentencesOf(it) } ?: -1
+    // The voice counts columns inside its own sentence, which may begin in the middle of the row.
+    val activeColumn = if (activeRow < 0) -1
+        else PlaybackStateStore.activeTableColumnIndex.coerceAtLeast(0) + (table.firstColumn[activeSentenceIndex] ?: 0)
+
+    var shownRows by remember(table) { mutableIntStateOf(ROWS_A_FRAME) }
+    LaunchedEffect(table) {
+        while (shownRows < table.rows.size) {
+            withFrameNanos { }
+            shownRows += ROWS_A_FRAME
+        }
+    }
+    var menuCell by remember(table) { mutableStateOf<Pair<Int, Int>?>(null) }
+    val placedTable = remember { arrayOfNulls<LayoutCoordinates>(1) }
+    fun Modifier.reportRow(row: Int) = onGloballyPositioned { place ->
+        placedTable[0]?.takeIf { it.isAttached }?.let { card ->
+            val top = card.localPositionOf(place, Offset.Zero).y
+            onRowPlaced(row, top, top + place.size.height)
+        }
+    }
+    fun cellText(text: String, sentences: IntRange): AnnotatedString {
+        if (marks.query.length < 2 || sentences.none { it in marks.matches }) return AnnotatedString(text)
+        val current = marks.currentMatch != null && marks.currentMatch in sentences
+        return buildAnnotatedString {
+            append(text)
+            var at = text.indexOf(marks.query, ignoreCase = true)
+            while (at >= 0) {
+                addStyle(SpanStyle(color = Color.Black, background = if (current) Color(0xFFFF8F00) else Color(0xFFFFD54F)), at, at + marks.query.length)
+                at = text.indexOf(marks.query, at + marks.query.length, ignoreCase = true)
+            }
+        }
+    }
+    fun Modifier.rowMarks(row: Int, sentences: IntRange): Modifier {
+        val highlight = sentences.firstNotNullOfOrNull { marks.highlights[it] }
+            ?.let { hex -> runCatching { Color(android.graphics.Color.parseColor(hex)) }.getOrNull() }
+        val selected = marks.selected != null && sentences.any { it in marks.selected }
+        return this.then(if (highlight != null) Modifier.background(highlight.copy(alpha = 0.4f)) else Modifier)
+            .then(if (row == activeRow) Modifier.background(scheme.primary.copy(alpha = 0.18f)) else Modifier)
+            .then(if (selected) Modifier.background(selectionColor) else Modifier)
+    }
+
+    Surface(modifier = modifier.padding(vertical = 6.dp), shape = RoundedCornerShape(12.dp), color = cardBg) {
+        Column(Modifier.fillMaxWidth().onGloballyPositioned { placedTable[0] = it }.padding(bottom = 6.dp)) {
+            TableTopRow(table.rows.size, isCardView, { isCardView = it }, paperAccent, rowTextColor, onSkipTable)
+            HorizontalDivider(color = lineColor.copy(alpha = 0.5f), modifier = Modifier.padding(bottom = 4.dp))
+
+            if (!isCardView) BoxWithConstraints {
+                val noteMark = if (table.rows.indices.any { row -> sentencesOf(row).any { it in marks.noted } }) 36.dp else 0.dp
+                val available = maxWidth - noteMark
+                val widths: List<Dp> = remember(table, available, typeface, boldTypeface, cellSize, density) {
+                    with(density) {
+                        val paint = android.text.TextPaint().apply { this.typeface = typeface; textSize = cellSize.toPx() }
+                        val bold = android.text.TextPaint().apply { this.typeface = boldTypeface; textSize = cellSize.toPx() }
+                        val measured = table.rows.take(ROWS_MEASURED)
+                        val heads = if (hasHeader) measured.first().toSet() else emptySet()
+                        val room = (CellPadding * 2).toPx() + 2f
+                        ReaderTableRules.columnWidths(measured, available.toPx(), paint.measureText("m") * 4 + room, paint.measureText("m") * 18 + room) { cell ->
+                            (if (cell in heads) bold else paint).measureText(cell) + room
+                        }.map { it.toDp() }
+                    }
+                }
+                val sideways = rememberScrollState()
+                LaunchedEffect(activeRow, activeColumn, widths) {
+                    if (activeColumn !in widths.indices || sideways.maxValue == 0) return@LaunchedEffect
+                    val (left, right) = with(density) {
+                        val start = widths.take(activeColumn).sumOf { it.toPx().toDouble() }.toInt()
+                        start to start + widths[activeColumn].roundToPx()
+                    }
+                    if (left < sideways.value || right > sideways.value + sideways.viewportSize) sideways.animateScrollTo(left)
+                }
+                Column(Modifier.horizontalScroll(sideways).testTag("reader-table-${table.segmentIndex}")) {
+                    table.rows.take(shownRows).forEachIndexed { rowIndex, row ->
+                        val isHeaderRow = hasHeader && rowIndex == 0
+                        val sentences = sentencesOf(rowIndex)
+                        val pressedAt = remember { FloatArray(1) }
+                        val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
+                        Row(
+                            Modifier
+                                .reportRow(rowIndex)
+                                .then(if (isHeaderRow) Modifier.background(headerBg) else Modifier)
+                                .rowMarks(rowIndex, sentences)
+                                .pointerInput(Unit) {
+                                    awaitEachGesture { pressedAt[0] = awaitFirstDown(false, PointerEventPass.Initial).position.x.let { if (rtl) size.width - it else it } }
+                                }
+                                .combinedClickable(
+                                    onClick = { onSentenceClick(sentences.first) },
+                                    onDoubleClick = { onSentenceDoubleTap(sentences.first) },
+                                    onLongClickLabel = menuString(R.string.ui_more),
+                                    onLongClick = {
+                                        var edge = 0f
+                                        val column = widths.indexOfFirst { width -> edge += with(density) { width.toPx() }; pressedAt[0] < edge }
+                                        menuCell = rowIndex to (if (column < 0) widths.lastIndex else column)
+                                    }
+                                ),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            widths.forEachIndexed { column, width ->
+                                val spoken = rowIndex == activeRow && column == activeColumn
+                                Box(
+                                    Modifier.width(width).padding(horizontal = CellPadding - 4.dp, vertical = 4.dp)
+                                        .background(if (spoken) scheme.primary.copy(alpha = 0.22f) else Color.Transparent, RoundedCornerShape(4.dp))
+                                        .padding(horizontal = 4.dp, vertical = 2.dp)
+                                ) {
+                                    Text(cellText(row.getOrNull(column).orEmpty(), sentences), style = if (isHeaderRow) headerStyle else cellStyle,
+                                        color = if (spoken || isHeaderRow) paperAccent else rowTextColor)
+                                }
+                            }
+                            if (noteMark > 0.dp) Box(Modifier.width(noteMark)) { NoteMark(sentences, marks, paperAccent, onNote) }
+                        }
+                        if (rowIndex < table.rows.lastIndex) HorizontalDivider(
+                            Modifier.width(widths.fold(noteMark) { sum, width -> sum + width }),
+                            color = if (isHeaderRow) paperAccent.copy(alpha = 0.5f) else lineColor.copy(alpha = lineColor.alpha * 0.6f)
+                        )
+                    }
+                }
+            } else {
+                val headers = if (hasHeader) table.rows.first() else emptyList()
+                Column(Modifier.fillMaxWidth().padding(horizontal = 10.dp, vertical = 6.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    table.rows.take(shownRows).forEachIndexed { rowIndex, row ->
+                        if (hasHeader && rowIndex == 0) return@forEachIndexed
+                        val sentences = sentencesOf(rowIndex)
+                        Surface(
+                            shape = RoundedCornerShape(10.dp),
+                            color = cardBg,
+                            border = if (rowIndex == activeRow) BorderStroke(1.dp, paperAccent.copy(alpha = 0.6f)) else null,
+                            modifier = Modifier.fillMaxWidth().reportRow(rowIndex)
+                        ) {
+                            Row(Modifier.rowMarks(rowIndex, sentences).padding(6.dp), verticalAlignment = Alignment.CenterVertically) {
+                                Column(Modifier.weight(1f)) {
+                                    row.forEachIndexed { column, text ->
+                                        if (text.isBlank()) return@forEachIndexed
+                                        val spoken = rowIndex == activeRow && column == activeColumn
+                                        Column(
+                                            Modifier.fillMaxWidth()
+                                                .background(if (spoken) scheme.primary.copy(alpha = 0.18f) else Color.Transparent, RoundedCornerShape(6.dp))
+                                                .combinedClickable(
+                                                    onClick = { onSentenceClick(sentences.first) },
+                                                    onDoubleClick = { onSentenceDoubleTap(sentences.first) },
+                                                    onLongClickLabel = menuString(R.string.ui_more),
+                                                    onLongClick = { menuCell = rowIndex to column }
+                                                )
+                                                .padding(horizontal = 6.dp, vertical = 5.dp)
+                                        ) {
+                                            headers.getOrNull(column)?.takeIf { it.isNotBlank() }?.let {
+                                                Text(it, style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold, color = paperAccent)
+                                            }
+                                            Text(cellText(text, sentences), style = cellStyle, color = rowTextColor)
+                                        }
+                                    }
+                                }
+                                NoteMark(sentences, marks, paperAccent, onNote)
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    DropdownMenu(menuCell != null, { menuCell = null }) {
+        // Kept while the sheet slides away, after menuCell is already empty.
+        val (row, column) = remember { menuCell } ?: return@DropdownMenu
+        val sentences = sentencesOf(row)
+        val cell = table.rows[row].getOrNull(column).orEmpty()
+        val actions = listOfNotNull<Pair<Int, () -> Unit>>(
+            (R.string.reader_copy_cell to { onCopy(cell) }).takeIf { cell.isNotBlank() },
+            R.string.reader_copy_table to { onCopy(table.rows.joinToString("\n") { it.joinToString("\t") }) },
+            (R.string.translate_title to { onTranslate(cell, sentences) }).takeIf { cell.isNotBlank() },
+            R.string.reader_highlight_row to { onHighlight(sentences) },
+            R.string.reader_note_on_row to { onNote(sentences) }
+        )
+        for ((label, action) in actions) DropdownMenuItem({ Text(menuString(label)) }, { menuCell = null; action() })
+    }
+}
+
+private val CellPadding = 8.dp
+
+@Composable
+private fun NoteMark(sentences: IntRange, marks: ReaderCellMarks, color: Color, onNote: (IntRange) -> Unit) {
+    if (sentences.any { it in marks.noted }) IconButton(onClick = { onNote(sentences) }, Modifier.size(36.dp)) {
+        Icon(Icons.Outlined.EditNote, menuString(R.string.ui_note), Modifier.size(20.dp), tint = color)
+    }
+}
+
+/** How many rows, how to show them, and the way past the table. */
+@Composable
+private fun TableTopRow(rows: Int, cards: Boolean, onCards: (Boolean) -> Unit, accent: Color, ink: Color, onSkip: () -> Unit) {
+    val scheme = MaterialTheme.colorScheme
+    Row(
+        Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 6.dp),
+        horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically
+    ) {
+        Text(menuString(R.string.l10n_dynamic_152, localizedUiValue(rows)), style = MaterialTheme.typography.labelSmall,
+            fontWeight = FontWeight.SemiBold, color = accent)
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            Surface(shape = RoundedCornerShape(12.dp), color = scheme.surfaceVariant.copy(alpha = 0.5f)) {
+                Row(Modifier.padding(2.dp), verticalAlignment = Alignment.CenterVertically) {
+                    for ((label, isCards) in listOf(R.string.ui_table_view_grid to false, R.string.ui_table_view_cards to true)) {
+                        val on = cards == isCards
+                        Surface(
+                            shape = RoundedCornerShape(10.dp),
+                            color = if (on) scheme.primary.copy(alpha = 0.22f) else Color.Transparent,
+                            modifier = Modifier.clickable { onCards(isCards) }
+                        ) {
+                            Text(menuString(label), Modifier.padding(horizontal = 7.dp, vertical = 2.dp), style = MaterialTheme.typography.labelSmall,
+                                fontWeight = if (on) FontWeight.Bold else FontWeight.Normal, color = if (on) accent else ink.copy(alpha = 0.6f))
+                        }
+                    }
+                }
+            }
+            Surface(shape = RoundedCornerShape(12.dp), color = scheme.primary.copy(alpha = 0.12f), modifier = Modifier.clickable { onSkip() }) {
+                Text(menuString(R.string.ui_skip_table), Modifier.padding(horizontal = 8.dp, vertical = 3.dp),
+                    style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Medium, color = accent)
+            }
+        }
+    }
+}

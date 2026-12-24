@@ -399,7 +399,8 @@ object ReaderTextIndex {
 
         return when {
             isHeading -> "\n\n"
-            isTable -> "\n"
+            // Two sentences in one cell stay on their row.
+            isTable -> if (previousSentence != null && normalized.isNotEmpty() && '\n' !in normalized) " " else "\n"
             isTocRow -> if (normalized.count { it == '\n' } >= 2) "\n\n" else "\n"
             previousSentence != null && previousSentence.pageNumber != currentSentence.pageNumber -> "\n\n"
             isBulletOrList -> if (normalized.count { it == '\n' } >= 2) "\n\n" else "\n"

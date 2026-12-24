@@ -70,12 +70,39 @@ class TableExtractionAndCardTest {
         assertEquals(listOf("Item", "Qty", "Price"), table.rows[0])
         assertEquals(listOf("Apple", "5", "$2.50"), table.rows[1])
         assertEquals(listOf("Banana", "10", "$3.00"), table.rows[2])
-        assertEquals("Row sentence indices should skip markdown separator and match exactly", listOf(1, 3, 4), table.rowSentenceIndices)
+        assertEquals("Row sentence indices should skip markdown separator and match exactly", listOf(1..1, 3..3, 4..4), table.rowSentences)
 
         // Segment 2: Prose
         assertTrue("Segment 2 is Prose", segments[2] is PageContentSegment.Prose)
         val prose2 = segments[2] as PageContentSegment.Prose
         assertTrue(prose2.subPart.text.contains("After the table conclusion"))
+    }
+
+    private fun tableOf(text: String) = parsePageContentSegments(ReaderTextIndex.build(text).parts.single())
+        .filterIsInstance<PageContentSegment.Table>().single()
+
+    @Test
+    fun `a row whose cell holds two sentences is one row`() {
+        val model = ReaderTextIndex.build("| Who | Times |\n| --- | --- |\n| He came. She left. | 2 |\n| They stayed. | 3 |")
+        val table = tableOf("| Who | Times |\n| --- | --- |\n| He came. She left. | 2 |\n| They stayed. | 3 |")
+        assertEquals(listOf(listOf("Who", "Times"), listOf("He came. She left.", "2"), listOf("They stayed.", "3")), table.rows)
+        val came = model.sentences.first { "He came" in it.text }.index
+        val left = model.sentences.first { "She left" in it.text }.index
+        assertTrue(table.rowSentences[1].contains(came) && table.rowSentences[1].contains(left))
+        assertTrue(table.rowSentences[2].first > left)
+    }
+
+    @Test
+    fun `the voice is in the right column when a sentence starts in the middle of a row`() {
+        val text = "| Name | What happened | Times |\n| --- | --- | --- |\n| Ama | He came. She left. | 2 |"
+        val left = ReaderTextIndex.build(text).sentences.first { "She left" in it.text }.index
+        assertEquals(1, tableOf(text).firstColumn[left])
+    }
+
+    @Test
+    fun `rows of different lengths and empty first cells keep their places`() {
+        val table = tableOf("| | Dry | Wet |\n| --- | --- | --- |\n| Maize | 2.4 |\n| Rice | | 3.1 |")
+        assertEquals(listOf(listOf("", "Dry", "Wet"), listOf("Maize", "2.4"), listOf("Rice", "", "3.1")), table.rows)
     }
 
     @Test

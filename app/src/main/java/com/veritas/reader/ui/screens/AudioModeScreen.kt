@@ -1467,7 +1467,7 @@ private fun ListenSentenceList(
 
                 val isTableRow = remember(sentence) { com.veritas.reader.SpeechSanitizer.isTableRow(sentence) }
                 val displayText = remember(sentence) { com.veritas.reader.ReadingTextCleanup.forDisplay(sentence) }
-                if (displayText.isBlank()) return@itemsIndexed
+                if (displayText.isBlank() || (isTableRow && displayText.all { it == '|' || it.isWhitespace() })) return@itemsIndexed
                 val active = index == currentIndex
                 val quoteSelected = index in quoteSelection
                 val alpha by animateFloatAsState(if (active || quoteSelected) 1f else .46f, VeritasMotion.effectsSlow(), label = "sentenceOpacity")
@@ -1708,7 +1708,7 @@ private fun ListenTableRowCard(
                     horizontalArrangement = Arrangement.spacedBy(6.dp)
                 ) {
                     Text(
-                        text = "TABLE HEADER",
+                        text = menuString(R.string.reader_table_header),
                         style = MaterialTheme.typography.labelSmall,
                         fontWeight = FontWeight.Bold,
                         color = VernMaterial.ink()

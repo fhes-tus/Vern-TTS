@@ -79,6 +79,7 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.testTag
@@ -517,6 +518,9 @@ internal fun ReaderPageItemView(
                             val segments = remember(part, imageAnchors) { parsePageContentSegments(part, imageAnchors) }
                             val segmentTopPx = remember { mutableStateMapOf<Int, Float>() }
                             val segmentTextViews = remember { mutableMapOf<Int, TextView>() }
+                            // Where each table row begins and ends inside its table. Not state: only read once a row is needed.
+                            val tableRowPlaces = remember(segments) { HashMap<Pair<Int, Int>, Pair<Float, Float>>() }
+                            val dockCoverPx = with(LocalDensity.current) { floatingPlayerClearance.roundToPx() }
                             var activeTextView by remember { mutableStateOf<TextView?>(null) }
                             val selectionScope = androidx.compose.runtime.rememberCoroutineScope()
                             val latestReadingArea by rememberUpdatedState(readingArea)
@@ -544,7 +548,9 @@ internal fun ReaderPageItemView(
                                                 offsets[range.sentenceIndex] = (top + layout.getLineTop(line)).toInt()
                                             }
                                         }
-                                        is PageContentSegment.Table -> offsets[segment.sentenceStartIndex] = top.toInt()
+                                        is PageContentSegment.Table -> segment.rowSentences.forEachIndexed { row, sentences ->
+                                            tableRowPlaces[segment.segmentIndex to row]?.let { place -> offsets[sentences.first] = (top + place.first).toInt() }
+                                        }
                                         is PageContentSegment.Image -> Unit
                                     }
                                 }
@@ -559,22 +565,25 @@ internal fun ReaderPageItemView(
                                 }
                             }
                             val activeSegmentTop = activeSegment?.let { segmentTopPx[it.segmentIndex] }
-                            // A table has one vertical anchor even when its active row changes.
-                            val scrollAnchor = (activeSegment as? PageContentSegment.Table)?.sentenceStartIndex
-                                ?: activeSentenceOnThisPage
-                            LaunchedEffect(scrollAnchor, activeSegment, readerSettings.fontSizeSp, activeSegmentTop) {
+                            LaunchedEffect(activeSentenceOnThisPage, activeSegment, readerSettings.fontSizeSp, activeSegmentTop) {
                                 if (holdPage || segmentTextViews.values.any { it.hasSelection() }) return@LaunchedEffect
                                 if (activeSegmentTop != null && (continuous || !pageScrollState.isScrollInProgress)) {
                                     if (activeSegment is PageContentSegment.Table) {
-                                        val tableTop = activeSegmentTop
+                                        val row = activeSegment.rowSentences.indexOfFirst { activeSentenceOnThisPage in it }
+                                        if (row < 0) return@LaunchedEffect
+                                        var attempts = 0
+                                        while (tableRowPlaces[activeSegment.segmentIndex to row] == null && attempts < 10) {
+                                            kotlinx.coroutines.delay(30)
+                                            attempts++
+                                        }
+                                        val (rowTop, rowBottom) = tableRowPlaces[activeSegment.segmentIndex to row] ?: return@LaunchedEffect
+                                        val top = activeSegmentTop + rowTop
                                         val currentScroll = pageScrollState.value
                                         val viewportHeight = pageScrollState.viewportSize
-                                        val isVisible = viewportHeight > 0 && tableTop >= currentScroll && tableTop <= (currentScroll + viewportHeight - 80)
-
-                                        if (continuous) onActiveOffset((tableTop + 40).toInt().coerceAtLeast(0))
-                                        else if (!isVisible) {
-                                            pageScrollState.animateScrollTo((tableTop - 60).toInt().coerceAtLeast(0))
-                                        }
+                                        val isVisible = viewportHeight > 0 && top >= currentScroll &&
+                                            activeSegmentTop + rowBottom <= currentScroll + viewportHeight - dockCoverPx
+                                        if (continuous) onActiveOffset(top.toInt().coerceAtLeast(0))
+                                        else if (!isVisible) pageScrollState.animateScrollTo((top - 60).toInt().coerceAtLeast(0))
                                     } else if (activeSegment is PageContentSegment.Prose) {
                                         val tv = segmentTextViews[activeSegment.segmentIndex] ?: return@LaunchedEffect
                                         var attempts = 0
@@ -610,6 +619,10 @@ internal fun ReaderPageItemView(
                                     androidx.compose.runtime.withFrameNanos { }
                                     shownSegments++
                                 }
+                            }
+                            val cellMarks = remember(bookmarkedSentences, annotations, searchMatches, searchCursor, state.searchQuery, selectedSentences) {
+                                ReaderCellMarks(bookmarkedSentences, annotations.filter { it.type == AnnotationType.NOTE }.map { it.chunkIndex }.toSet(),
+                                    searchMatches.toSet(), searchMatches.getOrNull(searchCursor), state.searchQuery.trim(), selectedSentences)
                             }
                             segments.take(shownSegments).forEach { segment ->
                                 androidx.compose.runtime.key(segment.segmentIndex, segment::class) {
@@ -680,10 +693,19 @@ internal fun ReaderPageItemView(
                                             ReaderComposeTableCard(
                                                 table = segment,
                                                 activeSentenceIndex = activeSentenceOnThisPage,
+                                                marks = cellMarks,
+                                                readerSettings = readerSettings,
                                                 paperTone = paperTone,
                                                 canvasTextColor = canvasTextColor,
                                                 onSentenceClick = onSentenceTap ?: onSentenceClick,
                                                 onSentenceDoubleTap = onSentenceDoubleTap,
+                                                onCopy = onCopySelection,
+                                                onTranslate = { text, sentences ->
+                                                    onTranslateSelection(ReaderTextSelection(pageIndex, 0, text.length, text, sentences.toList()))
+                                                },
+                                                onHighlight = { onOpenColorPalette(it.toList()) },
+                                                onNote = { onEditNotes(it.toList()) },
+                                                onRowPlaced = { row, top, bottom -> tableRowPlaces[segment.segmentIndex to row] = top to bottom },
                                                 onSkipTable = {
                                                     onSentenceClick(segment.sentenceEndIndexExclusive.coerceAtMost((document.chunks.size - 1).coerceAtLeast(0)))
                                                 },
@@ -896,7 +918,10 @@ internal sealed class PageContentSegment {
         val sentenceStartIndex: Int,
         val sentenceEndIndexExclusive: Int,
         override val segmentIndex: Int,
-        val rowSentenceIndices: List<Int> = emptyList()
+        /** The sentences of each row: a cell can hold more than one. */
+        val rowSentences: List<IntRange> = emptyList(),
+        /** The column where a sentence begins, for one that does not begin its row. */
+        val firstColumn: Map<Int, Int> = emptyMap()
     ) : PageContentSegment()
 }
 
@@ -1035,26 +1060,29 @@ private fun parseTableContentSegments(part: ReaderPart): List<PageContentSegment
 
         val groupLines = lines.subList(range.startLineIdx, range.endLineIdxExclusive)
         val parsedRows = mutableListOf<List<String>>()
-        val rowSentenceIndices = mutableListOf<Int>()
+        val rowSentences = mutableListOf<IntRange>()
+        val firstColumn = mutableMapOf<Int, Int>()
 
         groupLines.forEach { lineInfo ->
             val rowStr = lineInfo.text.trim()
             if (isTableSeparator(rowStr) || rowStr.isEmpty()) return@forEach
 
-            val matchingSentence = part.sentenceRanges.maxByOrNull { sr ->
-                maxOf(0, minOf(sr.endExclusive, lineInfo.end) - maxOf(sr.start, lineInfo.start))
-            }?.takeIf { sr ->
-                maxOf(0, minOf(sr.endExclusive, lineInfo.end) - maxOf(sr.start, lineInfo.start)) > 0
-            }?.sentenceIndex
-
             if (isTableLine(rowStr)) {
-                val cells = rowStr.trim('|')
+                val cells = rowStr.removePrefix("|").removeSuffix("|")
                     .split('|')
-                    .map { it.trim() }
+                    .map { cell -> com.veritas.reader.ReadingTextCleanup.forDisplay(cell).ifEmpty { cell.trim() } }
                 if (cells.any { it.isNotBlank() }) {
                     parsedRows.add(cells)
-                    val fallback = (rowSentenceIndices.lastOrNull()?.plus(1)) ?: part.sentenceStartIndex
-                    rowSentenceIndices.add(matchingSentence ?: fallback)
+                    fun inRow(range: ReaderPartSentenceRange) =
+                        maxOf(0, minOf(range.endExclusive, lineInfo.end) - maxOf(range.start, lineInfo.start))
+                    val own = part.sentenceRanges.filter { inRow(it) * 2 >= it.endExclusive - it.start && inRow(it) > 0 }
+                        .ifEmpty { listOfNotNull(part.sentenceRanges.maxByOrNull(::inRow)?.takeIf { inRow(it) > 0 }) }
+                    val next = rowSentences.lastOrNull()?.last?.plus(1) ?: part.sentenceStartIndex
+                    rowSentences.add(if (own.isEmpty()) next..next else own.first().sentenceIndex..own.last().sentenceIndex)
+                    own.drop(1).forEach { sentence ->
+                        val before = text.substring(lineInfo.start, sentence.start.coerceAtLeast(lineInfo.start)).trimStart().removePrefix("|")
+                        firstColumn[sentence.sentenceIndex] = before.count { it == '|' }
+                    }
                 }
             }
         }
@@ -1063,10 +1091,10 @@ private fun parseTableContentSegments(part: ReaderPart): List<PageContentSegment
             val tableSentenceRanges = part.sentenceRanges.filter {
                 it.endExclusive > range.startOffset && it.start < range.endOffset
             }
-            val startSentence = rowSentenceIndices.minOrNull()
+            val startSentence = rowSentences.minOfOrNull { it.first }
                 ?: tableSentenceRanges.minOfOrNull { it.sentenceIndex }
                 ?: part.sentenceStartIndex
-            val endSentence = (rowSentenceIndices.maxOrNull()?.plus(1))
+            val endSentence = (rowSentences.maxOfOrNull { it.last }?.plus(1))
                 ?: (tableSentenceRanges.maxOfOrNull { it.sentenceIndex }?.plus(1))
                 ?: (startSentence + parsedRows.size)
 
@@ -1076,7 +1104,8 @@ private fun parseTableContentSegments(part: ReaderPart): List<PageContentSegment
                     sentenceStartIndex = startSentence,
                     sentenceEndIndexExclusive = endSentence,
                     segmentIndex = segIndex++,
-                    rowSentenceIndices = rowSentenceIndices
+                    rowSentences = rowSentences,
+                    firstColumn = firstColumn
                 )
             )
         }
@@ -1176,273 +1205,6 @@ private fun createSubPart(part: ReaderPart, startOffset: Int, endOffset: Int, se
         sentenceRanges = subSentenceRanges
     )
     return PageContentSegment.Prose(subPart, segmentIndex)
-}
-
-@Composable
-internal fun ReaderComposeTableCard(
-    table: PageContentSegment.Table,
-    activeSentenceIndex: Int,
-    paperTone: PaperToneMode,
-    canvasTextColor: Color,
-    onSentenceClick: (Int) -> Unit,
-    onSentenceDoubleTap: (Int) -> Unit,
-    onSkipTable: () -> Unit,
-    modifier: Modifier = Modifier
-) {
-    val maxCols = (table.rows.maxOfOrNull { it.size } ?: 1).coerceAtLeast(1)
-    val paperAccent = com.veritas.reader.readableDocumentInk(MaterialTheme.colorScheme.primary, getCanvasColors(paperTone).first)
-    val isWide = maxCols >= 3 || table.rows.any { row -> row.any { it.length > 25 } }
-    var isCardView by rememberSaveable(table.segmentIndex) { mutableStateOf(false) }
-    val cardBg = when (paperTone) {
-        PaperToneMode.WARM_SEPIA -> Color(0xFFEFE4CC)
-        PaperToneMode.AGED_PAPER -> Color(0xFFE0CEA6)
-        PaperToneMode.DARK -> Color(0xFF22252A)
-        PaperToneMode.NATURAL_WHITE -> Color(0xFFF8F9FA)
-        else -> MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.45f)
-    }
-    val borderColor = when (paperTone) {
-        PaperToneMode.WARM_SEPIA, PaperToneMode.AGED_PAPER -> Color(0xFF8D6E63).copy(alpha = 0.25f)
-        PaperToneMode.DARK -> Color(0xFF44474E).copy(alpha = 0.35f)
-        PaperToneMode.NATURAL_WHITE -> Color(0xFFE2E4E8)
-        else -> MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.25f)
-    }
-    val headerBg = when (paperTone) {
-        PaperToneMode.NATURAL_WHITE -> MaterialTheme.colorScheme.primary.copy(alpha = 0.08f)
-        PaperToneMode.WARM_SEPIA, PaperToneMode.AGED_PAPER -> Color(0xFF8D6E63).copy(alpha = 0.12f)
-        else -> MaterialTheme.colorScheme.primary.copy(alpha = 0.08f)
-    }
-    val rowTextColor = when (paperTone) {
-        PaperToneMode.NATURAL_WHITE -> Color(0xFF1C1B1F)
-        else -> canvasTextColor
-    }
-    val activeRowBg = MaterialTheme.colorScheme.primary.copy(alpha = 0.18f)
-
-    Surface(
-        modifier = modifier.padding(vertical = 6.dp),
-        shape = RoundedCornerShape(12.dp),
-        color = cardBg) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(bottom = 6.dp)
-        ) {
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 12.dp, vertical = 6.dp),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Text(
-                    text = com.veritas.reader.ui.screens.menuString(
-                        com.veritas.reader.R.string.l10n_dynamic_152,
-                        com.veritas.reader.ui.screens.localizedUiValue(table.rows.size)
-                    ),
-                    style = MaterialTheme.typography.labelSmall,
-                    fontWeight = FontWeight.SemiBold,
-                    color = paperAccent
-                )
-
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(6.dp)
-                ) {
-                    // View mode toggle pill: Grid / Cards
-                    Surface(
-                        shape = RoundedCornerShape(12.dp),
-                        color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f)) {
-                        Row(
-                            modifier = Modifier.padding(2.dp),
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Surface(
-                                shape = RoundedCornerShape(10.dp),
-                                color = if (!isCardView) MaterialTheme.colorScheme.primary.copy(alpha = 0.22f) else Color.Transparent,
-                                modifier = Modifier.clickable { isCardView = false }
-                            ) {
-                                Text(
-                                    text = com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.ui_table_view_grid),
-                                    style = MaterialTheme.typography.labelSmall,
-                                    fontWeight = if (!isCardView) FontWeight.Bold else FontWeight.Normal,
-                                    color = if (!isCardView) paperAccent else rowTextColor.copy(alpha = 0.6f),
-                                    modifier = Modifier.padding(horizontal = 7.dp, vertical = 2.dp)
-                                )
-                            }
-                            Surface(
-                                shape = RoundedCornerShape(10.dp),
-                                color = if (isCardView) MaterialTheme.colorScheme.primary.copy(alpha = 0.22f) else Color.Transparent,
-                                modifier = Modifier.clickable { isCardView = true }
-                            ) {
-                                Text(
-                                    text = com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.ui_table_view_cards),
-                                    style = MaterialTheme.typography.labelSmall,
-                                    fontWeight = if (isCardView) FontWeight.Bold else FontWeight.Normal,
-                                    color = if (isCardView) paperAccent else rowTextColor.copy(alpha = 0.6f),
-                                    modifier = Modifier.padding(horizontal = 7.dp, vertical = 2.dp)
-                                )
-                            }
-                        }
-                    }
-
-                    // Skip table button
-                    Surface(
-                        shape = RoundedCornerShape(12.dp),
-                        color = MaterialTheme.colorScheme.primary.copy(alpha = 0.12f),
-                        modifier = Modifier.clickable { onSkipTable() }
-                    ) {
-                        Text(
-                            text = com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.ui_skip_table),
-                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp),
-                            style = MaterialTheme.typography.labelSmall,
-                            fontWeight = FontWeight.Medium,
-                            color = paperAccent
-                        )
-                    }
-                }
-            }
-
-            HorizontalDivider(
-                color = borderColor.copy(alpha = 0.5f),
-                modifier = Modifier.padding(bottom = 4.dp)
-            )
-
-            if (!isCardView) {
-                val contentModifier = if (isWide) {
-                    Modifier.horizontalScroll(rememberScrollState())
-                } else {
-                    Modifier.fillMaxWidth()
-                }
-
-                Column(modifier = contentModifier) {
-                    table.rows.forEachIndexed { rowIndex, row ->
-                        val isHeaderRow = (rowIndex == 0)
-                        val rowSentenceIndex = table.rowSentenceIndices.getOrNull(rowIndex)
-                            ?: (table.sentenceStartIndex + rowIndex)
-                                .coerceAtMost((table.sentenceEndIndexExclusive - 1).coerceAtLeast(table.sentenceStartIndex))
-                        val isRowActive = (activeSentenceIndex == rowSentenceIndex)
-                        val activeColIndex = if (isRowActive) PlaybackStateStore.activeTableColumnIndex else -1
-
-                        val rowBg = when {
-                            isRowActive -> activeRowBg
-                            isHeaderRow -> headerBg
-                            else -> Color.Transparent
-                        }
-
-                        Row(
-                            modifier = Modifier
-                                .then(if (isWide) Modifier.widthIn(min = (maxCols * 115).dp) else Modifier.fillMaxWidth())
-                                .background(rowBg)
-                                .clickable { onSentenceClick(rowSentenceIndex) }
-                                .padding(horizontal = 8.dp, vertical = 6.dp),
-                            horizontalArrangement = Arrangement.spacedBy(8.dp),
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            for (colIdx in 0 until maxCols) {
-                                val cellText = row.getOrNull(colIdx).orEmpty()
-                                val isCellSpotlighted = isRowActive && (activeColIndex == colIdx || (activeColIndex == -1 && colIdx == 0))
-                                val cellModifier = if (isWide) {
-                                    Modifier.widthIn(min = 105.dp, max = 240.dp)
-                                } else {
-                                    Modifier.weight(1f)
-                                }
-
-                                Box(
-                                    modifier = cellModifier
-                                        .background(
-                                            if (isCellSpotlighted) MaterialTheme.colorScheme.primary.copy(alpha = 0.22f) else Color.Transparent,
-                                            RoundedCornerShape(4.dp)
-                                        )
-                                        .padding(horizontal = 4.dp, vertical = 2.dp)
-                                ) {
-                                    Text(
-                                        text = cellText,
-                                        style = if (isHeaderRow) MaterialTheme.typography.labelMedium else MaterialTheme.typography.bodySmall,
-                                        fontWeight = if (isHeaderRow || isRowActive) FontWeight.Bold else FontWeight.Normal,
-                                        color = if (isCellSpotlighted || isHeaderRow) paperAccent else rowTextColor
-                                    )
-                                }
-                            }
-                        }
-
-                        if (rowIndex < table.rows.lastIndex) {
-                            HorizontalDivider(
-                                color = borderColor.copy(alpha = 0.3f),
-                                modifier = Modifier.padding(horizontal = 4.dp)
-                            )
-                        }
-                    }
-                }
-            } else {
-                // Card View Mode: Each data row rendered as a structured, readable card
-                val headers = table.rows.firstOrNull().orEmpty()
-                val dataRows = table.rows.drop(1)
-                Column(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 10.dp, vertical = 6.dp),
-                    verticalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    dataRows.forEachIndexed { dataIdx, row ->
-                        val rowIndex = dataIdx + 1
-                        val rowSentenceIndex = table.rowSentenceIndices.getOrNull(rowIndex)
-                            ?: (table.sentenceStartIndex + rowIndex)
-                                .coerceAtMost((table.sentenceEndIndexExclusive - 1).coerceAtLeast(table.sentenceStartIndex))
-                        val isRowActive = (activeSentenceIndex == rowSentenceIndex)
-                        val activeColIndex = if (isRowActive) PlaybackStateStore.activeTableColumnIndex else -1
-
-                        Surface(
-                            shape = RoundedCornerShape(10.dp),
-                            color = if (isRowActive) activeRowBg else cardBg,
-                            border = androidx.compose.foundation.BorderStroke(
-                                1.dp,
-                                if (isRowActive) paperAccent.copy(alpha = 0.6f) else borderColor.copy(alpha = 0.5f)
-                            ),
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .clickable { onSentenceClick(rowSentenceIndex) }
-                        ) {
-                            Column(
-                                modifier = Modifier.padding(10.dp),
-                                verticalArrangement = Arrangement.spacedBy(6.dp)
-                            ) {
-                                for (colIdx in 0 until maxCols) {
-                                    val cellText = row.getOrNull(colIdx).orEmpty()
-                                    if (cellText.isBlank()) continue
-                                    val colHeader = headers.getOrNull(colIdx).orEmpty()
-                                    val isCellSpotlighted = isRowActive && (activeColIndex == colIdx || (activeColIndex == -1 && colIdx == 0))
-
-                                    Column(
-                                        modifier = Modifier
-                                            .fillMaxWidth()
-                                            .background(
-                                                if (isCellSpotlighted) MaterialTheme.colorScheme.primary.copy(alpha = 0.18f) else Color.Transparent,
-                                                RoundedCornerShape(6.dp)
-                                            )
-                                            .padding(horizontal = 4.dp, vertical = 2.dp)
-                                    ) {
-                                        if (colHeader.isNotBlank()) {
-                                            Text(
-                                                text = colHeader,
-                                                style = MaterialTheme.typography.labelSmall,
-                                                fontWeight = FontWeight.Bold,
-                                                color = paperAccent
-                                            )
-                                        }
-                                        Text(
-                                            text = cellText,
-                                            style = MaterialTheme.typography.bodySmall,
-                                            color = rowTextColor,
-                                            fontWeight = if (isCellSpotlighted) FontWeight.SemiBold else FontWeight.Normal
-                                        )
-                                    }
-                                }
-                            }
-                        }
-                    }
-                }
-            }
-        }
-    }
 }
 
 @Composable
