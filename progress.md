@@ -2289,3 +2289,14 @@ From `UI reworks/` screenshots and the owner's notes. Library voice-picker style
 - `ExtractedCurlGestureInstrumentedTest`: the test for controls hiding passes alone; the reduced-motion one never becomes idle. 4 of its 5 already failed before this work (see above). With reduced motion on, the open page draws no frames at rest.
 - PC: the related unit tests pass (`.artifacts/t.sh`), `:app:assembleDebug` passes. The full unit suite was not run.
 - Not checked: how any voice sounds, Lite and Kitten on the phone, Listen in the dictionary, books with real notes, Scrolling layout by hand, light theme, right-to-left, TalkBack.
+
+### Same day: tables on the Read page (branch `read-tables`, PC only)
+
+- "Open original" on every table card shows that table in the document view or the PDF viewer. Back returns to the same place; the reader stays loaded under the document view. Hidden when the book has no original.
+- Merged cells, column widths and the side of the words are kept for Word, PowerPoint and EPUB (`TableLayout.kt`) in `<text name>.tables.json` beside the text, written by import and by Refresh text. The saved text is unchanged. Each layout is tied to its page and the words of its table: changed words, old books and broken files give the drawing from before.
+- Fault reported by the owner: at night on aged paper the table card stayed light tan under light words. The colours now come from the paper (`readerTableColors`). The page number at the top and the note for a picture that cannot be shown had the wrong background for their contrast too; fixed.
+- Fault reported by the owner: the page curl took every sideways drag, so a wide table could not be moved. A drag on a table is now the table's until that end is reached.
+- Found by the tests: the side of a book's cells was read from any cell of the table, because a jsoup element added to a list adds all of its elements.
+- Windows, Android Studio1 JBR: the new tests failed first, then passed. `:app:testDebugUnitTest`: 1337 tests, 0 failed. `:app:assembleDebug :app:assembleDebugAndroidTest -PdebugApplicationIdSuffix=.checks` passes, signed with this PC's Android debug key because this worktree has no release key.
+- Drawn on the PC with Robolectric at 360 dp and looked at: the card in English, German, Russian at 1.5 times the text size and Arabic, light, dark and aged paper by day and night, and one whole visit from a table to its original and back. The new page curl test and the test of the stored layouts also passed there; that is not a phone.
+- Not checked: anything on a phone, the PDF viewer opened from a table, TalkBack, real documents, speed with very long tables.
