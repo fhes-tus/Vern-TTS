@@ -36,7 +36,7 @@ for (const file of files) {
       await page.evaluate(([index, wide]) => void vern.draw(index, wide), [index, wide]);
       const drawn = await next('page', 'failed');
       if (drawn.at === 'failed') { line.draw.push(drawn.message); continue; }
-      line.draw.push(Math.round(performance.now() - start)); line.words.push(drawn.words.length);
+      line.draw.push(Math.round(performance.now() - start)); line.words.push(drawn.words.length); (line.pictures ??= []).push(drawn.pictures.length);
       if (drawn.links.length) line.links = (line.links || 0) + drawn.links.length;
       if (drawn.blank) line.blank = (line.blank || 0) + 1;
       if (drawn.hidden) line.hidden = (line.hidden || 0) + 1;
@@ -46,6 +46,7 @@ for (const file of files) {
         const image = new Image(); image.src = 'data:image/jpeg;base64,' + drawn.jpeg; await image.decode();
         const canvas = new OffscreenCanvas(image.width, image.height), pen = canvas.getContext('2d'); pen.drawImage(image, 0, 0); pen.strokeStyle = 'red';
         for (const [, x, y, w, h] of drawn.words) pen.strokeRect(x * image.width, y * image.height, w * image.width, h * image.height);
+        pen.strokeStyle = 'lime'; pen.lineWidth = 6; for (const [l, t, r, b] of drawn.pictures) pen.strokeRect(l * image.width, t * image.height, (r - l) * image.width, (b - t) * image.height);
         const bytes = new Uint8Array(await (await canvas.convertToBlob({ type: 'image/jpeg', quality: 0.8 })).arrayBuffer()); let text = ''; for (const byte of bytes) text += String.fromCharCode(byte); return btoa(text);
       }, drawn);
       fs.writeFileSync(name + '.jpg', Buffer.from(picture, 'base64'));

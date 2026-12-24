@@ -35,7 +35,7 @@ import java.io.InputStream
 
 internal class RenderedOriginalPage(val page: Int, val bitmap: Bitmap, val words: List<PdfPageChar>, val links: List<PageArea>, val notes: String?, val hidden: Boolean,
     /** The page came out as one plain colour. */
-    val blank: Boolean) {
+    val blank: Boolean, val pictures: List<PictureBox>) {
     /** The height of the page when it is [OriginalMessages.WIDE] wide, as its words are measured. */
     val height: Float get() = OriginalMessages.WIDE * bitmap.height / bitmap.width
 }
@@ -232,7 +232,7 @@ internal class OriginalRenderer(private val context: Context, private val book: 
                 val drawnFor = layout
                 scope.launch {
                     val bitmap = withContext(Dispatchers.Default) { BitmapFactory.decodeByteArray(message.picture, 0, message.picture.size) }
-                    val page = bitmap?.let { RenderedOriginalPage(message.page, it, message.words, message.links, message.notes, message.hidden, message.blank) }
+                    val page = bitmap?.let { RenderedOriginalPage(message.page, it, message.words, message.links, message.notes, message.hidden, message.blank, message.pictures) }
                     if (page != null && drawnFor == layout) cache[message.page] = page
                     request.answer.complete(page)
                 }

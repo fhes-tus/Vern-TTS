@@ -10,7 +10,7 @@ class OriginalRendererMessagesTest {
     @Test
     fun aPageComesWithItsPictureWordsAndLinks() {
         val page = OriginalMessages.parse("""{"at":"page","page":3,"width":1080,"height":540,"blank":false,"jpeg":"AQID","words":[["Heat",0.1,0.2,0.3,0.1]],
-            "links":[["page:4",0,0,0.5,1]],"notes":"Say hello","hidden":true}""") as OriginalMessage.Page
+            "links":[["page:4",0,0,0.5,1]],"notes":"Say hello","hidden":true,"pictures":[[0.1,0.2,0.5,1.2]]}""") as OriginalMessage.Page
         assertEquals(3, page.page)
         assertArrayEquals(byteArrayOf(1, 2, 3), page.picture)
         val word = page.words.single()
@@ -19,6 +19,7 @@ class OriginalRendererMessagesTest {
         assertEquals("page:4", page.links.single().address)
         assertEquals("Say hello", page.notes)
         assertTrue(page.hidden)
+        assertEquals(listOf(PictureBox(.1f, .2f, .5f, 1f)), page.pictures)
         assertNull((OriginalMessages.parse("""{"at":"page","page":0,"width":2,"height":1,"jpeg":"","words":[],"links":[],"notes":null}""") as OriginalMessage.Page).notes)
     }
 

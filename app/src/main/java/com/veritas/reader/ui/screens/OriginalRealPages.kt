@@ -3,7 +3,6 @@ package com.veritas.reader.ui.screens
 import android.content.ClipData
 import android.view.ViewGroup
 import androidx.compose.foundation.Canvas
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.gestures.detectTapGestures
@@ -30,11 +29,9 @@ import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
-import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.ClipEntry
@@ -201,6 +198,7 @@ internal fun OriginalPicturePage(
     zoom: Float,
     viewportWidthPx: Int,
     colorFilter: ColorFilter?,
+    darkPages: Boolean,
     sentence: Int,
     showNotes: Boolean,
     onCloseNotes: () -> Unit,
@@ -259,7 +257,7 @@ internal fun OriginalPicturePage(
             val said = remember(words) { PagePictureSelection.text(words, WordSpan(0, words.lastIndex)).take(4_000) }
             val band = Band.copy(alpha = if (colorFilter != null && MaterialTheme.colorScheme.background.luminance() < .4f) .34f else .42f)
             val chosenColor = MaterialTheme.colorScheme.primary.copy(alpha = .3f)
-            Image(shown.bitmap.asImageBitmap(), null, Modifier.fillMaxSize().semantics { contentDescription = said }.testTag("original-picture-page")
+            RealPageImage(shown.bitmap, null, colorFilter, if (darkPages) shown.pictures else null, Modifier.fillMaxSize().semantics { contentDescription = said }.testTag("original-picture-page")
                 .onGloballyPositioned { place = it }
                 .pointerInput(real) {
                     fun point(at: Offset) = at * (OriginalMessages.WIDE / size.width)
@@ -271,7 +269,7 @@ internal fun OriginalPicturePage(
                             val leads = links.firstOrNull { here.x in it.left - 8f..it.right + 8f && here.y in it.top - 8f..it.bottom + 8f }
                             if (chosen != null) chosen = null else if (leads != null) link(leads.address) else tap()
                         })
-                }, contentScale = ContentScale.FillBounds, colorFilter = colorFilter)
+                })
             Canvas(Modifier.fillMaxSize()) {
                 val scale = size.width / OriginalMessages.WIDE
                 fun bands(range: IntRange, color: Color) = PdfSentenceLocator.lineBoxes(words, range).forEach {

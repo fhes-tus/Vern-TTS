@@ -1,7 +1,6 @@
 package com.veritas.reader.ui.screens
 
 import android.graphics.Bitmap
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.MutatePriority
 import androidx.compose.foundation.gestures.stopScroll
 import androidx.compose.foundation.layout.Arrangement
@@ -24,9 +23,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.TransformOrigin
-import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
 import com.veritas.reader.ui.VeritasMotion
@@ -194,8 +191,13 @@ internal fun OriginalPdfPage(
     zoom: Float,
     viewportWidthPx: Int,
     colorFilter: ColorFilter?,
-    modifier: Modifier
+    modifier: Modifier,
+    /** Set in dark tones: tells where the pictures of the page are. */
+    marks: com.veritas.reader.PdfPageChars? = null
 ) {
+    val places by produceState<List<com.veritas.reader.PictureBox>?>(null, marks, page) {
+        value = marks?.let { withContext(Dispatchers.IO) { it.pictures(page) } }
+    }
     val baseWidth = com.veritas.reader.PdfRenderWidth.forView(viewportWidthPx)
     val sharpWidth = if (isCurrent) com.veritas.reader.PdfRenderWidth.forView(viewportWidthPx, zoom) else baseWidth
     val rendered by produceState<Result<Bitmap>?>(null, source, page, baseWidth) {
@@ -213,8 +215,7 @@ internal fun OriginalPdfPage(
     val shape = if (scrolling && image != null && image.height > 0) Modifier.fillMaxWidth().aspectRatio(image.width.toFloat() / image.height)
         else modifier
     Box(shape, contentAlignment = Alignment.Center) {
-        if (image != null) Image(image.asImageBitmap(), "Original PDF page ${page + 1} of $pageCount",
-            Modifier.fillMaxSize(), contentScale = ContentScale.Fit, colorFilter = colorFilter)
+        if (image != null) RealPageImage(image, "Original PDF page ${page + 1} of $pageCount", colorFilter, if (marks == null) null else places.orEmpty(), Modifier.fillMaxSize())
         else if (rendered?.isFailure == true) Text(menuString(com.veritas.reader.R.string.ui_could_not_render_this_page_use_page_navigation_to_try_again))
         else CircularProgressIndicator()
     }

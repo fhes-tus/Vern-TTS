@@ -36,6 +36,7 @@ for (const [name, file] of [...files].sort(([a], [b]) => (a < b ? -1 : 1))) {
   let bytes = fs.readFileSync(file);
   // The page may not hold an import map: its Content-Security-Policy allows no script inside the page.
   if (/\.m?js$/.test(name)) bytes = Buffer.from(bytes.toString('utf8').replaceAll('"@silurus/ooxml/internal/companion"', '"../internal-companion.mjs"'));
+  if (/^assets.render-worker/.test(name)) bytes = Buffer.concat([fs.readFileSync(path.join(here, 'picture-places.js')), bytes]);
   fs.mkdirSync(path.dirname(path.join(target, name)), { recursive: true });
   fs.writeFileSync(path.join(target, name), bytes);
   sums[name.replaceAll('\\', '/')] = createHash('sha256').update(bytes).digest('hex');

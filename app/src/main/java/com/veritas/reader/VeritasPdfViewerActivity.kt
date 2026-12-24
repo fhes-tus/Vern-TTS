@@ -48,8 +48,7 @@ class VeritasPdfViewerActivity : AppCompatActivity() {
     internal val activity: VeritasPdfViewerActivity get() = this
     internal lateinit var repository: DocumentRepository
     internal var document: SavedDocument? = null
-    internal var fragmentContainer: FrameLayout? = null
-    internal var pdfPaperLayerPaint: android.graphics.Paint? = null
+    internal var fragmentContainer: PdfPaperLayout? = null
     internal var pdfChromeSettings by androidx.compose.runtime.mutableStateOf(ReaderSettings())
     internal var viewerFragment: PdfViewerFragment? = null
     internal var pdfView: PdfView? = null
@@ -60,7 +59,10 @@ class VeritasPdfViewerActivity : AppCompatActivity() {
     internal val pdfChrome = PdfChromeState()
     internal var highlightJob: Job? = null
     /** The PDF's printed letters, for lighting the whole spoken sentence (PdfSentenceLocator, 21 December 2026). */
-    private var pageChars: PdfPageChars? = null
+    @Volatile private var pageChars: PdfPageChars? = null
+    private var smallPages: PdfPageSource? = null
+    private var looking: Job? = null
+    private var lookedFor = emptyList<Int>()
     internal var extractedChunks: List<String> = emptyList()
     internal var readerTextModel: ReaderTextModel? = null
     internal var lastHighlightKey: String = ""
@@ -311,6 +313,8 @@ class VeritasPdfViewerActivity : AppCompatActivity() {
         chromeHideJob?.cancel()
         pageChars?.let { chars -> Thread { chars.close() }.start() }
         pageChars = null
+        smallPages?.close()
+        smallPages = null
         super.onDestroy()
     }
 
@@ -401,9 +405,44 @@ class VeritasPdfViewerActivity : AppCompatActivity() {
     internal var paperToneMode = PaperToneMode.ACTIVE_THEME
 
     private fun setPdfPaperLayer(paint: android.graphics.Paint?) {
-        pdfPaperLayerPaint = paint
-        fragmentContainer?.setLayerType(if (paint == null) View.LAYER_TYPE_NONE else View.LAYER_TYPE_HARDWARE, paint)
+        fragmentContainer?.light(paint)
     }
+
+    /** Dark paper and light text; pictures and pages that are dark already keep their colours. */
+    private fun setPdfDarkPaper(paper: Int, ink: Int) {
+        fragmentContainer?.dark(paper, ink)
+        lookAtPages()
+    }
+
+    /** Finds the pictures of the pages on screen and of their neighbours, for the dark tones. */
+    private fun lookAtPages() {
+        val container = fragmentContainer?.takeIf { it.isDark } ?: return
+        val view = pdfView ?: return
+        val book = document ?: return
+        val first = view.firstVisiblePage
+        val shown = (first until first + view.visiblePagesCount.coerceAtLeast(1)).toList()
+        val wanted = (shown + (shown.last() + 1) + (first - 1)).filter { it in 0 until pdfChrome.pageCount.intValue && !container.knows(it) }
+        if (wanted.isEmpty() || looking?.isActive == true && wanted.first() in lookedFor) return
+        looking?.cancel()
+        lookedFor = wanted
+        looking = lifecycleScope.launch {
+            val uri = withContext(Dispatchers.IO) { repository.originalUri(book) } ?: return@launch
+            val small = smallPages ?: PdfPageSource(applicationContext, uri).also { smallPages = it }
+            val marks = pageMarks(uri)
+            for (page in wanted) {
+                val look = withContext(Dispatchers.IO) {
+                    runCatching { DarkPage.look(small.render(page, 96), marks.pictures(page)) }.onFailure { if (it is kotlinx.coroutines.CancellationException) throw it }.getOrNull()
+                } ?: PageLook(turned = true)
+                container.look(page, look)
+            }
+            // The reader may have scrolled on meanwhile.
+            looking = null
+            lookAtPages()
+        }
+    }
+
+    @Synchronized
+    private fun pageMarks(uri: android.net.Uri): PdfPageChars = pageChars ?: PdfPageChars(applicationContext, uri).also { pageChars = it }
 
     internal fun applyPaperToneMode() {
         when (paperToneMode) {
@@ -413,24 +452,10 @@ class VeritasPdfViewerActivity : AppCompatActivity() {
                 val bgR = scheme.surface.red
                 val bgG = scheme.surface.green
                 val bgB = scheme.surface.blue
-                val fgR = scheme.onSurface.red
-                val fgG = scheme.onSurface.green
-                val fgB = scheme.onSurface.blue
 
                 val isDark = scheme.background.luminance() < .3f
                 if (isDark) {
-                    val scaleR = (bgR * 255f - fgR * 255f) / 255f
-                    val scaleG = (bgG * 255f - fgG * 255f) / 255f
-                    val scaleB = (bgB * 255f - fgB * 255f) / 255f
-                    val paint = android.graphics.Paint().apply {
-                        colorFilter = android.graphics.ColorMatrixColorFilter(floatArrayOf(
-                            scaleR, 0f,     0f,     0f, fgR * 255f,
-                            0f,     scaleG, 0f,     0f, fgG * 255f,
-                            0f,     0f,     scaleB, 0f, fgB * 255f,
-                            0f,     0f,     0f,     1f, 0f
-                        ))
-                    }
-                    setPdfPaperLayer(paint)
+                    setPdfDarkPaper(scheme.surface.toArgb(), scheme.onSurface.toArgb())
                 } else {
                     val paint = android.graphics.Paint().apply {
                         colorFilter = android.graphics.ColorMatrixColorFilter(floatArrayOf(
@@ -444,17 +469,8 @@ class VeritasPdfViewerActivity : AppCompatActivity() {
                 }
             }
             PaperToneMode.DARK -> {
-                // Kindle Dark Slate: #141414 background (20), #E4E4E4 text (228)
-                val scale = (20f - 228f) / 255f
-                val paint = android.graphics.Paint().apply {
-                    colorFilter = android.graphics.ColorMatrixColorFilter(floatArrayOf(
-                        scale, 0f,    0f,    0f, 228f,
-                        0f,    scale, 0f,    0f, 228f,
-                        0f,    0f,    scale, 0f, 228f,
-                        0f,    0f,    0f,    1f, 0f
-                    ))
-                }
-                setPdfPaperLayer(paint)
+                // Kindle Dark Slate: #141414 background, #E4E4E4 text
+                setPdfDarkPaper(0xFF141414.toInt(), 0xFFE4E4E4.toInt())
             }
             PaperToneMode.WARM_SEPIA -> {
                 // Multiplicative Tint: #FBF0D9 background (251, 240, 217). Preserves 100% natural colors in photos!
@@ -532,6 +548,8 @@ class VeritasPdfViewerActivity : AppCompatActivity() {
                 val found = fragment.view?.let(::findPdfView) ?: fragmentContainer?.let(::findPdfView)
                 if (found != null) {
                     pdfView = found
+                    fragmentContainer?.pageSize = { pdfPageDimensions[it] }
+                    fragmentContainer?.pdf = found
                     pdfFitWidthZoom = found.zoom
                     pdfDefaultPageSpacing = found.verticalPageSpacing
                     pdfDefaultMinZoom = found.minZoom
@@ -563,6 +581,7 @@ class VeritasPdfViewerActivity : AppCompatActivity() {
                                 if (rect.width() > 0 && rect.height() > 0) pdfPageDimensions[pageLocations.keyAt(index)] =
                                     (rect.width() / zoomLevel) to (rect.height() / zoomLevel)
                             }
+                            lookAtPages()
                             while (pdfPageDimensions.size > 64) pdfPageDimensions.remove(pdfPageDimensions.keys.first())
                             if (pdfChromeSettings.pdfNavigationMode != "swipe" && pageWidth > 0f && found.width > 0)
                                 pdfFitWidthZoom = zoomLevel * found.width / pageWidth
@@ -842,8 +861,7 @@ class VeritasPdfViewerActivity : AppCompatActivity() {
      * below can still try.
      */
     private fun locateWholeSentence(metadata: SavedDocument, sentence: String, center: Int, pageCount: Int): List<Highlight>? {
-        val chars = pageChars ?: repository.originalUri(metadata)?.let { PdfPageChars(applicationContext, it) }?.also { pageChars = it }
-            ?: return null
+        val chars = repository.originalUri(metadata)?.let(::pageMarks) ?: return null
         val color = Color.argb(150, 255, 200, 0)
         fun bands(page: Int, letters: List<PdfPageChar>, range: IntRange) = PdfSentenceLocator.lineBoxes(letters, range).map {
             Highlight(PdfRect(page, android.graphics.RectF(it.left, it.top, it.right, it.bottom)), color)

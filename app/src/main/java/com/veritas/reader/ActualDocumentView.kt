@@ -19,7 +19,6 @@ import androidx.compose.animation.core.LinearOutSlowInEasing
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.ExperimentalFoundationApi
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
@@ -51,11 +50,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.ColorMatrix
-import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.input.pointer.positionChange
-import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalContext
@@ -467,28 +465,15 @@ internal fun ActualDocumentView(
     }
 
     // Dynamic theme palette ColorMatrix: Active Theme maps white paper to theme's dark surface,
-    // Dark mode maps to high contrast inverted paper, and Natural White disables filter.
+    // Dark mode maps to dark slate, and Natural White disables filter. In dark tones pictures and dark pages keep their colours (DarkPage).
+    val darkPages = paperToneMode == PaperToneMode.DARK || paperToneMode == PaperToneMode.ACTIVE_THEME && isThemeDark
+    val pdfMarks = remember(original, isPdf, darkPages) { if (isPdf && darkPages && original != null) PdfPageChars(context.applicationContext, original) else null }
+    DisposableEffect(pdfMarks) { onDispose { pdfMarks?.let { marks -> Thread { marks.close() }.start() } } }
     val darkThemeColorFilter = remember(activeSurface, activeOnSurface, isThemeDark, paperToneMode) {
         when (paperToneMode) {
             PaperToneMode.ACTIVE_THEME -> {
                 if (isThemeDark) {
-                    val bgR = activeSurface.red * 255f
-                    val bgG = activeSurface.green * 255f
-                    val bgB = activeSurface.blue * 255f
-                    val fgR = activeOnSurface.red * 255f
-                    val fgG = activeOnSurface.green * 255f
-                    val fgB = activeOnSurface.blue * 255f
-
-                    val scaleR = (bgR - fgR) / 255f
-                    val scaleG = (bgG - fgG) / 255f
-                    val scaleB = (bgB - fgB) / 255f
-
-                    ColorFilter.colorMatrix(ColorMatrix(floatArrayOf(
-                        scaleR, 0f,     0f,     0f, fgR,
-                        0f,     scaleG, 0f,     0f, fgG,
-                        0f,     0f,     scaleB, 0f, fgB,
-                        0f,     0f,     0f,     1f, 0f
-                    )))
+                    ColorFilter.colorMatrix(ColorMatrix(DarkPage.matrix(activeSurface.toArgb(), activeOnSurface.toArgb())))
                 } else {
                     val rScale = activeSurface.red
                     val gScale = activeSurface.green
@@ -502,14 +487,8 @@ internal fun ActualDocumentView(
                 }
             }
             PaperToneMode.DARK -> {
-                // Kindle Dark Slate: #141414 background (20), #E4E4E4 text (228)
-                val scale = (20f - 228f) / 255f
-                ColorFilter.colorMatrix(ColorMatrix(floatArrayOf(
-                    scale, 0f,    0f,    0f, 228f,
-                    0f,    scale, 0f,    0f, 228f,
-                    0f,    0f,    scale, 0f, 228f,
-                    0f,    0f,    0f,    1f, 0f
-                )))
+                // Kindle Dark Slate: #141414 background, #E4E4E4 text
+                ColorFilter.colorMatrix(ColorMatrix(DarkPage.matrix(0xFF141414.toInt(), 0xFFE4E4E4.toInt())))
             }
             PaperToneMode.WARM_SEPIA -> {
                 // Multiplicative Tint: #FBF0D9 background (251, 240, 217). Preserves 100% natural colors in photos!
@@ -699,7 +678,7 @@ internal fun ActualDocumentView(
                         OriginalPages(pageIndex, pageCount, pageEffect, pageSettings.reduceMotion, scrolling, zoomScale > 1.05f, ::selectPage,
                             pagesModifier) { page, pageModifier ->
                             com.veritas.reader.ui.screens.OriginalPdfPage(pdfSource, page, pageCount, page == pageIndex, scrolling, zoomScale,
-                                viewportWidthPx.toInt(), darkThemeColorFilter, pageModifier.paperTextureOver(paperToneMode))
+                                viewportWidthPx.toInt(), darkThemeColorFilter, pageModifier.paperTextureOver(paperToneMode), pdfMarks)
                         }
                     }
                     realAllowed -> {
@@ -718,20 +697,15 @@ internal fun ActualDocumentView(
                             com.veritas.reader.ui.screens.RendererAtWork(real)
                             OriginalPages(pageIndex, pageCount, pageEffect, pageSettings.reduceMotion, scrolling, zoomScale > 1.05f || selectingOnPage, ::selectPage,
                                 pagesModifier) { page, pageModifier ->
-                                com.veritas.reader.ui.screens.OriginalPicturePage(real, page, page == pageIndex, scrolling, zoomScale, viewportWidthPx.toInt(), darkThemeColorFilter,
+                                com.veritas.reader.ui.screens.OriginalPicturePage(real, page, page == pageIndex, scrolling, zoomScale, viewportWidthPx.toInt(), darkThemeColorFilter, darkPages,
                                     activeSentenceIndex, showSpeakerNotes, { showSpeakerNotes = false }, onTap = toggleBars, onReadFrom = ::readFromPage, onLink = ::openPageLink,
                                     onSelecting = { selectingOnPage = it }, modifier = pageModifier.paperTextureOver(paperToneMode))
                             }
                         }
                     }
                     image != null -> {
-                        Image(
-                            bitmap = image.asImageBitmap(),
-                            contentDescription = com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.l10n_rendered_original_document),
-                            colorFilter = darkThemeColorFilter,
-                            modifier = Modifier.fillMaxSize(),
-                            contentScale = ContentScale.Fit
-                        )
+                        com.veritas.reader.ui.screens.RealPageImage(image, com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.l10n_rendered_original_document),
+                            darkThemeColorFilter, if (darkPages) listOf(PictureBox(0f, 0f, 1f, 1f)) else null, Modifier.fillMaxSize())
                     }
                     isPresentation && pptxDeck != null -> {
                         OriginalPages(pageIndex, pageCount, pageEffect, pageSettings.reduceMotion, scrolling, zoomScale > 1.05f, ::selectPage,

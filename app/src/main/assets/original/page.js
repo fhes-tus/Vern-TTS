@@ -6,6 +6,15 @@ const pen = new OffscreenCanvas(1, 1).getContext('2d');
 const WIDE = 1000; // places are measured on a page this wide
 let book = null;
 
+// The renderer's workers say where the pictures of a page are (tools/original-view/picture-places.js).
+const pictures = new WeakMap();
+globalThis.Worker = class extends Worker {
+  constructor(...options) {
+    super(...options);
+    this.addEventListener('message', ({ data }) => { if (data?.bitmap && data.pictures) pictures.set(data.bitmap, data.pictures); });
+  }
+};
+
 const styles = [['Regular', '400', 'normal'], ['Bold', '700', 'normal'], ['Italic', '400', 'italic'], ['BoldItalic', '700', 'italic']];
 const font = (name) => new URL(`fonts/${name}.ttf`, import.meta.url).href;
 const faces = ['Carlito', 'Caladea', 'Tinos'].flatMap((family) => styles.map(([name, weight, style]) => ({ family, url: font(`${family}-${name}`), weight, style })));
@@ -116,10 +125,11 @@ globalThis.vern = {
     if (book === opened) say({ at: 'opened', pages: opened.pages, final: true });
   }),
   draw: (page, width) => answer('draw', page, async () => {
-    const [picture, found] = [await jpeg(await book.bitmap(page, width)), await places(page)];
+    const bitmap = await book.bitmap(page, width), seen = pictures.get(bitmap) ?? [];
+    const [picture, found] = [await jpeg(bitmap), await places(page)];
     const failure = book.failure(page);
     if (failure) throw Error(failure);
-    say({ at: 'page', page, ...found, ...picture, notes: book.notes(page), hidden: book.hidden(page) });
+    say({ at: 'page', page, ...found, ...picture, pictures: seen.map((box) => box.map((part) => Math.round(part * 1e4) / 1e4)), notes: book.notes(page), hidden: book.hidden(page) });
   }),
   words: (page) => answer('words', page, async () => say({ at: 'words', page, ...(await places(page)) })),
   close: () => { book?.close(); book = null; },

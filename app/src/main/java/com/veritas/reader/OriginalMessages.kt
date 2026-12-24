@@ -11,7 +11,7 @@ internal sealed interface OriginalMessage {
     data object Ready : OriginalMessage
     data class Opened(val pages: Int, val final: Boolean) : OriginalMessage
     class Page(val page: Int, val width: Int, val height: Int, val blank: Boolean, val picture: ByteArray, val words: List<PdfPageChar>,
-        val links: List<PageArea>, val notes: String?, val hidden: Boolean) : OriginalMessage
+        val links: List<PageArea>, val notes: String?, val hidden: Boolean, val pictures: List<PictureBox>) : OriginalMessage
     data class Words(val page: Int, val words: List<PdfPageChar>, val links: List<PageArea>) : OriginalMessage
     /** A chapter: shown, tapped, tapped twice at [text], a link touched, pulled on past its end (1) or its start (-1). */
     data class Shown(val path: String) : OriginalMessage
@@ -34,7 +34,7 @@ internal object OriginalMessages {
             val width = message.getInt("width"); val height = message.getInt("height")
             OriginalMessage.Page(message.getInt("page"), width, height, message.optBoolean("blank"), java.util.Base64.getDecoder().decode(message.getString("jpeg")),
                 words(message, width, height), links(message, width, height), message.opt("notes")?.takeIf { it != JSONObject.NULL }?.toString()?.ifBlank { null },
-                message.optBoolean("hidden"))
+                message.optBoolean("hidden"), pictures(message.optJSONArray("pictures")))
         }
         "words" -> message.getInt("width").let { width -> message.getInt("height").let { height ->
             OriginalMessage.Words(message.getInt("page"), words(message, width, height), links(message, width, height))
@@ -46,6 +46,12 @@ internal object OriginalMessages {
         "edge" -> OriginalMessage.Edge(message.getInt("step"))
         "failed" -> OriginalMessage.Failed(message.getString("what"), message.opt("page") as? Int, message.optString("message"))
         else -> throw IllegalArgumentException("Unknown answer: $at")
+    }
+
+    private fun pictures(list: JSONArray?) = List(list?.length() ?: 0) { index ->
+        val box = requireNotNull(list).getJSONArray(index)
+        fun side(at: Int) = box.getDouble(at).toFloat().coerceIn(0f, 1f)
+        PictureBox(side(0), side(1), side(2), side(3))
     }
 
     private fun words(message: JSONObject, width: Int, height: Int) = places(message.getJSONArray("words"), width, height) { text, box -> PdfPageChar(text, box[0], box[1], box[2], box[3]) }

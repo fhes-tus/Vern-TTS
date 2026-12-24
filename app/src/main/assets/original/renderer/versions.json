@@ -3,8 +3,8 @@
  "@silurus/ooxml-legacy-office": "0.91.2",
  "sha256": {
   "abort-JztSoyw2.js": "ec6e84376d2d39fe23b986d042f1f73d28f1539bbeb5e25c5244f7d2dff9bf81",
-  "assets/render-worker-Cpp5_MeT.js": "409104b70b61e70383bec123b6ea30f275e63ec3ec92e27c7aca88c46b2ab3e4",
-  "assets/render-worker-di_aIeSn.js": "b4dbd90d394e9575e5644f479e9a2cf87d0850e7e8972cc188aeb908ebc33194",
+  "assets/render-worker-Cpp5_MeT.js": "01e33506826c55baa70943ddea054a4804d04550b4db70fee386b8972cc4a822",
+  "assets/render-worker-di_aIeSn.js": "88e12b068734879a1ba30854856ab7f6623ebd97568e14b07965c60b03ef21f8",
   "bounded-raw-part-cache-CswHDy-R.js": "45d2a318b15d9587eb1122360879ab0fd3d397423aaae6cf4fb23d0293545ce8",
   "bundled-asset-url-Cv8ajMAZ.js": "ddc194c44bae7004fa13357ed783dcdef754cc8e59b5b62b5bc82dc4ba152903",
   "canvas-viewer-mechanics-DIFxSsoH.js": "7c3fd260bd1ab09116068d5887fc96b12d26d2f4d261850e6612144fd1b9df70",

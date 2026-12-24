@@ -32,6 +32,35 @@ class PdfIllustrationInstrumentedTest {
         }
     }
 
+    @Test fun theDarkToneKnowsWherePicturesAre() {
+        PDFBoxResourceLoader.init(InstrumentationRegistry.getInstrumentation().targetContext)
+        PDDocument().use { document ->
+            val page = PDPage().also(document::addPage) // 612 x 792
+            // Only the upper left quarter of this picture can be seen; the rest is see-through.
+            val sticker = Bitmap.createBitmap(200, 200, Bitmap.Config.ARGB_8888)
+            android.graphics.Canvas(sticker).drawRect(0f, 0f, 100f, 100f, android.graphics.Paint().apply { color = android.graphics.Color.RED })
+            val solid = Bitmap.createBitmap(120, 120, Bitmap.Config.RGB_565).apply { eraseColor(android.graphics.Color.BLUE) }
+            PDPageContentStream(document, page).use { stream ->
+                stream.drawImage(com.tom_roush.pdfbox.pdmodel.graphics.image.JPEGFactory.createFromImage(document, solid), 61.2f, 594f, 306f, 118.8f)
+                stream.drawImage(LosslessFactory.createFromImage(document, sticker), 306f, 0f, 306f, 396f)
+                stream.saveGraphicsState()
+                stream.addRect(0f, 396f, 153f, 79.2f); stream.clip()
+                stream.drawImage(com.tom_roush.pdfbox.pdmodel.graphics.image.JPEGFactory.createFromImage(document, solid), 0f, 396f, 306f, 79.2f)
+                stream.restoreGraphicsState()
+            }
+            fun check(left: Float, top: Float, right: Float, bottom: Float, got: PictureBox) {
+                assertEquals(left, got.left, .01f); assertEquals(top, got.top, .01f); assertEquals(right, got.right, .01f); assertEquals(bottom, got.bottom, .01f)
+            }
+            val found = PdfPicturePlaces.of(page)
+            assertEquals(3, found.size)
+            check(.1f, .1f, .6f, .25f, found[0])
+            check(.5f, .5f, .75f, .75f, found[1])
+            check(0f, .4f, .25f, .5f, found[2])
+            page.rotation = 90
+            check(.75f, .1f, .9f, .6f, PdfPicturePlaces.of(page)[0])
+        }
+    }
+
     @Test fun aChartDrawnWithLinesIsOnePictureOfItsPartOfThePage() {
         PDFBoxResourceLoader.init(InstrumentationRegistry.getInstrumentation().targetContext)
         PDDocument().use { document ->
