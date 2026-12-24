@@ -20,6 +20,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
+import androidx.compose.foundation.background
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
 import com.veritas.reader.R
@@ -41,6 +43,14 @@ internal fun returnToPlaceTarget(playing: Boolean, visiblePage: Int, spokenPage:
 
 /** How long a page must stay on screen before it counts as the reader's place. */
 internal const val RestingPageMillis = 5_000L
+
+/** One action over the page, above the dock: skip what is being read, or go on selecting. */
+@Composable
+internal fun ReaderPillButton(label: String, tag: String, onClick: () -> Unit) {
+    Text(label, Modifier.shadow(6.dp, CircleShape).background(MaterialTheme.colorScheme.primaryContainer, CircleShape)
+        .clickable(onClick = onClick).padding(horizontal = 18.dp, vertical = 14.dp).testTag(tag),
+        style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onPrimaryContainer)
+}
 
 /**
  * A small pill over the page, never a dialog: it does not stop the reader turning pages, and it goes away by itself

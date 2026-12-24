@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="reader_select_to_here">"여기까지 선택"</string>
+    <string name="reader_select_further">"계속 선택"</string>
     <string name="reader_select_last_sentence">"마지막 문장으로 이동해 탭하세요"</string>
     <string name="reader_highlight">"강조 표시"</string>
     <string name="reader_span_page">"%1$s, %2$d쪽"</string>

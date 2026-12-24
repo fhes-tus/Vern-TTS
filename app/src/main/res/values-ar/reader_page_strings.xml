@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="reader_select_to_here">"التحديد إلى هنا"</string>
+    <string name="reader_select_further">"متابعة التحديد"</string>
     <string name="reader_select_last_sentence">"انتقل إلى الجملة الأخيرة واضغط عليها"</string>
     <string name="reader_highlight">"تمييز"</string>
     <string name="reader_span_page">"%1$s، صفحة %2$d"</string>

@@ -779,7 +779,6 @@
     <string name="ui_preparing_audio" formatted="false">"A preparar o áudio…"</string>
     <string name="ui_preparing_export" formatted="false">"Preparando exportação…"</string>
     <string name="ui_preparing_image" formatted="false">"A preparar a imagem…"</string>
-    <string name="ui_preparing_page_illustrations" formatted="false">"Preparando ilustrações de página…"</string>
     <string name="ui_preview_book" formatted="false">"Livro de antevisão"</string>
     <string name="ui_preview_startup_motion" formatted="false">"Antever o movimento de inicialização"</string>
     <string name="ui_preview_voice" formatted="false">"Voz de visualização"</string>

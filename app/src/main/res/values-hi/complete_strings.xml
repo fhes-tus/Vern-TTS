@@ -303,7 +303,6 @@
     <string name="ui_preparing_audio" formatted="false">"ऑडियो तैयार हो रहा है…"</string>
     <string name="ui_preparing_export" formatted="false">"निर्यात तैयार हो रहा है…"</string>
     <string name="ui_preparing_image" formatted="false">"चित्र तैयार हो रहा है…"</string>
-    <string name="ui_preparing_page_illustrations" formatted="false">"पेज के चित्र तैयार हो रहे हैं…"</string>
     <string name="ui_previous_card" formatted="false">"पिछला कार्ड"</string>
     <string name="ui_previous_chapter" formatted="false">"पिछला अध्याय"</string>
     <string name="ui_previous_match" formatted="false">"पिछला मिलान"</string>

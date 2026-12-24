@@ -779,7 +779,6 @@
     <string name="ui_preparing_audio" formatted="false">"Подготовка аудио…. … . /"</string>
     <string name="ui_preparing_export" formatted="false">"Подготовка экспорта…., что вы хотите…"</string>
     <string name="ui_preparing_image" formatted="false">"Подготовка образа…. .. .. /"</string>
-    <string name="ui_preparing_page_illustrations" formatted="false">"Подготовка иллюстраций на странице….---: (см"</string>
     <string name="ui_preview_book" formatted="false">"Книга для просмотра"</string>
     <string name="ui_preview_startup_motion" formatted="false">"Просмотр запуска ο.----:"</string>
     <string name="ui_preview_voice" formatted="false">"Просмотр голоса ο. (i)"</string>

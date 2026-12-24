@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="reader_select_to_here">"Выделить до этого места"</string>
+    <string name="reader_select_further">"Выделить дальше"</string>
     <string name="reader_select_last_sentence">"Перейдите к последнему предложению и коснитесь его"</string>
     <string name="reader_highlight">"Выделить цветом"</string>
     <string name="reader_span_page">"%1$s, страница %2$d"</string>

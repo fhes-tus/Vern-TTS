@@ -303,7 +303,6 @@
     <string name="ui_preparing_audio" formatted="false">"جارٍ إعداد الصوت…"</string>
     <string name="ui_preparing_export" formatted="false">"جارٍ إعداد التصدير…"</string>
     <string name="ui_preparing_image" formatted="false">"جارٍ إعداد الصورة…"</string>
-    <string name="ui_preparing_page_illustrations" formatted="false">"جارٍ إعداد رسوم الصفحة…"</string>
     <string name="ui_previous_card" formatted="false">"البطاقة السابقة"</string>
     <string name="ui_previous_chapter" formatted="false">"الفصل السابق"</string>
     <string name="ui_previous_match" formatted="false">"المطابقة السابقة"</string>

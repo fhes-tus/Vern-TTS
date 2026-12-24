@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="reader_select_to_here">"Bis hier auswählen"</string>
+    <string name="reader_select_further">"Weiter auswählen"</string>
     <string name="reader_select_last_sentence">"Gehe zum letzten Satz und tippe ihn an"</string>
     <string name="reader_highlight">"Markieren"</string>
     <string name="reader_span_page">"%1$s, Seite %2$d"</string>

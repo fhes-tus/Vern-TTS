@@ -779,7 +779,6 @@
     <string name="ui_preparing_audio" formatted="false">"Audio vorbereiten…"</string>
     <string name="ui_preparing_export" formatted="false">"Export vorbereiten…"</string>
     <string name="ui_preparing_image" formatted="false">"Bild vorbereiten…"</string>
-    <string name="ui_preparing_page_illustrations" formatted="false">"Seitenabbildungen vorbereiten…"</string>
     <string name="ui_preview_book" formatted="false">"Vorschaubuch"</string>
     <string name="ui_preview_startup_motion" formatted="false">"Startbewegung vorwegnehmen"</string>
     <string name="ui_preview_voice" formatted="false">"Vorschau-Stimme"</string>

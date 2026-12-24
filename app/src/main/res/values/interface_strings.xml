@@ -509,7 +509,6 @@
     <string name="ui_preparing_audio" formatted="false">"Preparing audio…"</string>
     <string name="ui_preparing_export" formatted="false">"Preparing export…"</string>
     <string name="ui_preparing_image" formatted="false">"Preparing image…"</string>
-    <string name="ui_preparing_page_illustrations" formatted="false">"Preparing page illustrations…"</string>
     <string name="ui_preview_book" formatted="false">"Preview book"</string>
     <string name="ui_preview_startup_motion" formatted="false">"Preview startup motion"</string>
     <string name="ui_preview_voice" formatted="false">"Preview voice"</string>

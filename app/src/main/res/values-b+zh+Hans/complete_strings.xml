@@ -303,7 +303,6 @@
     <string name="ui_preparing_audio" formatted="false">"正在准备音频…"</string>
     <string name="ui_preparing_export" formatted="false">"正在准备导出…"</string>
     <string name="ui_preparing_image" formatted="false">"正在准备图片…"</string>
-    <string name="ui_preparing_page_illustrations" formatted="false">"正在准备页面插图…"</string>
     <string name="ui_previous_card" formatted="false">"上一张卡片"</string>
     <string name="ui_previous_chapter" formatted="false">"上一章"</string>
     <string name="ui_previous_match" formatted="false">"上一匹配项"</string>

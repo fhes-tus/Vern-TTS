@@ -52,6 +52,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.layout.positionInWindow
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.ui.platform.LocalContext
@@ -278,6 +279,8 @@ fun ReaderScreen(
     }
     var selectedTextSelection by remember(document.id) { mutableStateOf<ReaderTextSelection?>(null) }
     var selectedTextView by remember(document.id) { mutableStateOf<TextView?>(null) }
+    // The selected sentences while a selection has reached the end of its piece of the page, where Android's handles stop.
+    var furtherFrom by remember(document.id, document.rawText) { mutableStateOf<IntRange?>(null) }
     val holdPage = selectedTextSelection != null || spanStart != null || span != null
     var pinchInProgress by remember(document.id) { mutableStateOf(false) }
     var feedbackSentenceIndex by remember(document.id) { mutableStateOf<Int?>(null) }
@@ -797,6 +800,7 @@ fun ReaderScreen(
                                     onTextViewBound = { if (it?.hasSelection() == true || selectedTextView?.hasSelection() != true) selectedTextView = it },
                                     selectedSentences = span?.let { it.firstSentenceIndex until it.endSentenceIndexExclusive } ?: spanStart,
                                     onSelectToHere = { clearSpan(); spanStart = it },
+                                    onSelectFurther = { furtherFrom = it },
                                     onSentenceTap = spanStart?.let { start -> { sentence ->
                                         spanStart = null
                                         span = com.veritas.reader.SentenceSpan.select(readerModel, minOf(sentence, start.first), maxOf(sentence, start.last))
@@ -1015,53 +1019,17 @@ fun ReaderScreen(
                             currentChunkText.startsWith("Fig.", ignoreCase = true)
                     }
 
+                    var dockHeightPx by remember { mutableIntStateOf(0) }
+
                     // 3. Floating Bottom Player Panel (Collapsible overlay; does not reserve permanent layout height)
                     Box(
                         modifier = Modifier
                             .align(if (dockRail) Alignment.CenterEnd else Alignment.BottomCenter)
                             .then(if (dockRail) Modifier.fillMaxHeight() else Modifier.fillMaxWidth())
                             .graphicsLayer { if (dockRail) translationX = bottomBarOffset else translationY = bottomBarOffset }
+                            .onSizeChanged { dockHeightPx = it.height }
                             .testTag("reader-bottom-controls")
                     ) {
-                        Column(
-                            modifier = if (dockRail) Modifier.fillMaxHeight() else Modifier.fillMaxWidth(),
-                            horizontalAlignment = if (dockRail) Alignment.End else Alignment.CenterHorizontally
-                        ) {
-                            AnimatedVisibility(
-                                visible = isPlaying && (isTablePlaying || isFigurePlaying),
-                                enter = fadeIn() + slideInVertically { it / 2 },
-                                exit = fadeOut() + slideOutVertically { it / 2 }
-                            ) {
-                                val label = if (isTablePlaying) menuString(com.veritas.reader.R.string.ui_skip_table)
-                                    else menuString(com.veritas.reader.R.string.ui_skip_figure)
-                                Surface(
-                                    shape = RoundedCornerShape(16.dp),
-                                    color = MaterialTheme.colorScheme.primaryContainer,
-                                    shadowElevation = 6.dp,
-                                    modifier = Modifier
-                                        .padding(bottom = 6.dp)
-                                        .clickable {
-                                            val target = if (isTablePlaying) {
-                                                (currentIndex + 1 until document.chunks.size).firstOrNull { i ->
-                                                    val t = document.chunks[i].trim()
-                                                    !SpeechSanitizer.isTableRow(t) && !SpeechSanitizer.isTableSeparatorLine(t)
-                                                } ?: (document.chunks.size - 1)
-                                            } else {
-                                                (currentIndex + 1).coerceAtMost(document.chunks.lastIndex)
-                                            }
-                                            handleSentenceClick(target)
-                                        }
-                                ) {
-                                    Text(
-                                        text = label,
-                                        style = MaterialTheme.typography.labelMedium,
-                                        color = MaterialTheme.colorScheme.onPrimaryContainer,
-                                        modifier = Modifier.padding(horizontal = 14.dp, vertical = 6.dp)
-                                    )
-                                }
-                            }
-                        }
-
                         val curReadingPage = if (continuous) visibleReadingPage else pagerState.currentPage
                         val totalPages = pageItems.size.coerceAtLeast(1)
 
@@ -1082,6 +1050,45 @@ fun ReaderScreen(
                             vertical = dockRail
                         )
                     }
+
+                // Skips what is being read. It keeps its own place above the dock, and stays when the bars are put away.
+                val skipBottom by animateDpAsState(
+                    if (dockRail || !effectiveBottomBarVisible) WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding() + 16.dp
+                    else with(density) { dockHeightPx.toDp() } + 8.dp,
+                    animationSpec = VeritasMotion.spatial(), label = "readerSkipBottom"
+                )
+                AnimatedVisibility(
+                    visible = isPlaying && (isTablePlaying || isFigurePlaying) && furtherFrom == null && spanStart == null && span == null && shownNote == null && !showSearch,
+                    modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = skipBottom.coerceAtLeast(0.dp)).zIndex(5f),
+                    enter = fadeIn(VeritasMotion.effectsFast()) + slideInVertically(VeritasMotion.spatialFast()) { it / 2 },
+                    exit = fadeOut(VeritasMotion.effectsFast()) + slideOutVertically(VeritasMotion.spatialFast()) { it / 2 }
+                ) {
+                    ReaderPillButton(menuString(if (isTablePlaying) com.veritas.reader.R.string.ui_skip_table else com.veritas.reader.R.string.ui_skip_figure), "reader-skip") {
+                        val target = if (isTablePlaying) {
+                            (currentIndex + 1 until document.chunks.size).firstOrNull { i ->
+                                val t = document.chunks[i].trim()
+                                !SpeechSanitizer.isTableRow(t) && !SpeechSanitizer.isTableSeparatorLine(t)
+                            } ?: (document.chunks.size - 1)
+                        } else {
+                            (currentIndex + 1).coerceAtMost(document.chunks.lastIndex)
+                        }
+                        handleSentenceClick(target)
+                    }
+                }
+
+                AnimatedVisibility(
+                    visible = furtherFrom != null && spanStart == null && span == null && !showSearch,
+                    modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = skipBottom.coerceAtLeast(0.dp)).zIndex(5f),
+                    enter = fadeIn(VeritasMotion.effectsFast()),
+                    exit = fadeOut(VeritasMotion.effectsFast())
+                ) {
+                    ReaderPillButton(menuString(com.veritas.reader.R.string.reader_select_further), "reader-select-further") {
+                        val from = furtherFrom ?: return@ReaderPillButton
+                        clearNativeTextSelection(selectedTextView)
+                        clearSpan()
+                        spanStart = from
+                    }
+                }
 
                 if (spanStart != null || span != null) ReaderSpanBar(
                     model = readerModel,

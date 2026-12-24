@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="reader_select_to_here">"选到这里"</string>
+    <string name="reader_select_further">"继续选择"</string>
     <string name="reader_select_last_sentence">"前往最后一句并点按它"</string>
     <string name="reader_highlight">"标记"</string>
     <string name="reader_span_page">"%1$s，第 %2$d 页"</string>

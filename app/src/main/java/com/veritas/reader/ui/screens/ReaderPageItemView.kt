@@ -190,6 +190,7 @@ internal fun ReaderPageItemView(
     /** Set while the reader is asked for the last sentence of a selection: any tap on the page answers. */
     onSentenceTap: ((Int) -> Unit)? = null,
     onSelectToHere: (IntRange) -> Unit = {},
+    onSelectFurther: (IntRange?) -> Unit = {},
     /** Top and bottom of the part of the page that can be seen, in the window. */
     readingArea: () -> Pair<Float, Float> = { 0f to 0f },
     onScrollPages: (Float) -> Unit = {},
@@ -443,14 +444,8 @@ internal fun ReaderPageItemView(
                                 .then(if (continuous) Modifier else Modifier.verticalScroll(pageScrollState, overscrollEffect = pageEdgeStretch))
                                 .padding(bottom = floatingPlayerClearance)
                         ) pageContent@{
-                            if (!pageMediaReady) {
-                                Text(
-                                    com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.ui_preparing_page_illustrations),
-                                    color = canvasTextColor,
-                                    modifier = Modifier.padding(vertical = 24.dp)
-                                )
-                                return@pageContent
-                            }
+                            // At most a third of a second, so a message here would only flash.
+                            if (!pageMediaReady) return@pageContent
                             if (pageItem.text.isBlank()) {
                                 Text(
                                     text = if (document.partial) {
@@ -700,6 +695,7 @@ internal fun ReaderPageItemView(
                                                 selectedSentences = selectedSentences,
                                                 onSentenceTap = onSentenceTap,
                                                 onSelectToHere = onSelectToHere,
+                                                onSelectFurther = onSelectFurther,
                                                 onSelectionMoved = ::followSelection,
                                                 onLinkTap = onLinkTap,
                                                 onRaisedTap = { offset -> openNote(segment.subPart, offset) },
@@ -977,7 +973,7 @@ internal fun parsePageContentSegments(
  * single selectable TextView it measured for over ten seconds on a mid-range phone and froze
  * the app. Pieces this size break at paragraph ends and are added a frame at a time.
  */
-internal const val READER_PROSE_SEGMENT_CHARS = 4_000
+internal const val READER_PROSE_SEGMENT_CHARS = 8_000
 
 private fun withBoundedProse(segments: List<PageContentSegment>): List<PageContentSegment> =
     segments.flatMap { segment ->
@@ -1277,6 +1273,7 @@ private fun ReaderProseBlock(
     selectedSentences: IntRange?,
     onSentenceTap: ((Int) -> Unit)?,
     onSelectToHere: (IntRange) -> Unit,
+    onSelectFurther: (IntRange?) -> Unit,
     onSelectionMoved: (TextView, Int) -> Unit,
     onLinkTap: (com.veritas.reader.PageLink) -> Unit,
     onRaisedTap: (Int) -> Boolean,
@@ -1480,6 +1477,9 @@ private fun ReaderProseBlock(
                 // A tap leaves the text focused, and Android scrolls a focused text back into view when it changes.
                 else if (textView.isFocused && !textView.hasSelection()) textView.clearFocus()
                 (textView as ReaderSelectableText).onSelectionMoved = { offset -> onSelectionMoved(textView, offset) }
+                textView.onSelectionSpan = { start, end ->
+                    onSelectFurther(SelectionEdge.furtherFrom(start, end, textView.text.length, holder.part?.sentenceRanges.orEmpty(), document.chunks.size))
+                }
                 holder.onSentenceTap = onSentenceTap
                 holder.onLinkTap = onLinkTap
                 holder.onRaisedTap = onRaisedTap

@@ -303,7 +303,6 @@
     <string name="ui_preparing_audio" formatted="false">"Preparando audio…"</string>
     <string name="ui_preparing_export" formatted="false">"Preparando exportación…"</string>
     <string name="ui_preparing_image" formatted="false">"Preparando imagen…"</string>
-    <string name="ui_preparing_page_illustrations" formatted="false">"Preparando ilustraciones…"</string>
     <string name="ui_previous_card" formatted="false">"Tarjeta anterior"</string>
     <string name="ui_previous_chapter" formatted="false">"Capítulo anterior"</string>
     <string name="ui_previous_match" formatted="false">"Coincidencia anterior"</string>

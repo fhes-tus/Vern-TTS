@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="reader_select_to_here">"यहाँ तक चुनें"</string>
+    <string name="reader_select_further">"आगे तक चुनें"</string>
     <string name="reader_select_last_sentence">"आख़िरी वाक्य पर जाएँ और उस पर टैप करें"</string>
     <string name="reader_highlight">"हाइलाइट करें"</string>
     <string name="reader_span_page">"%1$s, पृष्ठ %2$d"</string>

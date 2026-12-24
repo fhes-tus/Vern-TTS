@@ -19,6 +19,21 @@ internal object SelectionEdge {
             else -> 0f
         }
     }
+
+    /**
+     * A page is drawn in pieces: a table, a picture and a very long text each start a new one, and Android's handles stop where
+     * a piece does. The selected sentences when one end has reached such a place and the book goes on past it; null otherwise.
+     */
+    fun furtherFrom(start: Int, end: Int, length: Int, sentences: List<com.veritas.reader.ReaderPartSentenceRange>, bookSentences: Int): IntRange? {
+        val from = minOf(start, end)
+        val to = maxOf(start, end)
+        if (from == to || sentences.isEmpty()) return null
+        val before = from <= sentences.first().start && sentences.first().sentenceIndex > 0
+        val after = to >= minOf(sentences.last().endExclusive, length) && sentences.last().sentenceIndex < bookSentences - 1
+        if (!before && !after) return null
+        val touched = sentences.filter { it.start < to && it.endExclusive > from }.ifEmpty { return null }
+        return touched.first().sentenceIndex..touched.last().sentenceIndex
+    }
 }
 
 /** Scrolls along with a selection. Android also asks for a small scroll that just uncovers the line; without the priority it stops this one. */
@@ -31,6 +46,7 @@ internal suspend fun ScrollableState.followSelection(step: Float) = scroll(Mutat
 @SuppressLint("AppCompatCustomView", "ViewConstructor")
 internal class ReaderSelectableText(context: Context) : TextView(context) {
     var onSelectionMoved: ((movedOffset: Int) -> Unit)? = null
+    var onSelectionSpan: ((start: Int, end: Int) -> Unit)? = null
     private var lastStart = 0
     private var lastEnd = 0
 
@@ -41,6 +57,8 @@ internal class ReaderSelectableText(context: Context) : TextView(context) {
             if (selStart == lastStart && selEnd != lastEnd) onSelectionMoved?.invoke(selEnd)
             else if (selEnd == lastEnd && selStart != lastStart) onSelectionMoved?.invoke(selStart)
         }
+        // Called once while the view is being built, before its fields exist.
+        if (selStart != lastStart || selEnd != lastEnd) onSelectionSpan?.invoke(selStart, selEnd)
         lastStart = selStart
         lastEnd = selEnd
     }

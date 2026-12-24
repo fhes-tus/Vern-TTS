@@ -779,7 +779,6 @@
     <string name="ui_preparing_audio" formatted="false">"오디오를 준비 …"</string>
     <string name="ui_preparing_export" formatted="false">"수출 준비 …"</string>
     <string name="ui_preparing_image" formatted="false">"이미지 준비 …"</string>
-    <string name="ui_preparing_page_illustrations" formatted="false">"페이지 준비 …"</string>
     <string name="ui_preview_book" formatted="false">"미리보기 책"</string>
     <string name="ui_preview_startup_motion" formatted="false">"미리보기 시작 모션"</string>
     <string name="ui_preview_voice" formatted="false">"미리보기 음성"</string>
