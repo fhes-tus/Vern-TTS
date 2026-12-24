@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="reader_select_to_here">"Sélectionner jusqu’ici"</string>
+    <string name="reader_select_last_sentence">"Allez à la dernière phrase et touchez-la"</string>
+    <string name="reader_highlight">"Surligner"</string>
+    <string name="reader_span_page">"%1$s, page %2$d"</string>
+    <string name="reader_span_pages">"%1$s, pages %2$d–%3$d"</string>
+    <string name="reader_span_too_long">"Trop long pour être surligné. Vous pouvez toujours le copier."</string>
+    <string name="reader_copy_cell">"Copier la cellule"</string>
+    <string name="reader_copy_table">"Copier le tableau"</string>
+    <string name="reader_highlight_row">"Surligner la ligne"</string>
+    <string name="reader_note_on_row">"Note sur la ligne"</string>
+    <string name="reader_table_header">"En-tête du tableau"</string>
+    <string name="reader_open_link">"Ouvrir ce lien dans le navigateur ?"</string>
+    <string name="reader_open_mail">"Écrire à cette adresse dans votre application de messagerie ?"</string>
+    <string name="reader_go_to_note">"Aller à la note"</string>
+</resources>

@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="reader_select_to_here">"التحديد إلى هنا"</string>
+    <string name="reader_select_last_sentence">"انتقل إلى الجملة الأخيرة واضغط عليها"</string>
+    <string name="reader_highlight">"تمييز"</string>
+    <string name="reader_span_page">"%1$s، صفحة %2$d"</string>
+    <string name="reader_span_pages">"%1$s، الصفحات %2$d–%3$d"</string>
+    <string name="reader_span_too_long">"النص أطول من أن يُميَّز. ما زال بإمكانك نسخه."</string>
+    <string name="reader_copy_cell">"نسخ الخلية"</string>
+    <string name="reader_copy_table">"نسخ الجدول"</string>
+    <string name="reader_highlight_row">"تمييز الصف"</string>
+    <string name="reader_note_on_row">"ملاحظة على الصف"</string>
+    <string name="reader_table_header">"رأس الجدول"</string>
+    <string name="reader_open_link">"هل تريد فتح هذا الرابط في المتصفح؟"</string>
+    <string name="reader_open_mail">"هل تريد الكتابة إلى هذا العنوان في تطبيق البريد؟"</string>
+    <string name="reader_go_to_note">"الانتقال إلى الملاحظة"</string>
+</resources>

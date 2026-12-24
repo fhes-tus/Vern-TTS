@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="reader_select_to_here">"选到这里"</string>
+    <string name="reader_select_last_sentence">"前往最后一句并点按它"</string>
+    <string name="reader_highlight">"标记"</string>
+    <string name="reader_span_page">"%1$s，第 %2$d 页"</string>
+    <string name="reader_span_pages">"%1$s，第 %2$d–%3$d 页"</string>
+    <string name="reader_span_too_long">"内容太长，无法标记，但仍可复制。"</string>
+    <string name="reader_copy_cell">"复制单元格"</string>
+    <string name="reader_copy_table">"复制表格"</string>
+    <string name="reader_highlight_row">"标记此行"</string>
+    <string name="reader_note_on_row">"为此行添加笔记"</string>
+    <string name="reader_table_header">"表头"</string>
+    <string name="reader_open_link">"要在浏览器中打开此链接吗？"</string>
+    <string name="reader_open_mail">"要在邮件应用中给此地址写信吗？"</string>
+    <string name="reader_go_to_note">"前往注释"</string>
+</resources>

@@ -106,6 +106,8 @@ import com.veritas.reader.getCanvasColors
 import com.veritas.reader.ui.OnboardingController
 import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.launch
+import androidx.compose.foundation.gestures.animateScrollBy
 import com.veritas.reader.ui.kit.Card
 import com.veritas.reader.ui.kit.Surface
 import com.veritas.reader.ui.kit.VernMaterial
@@ -129,6 +131,7 @@ private class TextViewHolder(
     var targetWeight: Int = -1,
     var onToggleBars: () -> Unit = {},
     var onSentenceDoubleTap: (Int) -> Unit = {},
+    var onSentenceTap: ((Int) -> Unit)? = null,
     var isCollapsible: Boolean = false,
     var part: ReaderPart? = null,
     var haptics: androidx.compose.ui.hapticfeedback.HapticFeedback? = null,
@@ -153,7 +156,8 @@ internal fun ReaderPageItemView(
     pagerState: androidx.compose.foundation.pager.PagerState,
     twoPages: Boolean = false,
     selectedTextView: TextView?,
-    selectedTextSelection: ReaderTextSelection?,
+    /** Text is selected, or being selected: the page stays where the reader put it, even while the voice moves on. */
+    holdPage: Boolean,
     readerModel: ReaderTextModel,
     isCollapsible: Boolean,
     bottomBarVisible: Boolean,
@@ -181,7 +185,14 @@ internal fun ReaderPageItemView(
     onPinchChanged: (Boolean) -> Unit = {},
     continuous: Boolean = false,
     onActiveOffset: (Int) -> Unit = {},
-    onSentenceOffsets: (Map<Int, Int>) -> Unit = {}
+    onSentenceOffsets: (Map<Int, Int>) -> Unit = {},
+    selectedSentences: IntRange? = null,
+    /** Set while the reader is asked for the last sentence of a selection: any tap on the page answers. */
+    onSentenceTap: ((Int) -> Unit)? = null,
+    onSelectToHere: (IntRange) -> Unit = {},
+    /** Top and bottom of the part of the page that can be seen, in the window. */
+    readingArea: () -> Pair<Float, Float> = { 0f to 0f },
+    onScrollPages: (Float) -> Unit = {}
 ) {
     val context = LocalContext.current
     val haptics = LocalHapticFeedback.current
@@ -507,6 +518,18 @@ internal fun ReaderPageItemView(
                             val segmentTopPx = remember { mutableStateMapOf<Int, Float>() }
                             val segmentTextViews = remember { mutableMapOf<Int, TextView>() }
                             var activeTextView by remember { mutableStateOf<TextView?>(null) }
+                            val selectionScope = androidx.compose.runtime.rememberCoroutineScope()
+                            val latestReadingArea by rememberUpdatedState(readingArea)
+                            fun followSelection(view: TextView, offset: Int) {
+                                val layout = view.layout ?: return
+                                val line = layout.getLineForOffset(offset.coerceIn(0, view.text.length))
+                                val top = IntArray(2).also(view::getLocationInWindow)[1] + view.totalPaddingTop
+                                val (areaTop, areaBottom) = latestReadingArea()
+                                val step = SelectionEdge.scrollBy(top + layout.getLineTop(line).toFloat(), top + layout.getLineBottom(line).toFloat(), areaTop, areaBottom)
+                                if (step == 0f) return
+                                if (continuous) onScrollPages(step)
+                                else selectionScope.launch { pageScrollState.animateScrollBy(step, androidx.compose.animation.core.tween(150)) }
+                            }
                             fun reportSentenceOffsets() {
                                 if (!continuous) return
                                 val offsets = mutableMapOf<Int, Int>()
@@ -540,7 +563,7 @@ internal fun ReaderPageItemView(
                             val scrollAnchor = (activeSegment as? PageContentSegment.Table)?.sentenceStartIndex
                                 ?: activeSentenceOnThisPage
                             LaunchedEffect(scrollAnchor, activeSegment, readerSettings.fontSizeSp, activeSegmentTop) {
-                                if (selectedTextSelection != null || segmentTextViews.values.any { it.hasSelection() }) return@LaunchedEffect
+                                if (holdPage || segmentTextViews.values.any { it.hasSelection() }) return@LaunchedEffect
                                 if (activeSegmentTop != null && (continuous || !pageScrollState.isScrollInProgress)) {
                                     if (activeSegment is PageContentSegment.Table) {
                                         val tableTop = activeSegmentTop
@@ -591,7 +614,10 @@ internal fun ReaderPageItemView(
                             segments.take(shownSegments).forEach { segment ->
                                 androidx.compose.runtime.key(segment.segmentIndex, segment::class) {
                                     when (segment) {
-                                        is PageContentSegment.Image -> ReaderInlineIllustration(pageBitmaps.getOrNull(segment.imageIndex), segment.imageIndex)
+                                        is PageContentSegment.Image -> ReaderInlineIllustration(
+                                            pageBitmaps.getOrNull(segment.imageIndex), segment.imageIndex,
+                                            onTap = onSentenceTap?.let { tap -> { sentenceBeside(segments, segment.segmentIndex)?.let(tap) } }
+                                        )
                                         is PageContentSegment.Prose -> {
                                             ReaderProseBlock(
                                                 subPart = segment.subPart,
@@ -636,6 +662,10 @@ internal fun ReaderPageItemView(
                                                 onEditExtractedSelection = onEditExtractedSelection,
                                                 onAskAiSelection = onAskAiSelection,
                                                 onReadSelection = onReadSelection,
+                                                selectedSentences = selectedSentences,
+                                                onSentenceTap = onSentenceTap,
+                                                onSelectToHere = onSelectToHere,
+                                                onSelectionMoved = ::followSelection,
                                                 onGloballyPositionedTop = { top ->
                                                     segmentTopPx[segment.segmentIndex] = top
                                                     reportSentenceOffsets()
@@ -652,7 +682,7 @@ internal fun ReaderPageItemView(
                                                 activeSentenceIndex = activeSentenceOnThisPage,
                                                 paperTone = paperTone,
                                                 canvasTextColor = canvasTextColor,
-                                                onSentenceClick = onSentenceClick,
+                                                onSentenceClick = onSentenceTap ?: onSentenceClick,
                                                 onSentenceDoubleTap = onSentenceDoubleTap,
                                                 onSkipTable = {
                                                     onSentenceClick(segment.sentenceEndIndexExclusive.coerceAtMost((document.chunks.size - 1).coerceAtLeast(0)))
@@ -816,7 +846,7 @@ internal fun ReaderImageViewerDialog(
 }
 
 @Composable
-internal fun ReaderInlineIllustration(bitmap: android.graphics.Bitmap?, imageIndex: Int) {
+internal fun ReaderInlineIllustration(bitmap: android.graphics.Bitmap?, imageIndex: Int, onTap: (() -> Unit)? = null) {
     var expanded by remember { mutableStateOf(false) }
     if (expanded && bitmap != null) {
         ReaderImageViewerDialog(bitmap = bitmap, onDismiss = { expanded = false })
@@ -829,7 +859,7 @@ internal fun ReaderInlineIllustration(bitmap: android.graphics.Bitmap?, imageInd
             .height(280.dp)
             .clip(RoundedCornerShape(12.dp))
             .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.35f))
-            .then(if (bitmap != null) Modifier.clickable { expanded = true } else Modifier),
+            .then(if (bitmap != null || onTap != null) Modifier.clickable { if (onTap != null) onTap() else expanded = true } else Modifier),
         contentAlignment = Alignment.Center
     ) {
         if (bitmap != null) {
@@ -1062,6 +1092,17 @@ private fun parseTableContentSegments(part: ReaderPart): List<PageContentSegment
     }
 
     return segments.ifEmpty { listOf(PageContentSegment.Prose(part, 0)) }
+}
+
+/** The sentence a picture belongs to: the one just before it, or the first after it on a page that starts with it. */
+internal fun sentenceBeside(segments: List<PageContentSegment>, segmentIndex: Int): Int? {
+    fun PageContentSegment.sentences(): IntRange? = when (this) {
+        is PageContentSegment.Prose -> subPart.sentenceStartIndex until subPart.sentenceEndIndexExclusive
+        is PageContentSegment.Table -> sentenceStartIndex until sentenceEndIndexExclusive
+        is PageContentSegment.Image -> null
+    }
+    return segments.take(segmentIndex).asReversed().firstNotNullOfOrNull { it.sentences() }?.last
+        ?: segments.drop(segmentIndex + 1).firstNotNullOfOrNull { it.sentences() }?.first
 }
 
 /** Pieces shown on the first frame: about two screens of text. */
@@ -1448,14 +1489,21 @@ private fun ReaderProseBlock(
     onEditExtractedSelection: (ReaderTextSelection) -> Unit,
     onAskAiSelection: (String) -> Unit,
     onReadSelection: (String) -> Unit,
+    selectedSentences: IntRange?,
+    onSentenceTap: ((Int) -> Unit)?,
+    onSelectToHere: (IntRange) -> Unit,
+    onSelectionMoved: (TextView, Int) -> Unit,
     onGloballyPositionedTop: (Float) -> Unit,
     onTextViewActive: (TextView) -> Unit,
     modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
     val haptics = LocalHapticFeedback.current
+    val selectionColor = androidx.compose.foundation.text.selection.LocalTextSelectionColors.current.backgroundColor.toArgb()
 
     val renderedPage = remember(
+        selectedSentences,
+        selectionColor,
         subPart,
         activeSentenceOnThisPage,
         isPlaying,
@@ -1493,7 +1541,9 @@ private fun ReaderProseBlock(
             sectionSpacingDp = readerSettings.sectionSpacingDp,
             searchQuery = state.searchQuery,
             textColor = textColor,
-            boldTypeface = boldTypeface
+            boldTypeface = boldTypeface,
+            selectedSentences = selectedSentences,
+            selectionColor = selectionColor
         )
     }
 
@@ -1506,7 +1556,7 @@ private fun ReaderProseBlock(
                     it.readerBlockTop()?.let(onGloballyPositionedTop)
                 },
             factory = { viewContext ->
-                TextView(viewContext).apply {
+                ReaderSelectableText(viewContext).apply {
                     setTextIsSelectable(true)
                     // Publisher text chooses its direction independently of the app's menus.
                     textDirection = android.view.View.TEXT_DIRECTION_FIRST_STRONG_LTR
@@ -1532,6 +1582,12 @@ private fun ReaderProseBlock(
                     var downX = 0f
                     var downY = 0f
                     var doubleTapHandled = false
+                    var selectedBeforeTouch = false
+                    fun sentenceAt(event: MotionEvent): Int? {
+                        val currentPart = holder.part ?: return null
+                        val offset = getOffsetForPosition(event.x, event.y).coerceIn(0, currentPart.text.length)
+                        return currentPart.sentenceRanges.firstOrNull { offset in it.start until it.endExclusive }?.sentenceIndex
+                    }
 
                     val detector = GestureDetector(
                         viewContext,
@@ -1539,6 +1595,10 @@ private fun ReaderProseBlock(
                             override fun onSingleTapConfirmed(event: MotionEvent): Boolean {
                                 if (this@apply.hasSelection()) {
                                     return false
+                                }
+                                holder.onSentenceTap?.let { tap ->
+                                    sentenceAt(event)?.let(tap)
+                                    return true
                                 }
                                 if (holder.isCollapsible) {
                                     holder.onToggleBars()
@@ -1548,16 +1608,11 @@ private fun ReaderProseBlock(
                             }
 
                             override fun onDoubleTap(event: MotionEvent): Boolean {
-                                val currentPart = holder.part ?: return false
-                                val offset = this@apply.getOffsetForPosition(
-                                    event.x,
-                                    event.y
-                                ).coerceIn(0, currentPart.text.length)
-                                val hitRange = currentPart.sentenceRanges.firstOrNull { offset in it.start until it.endExclusive }
-                                if (hitRange != null) {
+                                val sentence = sentenceAt(event)
+                                if (sentence != null) {
                                     clearNativeTextSelection(this@apply)
                                     holder.haptics?.performHapticFeedback(HapticFeedbackType.Confirm)
-                                    holder.onSentenceDoubleTap(hitRange.sentenceIndex)
+                                    (holder.onSentenceTap ?: holder.onSentenceDoubleTap)(sentence)
                                     doubleTapHandled = true
                                     return true
                                 }
@@ -1590,17 +1645,16 @@ private fun ReaderProseBlock(
                                 downX = event.x
                                 downY = event.y
                                 doubleTapHandled = false
-                                v.parent?.requestDisallowInterceptTouchEvent(this.hasSelection())
+                                selectedBeforeTouch = this.hasSelection()
                             }
                             MotionEvent.ACTION_MOVE -> {
                                 val dx = kotlin.math.abs(event.x - downX)
                                 val dy = kotlin.math.abs(event.y - downY)
-                                if (this.hasSelection()) {
+                                // A long press that selects keeps the finger; with text already selected a drag scrolls the page.
+                                if (this.hasSelection() && !selectedBeforeTouch) {
                                     v.parent?.requestDisallowInterceptTouchEvent(true)
-                                } else {
-                                    if (dx > touchSlop || dy > touchSlop) {
-                                        v.parent?.requestDisallowInterceptTouchEvent(false)
-                                    }
+                                } else if (dx > touchSlop || dy > touchSlop) {
+                                    v.parent?.requestDisallowInterceptTouchEvent(false)
                                 }
                             }
                             MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {
@@ -1624,14 +1678,9 @@ private fun ReaderProseBlock(
                 onTextViewActive(textView)
                 val holder = textView.tag as? TextViewHolder ?: TextViewHolder().also { textView.tag = it }
 
-                if (isVisiblePage) {
-                    onTextViewBound(textView)
-                } else {
-                    if (textView.hasSelection() || textView.isFocused) {
-                        clearNativeTextSelection(textView)
-                        textView.clearFocus()
-                    }
-                }
+                if (isVisiblePage) onTextViewBound(textView)
+                (textView as ReaderSelectableText).onSelectionMoved = { offset -> onSelectionMoved(textView, offset) }
+                holder.onSentenceTap = onSentenceTap
                 holder.onToggleBars = onToggleBars
                 holder.onSentenceDoubleTap = onSentenceDoubleTap
                 holder.isCollapsible = isCollapsible
@@ -1708,7 +1757,8 @@ private fun ReaderProseBlock(
                     onEditSpeechSelection = onEditSpeechSelection,
                     onEditExtractedSelection = onEditExtractedSelection,
                     onAskAiSelection = onAskAiSelection,
-                    onReadSelection = onReadSelection
+                    onReadSelection = onReadSelection,
+                    onSelectToHere = onSelectToHere
                 )
                 val delegator = (textView.customSelectionActionModeCallback as? DelegatingActionModeCallback)
                     ?: DelegatingActionModeCallback().also {

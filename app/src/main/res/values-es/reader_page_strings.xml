@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="reader_select_to_here">"Seleccionar hasta aquí"</string>
+    <string name="reader_select_last_sentence">"Ve a la última frase y tócala"</string>
+    <string name="reader_highlight">"Resaltar"</string>
+    <string name="reader_span_page">"%1$s, página %2$d"</string>
+    <string name="reader_span_pages">"%1$s, páginas %2$d–%3$d"</string>
+    <string name="reader_span_too_long">"Demasiado largo para resaltar. Aún puedes copiarlo."</string>
+    <string name="reader_copy_cell">"Copiar celda"</string>
+    <string name="reader_copy_table">"Copiar tabla"</string>
+    <string name="reader_highlight_row">"Resaltar fila"</string>
+    <string name="reader_note_on_row">"Nota en la fila"</string>
+    <string name="reader_table_header">"Encabezado de tabla"</string>
+    <string name="reader_open_link">"¿Abrir este enlace en el navegador?"</string>
+    <string name="reader_open_mail">"¿Escribir a esta dirección en tu aplicación de correo?"</string>
+    <string name="reader_go_to_note">"Ir a la nota"</string>
+</resources>

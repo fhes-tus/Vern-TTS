@@ -52,6 +52,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.positionInWindow
+import androidx.compose.foundation.gestures.animateScrollBy
+import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
@@ -255,15 +258,24 @@ fun ReaderScreen(
     var showRsvpSpeedReader by remember(document.id) { mutableStateOf(false) }
     var showJumpToPageDialog by remember(document.id) { mutableStateOf(false) }
     val showAudioMode = state.readerMode == ReaderMode.LISTEN
+    // "Select to here": the first sentences are kept while the reader goes to the last one, over as many pages as needed.
+    var spanStart by remember(document.id, document.rawText) { mutableStateOf<IntRange?>(null) }
+    var span by remember(document.id, document.rawText) { mutableStateOf<ReaderTextSelection?>(null) }
+    fun clearSpan() {
+        spanStart = null
+        span = null
+    }
     LaunchedEffect(showAudioMode) {
         if (showAudioMode) {
             showTools = false
             showSearch = false
             showBookmarks = false
+            clearSpan()
         }
     }
     var selectedTextSelection by remember(document.id) { mutableStateOf<ReaderTextSelection?>(null) }
     var selectedTextView by remember(document.id) { mutableStateOf<TextView?>(null) }
+    val holdPage = selectedTextSelection != null || spanStart != null || span != null
     var pinchInProgress by remember(document.id) { mutableStateOf(false) }
     var feedbackSentenceIndex by remember(document.id) { mutableStateOf<Int?>(null) }
     var colorPaletteTargetIndexes by remember { mutableStateOf<List<Int>?>(null) }
@@ -296,6 +308,7 @@ fun ReaderScreen(
             }
             showRsvpSpeedReader -> showRsvpSpeedReader = false
             showShareToAiSheet -> showShareToAiSheet = false
+            spanStart != null || span != null -> clearSpan()
             selectedTextSelection != null -> {
                 clearNativeTextSelection(selectedTextView)
                 selectedTextView?.clearFocus()
@@ -446,12 +459,15 @@ fun ReaderScreen(
         if (twoPages && pagerState.currentPage % 2 != 0) pagerState.scrollToPage(leftPage(pagerState.currentPage, true))
     }
 
-    LaunchedEffect(currentPageNumber, pageItems.size, selectedTextSelection != null, continuous, twoPages) {
-        if (selectedTextSelection != null || selectedTextView?.hasSelection() == true) return@LaunchedEffect
+    var followedPage by remember(document.id, continuous) { mutableStateOf<Int?>(null) }
+    LaunchedEffect(currentPageNumber, pageItems.size, holdPage, continuous, twoPages) {
+        if (holdPage || selectedTextView?.hasSelection() == true) return@LaunchedEffect
         val targetPage = leftPage((pageItems.indexOfFirst { it.pageNumber == currentPageNumber }.takeIf { it >= 0 } ?: (currentPageNumber - 1))
             .coerceIn(0, (pageItems.size - 1).coerceAtLeast(0)), twoPages)
         if (continuous) {
-            if (manualScrollSentence != currentIndex) continuousState.scrollToItem(targetPage)
+            // Closing a selection must not throw the reader back to the page they started from.
+            if (manualScrollSentence != currentIndex && followedPage != targetPage) continuousState.scrollToItem(targetPage)
+            followedPage = targetPage
             return@LaunchedEffect
         }
         if (pagerState.isScrollInProgress) {
@@ -512,7 +528,7 @@ fun ReaderScreen(
     // Counted in turns: a pair of pages is one.
     val perTurn = if (twoPages) 2 else 1
     val returnTarget = returnToPlaceTarget(isPlaying, fingerPage / perTurn, spokenPageIdx / perTurn, restingPage?.div(perTurn))?.times(perTurn)
-        ?.takeIf { selectedTextSelection == null && pageItems.size > 1 }
+        ?.takeIf { !holdPage && pageItems.size > 1 }
     val returnToPlace: () -> Unit = {
         val target = returnTarget
         val sentence = restingSentence
@@ -651,7 +667,7 @@ fun ReaderScreen(
         label = "readerTopBarOffset"
     )
     val bottomBarOffset by animateFloatAsState(
-        targetValue = if (effectiveBottomBarVisible) 0f else 450f,
+        targetValue = if (effectiveBottomBarVisible && spanStart == null && span == null) 0f else 450f,
         animationSpec = VeritasMotion.spatial(),
         label = "readerBottomBarOffset"
     )
@@ -670,6 +686,12 @@ fun ReaderScreen(
         animationSpec = VeritasMotion.spatial(),
         label = "animatedTopPadding"
     )
+
+    // What of the page the reader can see, in the window: it ends where the dock begins.
+    val pageBounds = remember { FloatArray(2) }
+    val dockCover = if (dockRail || !effectiveBottomBarVisible) 0f else with(density) {
+        (WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding() + 84.dp).toPx()
+    }
 
     val paperTone = PaperToneMode.fromString(readerSettings.paperToneMode)
     val (canvasBg, _) = getCanvasColors(paperTone)
@@ -710,7 +732,10 @@ fun ReaderScreen(
                         }
                     } else {
                         Box(
-                            modifier = Modifier.fillMaxSize()
+                            modifier = Modifier.fillMaxSize().onGloballyPositioned {
+                                pageBounds[0] = it.positionInWindow().y
+                                pageBounds[1] = pageBounds[0] + it.size.height
+                            }
                         ) {
                             val renderReadingPage: @Composable (Int) -> Unit = { pageIndex ->
                                 ReaderPageItemView(
@@ -729,7 +754,7 @@ fun ReaderScreen(
                                     pagerState = pagerState,
                                     twoPages = twoPages,
                                     selectedTextView = selectedTextView,
-                                    selectedTextSelection = selectedTextSelection,
+                                    holdPage = holdPage,
                                     readerModel = readerModel,
                                     isCollapsible = isCollapsible,
                                     bottomBarVisible = effectiveBottomBarVisible,
@@ -761,7 +786,18 @@ fun ReaderScreen(
                                         showSearch = true
                                     },
                                     onSelectionChanged = { selectedTextSelection = it },
-                                    onTextViewBound = { selectedTextView = it },
+                                    // Every text on the page reports itself; the one with the selection keeps its place.
+                                    onTextViewBound = { if (it?.hasSelection() == true || selectedTextView?.hasSelection() != true) selectedTextView = it },
+                                    selectedSentences = span?.let { it.firstSentenceIndex until it.endSentenceIndexExclusive } ?: spanStart,
+                                    onSelectToHere = { span = null; spanStart = it },
+                                    onSentenceTap = spanStart?.let { start -> { sentence ->
+                                        spanStart = null
+                                        span = com.veritas.reader.SentenceSpan.select(readerModel, minOf(sentence, start.first), maxOf(sentence, start.last))
+                                    } },
+                                    readingArea = { pageBounds[0] to pageBounds[1] - dockCover },
+                                    onScrollPages = { step ->
+                                        coroutineScope.launch { continuousState.animateScrollBy(step, androidx.compose.animation.core.tween(150)) }
+                                    },
                                     onOpenColorPalette = { colorPaletteTargetIndexes = it },
                                     onOpenShareToAi = { sel, noPrompt ->
                                         shareToAiSelection = sel
@@ -773,7 +809,7 @@ fun ReaderScreen(
                                     continuous = continuous,
                                     onSentenceOffsets = { continuousSentenceOffsets[pageIndex] = it },
                                     onActiveOffset = { offset ->
-                                        if (continuous && manualScrollSentence != currentIndex && !continuousState.isScrollInProgress && selectedTextSelection == null) {
+                                        if (continuous && manualScrollSentence != currentIndex && !continuousState.isScrollInProgress && !holdPage) {
                                             coroutineScope.launch {
                                                 continuousState.scrollToItem(pageIndex, offset)
                                             }
@@ -1040,10 +1076,29 @@ fun ReaderScreen(
                         )
                     }
 
+                if (spanStart != null || span != null) ReaderSpanBar(
+                    model = readerModel,
+                    span = span,
+                    onClose = ::clearSpan,
+                    onCopy = { onCopySelection(it.text); clearSpan() },
+                    onHighlight = { colorPaletteTargetIndexes = it.sentenceIndexes; clearSpan() },
+                    onNote = { onEditNotes(it.sentenceIndexes); clearSpan() },
+                    onListen = { onReadSelection(it.text); clearSpan() },
+                    onTranslate = { onTranslateSelection(it); clearSpan() },
+                    onShare = { onShareSelection(it.text); clearSpan() },
+                    onAskAi = {
+                        shareToAiSelection = it
+                        shareToAiNoPrompt = false
+                        showShareToAiSheet = true
+                        clearSpan()
+                    },
+                    modifier = Modifier.align(Alignment.BottomCenter).navigationBarsPadding().padding(12.dp).zIndex(6f)
+                )
+
                 // Only the first of these that applies shows. The sentence card and search need the same place.
                 Box(Modifier.align(Alignment.BottomCenter).navigationBarsPadding()
                     .padding(bottom = if (dockRail) 0.dp else 88.dp, end = if (dockRail) DockRailSpace else 0.dp).zIndex(5f)) {
-                    val clear = selectedTextSelection == null && !showSearch
+                    val clear = !holdPage && !showSearch
                     VernTipCard(VernTip.READER, readerSettings.showGestureTips, used = pinchInProgress || selectedTextSelection != null)
                     VernTipCard(VernTip.PAGE_CURL, curlPages && clear)
                     VernTipCard(VernTip.RETURN_PILL, returnTarget != null && clear)

@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="reader_select_to_here">"Bis hier auswählen"</string>
+    <string name="reader_select_last_sentence">"Gehe zum letzten Satz und tippe ihn an"</string>
+    <string name="reader_highlight">"Markieren"</string>
+    <string name="reader_span_page">"%1$s, Seite %2$d"</string>
+    <string name="reader_span_pages">"%1$s, Seiten %2$d–%3$d"</string>
+    <string name="reader_span_too_long">"Zu lang zum Markieren. Kopieren ist weiterhin möglich."</string>
+    <string name="reader_copy_cell">"Zelle kopieren"</string>
+    <string name="reader_copy_table">"Tabelle kopieren"</string>
+    <string name="reader_highlight_row">"Zeile markieren"</string>
+    <string name="reader_note_on_row">"Notiz zur Zeile"</string>
+    <string name="reader_table_header">"Tabellenkopf"</string>
+    <string name="reader_open_link">"Diesen Link im Browser öffnen?"</string>
+    <string name="reader_open_mail">"An diese Adresse in deiner Mail-App schreiben?"</string>
+    <string name="reader_go_to_note">"Zur Anmerkung"</string>
+</resources>

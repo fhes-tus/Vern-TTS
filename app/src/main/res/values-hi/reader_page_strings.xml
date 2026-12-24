@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="reader_select_to_here">"यहाँ तक चुनें"</string>
+    <string name="reader_select_last_sentence">"आख़िरी वाक्य पर जाएँ और उस पर टैप करें"</string>
+    <string name="reader_highlight">"हाइलाइट करें"</string>
+    <string name="reader_span_page">"%1$s, पृष्ठ %2$d"</string>
+    <string name="reader_span_pages">"%1$s, पृष्ठ %2$d–%3$d"</string>
+    <string name="reader_span_too_long">"हाइलाइट करने के लिए बहुत लंबा है। आप इसे कॉपी कर सकते हैं।"</string>
+    <string name="reader_copy_cell">"सेल कॉपी करें"</string>
+    <string name="reader_copy_table">"तालिका कॉपी करें"</string>
+    <string name="reader_highlight_row">"पंक्ति हाइलाइट करें"</string>
+    <string name="reader_note_on_row">"पंक्ति पर नोट"</string>
+    <string name="reader_table_header">"तालिका शीर्षक"</string>
+    <string name="reader_open_link">"यह लिंक ब्राउज़र में खोलें?"</string>
+    <string name="reader_open_mail">"अपने मेल ऐप में इस पते पर लिखें?"</string>
+    <string name="reader_go_to_note">"नोट पर जाएँ"</string>
+</resources>

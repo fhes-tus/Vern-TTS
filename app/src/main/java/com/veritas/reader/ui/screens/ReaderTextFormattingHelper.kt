@@ -110,7 +110,9 @@ internal fun buildReaderPartSpannable(
     sectionSpacingDp: Int = 10,
     searchQuery: String = "",
     textColor: Int = 0,
-    boldTypeface: Typeface? = null
+    boldTypeface: Typeface? = null,
+    selectedSentences: IntRange? = null,
+    selectionColor: Int = 0
 ): Spannable {
     val spannable = SpannableString(part.text)
     // Synthetic labels from existing PDF imports are metadata, not prose.
@@ -200,6 +202,9 @@ internal fun buildReaderPartSpannable(
         }
         if (range.sentenceIndex == activeSentenceIndex) {
             addBackground(range.start, range.endExclusive, activeSentenceColor)
+        }
+        if (selectedSentences != null && range.sentenceIndex in selectedSentences) {
+            addBackground(range.start, range.endExclusive, selectionColor)
         }
     }
 
@@ -876,7 +881,8 @@ internal fun readerSelectionActionModeCallback(
     onEditSpeechSelection: (String) -> Unit,
     onEditExtractedSelection: (ReaderTextSelection) -> Unit,
     onAskAiSelection: (String) -> Unit,
-    onReadSelection: (String) -> Unit
+    onReadSelection: (String) -> Unit,
+    onSelectToHere: (IntRange) -> Unit
 ): ActionMode.Callback {
     fun currentSelection(): ReaderTextSelection? =
         // Use the same buffer Android drew the selection on. Never slice a
@@ -896,6 +902,8 @@ internal fun readerSelectionActionModeCallback(
             menu.add(0, android.R.id.selectAll, 3, context.getString(com.veritas.reader.R.string.ui_select_all))
                 .setShowAsAction(MenuItem.SHOW_AS_ACTION_ALWAYS)
             menu.addReaderSelectionActions(context, !documentId.isNullOrBlank())
+            menu.add(0, READER_SELECTION_TO_HERE, 3, context.getString(com.veritas.reader.R.string.reader_select_to_here))
+                .setShowAsAction(MenuItem.SHOW_AS_ACTION_ALWAYS)
             return true
         }
 
@@ -940,6 +948,7 @@ internal fun readerSelectionActionModeCallback(
                 READER_SELECTION_EDIT_SPEECH -> onEditSpeechSelection(selection.text)
                 READER_SELECTION_READ_ALOUD -> onReadSelection(selection.text)
                 READER_SELECTION_ASK_AI -> onShareSelectionToAi(selection)
+                READER_SELECTION_TO_HERE -> onSelectToHere(selection.firstSentenceIndex until selection.endSentenceIndexExclusive)
                 else -> return false
             }
             finish(mode)
@@ -969,6 +978,7 @@ private const val READER_SELECTION_EDIT_TEXT = 6110
 private const val READER_SELECTION_EDIT_SPEECH = 6111
 private const val READER_SELECTION_READ_ALOUD = 6112
 private const val READER_SELECTION_ASK_AI = 6113
+private const val READER_SELECTION_TO_HERE = 6115
 
 /**
  * A resilient Spannable wrapper that prevents framework crashes on Samsung Android 14/15/16.

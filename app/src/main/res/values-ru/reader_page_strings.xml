@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="reader_select_to_here">"Выделить до этого места"</string>
+    <string name="reader_select_last_sentence">"Перейдите к последнему предложению и коснитесь его"</string>
+    <string name="reader_highlight">"Выделить цветом"</string>
+    <string name="reader_span_page">"%1$s, страница %2$d"</string>
+    <string name="reader_span_pages">"%1$s, страницы %2$d–%3$d"</string>
+    <string name="reader_span_too_long">"Слишком длинно для выделения цветом. Текст можно скопировать."</string>
+    <string name="reader_copy_cell">"Копировать ячейку"</string>
+    <string name="reader_copy_table">"Копировать таблицу"</string>
+    <string name="reader_highlight_row">"Выделить строку"</string>
+    <string name="reader_note_on_row">"Заметка к строке"</string>
+    <string name="reader_table_header">"Заголовок таблицы"</string>
+    <string name="reader_open_link">"Открыть эту ссылку в браузере?"</string>
+    <string name="reader_open_mail">"Написать на этот адрес в почтовом приложении?"</string>
+    <string name="reader_go_to_note">"Перейти к примечанию"</string>
+</resources>

@@ -12,4 +12,8 @@
         <item quantity="one">"%1$d दिन"</item>
         <item quantity="other">"%1$d दिन"</item>
     </plurals>
+    <plurals name="reading_sentences">
+        <item quantity="one">"%1$d वाक्य"</item>
+        <item quantity="other">"%1$d वाक्य"</item>
+    </plurals>
 </resources>

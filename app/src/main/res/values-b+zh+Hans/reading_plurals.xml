@@ -9,4 +9,7 @@
     <plurals name="reading_days">
         <item quantity="other">"%1$d 天"</item>
     </plurals>
+    <plurals name="reading_sentences">
+        <item quantity="other">"%1$d 句"</item>
+    </plurals>
 </resources>
