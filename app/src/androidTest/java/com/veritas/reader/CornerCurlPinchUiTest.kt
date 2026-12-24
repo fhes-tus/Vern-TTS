@@ -1,7 +1,13 @@
 package com.veritas.reader
 
+import androidx.compose.foundation.ScrollState
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.PagerState
 import androidx.compose.foundation.pager.rememberPagerState
@@ -16,10 +22,13 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.swipeLeft
+import androidx.compose.ui.test.swipeRight
 import androidx.compose.ui.unit.dp
 import com.veritas.reader.ui.screens.CornerCurlOverlay
 import com.veritas.reader.ui.screens.CurlPage
 import com.veritas.reader.ui.screens.cornerCurlGestures
+import com.veritas.reader.ui.screens.movesUnderPageCurl
 import com.veritas.reader.ui.screens.readerFontPinch
 import com.veritas.reader.ui.screens.rememberCornerCurlState
 import org.junit.Assert.assertEquals
@@ -85,5 +94,43 @@ class CornerCurlPinchUiTest {
         rule.waitForIdle()
         rule.mainClock.advanceTimeBy(1_000)
         rule.runOnIdle { assertTrue("text grew: $size, pinch seen: $sawPinch", size > 18); assertEquals(1, pager().currentPage) }
+    }
+
+    /** Owner, 24 December 2026: with the curl on, a wide table could not be moved sideways. */
+    @Test fun aWideTableMovesUntilItsEndAndThenThePageTurns() {
+        lateinit var pager: PagerState
+        val tables = List(3) { ScrollState(0) }
+        rule.setContent {
+            pager = rememberPagerState(initialPage = 1, pageCount = { 3 })
+            val curl = rememberCornerCurlState(pager)
+            Box(Modifier.fillMaxSize().cornerCurlGestures(curl, true, rtl = false)) {
+                HorizontalPager(pager, Modifier.fillMaxSize(), userScrollEnabled = false, beyondViewportPageCount = 1) { page ->
+                    CurlPage(curl, page) {
+                        Column(Modifier.fillMaxSize()) {
+                            Box(Modifier.fillMaxWidth().testTag("table-$page").movesUnderPageCurl(tables[page]).horizontalScroll(tables[page])) { Spacer(Modifier.size(1500.dp, 200.dp)) }
+                            Box(Modifier.fillMaxSize().testTag("text-$page"))
+                        }
+                    }
+                }
+                CornerCurlOverlay(curl, Color.White)
+            }
+        }
+        fun swipe(tag: String, left: Boolean) {
+            rule.onNodeWithTag(tag).performTouchInput { if (left) swipeLeft() else swipeRight() }
+            rule.waitForIdle()
+        }
+        swipe("table-1", left = true)
+        rule.runOnIdle { assertTrue("the table moved", tables[1].value > 0); assertEquals(1, pager.currentPage) }
+        rule.runOnIdle { tables[1].dispatchRawDelta(100_000f) }
+        val end = tables[1].maxValue
+        swipe("table-1", left = true)
+        rule.runOnIdle { assertEquals(2, pager.currentPage); assertEquals(end, tables[1].value) }
+        // The next table is at its beginning, so the page turns back; the first one still has a way to go back.
+        swipe("table-2", left = false)
+        rule.runOnIdle { assertEquals(1, pager.currentPage); assertEquals(0, tables[2].value) }
+        swipe("table-1", left = false)
+        rule.runOnIdle { assertEquals(1, pager.currentPage); assertTrue(tables[1].value < end) }
+        swipe("text-1", left = true)
+        rule.runOnIdle { assertEquals(2, pager.currentPage) }
     }
 }

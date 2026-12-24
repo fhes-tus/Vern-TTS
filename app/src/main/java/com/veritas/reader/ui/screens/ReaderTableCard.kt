@@ -267,7 +267,7 @@ internal fun ReaderComposeTableCard(
                     }
                     if (left < sideways.value || right > sideways.value + sideways.viewportSize) sideways.animateScrollTo(left)
                 }
-                Column(Modifier.horizontalScroll(sideways).testTag("reader-table-${table.segmentIndex}")) {
+                Column(Modifier.movesUnderPageCurl(sideways).horizontalScroll(sideways).testTag("reader-table-${table.segmentIndex}")) {
                     runs.takeWhile { it.first < shownRows }.forEach { run ->
                         if (grid != null && run.first < run.last) TiedRows(run, run.flatMap { grid[it] }, widths, noteMark,
                             band = { row -> Box(Modifier.reportRow(row)) },

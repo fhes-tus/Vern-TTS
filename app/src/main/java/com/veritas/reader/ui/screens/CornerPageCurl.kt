@@ -5,23 +5,27 @@ import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.VectorConverter
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
+import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.pager.PagerState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
@@ -38,6 +42,8 @@ import androidx.compose.ui.graphics.rememberGraphicsLayer
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.input.pointer.util.VelocityTracker
+import androidx.compose.ui.layout.LayoutCoordinates
+import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.LayoutDirection
@@ -121,6 +127,13 @@ internal fun grabCorner(grabY: Float, width: Float, height: Float): Pair<Offset,
     else -> Offset(width, grabY) to true
 }
 
+/** A part of a page that moves sideways by itself, such as a wide table: where it stands, and which ways it can still go. */
+internal data class SidewaysArea(val bounds: Rect, val canGoBack: Boolean, val canGoOn: Boolean)
+
+/** Whether a drag from [down] moves one of the [areas] and so leaves the page alone. [bookX] is how far it went as the book reads: less than 0 is onwards. */
+internal fun movesSidewaysArea(down: Offset, bookX: Float, areas: List<SidewaysArea>): Boolean =
+    areas.any { down in it.bounds && if (bookX < 0) it.canGoOn else it.canGoBack }
+
 private const val EDGE_BAND = .3f
 /** How far the fold may lean from upright when the page is held by its edge: about 15 degrees. */
 private const val EDGE_LEAN = .27f
@@ -130,6 +143,17 @@ private fun rollStrips(radius: Float) = (radius / 3f).toInt().coerceIn(12, 28)
 @Stable
 internal class CornerCurlState(val pager: PagerState, private val scope: CoroutineScope) {
     internal val layers = HashMap<Int, GraphicsLayer>()
+    internal var place: LayoutCoordinates? = null
+    internal val sideways = HashMap<ScrollState, LayoutCoordinates>()
+
+    /** Those on the page in sight. The pages beside it are laid out too, but nothing of them is inside this place. */
+    internal fun sidewaysAreas(): List<SidewaysArea> {
+        val page = place?.takeIf { it.isAttached } ?: return emptyList()
+        return sideways.filterValues { it.isAttached }.map { (scroll, area) ->
+            SidewaysArea(page.localBoundingBoxOf(area), scroll.canScrollBackward, scroll.canScrollForward)
+        }
+    }
+
     var active by mutableStateOf(false)
         private set
     internal var point by mutableStateOf(Offset.Zero)
@@ -259,15 +283,26 @@ internal fun CurlPage(state: CornerCurlState, page: Int, content: @Composable ()
     Box(Modifier.fillMaxSize().drawWithContent {
         layer.record { this@drawWithContent.drawContent() }
         drawLayer(layer)
-    }) { content() }
+    }) { CompositionLocalProvider(LocalPageCurl provides state, content = content) }
+}
+
+private val LocalPageCurl = staticCompositionLocalOf<CornerCurlState?> { null }
+
+/** Goes before the `horizontalScroll` of [scroll]: a drag it can still follow is not taken by the page curl. */
+@Composable
+internal fun Modifier.movesUnderPageCurl(scroll: ScrollState): Modifier {
+    val curl = LocalPageCurl.current ?: return this
+    DisposableEffect(curl, scroll) { onDispose { curl.sideways.remove(scroll) } }
+    return onGloballyPositioned { curl.sideways[scroll] = it }
 }
 
 /**
  * Takes horizontal drags for the curl. A drag is the curl's once it has gone further across than down; until then the
- * page underneath keeps the touch, so taps, long presses and selection work as before. Two fingers leave it alone.
+ * page underneath keeps the touch, so taps, long presses and selection work as before. Two fingers leave it alone, and
+ * so does a drag that a wide table can follow.
  */
 internal fun Modifier.cornerCurlGestures(state: CornerCurlState, enabled: Boolean, rtl: Boolean): Modifier =
-    if (!enabled) this else pointerInput(state, rtl) {
+    if (!enabled) this else onGloballyPositioned { state.place = it }.pointerInput(state, rtl) {
         // The corner reaches the finger within a short distance, so the page feels held, not dragged behind.
         val catchUp = 64.dp.toPx()
         val flingSpeed = 400.dp.toPx()
@@ -276,6 +311,8 @@ internal fun Modifier.cornerCurlGestures(state: CornerCurlState, enabled: Boolea
             if (state.active) return@awaitEachGesture
             fun book(o: Offset) = if (rtl) Offset(size.width - o.x, o.y) else o
             val grab = book(down.position)
+            // As it was when the finger landed: a table that reaches its end under the finger keeps the drag.
+            val sideways = state.sidewaysAreas()
             var moved = Offset.Zero
             var decided = false
             val tracker = VelocityTracker()
@@ -302,7 +339,7 @@ internal fun Modifier.cornerCurlGestures(state: CornerCurlState, enabled: Boolea
                     when (curlDragAxis(moved, viewConfiguration.touchSlop)) {
                         CurlDragAxis.Horizontal -> {
                             val delta = if (moved.x < 0) 1 else -1
-                            if (!state.canTurn(delta)) return@awaitEachGesture
+                            if (!state.canTurn(delta) || movesSidewaysArea(down.position, moved.x, sideways)) return@awaitEachGesture
                             state.size = Size(size.width.toFloat(), size.height.toFloat())
                             state.begin(delta, grab)
                             decided = true
