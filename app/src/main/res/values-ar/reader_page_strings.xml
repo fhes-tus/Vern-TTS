@@ -21,4 +21,16 @@
     <string name="import_pages_from_pictures">"تمت إضافة %1$s. عدد الصفحات المقروءة من الصور: %2$d."</string>
     <string name="import_pictures_without_text">"لم يُعثر على نص في صور هذه الصفحات: %1$s."</string>
     <string name="import_reading_pictures">"جارٍ قراءة النص في الصور: %1$d من %2$d"</string>
+    <string name="refresh_text">"تحديث النص"</string>
+    <string name="refresh_text_about">"يقرأ هذا الكتاب من جديد من ملفه الأصلي بأحدث تحسينات Vern."</string>
+    <string name="refresh_text_working">"تجري قراءة النص من جديد…"</string>
+    <string name="refresh_text_ask">"هل تريد استخدام النص الجديد؟"</string>
+    <string name="refresh_text_matched">"تمت مطابقة %1$d من %2$d من الملاحظات والتمييزات."</string>
+    <string name="refresh_text_unmatched">"غير المطابَقة: %1$d. ستبقى في أقرب موضع."</string>
+    <string name="refresh_text_edited">"ربما عدّلت هذا النص يدويًا. ستُستبدل تلك التعديلات."</string>
+    <string name="refresh_text_use">"استخدامه"</string>
+    <string name="refresh_text_keep">"الاحتفاظ بالنص القديم"</string>
+    <string name="refresh_text_same">"النص محدَّث بالفعل."</string>
+    <string name="refresh_text_failed">"تعذرت قراءة النص من جديد. لم يتغير شيء."</string>
+    <string name="refresh_text_done">"النص الجديد قيد الاستخدام الآن."</string>
 </resources>

@@ -21,4 +21,16 @@
     <string name="import_pages_from_pictures">"%1$s a été ajouté. Pages lues à partir d’images : %2$d."</string>
     <string name="import_pictures_without_text">"Aucun texte trouvé sur les images de ces pages : %1$s."</string>
     <string name="import_reading_pictures">"Lecture du texte des images : %1$d sur %2$d"</string>
+    <string name="refresh_text">"Actualiser le texte"</string>
+    <string name="refresh_text_about">"Relit ce livre depuis son fichier d’origine, avec les dernières améliorations de Vern."</string>
+    <string name="refresh_text_working">"Nouvelle lecture du texte…"</string>
+    <string name="refresh_text_ask">"Utiliser le nouveau texte ?"</string>
+    <string name="refresh_text_matched">"%1$d notes et surlignages sur %2$d ont été retrouvés."</string>
+    <string name="refresh_text_unmatched">"Non retrouvés : %1$d. Ils restent à l’endroit le plus proche."</string>
+    <string name="refresh_text_edited">"Vous avez peut-être modifié ce texte à la main. Ces modifications seront remplacées."</string>
+    <string name="refresh_text_use">"L’utiliser"</string>
+    <string name="refresh_text_keep">"Garder l’ancien texte"</string>
+    <string name="refresh_text_same">"Le texte est déjà à jour."</string>
+    <string name="refresh_text_failed">"Impossible de relire le texte. Rien n’a été modifié."</string>
+    <string name="refresh_text_done">"Le nouveau texte est utilisé."</string>
 </resources>

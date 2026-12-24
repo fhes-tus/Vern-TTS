@@ -667,6 +667,7 @@ internal fun MainDialogsHost(
                     }) { Text(if (overviewBusy) com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.ui_summarizing) else com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.ui_summarize_with_ai)) }
                 }
                 overviewError?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error) }
+                RefreshTextAction(viewModel, liveTarget)
                 if (!highlightQuote.isNullOrBlank()) {
                     Text(
                         text = "“$highlightQuote”",

@@ -21,4 +21,16 @@
     <string name="import_pages_from_pictures">"已添加“%1$s”。从图片中读取的页数：%2$d。"</string>
     <string name="import_pictures_without_text">"以下页面的图片中未找到文字：%1$s。"</string>
     <string name="import_reading_pictures">"正在读取图片中的文字：%1$d/%2$d"</string>
+    <string name="refresh_text">"刷新文字"</string>
+    <string name="refresh_text_about">"使用 Vern 的最新改进，从原始文件重新读取本书。"</string>
+    <string name="refresh_text_working">"正在重新读取文字…"</string>
+    <string name="refresh_text_ask">"使用新文字？"</string>
+    <string name="refresh_text_matched">"已匹配 %1$d 条笔记和高亮，共 %2$d 条。"</string>
+    <string name="refresh_text_unmatched">"未匹配：%1$d 条。它们会留在最近的位置。"</string>
+    <string name="refresh_text_edited">"你可能手动编辑过这些文字。这些编辑将被替换。"</string>
+    <string name="refresh_text_use">"使用"</string>
+    <string name="refresh_text_keep">"保留旧文字"</string>
+    <string name="refresh_text_same">"文字已是最新。"</string>
+    <string name="refresh_text_failed">"无法重新读取文字。没有任何更改。"</string>
+    <string name="refresh_text_done">"已使用新文字。"</string>
 </resources>

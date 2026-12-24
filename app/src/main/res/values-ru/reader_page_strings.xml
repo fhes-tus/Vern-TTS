@@ -21,4 +21,16 @@
     <string name="import_pages_from_pictures">"%1$s добавлен. Страниц, прочитанных с изображений: %2$d."</string>
     <string name="import_pictures_without_text">"На изображениях этих страниц текст не найден: %1$s."</string>
     <string name="import_reading_pictures">"Чтение текста с изображений: %1$d из %2$d"</string>
+    <string name="refresh_text">"Обновить текст"</string>
+    <string name="refresh_text_about">"Заново читает книгу из исходного файла с последними улучшениями Vern."</string>
+    <string name="refresh_text_working">"Текст читается заново…"</string>
+    <string name="refresh_text_ask">"Использовать новый текст?"</string>
+    <string name="refresh_text_matched">"Сопоставлено заметок и выделений: %1$d из %2$d."</string>
+    <string name="refresh_text_unmatched">"Не сопоставлено: %1$d. Они останутся в ближайшем месте."</string>
+    <string name="refresh_text_edited">"Возможно, вы правили этот текст вручную. Эти правки будут заменены."</string>
+    <string name="refresh_text_use">"Использовать"</string>
+    <string name="refresh_text_keep">"Оставить старый текст"</string>
+    <string name="refresh_text_same">"Текст уже обновлён."</string>
+    <string name="refresh_text_failed">"Не удалось прочитать текст заново. Ничего не изменилось."</string>
+    <string name="refresh_text_done">"Используется новый текст."</string>
 </resources>

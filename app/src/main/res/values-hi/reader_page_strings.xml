@@ -21,4 +21,16 @@
     <string name="import_pages_from_pictures">"%1$s जोड़ा गया। चित्रों से पढ़े गए पृष्ठ: %2$d।"</string>
     <string name="import_pictures_without_text">"इन पृष्ठों के चित्रों में कोई पाठ नहीं मिला: %1$s।"</string>
     <string name="import_reading_pictures">"चित्रों का पाठ पढ़ा जा रहा है: %2$d में से %1$d"</string>
+    <string name="refresh_text">"पाठ ताज़ा करें"</string>
+    <string name="refresh_text_about">"Vern के नए सुधारों के साथ इस किताब को उसकी मूल फ़ाइल से फिर पढ़ता है।"</string>
+    <string name="refresh_text_working">"पाठ फिर से पढ़ा जा रहा है…"</string>
+    <string name="refresh_text_ask">"नया पाठ इस्तेमाल करें?"</string>
+    <string name="refresh_text_matched">"%2$d में से %1$d नोट और हाइलाइट मिल गए।"</string>
+    <string name="refresh_text_unmatched">"नहीं मिले: %1$d। वे सबसे नज़दीकी जगह पर रहेंगे।"</string>
+    <string name="refresh_text_edited">"हो सकता है आपने यह पाठ हाथ से बदला हो। वे बदलाव हट जाएँगे।"</string>
+    <string name="refresh_text_use">"इस्तेमाल करें"</string>
+    <string name="refresh_text_keep">"पुराना पाठ रखें"</string>
+    <string name="refresh_text_same">"पाठ पहले से ताज़ा है।"</string>
+    <string name="refresh_text_failed">"पाठ फिर से नहीं पढ़ा जा सका। कुछ नहीं बदला गया।"</string>
+    <string name="refresh_text_done">"अब नया पाठ इस्तेमाल हो रहा है।"</string>
 </resources>

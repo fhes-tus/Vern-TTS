@@ -21,4 +21,16 @@
     <string name="import_pages_from_pictures">"%1$s was added. Pages read from pictures: %2$d."</string>
     <string name="import_pictures_without_text">"No text was found on the pictures of these pages: %1$s."</string>
     <string name="import_reading_pictures">"Reading the text on pictures: %1$d of %2$d"</string>
+    <string name="refresh_text">"Refresh text"</string>
+    <string name="refresh_text_about">"Reads this book again from its original file, with Vern’s latest improvements."</string>
+    <string name="refresh_text_working">"Reading the text again…"</string>
+    <string name="refresh_text_ask">"Use the new text?"</string>
+    <string name="refresh_text_matched">"%1$d of %2$d notes and highlights were matched."</string>
+    <string name="refresh_text_unmatched">"Not matched: %1$d. They stay at the nearest place."</string>
+    <string name="refresh_text_edited">"You may have edited this text by hand. Those edits will be replaced."</string>
+    <string name="refresh_text_use">"Use it"</string>
+    <string name="refresh_text_keep">"Keep the old text"</string>
+    <string name="refresh_text_same">"The text is already up to date."</string>
+    <string name="refresh_text_failed">"The text could not be read again. Nothing was changed."</string>
+    <string name="refresh_text_done">"The new text is in use."</string>
 </resources>

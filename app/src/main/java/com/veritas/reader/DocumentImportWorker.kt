@@ -20,7 +20,7 @@ import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.sync.Semaphore
 import kotlinx.coroutines.sync.withPermit
 
-private val importExtractionSlots = Semaphore(2)
+internal val importExtractionSlots = Semaphore(2)
 
 /** What the reader should know about an added document, or null when there is nothing to say. */
 internal fun importNote(context: Context, title: String, result: Data): String? {

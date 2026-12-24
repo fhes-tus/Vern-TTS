@@ -21,4 +21,16 @@
     <string name="import_pages_from_pictures">"%1$s을(를) 추가했습니다. 그림에서 읽은 페이지: %2$d."</string>
     <string name="import_pictures_without_text">"다음 페이지의 그림에서 텍스트를 찾지 못했습니다: %1$s."</string>
     <string name="import_reading_pictures">"그림의 텍스트를 읽는 중: %1$d/%2$d"</string>
+    <string name="refresh_text">"텍스트 새로 고침"</string>
+    <string name="refresh_text_about">"Vern의 최신 개선 사항으로 원본 파일에서 이 책을 다시 읽어 와요."</string>
+    <string name="refresh_text_working">"텍스트를 다시 읽는 중…"</string>
+    <string name="refresh_text_ask">"새 텍스트를 사용할까요?"</string>
+    <string name="refresh_text_matched">"메모와 하이라이트 %2$d개 중 %1$d개의 위치를 찾았어요."</string>
+    <string name="refresh_text_unmatched">"찾지 못함: %1$d개. 가장 가까운 위치에 남아요."</string>
+    <string name="refresh_text_edited">"이 텍스트를 직접 편집했을 수 있어요. 편집한 내용은 바뀌어요."</string>
+    <string name="refresh_text_use">"사용"</string>
+    <string name="refresh_text_keep">"이전 텍스트 유지"</string>
+    <string name="refresh_text_same">"텍스트가 이미 최신이에요."</string>
+    <string name="refresh_text_failed">"텍스트를 다시 읽을 수 없었어요. 바뀐 것은 없어요."</string>
+    <string name="refresh_text_done">"이제 새 텍스트를 사용해요."</string>
 </resources>

@@ -334,6 +334,27 @@ object DocumentExtractor {
         )
     }
 
+    /** Reads [document] again with the default choices, and of a PDF only the pages it was imported from. */
+    internal suspend fun extractAgain(context: Context, original: Uri, document: SavedDocument, previousText: String,
+        onProgress: suspend (Int, Int) -> Unit): ExtractedImport {
+        if (validateDocumentImport(context, original).format != ImportFormat.PDF)
+            return extract(context, original, document.title, foregroundBudgetMillis = null, onProgress = onProgress)
+                // The classics are kept without the legal frame around the book.
+                .let { if (document.sourceLabel == "Classic Book") it.copy(text = trimGutenbergFrame(it.text)) else it }
+        return openPdfDocument(context, original).use { pdf ->
+            val all = 1..pdf.pageCount
+            val pages = importedPages(previousText)?.let { maxOf(it.first, 1)..minOf(it.last, pdf.pageCount) }?.takeUnless { it.isEmpty() } ?: all
+            val scan = PdfFileScanner.scan(pdf.document, pages)
+            val parts = mutableListOf<String>()
+            for (batch in pages.chunked(25)) {
+                onProgress(batch.first(), pages.last)
+                parts += extractPdfChunk(context, original, pdf.document, pdf.pageCount, document.title,
+                    PdfImportOptions(startPage = batch.first(), endPage = batch.last(), includePageMarkers = true), scan = scan).text.trim()
+            }
+            ExtractedImport(document.title, parts.filter { it.isNotEmpty() }.joinToString("\n\n"), "PDF", pageCount = pdf.pageCount)
+        }
+    }
+
     private suspend fun extractImageOcr(context: Context, uri: Uri): ExtractionBody {
         val importContext = coroutineContext
         val bitmap = OcrImageLoader.load(context, uri) { importContext.ensureActive() }
