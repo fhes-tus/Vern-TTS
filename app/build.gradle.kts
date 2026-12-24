@@ -143,17 +143,17 @@ dependencies {
     // fallback and connection racing for mobile networks whose IPv6 fails (16 December 2026).
     implementation("com.squareup.okhttp3:okhttp:5.5.1")
     implementation("com.squareup.okhttp3:okhttp-dnsoverhttps:5.5.1")
-    implementation("androidx.lifecycle:lifecycle-runtime-compose:2.10.0")
-    implementation("androidx.lifecycle:lifecycle-viewmodel-compose:2.10.0")
+    implementation("androidx.lifecycle:lifecycle-runtime-compose:2.11.1")
+    implementation("androidx.lifecycle:lifecycle-viewmodel-compose:2.11.1")
     implementation("androidx.compose.ui:ui")
     implementation("androidx.compose.ui:ui-tooling-preview")
     implementation("androidx.compose.material3:material3")
     // Used extended icons are copied unchanged under src/main/java/androidx/compose/material/icons.
     // Core retains Icons, ImageVector helpers and the standard small icon set.
     implementation("androidx.compose.material:material-icons-core")
-    implementation("androidx.core:core-ktx:1.18.0")
+    implementation("androidx.core:core-ktx:1.20.0")
     implementation("androidx.palette:palette-ktx:1.1.0")
-    implementation("androidx.appcompat:appcompat:1.7.1")
+    implementation("androidx.appcompat:appcompat:1.8.0")
     implementation("androidx.media3:media3-session:1.10.1")
     implementation("androidx.pdf:pdf-viewer-fragment:1.0.0-alpha18")
     implementation("com.tom-roush:pdfbox-android:2.0.27.0")
