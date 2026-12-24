@@ -990,7 +990,7 @@ fun String.smartFormatPdfContent(): String {
 
         // Only convert to heading if it is an explicit chapter/section label,
         // or an isolated all-caps header surrounded by blank lines. Never convert normal lines based on title-casing words.
-        val isIsolatedHeader = prevLine.isEmpty() && nextLine.isEmpty() && trimmed.length in 4..45 &&
+        val isIsolatedHeader = !PdfTextCleaner.isLineToFillIn(trimmed) && prevLine.isEmpty() && nextLine.isEmpty() && trimmed.length in 4..45 &&
             trimmed.filter { it.isLetter() }.length >= 4 && trimmed.filter { it.isLetter() }.all { it.isUpperCase() } &&
             !trimmed.endsWith(".") && !trimmed.endsWith(",") && !trimmed.endsWith(";")
 

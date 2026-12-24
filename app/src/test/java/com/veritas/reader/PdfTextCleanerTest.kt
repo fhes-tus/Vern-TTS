@@ -5,6 +5,13 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class PdfTextCleanerTest {
+    @Test fun aLineToFillInIsNoHeading() {
+        val form = PdfTextCleaner.cleanPages(listOf("NAME : ……………………………\n\nSCHOOL : ..........................\n\nNUMBER : ____________\n\nABOUT THE COURSE")).text
+        assertFalse(form, "# NAME" in form || "# SCHOOL" in form || "# NUMBER" in form)
+        assertTrue(form, "# ABOUT THE COURSE" in form)
+        assertFalse("## SCHOOL" in "SCHOOL : ......................".smartFormatPdfContent())
+    }
+
     @Test fun wordSpacingDotsAreRepairedWithoutDeletingRealPunctuationOrLinks() {
         val original = """inTRODUcTiOn:
             |

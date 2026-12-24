@@ -44,7 +44,10 @@ internal data class PdfPageProbe(
     val lines: List<PositionedPdfLine>,
     val segments: List<PositionedPdfSegment>,
     val narrowColumns: PdfColumnLayout? = null,
-    val narrowCrossingLines: Set<Int> = emptySet()
+    val narrowCrossingLines: Set<Int> = emptySet(),
+    /** The direction the page's text runs in, when some of it runs another way; and that other text, line by line. */
+    val direction: Float? = null,
+    val turnedLines: List<String> = emptyList()
 )
 
 internal data class PdfColumnLayout(
@@ -56,7 +59,10 @@ internal data class PdfColumnLayout(
     val rowBreaks: List<Pair<Float, Float>> = emptyList()
 )
 
-internal class PdfLayoutProbeStripper(private val excluded: List<PdfCalloutBox> = emptyList()) : PDFTextStripper() {
+internal class PdfLayoutProbeStripper(
+    private val excluded: List<PdfCalloutBox> = emptyList(),
+    private val direction: Float? = null
+) : PDFTextStripper() {
     val positionedLines = mutableListOf<PositionedPdfLine>()
     val positionedSegments = mutableListOf<PositionedPdfSegment>()
 
@@ -67,10 +73,30 @@ internal class PdfLayoutProbeStripper(private val excluded: List<PdfCalloutBox> 
     }
 
     private val glyphs = mutableListOf<TextPosition>()
+    private val turned = mutableListOf<TextPosition>()
 
     override fun processTextPosition(text: TextPosition) {
-        if (excluded.none { it.contains(text) }) super.processTextPosition(text)
+        if (direction != null && text.dir != direction) turned.add(text)
+        else if (excluded.none { it.contains(text) }) super.processTextPosition(text)
     }
+
+    /** The direction of nearly all the text, or null when it all runs one way or no way is the usual one. */
+    private fun mainDirection(): Float? {
+        val directions = glyphs.filter { it.unicode.isNotBlank() }.groupingBy { it.dir }.eachCount()
+        val (main, count) = directions.maxByOrNull { it.value } ?: return null
+        return main.takeIf { directions.size > 1 && count >= directions.values.sum() * .8f }
+    }
+
+    private fun turnedLines(): List<String> = turned.groupBy { it.dir to it.yDirAdj.roundToInt() }.values.map { line ->
+        val ordered = line.sortedBy { it.xDirAdj }
+        buildString {
+            ordered.forEachIndexed { index, glyph ->
+                val previous = ordered.getOrNull(index - 1)
+                if (previous != null && glyph.xDirAdj - (previous.xDirAdj + previous.widthDirAdj) > maxOf(1f, glyph.widthOfSpace * .5f)) append(' ')
+                append(glyph.unicode)
+            }
+        }.replace(Regex("\\s+"), " ").trim()
+    }.filter { it.isNotBlank() }
 
     override fun writeString(text: String, textPositions: MutableList<TextPosition>) {
         glyphs.addAll(textPositions)
@@ -123,7 +149,7 @@ internal class PdfLayoutProbeStripper(private val excluded: List<PdfCalloutBox> 
             }
             for (index in 1 until ordered.size) {
                 val previous = ordered[index - 1]
-                if (ordered[index].x - (previous.x + previous.width) > gapThreshold) {
+                if (ordered[index].x - (previous.x + previous.width) > gapThreshold || captionMeetsText(ordered, index)) {
                     addSegment(index)
                     start = index
                 }
@@ -134,13 +160,29 @@ internal class PdfLayoutProbeStripper(private val excluded: List<PdfCalloutBox> 
         return orderedRows
     }
 
+    /**
+     * A caption can stand closer to the text beside it than two columns do. It is set in another type, and the lines above
+     * show where the text beside the picture begins or ends.
+     */
+    private fun captionMeetsText(row: List<TextPosition>, index: Int): Boolean {
+        val next = row[index].takeIf { it.unicode.isNotBlank() } ?: return false
+        val before = row.subList(0, index).lastOrNull { it.unicode.isNotBlank() } ?: return false
+        val end = before.x + before.width
+        if (next.x - end < 2f || (next.font?.name == before.font?.name && abs(next.fontSizeInPt - before.fontSizeInPt) < .5f)) return false
+        val recent = positionedSegments.takeLast(12).filter { it.glyphCount >= 12 }
+        return recent.count { abs(it.maxX - end) <= 4f } >= 3 || recent.count { abs(it.minX - next.x) <= 1.5f } >= 3
+    }
+
     companion object {
         fun extract(document: PDDocument, pageNumber: Int, excluded: List<PdfCalloutBox> = emptyList()): PdfPageProbe {
-            val stripper = PdfLayoutProbeStripper(excluded).apply {
+            fun read(direction: Float?) = PdfLayoutProbeStripper(excluded, direction).apply {
                 startPage = pageNumber
                 endPage = pageNumber
-            }
-            val plainText = stripper.getText(document)
+            }.let { it to it.getText(document) }
+            var (stripper, plainText) = read(null)
+            // Text up the side of the page cuts across every line beside it, so it is read by itself.
+            val direction = stripper.mainDirection()
+            if (direction != null) read(direction).let { stripper = it.first; plainText = it.second }
             val rows = stripper.buildGeometry()
             val page = document.getPage(pageNumber - 1)
             val box = page.cropBox
@@ -153,7 +195,9 @@ internal class PdfLayoutProbeStripper(private val excluded: List<PdfCalloutBox> 
                 lines = stripper.positionedLines.toList(),
                 segments = stripper.positionedSegments.toList(),
                 narrowColumns = narrow?.first,
-                narrowCrossingLines = narrow?.second.orEmpty()
+                narrowCrossingLines = narrow?.second.orEmpty(),
+                direction = direction,
+                turnedLines = stripper.turnedLines()
             )
         }
 
@@ -248,6 +292,10 @@ internal object PdfPageTextExtractor {
     fun extractPage(document: PDDocument, pageNumber: Int): String {
         val page = document.getPage((pageNumber - 1).coerceAtLeast(0))
         val originalProbe = PdfLayoutProbeStripper.extract(document, pageNumber)
+        return (listOf(extractBody(document, page, pageNumber, originalProbe)) + originalProbe.turnedLines).filter { it.isNotBlank() }.joinToString("\n\n")
+    }
+
+    private fun extractBody(document: PDDocument, page: PDPage, pageNumber: Int, originalProbe: PdfPageProbe): String {
 
         val box = page.cropBox ?: page.mediaBox
         val sideways = ((page.rotation % 360) + 360) % 360 in listOf(90, 270)
@@ -255,7 +303,10 @@ internal object PdfPageTextExtractor {
         val pageHeight = if (box != null) (if (sideways) box.width else box.height).coerceAtLeast(1f) else 800f
 
         val rules = if (originalProbe.lines.isEmpty()) null else PdfRuledTableExtractor.readRules(page)
-        val detected = rules?.let { PdfCalloutExtractor.detect(originalProbe, it, pageWidth, pageHeight) }.orEmpty()
+        val boxes = rules?.let { PdfCalloutExtractor.detect(originalProbe, it, pageWidth, pageHeight) }.orEmpty()
+        val detected = boxes + PdfCalloutExtractor.captions(originalProbe, detectColumns(originalProbe, page)?.splitX).filter { caption ->
+            boxes.none { caption.left < it.right && it.left < caption.right && caption.top < it.bottom && it.top < caption.bottom }
+        }
         val calloutText = if (detected.isEmpty()) null else PdfCalloutExtractor.read(page, detected)
         val bodyProbe = calloutText?.let { texts ->
             PdfLayoutProbeStripper.extract(document, pageNumber, detected).takeIf {
@@ -272,17 +323,18 @@ internal object PdfPageTextExtractor {
         }
         val body = if (!tableFormattedText.isNullOrBlank()) tableFormattedText else if (layout == null) {
             if (underlines.isEmpty() && callouts.isEmpty()) probe.plainText else {
-                val stripper = PdfProseStripper(underlines, callouts)
+                val stripper = PdfProseStripper(underlines, callouts, probe.direction)
                 stripper.addRegion("body", RectF(0f, 0f, pageWidth, pageHeight))
                 stripper.extractRegions(page)
                 cleanRegionText(stripper.getTextForRegion("body")).ifBlank { probe.plainText }
             }
         } else {
-            extractColumnPage(page, layout, underlines, callouts).ifBlank { probe.plainText }
+            extractColumnPage(page, layout, underlines, callouts, probe.direction).ifBlank { probe.plainText }
         }
         if (callouts.isEmpty()) return body
         val passages = callouts.zip(requireNotNull(calloutText)).map { (callout, text) ->
-            val anchor = probe.lines.lastOrNull { it.y in callout.top..callout.bottom }?.text.orEmpty()
+            val beside = probe.lines.lastOrNull { it.y in callout.top..callout.bottom }
+            val anchor = beside?.segments?.minByOrNull { maxOf(it.minX - callout.right, callout.left - it.maxX) }?.text ?: beside?.text.orEmpty()
             anchor to cleanRegionText(text)
         }
         return PdfCalloutExtractor.place(body, passages)
@@ -356,8 +408,8 @@ internal object PdfPageTextExtractor {
     }
 
     private fun extractColumnPage(page: PDPage, layout: PdfColumnLayout, underlines: List<PdfRuledTableExtractor.Rule>,
-        callouts: List<PdfCalloutBox>): String {
-        val stripper = PdfProseStripper(underlines, callouts)
+        callouts: List<PdfCalloutBox>, direction: Float?): String {
+        val stripper = PdfProseStripper(underlines, callouts, direction)
 
         val top = RectF(0f, 0f, layout.pageWidth, layout.columnTopY)
         if (top.height() > 4f) stripper.addRegion("top", top)
@@ -462,11 +514,13 @@ internal object PdfPageTextExtractor {
     private val underlineEndSpace = Regex("[ \\t]+(?=</u>$)")
     private val pdfBulletStart = Regex("^( *)(?:●|‣|▪)(?=\\s|\\p{L})")
     private val compactListStart = Regex("^( *[•]| *[0-9]{1,3}[.)])(?=\\p{Lu})")
+    private val itemStart = Regex("^\\s*(?:[•◦▪‣●➢➤✓\uF0B7\uF0A7\uF0D8]|\\p{N}{1,3}[.)](?!\\p{N}))")
     private val paragraphLabel = Regex("""^\p{Lu}[\p{Lu}\p{M} ’'–-]{2,58}:\s""")
 
     private class PdfProseStripper(
         private val rules: List<PdfRuledTableExtractor.Rule>,
-        private val excluded: List<PdfCalloutBox>
+        private val excluded: List<PdfCalloutBox>,
+        private val direction: Float?
     ) : PDFTextStripperByArea() {
         private var regionWriter: java.io.Writer? = null
         private var leftMargin = 0f
@@ -474,6 +528,8 @@ internal object PdfPageTextExtractor {
         private var pitch = 12f
         private var lineBottom = Float.NaN
         private var lineRight = 0f
+        /** Where the list item being read began: lines set further in than this hang under it and start no paragraph. */
+        private var itemLeft = Float.MAX_VALUE
         private var newLine = true
 
         init {
@@ -482,7 +538,7 @@ internal object PdfPageTextExtractor {
         }
 
         override fun processTextPosition(text: TextPosition) {
-            if (excluded.none { it.contains(text) }) super.processTextPosition(text)
+            if ((direction == null || text.dir == direction) && excluded.none { it.contains(text) }) super.processTextPosition(text)
         }
 
         override fun writeString(text: String, textPositions: MutableList<TextPosition>) {
@@ -505,6 +561,7 @@ internal object PdfPageTextExtractor {
                 val distances = baselines.zipWithNext { a, b -> b - a }.sorted()
                 pitch = distances.getOrNull(distances.size / 2)?.coerceAtLeast(7f) ?: 12f
                 lineBottom = Float.NaN
+                itemLeft = Float.MAX_VALUE
                 newLine = true
             }
             val right = glyphs.maxOf { it.x + it.width }
@@ -512,11 +569,13 @@ internal object PdfPageTextExtractor {
             if (newLine) {
                 val indent = left - leftMargin
                 val previousWasShort = lineRight < rightMargin - maxOf(15f, (rightMargin - leftMargin) * .1f)
+                val startsItem = itemStart.containsMatchIn(text)
                 val newParagraph = lineBottom.isNaN() || baseline - lineBottom > pitch * 1.43f ||
-                    (indent in 7f..36f && previousWasShort)
+                    (indent in 7f..36f && previousWasShort && (left <= itemLeft + 4f || startsItem))
                 if (!lineBottom.isNaN()) output.write(if (newParagraph) "\n\n" else "\n")
                 if (newParagraph && indent in 7f..36f) output.write(" ".repeat((indent / 4f).roundToInt()))
                 lineBottom = baseline
+                if (startsItem) itemLeft = left else if (left <= itemLeft + 4f) itemLeft = Float.MAX_VALUE
                 lineRight = right
                 newLine = false
             } else {

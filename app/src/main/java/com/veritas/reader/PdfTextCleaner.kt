@@ -22,6 +22,8 @@ object PdfTextCleaner {
     private val STANDALONE_PAGE_NUMBER_REGEX = Regex("""^[-–—]?\s*\d{1,4}\s*[-–—]?$""")
     private val STANDALONE_PAGE_WORD_REGEX = Regex("""^(page|p\.)\s*\d{1,4}(\s*(of|/)\s*\d{1,4})?$""", RegexOption.IGNORE_CASE)
 
+    private val LINE_TO_FILL_IN = Regex("\\.{4,}|…{2,}|_{4,}|(?:\\. ){4,}")
+
     private val RUNNING_PROSE_VERBS = setOf(
         "describes", "explores", "examines", "focuses", "covers", "discusses",
         "presents", "analyzes", "reviews", "addresses", "investigates",
@@ -344,7 +346,7 @@ object PdfTextCleaner {
         if (trimmed.length > 90 || trimmed.isEmpty()) return false
         if (trimmed.startsWith("[[VERITAS_") || trimmed.contains("VERITAS_PAGE", ignoreCase = true) || trimmed.contains("veritas page", ignoreCase = true)) return false
         if (trimmed.startsWith("#")) return true
-        if (looksLikeTableOfContentsRow(trimmed)) return false
+        if (looksLikeTableOfContentsRow(trimmed) || isLineToFillIn(trimmed)) return false
 
         // Check whether next line starts with lowercase (sentence continues across wrapped line)
         val nextTrimmed = nextLine?.trim().orEmpty()
@@ -381,6 +383,9 @@ object PdfTextCleaner {
         if (isTitleCasedSubheading(trimmed)) return true
         return false
     }
+
+    /** "NAME: ........" or "SCHOOL: ______": a form's line, not a title. */
+    internal fun isLineToFillIn(line: String): Boolean = LINE_TO_FILL_IN.containsMatchIn(line)
 
     private fun isStructuralChapterHeading(trimmed: String): Boolean {
         if (!EXPLICIT_CHAPTER_REGEX.matches(trimmed)) return false
