@@ -2290,6 +2290,20 @@ From `UI reworks/` screenshots and the owner's notes. Library voice-picker style
 - PC: the related unit tests pass (`.artifacts/t.sh`), `:app:assembleDebug` passes. The full unit suite was not run.
 - Not checked: how any voice sounds, Lite and Kitten on the phone, Listen in the dictionary, books with real notes, Scrolling layout by hand, light theme, right-to-left, TalkBack.
 
+### Same day: Refresh text, pictures on the Read page, Original View and the dictionary (the plans' remaining parts, not tried on a phone)
+
+- Refresh text: a book's details can read its text from the stored file again; notes, highlights and the reading place are matched to the new sentences, and the old text can be kept.
+- Read page: pictures keep their shape and open full size; all pictures and drawn charts of a PDF page; words in pictures are read aloud, found by search and can be added to the page.
+- Original View: Word, PowerPoint (old and new), EPUB and text files are shown as real pages in a WebView without internet, with the sentence being read marked, selection, links, steps and speaker notes. The simple view stands in when Android System WebView is missing or older than 98, or a file cannot be drawn. The renderer is built by `tools/original-view`.
+- Dictionary: Open English WordNet 2026 (127,365 headwords, 107,535 meanings) with pronunciations; an installed 2025 pack keeps working until the new one is complete. 96 grammar words with meanings written for Vern (`grammar_words.json`).
+- `.github/dependabot.yml` and `docs/parts-to-check.md` watch for updates; Dependabot starts once the file is on `main`.
+- Failures on the way, all fixed: a page that repeats a short sentence started at the wrong sentence; `<title/>` in XHTML read as HTML hid the chapter; the share of meanings for long words counted wrongly; missing imports.
+- Windows, Android Studio1 JBR: the full unit suite `:app:testDebugUnitTest` passes (1,302 tests). `:app:assembleDebug :app:assembleDebugAndroidTest -PdebugApplicationIdSuffix=.checks` passes. The whole 2026 archive was read by `WordNetJson` in a temporary JVM test (5.4 s), and its tables were built with Python's SQLite: 24.5 MB, lookups under 2 ms.
+- Chrome 159 on the PC: `node --test` in `tools/original-view` 16/16; 58 of 60 Word files, 19 PowerPoint files and 8 of 9 old ones drawn, two books shown chapter by chapter.
+- Not checked: anything of this on a phone (speed, memory, selection, page curl, tones, TalkBack, right-to-left), WebView versions other than Chrome 159, the dictionary update on a real 2025 pack, its time and the space it needs. New device tests were compiled, not run: `OriginalRendererProofTest`, `OfflineDictionaryInstrumentedTest`.
+- Release for the owner (`:app:assembleRelease`, 18 min 4 s, no lint): 74.2 MB, not installed by me. The owner's phone found the crash below in it.
+- Chromium 98, the oldest WebView accepted: the renderer's checks pass.
+
 ### Same day: tables on the Read page (branch `read-tables`, PC only)
 
 - "Open original" on every table card shows that table in the document view or the PDF viewer. Back returns to the same place; the reader stays loaded under the document view. Hidden when the book has no original.
@@ -2300,3 +2314,12 @@ From `UI reworks/` screenshots and the owner's notes. Library voice-picker style
 - Windows, Android Studio1 JBR: the new tests failed first, then passed. `:app:testDebugUnitTest`: 1337 tests, 0 failed. `:app:assembleDebug :app:assembleDebugAndroidTest -PdebugApplicationIdSuffix=.checks` passes, signed with this PC's Android debug key because this worktree has no release key.
 - Drawn on the PC with Robolectric at 360 dp and looked at: the card in English, German, Russian at 1.5 times the text size and Arabic, light, dark and aged paper by day and night, and one whole visit from a table to its original and back. The new page curl test and the test of the stored layouts also passed there; that is not a phone.
 - Not checked: anything on a phone, the PDF viewer opened from a table, TalkBack, real documents, speed with very long tables.
+
+### Same day: dark tones of the original views, and a crash in Word files (PC only)
+
+- Crash reported by the owner (Vern 3.2.0, mock release of the same day): "A WebView method was called on thread 'DefaultDispatcher-worker-10'". A Word sentence that runs over a page end asked for the words of the next page from a background thread. `OriginalRenderer.page` and `words` now go to the main thread themselves. Device test `wordsAndPagesMayBeAskedForFromAnyThread`: compiled, not run.
+- Dark tones no longer invert pictures (`DarkPage.kt`): the paper goes dark, the text light, colours keep their hue, pictures keep their colours a little dimmer, dark pages stay as they are. A scanned page of paper is still turned dark; a photo that fills a page is not. Word and PowerPoint pages report where their pictures are (`tools/original-view/picture-places.js`), PDF pages are read by `PdfPicturePlaces`, and the PDF viewer is drawn twice (`PdfPaperLayout`).
+- Failure on the way: one new test cut a number off where it should round; the test was wrong.
+- Windows, everything of the day joined: `:app:testDebugUnitTest` 1,348 tests, 0 failed. The device tests compile.
+- Chrome 159 on the PC: picture places right on real Word and PowerPoint files; a copy of the colour rules in Python looked right on 19 real slides and pages.
+- Not checked: the PDF viewer's drawing and `PdfPicturePlaces` (need a phone: `theDarkToneKnowsWherePicturesAre`), smoothness while scrolling and zooming, and whether a page is seen turned for a moment before its pictures are known.
