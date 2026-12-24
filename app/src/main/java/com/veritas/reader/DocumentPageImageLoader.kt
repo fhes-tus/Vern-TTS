@@ -98,7 +98,7 @@ internal object DocumentPageImageLoader {
             val across = minOf(screen.widthPixels, screen.heightPixels).coerceAtMost(if (AppMemory.lowRam) 720 else 1440)
             val media = withPictures(context, repository, documentId, pageNumber,
                 files = { sources -> DocumentPageMedia(sources.map { source -> picture(source) { width, height -> DecodeSize.toFit(width, height, across, maxOf(screen.widthPixels, screen.heightPixels) * 2 / 3) } }) },
-                pdf = { document, page -> PdfIllustrationExtractor.extract(document, page, across).let { found ->
+                pdf = { document, page, uri -> PdfIllustrationExtractor.extract(document, page, across) { cutOut(context, uri, page, it, across) }.let { found ->
                     DocumentPageMedia(found.map { PagePicture(it.bitmap, it.width, it.height, "") }, found.map { it.followingText })
                 } }) ?: DocumentPageMedia(emptyList())
             media.also { bitmapCache.put(key, it) }
@@ -111,13 +111,16 @@ internal object DocumentPageImageLoader {
         loaderMutex.withLock {
             withPictures(context, repository, documentId, pageNumber,
                 files = { sources -> sources.getOrNull(index)?.let { source -> picture(source) { width, height -> DecodeSize.within(width, height, maxPixels) }.bitmap } },
-                pdf = { document, page -> PdfIllustrationExtractor.extract(document, page, kotlin.math.sqrt(maxPixels.toDouble()).toInt().coerceAtMost(2_000), only = index).firstOrNull()?.bitmap })
+                pdf = { document, page, uri -> 
+                    val longest = kotlin.math.sqrt(maxPixels.toDouble()).toInt().coerceAtMost(2_000)
+                    PdfIllustrationExtractor.extract(document, page, longest, only = index) { cutOut(context, uri, page, it, longest) }.firstOrNull()?.bitmap
+                })
         }
     }
 
     /** The pictures of a page: from an opened PDF with [pdf], from any other file with [files]. Null when the file cannot be read. Call it under [loaderMutex]. */
     private suspend fun <T> withPictures(context: Context, repository: DocumentRepository, documentId: String, pageNumber: Int,
-        files: (List<PageSource>) -> T, pdf: suspend (com.tom_roush.pdfbox.pdmodel.PDDocument, Int) -> T): T? {
+        files: (List<PageSource>) -> T, pdf: suspend (com.tom_roush.pdfbox.pdmodel.PDDocument, Int, android.net.Uri) -> T): T? {
             if (clearParsedPdf.getAndSet(false)) parsedPdfCache.evictAll()
             val docInfo = docInfoCache.get(documentId) ?: run {
                 val savedDoc = repository.findDocument(documentId) ?: return null
@@ -183,7 +186,7 @@ internal object DocumentPageImageLoader {
                     }
                     doc?.let { pdDoc ->
                         val pageIdx = (pageNumber - 1).coerceIn(0, pdDoc.numberOfPages - 1)
-                        pdf(pdDoc, pageIdx + 1)
+                        pdf(pdDoc, pageIdx + 1, originalUri)
                     }
                 }
                 isPresentation -> {
@@ -204,6 +207,22 @@ internal object DocumentPageImageLoader {
             return null
         }
     }
+
+    /** The part [box] of a PDF page, drawn [longest] pixels long. */
+    private fun cutOut(context: Context, uri: android.net.Uri, page: Int, figure: PdfLineBox, longest: Int): Bitmap? = runCatching {
+        // The boxes of letters are a little smaller than the letters.
+        val box = PdfLineBox(figure.left - 4f, figure.top - 4f, figure.right + 4f, figure.bottom + 4f)
+        context.contentResolver.openFileDescriptor(uri, "r")!!.use { file ->
+            android.graphics.pdf.PdfRenderer(file).use { renderer -> renderer.openPage(page - 1).use { source ->
+                val scale = longest / maxOf(box.right - box.left, box.bottom - box.top)
+                val bitmap = Bitmap.createBitmap(((box.right - box.left) * scale).toInt().coerceAtLeast(1), ((box.bottom - box.top) * scale).toInt().coerceAtLeast(1), Bitmap.Config.ARGB_8888)
+                bitmap.eraseColor(android.graphics.Color.WHITE)
+                source.render(bitmap, null, android.graphics.Matrix().apply { setTranslate(-box.left, -box.top); postScale(scale, scale) }, android.graphics.pdf.PdfRenderer.Page.RENDER_MODE_FOR_DISPLAY)
+                bitmap.setHasAlpha(false)
+                bitmap
+            } }
+        }
+    }.getOrNull()
 
     private val drawings = setOf("emf", "wmf", "emz", "wmz", "svg", "svgz")
 

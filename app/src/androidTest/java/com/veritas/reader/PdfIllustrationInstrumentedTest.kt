@@ -12,6 +12,40 @@ import org.junit.Assert.*
 import org.junit.Test
 
 class PdfIllustrationInstrumentedTest {
+    @Test fun allPicturesOfAPageAreFoundAndALargeOneIsMadeSmaller() {
+        PDFBoxResourceLoader.init(InstrumentationRegistry.getInstrumentation().targetContext)
+        PDDocument().use { document ->
+            val page = PDPage().also(document::addPage)
+            fun picture(width: Int, height: Int) = Bitmap.createBitmap(width, height, Bitmap.Config.RGB_565).let { bitmap ->
+                bitmap.eraseColor(android.graphics.Color.BLUE)
+                com.tom_roush.pdfbox.pdmodel.graphics.image.JPEGFactory.createFromImage(document, bitmap).also { bitmap.recycle() }
+            }
+            PDPageContentStream(document, page).use { stream ->
+                repeat(4) { stream.drawImage(picture(120, 120), 60f + it * 120f, 600f, 100f, 100f) }
+                stream.drawImage(picture(6000, 4000), 60f, 200f, 300f, 200f)
+            }
+            val found = PdfIllustrationExtractor.extract(document, 1)
+            assertEquals(5, found.size)
+            assertEquals(6000 to 4000, found.last().width to found.last().height)
+            assertTrue(found.last().bitmap.width in 600..720)
+            assertEquals(6000, PdfIllustrationExtractor.extract(document, 1, 2_000, only = 4).single().width)
+        }
+    }
+
+    @Test fun aChartDrawnWithLinesIsOnePictureOfItsPartOfThePage() {
+        PDFBoxResourceLoader.init(InstrumentationRegistry.getInstrumentation().targetContext)
+        PDDocument().use { document ->
+            val page = PDPage().also(document::addPage)
+            PDPageContentStream(document, page).use { stream ->
+                repeat(40) { stream.moveTo(100f + it * 10f, 400f); stream.lineTo(108f + it * 10f, 400f + (it * 37) % 200); stream.stroke() }
+            }
+            val asked = mutableListOf<PdfLineBox>()
+            val found = PdfIllustrationExtractor.extract(document, 1) { box -> asked += box; Bitmap.createBitmap(10, 10, Bitmap.Config.RGB_565) }
+            assertEquals(1, found.size)
+            assertEquals(100f, asked.single().left, 2f); assertEquals(792f - 400f, asked.single().bottom, 2f)
+        }
+    }
+
     @Test fun drawnImageUsesItsFollowingSentenceAsInlineAnchor() {
         PDFBoxResourceLoader.init(InstrumentationRegistry.getInstrumentation().targetContext)
         PDDocument().use { document ->

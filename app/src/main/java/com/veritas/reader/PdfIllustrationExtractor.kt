@@ -38,7 +38,13 @@ internal class PdfIllustrationExtractor(private val sourcePage: PDPage, private 
         if (found++ != (only ?: found - 1)) return
         val step = (maxOf(image.width, image.height) + longest - 1) / longest
         val bitmap = image.getImage(null, step.coerceAtLeast(1)) ?: return
-        val following = if (sourcePage.rotation == 0 && bottom < box.height - 12f) {
+        illustrations.add(PdfIllustration(bitmap, followingText(left, right, bottom), image.width, image.height))
+    }
+
+    /** The first line below, in the same column. */
+    private fun followingText(left: Float, right: Float, bottom: Float): String? {
+        val box = sourcePage.cropBox
+        return if (sourcePage.rotation == 0 && bottom < box.height - 12f) {
             val columns = this.columns
             val center = (left + right) / 2f
             val regionLeft = if (columns != null && center >= columns.splitX) columns.splitX else 0f
@@ -50,34 +56,67 @@ internal class PdfIllustrationExtractor(private val sourcePage: PDPage, private 
             stripper.extractRegions(sourcePage)
             stripper.getTextForRegion("after").lineSequence().map { it.trim() }.firstOrNull { it.length >= 12 }
         } else null
-        illustrations.add(PdfIllustration(bitmap, following, image.width, image.height))
     }
-    override fun appendRectangle(p0: PointF, p1: PointF, p2: PointF, p3: PointF) { point = p0 }
-    override fun clip(windingRule: Path.FillType) {}
-    override fun moveTo(x: Float, y: Float) { point = PointF(x, y) }
-    override fun lineTo(x: Float, y: Float) { point = PointF(x, y) }
-    override fun curveTo(x1: Float, y1: Float, x2: Float, y2: Float, x3: Float, y3: Float) { point = PointF(x3, y3) }
+
+    /** What is drawn with lines, not stored as a picture: [draw] cuts it out of the page. */
+    private fun addDrawnFigures(words: List<PdfLineBox>, draw: (PdfLineBox) -> Bitmap?) {
+        for (figure in PdfDrawnFigures.find(ink, words, sourcePage.cropBox.width, sourcePage.cropBox.height)) {
+            if (found >= MOST) return
+            if (found++ != (only ?: found - 1)) continue
+            val bitmap = draw(figure) ?: continue
+            illustrations.add(PdfIllustration(bitmap, followingText(figure.left, figure.right, figure.bottom),
+                ((figure.right - figure.left) * 2).toInt(), ((figure.bottom - figure.top) * 2).toInt()))
+        }
+    }
+
+    private val ink = mutableListOf<InkBox>()
+    private var left = Float.MAX_VALUE; private var low = Float.MAX_VALUE; private var right = -Float.MAX_VALUE; private var high = -Float.MAX_VALUE
+    private var ruled = true
+    private var start = PointF()
+    private fun reach(x: Float, y: Float) { left = minOf(left, x); right = maxOf(right, x); low = minOf(low, y); high = maxOf(high, y); point = PointF(x, y) }
+    private fun forget() {
+        if (clips && right >= left) graphicsState.intersectClippingPath(Path().apply { addRect(left, low, right, high, Path.Direction.CW) })
+        clips = false; left = Float.MAX_VALUE; low = Float.MAX_VALUE; right = -Float.MAX_VALUE; high = -Float.MAX_VALUE; ruled = true
+    }
+    private var clips = false
+    private fun drawn() {
+        val box = sourcePage.cropBox
+        // What a chart draws outside its window is not seen.
+        val seen = graphicsState.currentClippingPath.bounds
+        left = maxOf(left, seen.left.toFloat()); right = minOf(right, seen.right.toFloat())
+        low = maxOf(low, seen.top.toFloat()); high = minOf(high, seen.bottom.toFloat())
+        if (right >= left && high >= low && ink.size < MOST_PATHS) ink.add(InkBox(left - box.lowerLeftX, box.upperRightY - high, right - box.lowerLeftX, box.upperRightY - low, ruled))
+        forget()
+    }
+    override fun appendRectangle(p0: PointF, p1: PointF, p2: PointF, p3: PointF) { for (p in listOf(p1, p2, p3, p0)) reach(p.x, p.y); start = p0 }
+    override fun clip(windingRule: Path.FillType) { clips = true }
+    override fun moveTo(x: Float, y: Float) { reach(x, y); start = PointF(x, y) }
+    override fun lineTo(x: Float, y: Float) { if (kotlin.math.abs(x - point.x) > .5f && kotlin.math.abs(y - point.y) > .5f) ruled = false; reach(x, y) }
+    override fun curveTo(x1: Float, y1: Float, x2: Float, y2: Float, x3: Float, y3: Float) { ruled = false; reach(x1, y1); reach(x2, y2); reach(x3, y3) }
     override fun getCurrentPoint(): PointF = point
-    override fun closePath() {}
-    override fun endPath() {}
-    override fun strokePath() {}
-    override fun fillPath(windingRule: Path.FillType) {}
-    override fun fillAndStrokePath(windingRule: Path.FillType) {}
+    override fun closePath() { point = start }
+    override fun endPath() = forget()
+    override fun strokePath() = drawn()
+    override fun fillPath(windingRule: Path.FillType) = drawn()
+    override fun fillAndStrokePath(windingRule: Path.FillType) = drawn()
     override fun shadingFill(shadingName: COSName) {}
 
     companion object {
         private const val MOST = 12
+        private const val MOST_PATHS = 50_000
 
-        /** The pictures of a page, at most [longest] pixels long, or only picture [only] of them. */
-        fun extract(document: PDDocument, pageNumber: Int, longest: Int = 720, only: Int? = null): List<PdfIllustration> {
+        /** The pictures of a page, at most [longest] pixels long, or only picture [only] of them. Drawn figures come last, when [draw] can cut them out. */
+        fun extract(document: PDDocument, pageNumber: Int, longest: Int = 720, only: Int? = null, draw: ((PdfLineBox) -> Bitmap?)? = null): List<PdfIllustration> {
             val page = document.getPage(pageNumber - 1)
             val box = page.cropBox
+            val probe by lazy { PdfLayoutProbeStripper.extract(document, pageNumber) }
             return PdfIllustrationExtractor(page, longest, only) {
-                if (page.rotation == 0) {
-                    val probe = PdfLayoutProbeStripper.extract(document, pageNumber)
-                    PdfColumnDetector.detect(probe.segments, box.width, box.height)
-                } else null
-            }.apply { processPage(page) }.illustrations
+                if (page.rotation == 0) PdfColumnDetector.detect(probe.segments, box.width, box.height) else null
+            }.apply {
+                processPage(page)
+                if (draw != null && page.rotation == 0 && ink.size >= 20)
+                    addDrawnFigures(probe.segments.map { PdfLineBox(it.minX, it.y - it.height * 1.2f, it.maxX, it.y + it.height * .3f) }, draw)
+            }.illustrations
         }
     }
 }
