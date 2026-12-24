@@ -98,7 +98,8 @@ internal fun pictureDescription(own: String, following: String?): String? {
  */
 @Composable
 internal fun ReaderPicture(picture: PagePicture?, number: Int, total: Int, caption: String?, darkPaper: Boolean,
-    loadFull: suspend () -> Bitmap?, onOpenOriginal: () -> Unit, onTap: (() -> Unit)? = null) {
+    loadFull: suspend () -> Bitmap?, onOpenOriginal: () -> Unit, onTap: (() -> Unit)? = null,
+    ink: Color = MaterialTheme.colorScheme.onSurfaceVariant, accent: Color = MaterialTheme.colorScheme.primary) {
     val description = pictureDescription(picture?.description.orEmpty(), caption) ?: menuString(R.string.picture_number, number, maxOf(number, total))
     var expanded by remember { mutableStateOf(false) }
     val bitmap = picture?.bitmap
@@ -117,8 +118,8 @@ internal fun ReaderPicture(picture: PagePicture?, number: Int, total: Int, capti
                 null -> description
                 PictureProblem.NOT_DRAWABLE -> menuString(R.string.picture_not_here)
                 PictureProblem.DAMAGED -> menuString(R.string.picture_damaged)
-            }, color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium, textAlign = TextAlign.Center)
-            if (picture?.problem == PictureProblem.NOT_DRAWABLE) TextButton(onClick = onOpenOriginal) { Text(menuString(R.string.picture_open_original)) }
+            }, color = ink, style = MaterialTheme.typography.bodyMedium, textAlign = TextAlign.Center)
+            if (picture?.problem == PictureProblem.NOT_DRAWABLE) TextButton(onClick = onOpenOriginal) { Text(menuString(R.string.picture_open_original), color = accent) }
         }
     }
 }

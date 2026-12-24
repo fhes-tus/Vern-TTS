@@ -23,6 +23,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.selection.LocalTextSelectionColors
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.EditNote
+import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -43,6 +44,8 @@ import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.compositeOver
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.Layout
@@ -74,19 +77,58 @@ import com.veritas.reader.ReaderSettings
 import com.veritas.reader.ReaderTableRules
 import com.veritas.reader.TableLayout
 import com.veritas.reader.TableSpan
-import com.veritas.reader.getCanvasColors
 import com.veritas.reader.readableDocumentInk
+import com.veritas.reader.readerPaperColors
 import com.veritas.reader.readerTextFontId
 import com.veritas.reader.readerTextTypeface
 import com.veritas.reader.ui.kit.DropdownMenu
 import com.veritas.reader.ui.kit.DropdownMenuItem
 import com.veritas.reader.ui.kit.Surface
+import com.veritas.reader.ui.kit.readableInk
 
 /** What the reader or a search has marked, by sentence. A row carries a mark when any of its sentences does. */
 internal data class ReaderCellMarks(
     val highlights: Map<Int, String>, val noted: Set<Int>, val matches: Set<Int>, val currentMatch: Int?, val query: String,
     val selected: IntRange? = null
 )
+
+/** The colours of a table card. [line] and [header] are seen through to [card], and [card] to the paper. */
+internal data class ReaderTableColors(val card: Color, val line: Color, val header: Color, val ink: Color, val accent: Color,
+    val spoken: Color, val shownView: Color, val otherView: Color)
+
+/** From the paper itself, which for aged paper is light by day and dark at night. */
+internal fun readerTableColors(scheme: ColorScheme, tone: PaperToneMode): ReaderTableColors {
+    val (paper, paperInk) = readerPaperColors(scheme, tone)
+    val darkPaper = paper.luminance() < .4f
+    val brown = if (darkPaper) paperInk else Color(0xFF8D6E63)
+    val card = when (tone) {
+        PaperToneMode.WARM_SEPIA -> Color(0xFFEFE4CC)
+        PaperToneMode.AGED_PAPER -> if (darkPaper) Color(0xFF382E22) else Color(0xFFE0CEA6)
+        PaperToneMode.DARK -> Color(0xFF22252A)
+        PaperToneMode.NATURAL_WHITE -> Color(0xFFF8F9FA)
+        else -> scheme.surfaceVariant.copy(alpha = 0.45f)
+    }
+    val line = when (tone) {
+        PaperToneMode.WARM_SEPIA, PaperToneMode.AGED_PAPER -> brown.copy(alpha = 0.25f)
+        PaperToneMode.DARK -> Color(0xFF44474E).copy(alpha = 0.35f)
+        PaperToneMode.NATURAL_WHITE -> Color(0xFFE2E4E8)
+        else -> scheme.outlineVariant.copy(alpha = 0.25f)
+    }
+    val header = when (tone) {
+        PaperToneMode.WARM_SEPIA, PaperToneMode.AGED_PAPER -> brown.copy(alpha = 0.12f)
+        else -> scheme.primary.copy(alpha = 0.08f)
+    }
+    val ink = if (tone == PaperToneMode.NATURAL_WHITE) Color(0xFF1C1B1F) else paperInk
+    val solidCard = card.compositeOver(paper)
+    fun tint(alpha: Float, on: Color) = scheme.primary.copy(alpha = alpha).compositeOver(on)
+    // The header row, then the buttons: the same accent is written on both, and on the bare card.
+    val accent = readableInk(readableInk(readableDocumentInk(scheme.primary, solidCard), header.compositeOver(solidCard)), tint(.12f, solidCard))
+    val quiet = ink.copy(alpha = 0.6f)
+    if (scheme.background.luminance() >= .4f && !darkPaper) return ReaderTableColors(card, line, header, ink, accent, accent, accent, quiet)
+    val switch = scheme.surfaceVariant.copy(alpha = 0.5f).compositeOver(solidCard)
+    return ReaderTableColors(card, line, header, ink, accent, spoken = readableInk(accent, tint(.22f, tint(.18f, solidCard))),
+        shownView = readableInk(accent, tint(.22f, switch)), otherView = readableInk(quiet.compositeOver(switch), switch))
+}
 
 /** Rows added a frame, so a long table never holds up a touch. */
 private const val ROWS_A_FRAME = 20
@@ -102,7 +144,6 @@ internal fun ReaderComposeTableCard(
     marks: ReaderCellMarks,
     readerSettings: ReaderSettings,
     paperTone: PaperToneMode,
-    canvasTextColor: Color,
     onSentenceClick: (Int) -> Unit,
     onSentenceDoubleTap: (Int) -> Unit,
     onCopy: (String) -> Unit,
@@ -115,27 +156,12 @@ internal fun ReaderComposeTableCard(
     modifier: Modifier = Modifier
 ) {
     val scheme = MaterialTheme.colorScheme
-    val paperAccent = readableDocumentInk(scheme.primary, getCanvasColors(paperTone).first)
+    val colors = remember(scheme, paperTone) { readerTableColors(scheme, paperTone) }
+    val paperAccent = colors.accent
+    val rowTextColor = colors.ink
+    val lineColor = colors.line
     val hasHeader = remember(table) { ReaderTableRules.hasHeader(table.rows) }
     var isCardView by rememberSaveable(table.segmentIndex) { mutableStateOf(false) }
-    val cardBg = when (paperTone) {
-        PaperToneMode.WARM_SEPIA -> Color(0xFFEFE4CC)
-        PaperToneMode.AGED_PAPER -> Color(0xFFE0CEA6)
-        PaperToneMode.DARK -> Color(0xFF22252A)
-        PaperToneMode.NATURAL_WHITE -> Color(0xFFF8F9FA)
-        else -> scheme.surfaceVariant.copy(alpha = 0.45f)
-    }
-    val lineColor = when (paperTone) {
-        PaperToneMode.WARM_SEPIA, PaperToneMode.AGED_PAPER -> Color(0xFF8D6E63).copy(alpha = 0.25f)
-        PaperToneMode.DARK -> Color(0xFF44474E).copy(alpha = 0.35f)
-        PaperToneMode.NATURAL_WHITE -> Color(0xFFE2E4E8)
-        else -> scheme.outlineVariant.copy(alpha = 0.25f)
-    }
-    val headerBg = when (paperTone) {
-        PaperToneMode.WARM_SEPIA, PaperToneMode.AGED_PAPER -> Color(0xFF8D6E63).copy(alpha = 0.12f)
-        else -> scheme.primary.copy(alpha = 0.08f)
-    }
-    val rowTextColor = if (paperTone == PaperToneMode.NATURAL_WHITE) Color(0xFF1C1B1F) else canvasTextColor
     val selectionColor = LocalTextSelectionColors.current.backgroundColor
 
     // Cells read like the text around them: the reader's own font at nine tenths of its size.
@@ -201,13 +227,13 @@ internal fun ReaderComposeTableCard(
                 .padding(horizontal = 4.dp, vertical = 2.dp)
         ) {
             Text(cellText(table.rows[row].getOrNull(column).orEmpty(), sentencesOf(row)), if (side == null) Modifier else Modifier.fillMaxWidth(),
-                style = if (isHeaderRow) headerStyle else cellStyle, color = if (spoken || isHeaderRow) paperAccent else rowTextColor, textAlign = side)
+                style = if (isHeaderRow) headerStyle else cellStyle, color = if (spoken) colors.spoken else if (isHeaderRow) paperAccent else rowTextColor, textAlign = side)
         }
     }
 
-    Surface(modifier = modifier.padding(vertical = 6.dp), shape = RoundedCornerShape(12.dp), color = cardBg) {
+    Surface(modifier = modifier.padding(vertical = 6.dp), shape = RoundedCornerShape(12.dp), color = colors.card) {
         Column(Modifier.fillMaxWidth().onGloballyPositioned { placedTable[0] = it }.padding(bottom = 6.dp)) {
-            TableTopRow(table.rows.size, isCardView, { isCardView = it }, paperAccent, rowTextColor, onSkipTable, onSeeOriginal)
+            TableTopRow(table.rows.size, isCardView, { isCardView = it }, colors, onSkipTable, onSeeOriginal)
             HorizontalDivider(color = lineColor.copy(alpha = 0.5f), modifier = Modifier.padding(bottom = 4.dp))
 
             if (!isCardView) BoxWithConstraints {
@@ -249,7 +275,7 @@ internal fun ReaderComposeTableCard(
                                 val sentences = sentencesOf(cell.row)
                                 Box(
                                     Modifier.lineUnder(if (cell.row + cell.down - 1 < run.last) lineBelow(cell.row + cell.down - 1) else null)
-                                        .then(if (hasHeader && cell.row == 0) Modifier.background(headerBg) else Modifier)
+                                        .then(if (hasHeader && cell.row == 0) Modifier.background(colors.header) else Modifier)
                                         .rowMarks(cell.row, sentences)
                                         .then(if (table.rows[cell.row].getOrNull(cell.column).isNullOrBlank()) Modifier.clearAndSetSemantics { } else Modifier)
                                         .combinedClickable(
@@ -264,7 +290,7 @@ internal fun ReaderComposeTableCard(
                             note = { row ->
                                 val sentences = sentencesOf(row)
                                 Box(Modifier.lineUnder(if (row < run.last) lineBelow(row) else null)
-                                    .then(if (hasHeader && row == 0) Modifier.background(headerBg) else Modifier).rowMarks(row, sentences), contentAlignment = Alignment.CenterStart) {
+                                    .then(if (hasHeader && row == 0) Modifier.background(colors.header) else Modifier).rowMarks(row, sentences), contentAlignment = Alignment.CenterStart) {
                                     NoteMark(sentences, marks, paperAccent, onNote)
                                 }
                             }
@@ -278,7 +304,7 @@ internal fun ReaderComposeTableCard(
                         Row(
                             Modifier
                                 .reportRow(rowIndex)
-                                .then(if (isHeaderRow) Modifier.background(headerBg) else Modifier)
+                                .then(if (isHeaderRow) Modifier.background(colors.header) else Modifier)
                                 .rowMarks(rowIndex, sentences)
                                 .pointerInput(Unit) {
                                     awaitEachGesture { pressedAt[0] = awaitFirstDown(false, PointerEventPass.Initial).position.x.let { if (rtl) size.width - it else it } }
@@ -313,7 +339,7 @@ internal fun ReaderComposeTableCard(
                         val sentences = sentencesOf(rowIndex)
                         Surface(
                             shape = RoundedCornerShape(10.dp),
-                            color = cardBg,
+                            color = colors.card,
                             border = if (rowIndex == activeRow) BorderStroke(1.dp, paperAccent.copy(alpha = 0.6f)) else null,
                             modifier = Modifier.fillMaxWidth().reportRow(rowIndex)
                         ) {
@@ -406,14 +432,14 @@ private fun NoteMark(sentences: IntRange, marks: ReaderCellMarks, color: Color, 
 
 /** How many rows, how to show them, the original, and the way past the table. Wraps where one line is too narrow. */
 @Composable
-private fun TableTopRow(rows: Int, cards: Boolean, onCards: (Boolean) -> Unit, accent: Color, ink: Color, onSkip: () -> Unit, onSeeOriginal: (() -> Unit)?) {
+private fun TableTopRow(rows: Int, cards: Boolean, onCards: (Boolean) -> Unit, colors: ReaderTableColors, onSkip: () -> Unit, onSeeOriginal: (() -> Unit)?) {
     val scheme = MaterialTheme.colorScheme
     FlowRow(
         Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 6.dp),
         horizontalArrangement = Arrangement.SpaceBetween, verticalArrangement = Arrangement.spacedBy(6.dp), itemVerticalAlignment = Alignment.CenterVertically
     ) {
         Text(menuString(R.string.l10n_dynamic_152, localizedUiValue(rows)), style = MaterialTheme.typography.labelSmall,
-            fontWeight = FontWeight.SemiBold, color = accent)
+            fontWeight = FontWeight.SemiBold, color = colors.accent)
         FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp), itemVerticalAlignment = Alignment.CenterVertically) {
             Surface(shape = RoundedCornerShape(12.dp), color = scheme.surfaceVariant.copy(alpha = 0.5f)) {
                 Row(Modifier.padding(2.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -425,13 +451,13 @@ private fun TableTopRow(rows: Int, cards: Boolean, onCards: (Boolean) -> Unit, a
                             modifier = Modifier.clickable { onCards(isCards) }
                         ) {
                             Text(menuString(label), Modifier.padding(horizontal = 7.dp, vertical = 2.dp), style = MaterialTheme.typography.labelSmall,
-                                fontWeight = if (on) FontWeight.Bold else FontWeight.Normal, color = if (on) accent else ink.copy(alpha = 0.6f))
+                                fontWeight = if (on) FontWeight.Bold else FontWeight.Normal, color = if (on) colors.shownView else colors.otherView)
                         }
                     }
                 }
             }
-            if (onSeeOriginal != null) TableChip(R.string.ui_open_original, accent, menuString(R.string.picture_open_original), onSeeOriginal)
-            TableChip(R.string.ui_skip_table, accent, null, onSkip)
+            if (onSeeOriginal != null) TableChip(R.string.ui_open_original, colors.accent, menuString(R.string.picture_open_original), onSeeOriginal)
+            TableChip(R.string.ui_skip_table, colors.accent, null, onSkip)
         }
     }
 }

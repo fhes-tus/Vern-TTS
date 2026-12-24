@@ -439,7 +439,7 @@ internal fun ReaderPageItemView(
                                     ),
                                     style = MaterialTheme.typography.labelSmall,
                                     fontWeight = FontWeight.SemiBold,
-                                    color = VernMaterial.ink(if (paperTone.isWarmPaper) Color(0xFF6D4C41) else paperAccent))
+                                    color = VernMaterial.ink(if (paperTone.isWarmPaper && !darkPaper) Color(0xFF6D4C41) else paperAccent, canvasBg))
                             }
                         }
 
@@ -667,7 +667,7 @@ internal fun ReaderPageItemView(
                             val pagePicture: @Composable (Int, String?, (() -> Unit)?) -> Unit = { index, caption, onTap ->
                                 ReaderPicture(pageMedia.pictures.getOrNull(index), index + 1, pageMedia.pictures.size, caption, canvasBg.luminance() < .5f,
                                     loadFull = { DocumentPageImageLoader.loadFullPicture(context, docRepository, document.id.orEmpty(), pageNumber, index) },
-                                    onOpenOriginal = onOpenOriginal, onTap = onTap)
+                                    onOpenOriginal = onOpenOriginal, onTap = onTap, ink = com.veritas.reader.readableDocumentInk(MaterialTheme.colorScheme.onSurfaceVariant, canvasBg), accent = paperAccent)
                                 pictureWords.firstOrNull { it.picture == index }?.let { words ->
                                     val sentence = pictureSentences[index]
                                     val heard = com.veritas.reader.PlaybackStateStore.pictureReading
@@ -752,7 +752,6 @@ internal fun ReaderPageItemView(
                                                 marks = cellMarks,
                                                 readerSettings = readerSettings,
                                                 paperTone = paperTone,
-                                                canvasTextColor = canvasTextColor,
                                                 onSentenceClick = onSentenceTap ?: onSentenceClick,
                                                 onSentenceDoubleTap = onSentenceDoubleTap,
                                                 onCopy = onCopySelection,
