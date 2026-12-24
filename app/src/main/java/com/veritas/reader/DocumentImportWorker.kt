@@ -228,7 +228,7 @@ class DocumentImportWorker(
                                 val isComplete = currentEnd >= end
 
                                 if (documentId == null) {
-                                    val blank = ReaderTextIndex.stripInternalMarkers(extracted.text).isBlank()
+                                    val blank = !ReaderTextIndex.hasText(extracted.text)
                                     if (blank && !isComplete) {
                                         currentStart = currentEnd + 1
                                         continue
@@ -302,7 +302,7 @@ class DocumentImportWorker(
             )
 
             currentCoroutineContext().ensureActive()
-            withoutText = ReaderTextIndex.stripInternalMarkers(extracted.text).isBlank()
+            withoutText = !ReaderTextIndex.hasText(extracted.text)
             // A document that opens can still be looked at in Original View; a text file or a photo without words is of no use.
             if (withoutText && validated.format in setOf(ImportFormat.TEXT, ImportFormat.HTML, ImportFormat.IMAGE)) {
                 showCompletionNotification("Import Failed", "No readable text was found in $title.")

@@ -693,46 +693,16 @@ object DocumentExtractor {
         val parsed = readMainText("Word") { DocxDocumentParser.parse(file, "", includeImages = false) }
         if (parsed.damaged) throw DamagedDocumentException.mainText("Word")
         if (!parsed.readable) return ExtractionBody("", pageCount = parsed.totalPages)
-        val output = StringBuilder()
-        parsed.pages.forEach { page ->
-            var imageCounter = 0
-            val rendered = page.blocks.mapNotNull { block ->
-                docxBlockToText(block) { imageCounter++ }
-            }.joinToString("\n\n").trim()
-            if (rendered.isNotBlank()) {
-                if (output.isNotBlank()) output.append("\n\n")
-                output.append(ReaderTextIndex.pageMarker(page.pageNumber)).append('\n')
-                output.append(rendered)
-            }
-        }
-        return ExtractionBody(output.toString(), pageCount = parsed.totalPages, skippedPictures = picturesTooLarge(file))
+        val pages = parsed.pages.map { page -> DocumentPage(page.pageNumber, page.blocks.map(::docBlock)) }
+        return ExtractionBody(DocumentTextWriter.write(pages), pageCount = parsed.totalPages, skippedPictures = picturesTooLarge(file))
     }
 
-    private fun docxBlockToText(block: DocxBlock, nextImageIndex: () -> Int = { 0 }): String? = when (block) {
-        is DocxBlock.Heading -> {
-            val prefix = "#".repeat(block.level.coerceIn(1, 4))
-            "$prefix ${block.text}".takeIf { block.text.isNotBlank() }
-        }
-        is DocxBlock.Paragraph -> block.text.takeIf { it.isNotBlank() }
-        is DocxBlock.Bullet -> "• ${block.text}".takeIf { block.text.isNotBlank() }
-        // Cells are joined with a comma rather than run together: the previous XML walk
-        // emitted them with no separator at all, which the speech engine read as one
-        // long compound word.
-        is DocxBlock.Table -> {
-            val validRows = block.rows.filter { row -> row.any { it.isNotBlank() } }
-            if (validRows.isEmpty()) null
-            else {
-                val colCount = validRows.maxOf { it.size }
-                val header = "| " + validRows.first().joinToString(" | ") { it.trim() } + " |"
-                val separator = "| " + List(colCount) { "---" }.joinToString(" | ") + " |"
-                val body = validRows.drop(1).map { row ->
-                    val padded = if (row.size < colCount) row + List(colCount - row.size) { "" } else row
-                    "| " + padded.joinToString(" | ") { it.trim() } + " |"
-                }
-                (listOf(header, separator) + body).joinToString("\n").takeIf { it.isNotBlank() }
-            }
-        }
-        is DocxBlock.Image -> "[[VERITAS_IMAGE:${nextImageIndex()}]]"
+    private fun docBlock(block: DocxBlock): DocBlock = when (block) {
+        is DocxBlock.Heading -> DocBlock.Heading(block.level, block.text)
+        is DocxBlock.Paragraph -> DocBlock.Paragraph(block.text)
+        is DocxBlock.Bullet -> DocBlock.ListItem(0, "•", block.text)
+        is DocxBlock.Table -> DocBlock.Table(block.rows)
+        is DocxBlock.Image -> DocBlock.Image("")
     }
 
     private fun <T> readMainText(kind: String, read: () -> T): T = try { read() }

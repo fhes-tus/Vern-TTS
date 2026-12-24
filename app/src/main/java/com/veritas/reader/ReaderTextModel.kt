@@ -79,6 +79,7 @@ object ReaderPagePartPlanner {
 object ReaderTextIndex {
     private val pageMarkerRegex = Regex("""(?i)^\s*#?\s*\[\[?\{?VERITAS[_\s]PAGE:?\s*(\d+)\}?]\]?\s*$""")
     private val inlineMarkerRegex = Regex("""(?i)#?\s*\[\[?\{?VERITAS[_\s]PAGE:?\s*\d+\}?]\]?""")
+    private val imageMarkerRegex = Regex("\\[\\[VERITAS_IMAGE:\\d+]]")
     private val sentenceEndMarks = setOf('.', '!', '?')
     private val abbreviations = setOf(
         "mr", "mrs", "ms", "dr", "prof", "sr", "jr", "st", "v", "vs", "etc", "e.g", "i.e",
@@ -113,6 +114,9 @@ object ReaderTextIndex {
             .replace(MULTI_NEWLINE_REGEX, "\n\n")
             .trim()
     }
+
+    /** False when a text holds nothing but page and picture markers. */
+    fun hasText(text: String): Boolean = stripInternalMarkers(text).replace(imageMarkerRegex, "").isNotBlank()
 
     fun build(rawText: String, storedPageCount: Int = 0, legacySentenceBoundaries: Boolean = false): ReaderTextModel {
         val pages = extractPages(rawText, storedPageCount)
