@@ -9,7 +9,7 @@ sealed class DocxBlock {
     data class Paragraph(val text: String, val sourceFormat: DocxSourceFormat? = null) : DocxBlock()
     data class Bullet(val level: Int, val text: String, val sourceFormat: DocxSourceFormat? = null, val marker: String = "•") : DocxBlock()
     data class Table(val rows: List<List<String>>) : DocxBlock()
-    class Image(private val loadBytes: () -> ByteArray, val description: String = "") : DocxBlock() {
+    class Image(private val loadBytes: () -> ByteArray, val description: String = "", val path: String = "") : DocxBlock() {
         constructor(imageBytes: ByteArray, description: String = "") : this({ imageBytes }, description)
         val imageBytes: ByteArray get() = loadBytes()
     }
@@ -37,10 +37,10 @@ object DocxDocumentParser {
     /** A content control, or text added while changes are tracked, can stand around whole paragraphs. */
     private val AROUND_BLOCKS = setOf("sdt", "sdtContent", "customXml", "ins", "moveTo")
 
-    fun parse(file: java.io.File, defaultTitle: String, includeImages: Boolean = true, preserveSourceFormatting: Boolean = false): DocxDocument {
+    fun parse(file: java.io.File, defaultTitle: String, preserveSourceFormatting: Boolean = false): DocxDocument {
         val archive = OriginalArchiveEntries.open(file) ?: return parseContents(null, null, emptyMap(), defaultTitle, preserveSourceFormatting)
         val parts = archive.textMap { it.endsWith(".xml") || it.endsWith(".rels") }
-        val media = if (includeImages) archive.imageMap { it.startsWith("word/media/") || it.startsWith("media/") } else emptyMap()
+        val media = archive.imageMap { it.startsWith("word/media/") || it.startsWith("media/") }
         // Only the text itself is worth stopping for; without its styles or notes a document can still be read.
         fun part(name: String) = try { parts["word/$name"] ?: parts[name] } catch (_: java.io.IOException) { null }.orEmpty()
         return parseContents(parts["word/document.xml"] ?: parts["document.xml"], part("_rels/document.xml.rels"), media, defaultTitle, preserveSourceFormatting,
@@ -65,16 +65,7 @@ object DocxDocumentParser {
             )
         }
 
-        val relsMap = mutableMapOf<String, String>()
-        if (relsXml != null) {
-            val relRegex = Regex("""<Relationship\b[^>]*Id="([^"]+)"[^>]*Target="([^"]+)"[^>]*/?>""", RegexOption.IGNORE_CASE)
-            relRegex.findAll(relsXml).forEach { match ->
-                val id = match.groupValues[1]
-                val target = match.groupValues[2].trimStart('/')
-                val fullPath = if (target.startsWith("media/")) "word/$target" else if (target.contains("media/")) target else "word/$target"
-                relsMap[id] = fullPath
-            }
-        }
+        val relsMap = PptxSlideLayoutParser.targets(relsXml.orEmpty()).mapValues { it.value.trimStart('/') }
 
         val lettered = !Regex("""<w:endnotePr>.*?<w:numFmt w:val="decimal"""", RegexOption.DOT_MATCHES_ALL).let { it.containsMatchIn(parts.settings) || it.containsMatchIn(documentXml) }
         val reader = DocxBlockReader(relsMap, mediaMap, preserveSourceFormatting, DocxStyleResolver(stylesXml), WordNumbering(parts.numbering),
@@ -287,19 +278,25 @@ private class DocxBlockReader(
         parts.firstOrNull { it.local == "Choice" } ?: parts.firstOrNull { it.local == "Fallback" }
     }
 
-    private fun graphic(element: Element): List<DocxBlock> = when (element.local) {
-        "txbxContent" -> element.children().flatMap(::block)
-        "AlternateContent" -> choice(element)?.let(::graphic).orEmpty()
-        "blip", "imagedata" -> listOfNotNull(image(element)) + element.children().flatMap(::graphic)
-        else -> element.children().flatMap(::graphic)
+    private fun graphic(element: Element): List<DocxBlock> = graphic(element, "")
+
+    /** [description]: what the writer said the picture shows. */
+    private fun graphic(element: Element, description: String): List<DocxBlock> {
+        val said = (element.child("docPr")?.attribute("descr") ?: element.attribute("alt")).ifEmpty { description }
+        return when (element.local) {
+            "txbxContent" -> element.children().flatMap(::block)
+            "AlternateContent" -> choice(element)?.let { graphic(it, said) }.orEmpty()
+            "blip", "imagedata" -> listOfNotNull(image(element, said)) + element.children().flatMap { graphic(it, said) }
+            else -> element.children().flatMap { graphic(it, said) }
+        }
     }
 
-    private fun image(element: Element): DocxBlock.Image? {
+    private fun image(element: Element, description: String): DocxBlock.Image? {
         val id = if (element.local == "blip") element.attribute("r:embed") else element.attribute("r:id")
         val path = relsMap[id]?.let { target ->
             listOf(target, "word/$target", target.substringAfterLast("word/")).firstOrNull { mediaMap.containsKey(it) }
         } ?: return null
-        return DocxBlock.Image({ mediaMap[path] ?: ByteArray(0) })
+        return DocxBlock.Image({ mediaMap[path] ?: ByteArray(0) }, description, path)
     }
 
     private fun isBold(run: Element): Boolean = run.child("rPr")?.child("b")?.let { it.attribute("w:val") in listOf("", "true", "1", "on") } ?: false

@@ -18,14 +18,19 @@ data class PptxSlideContent internal constructor(
     // Zip paths of images referenced by this slide (for optional OCR).
     val mediaPaths: List<String>,
     val layout: PptxSlideLayout? = null,
-    internal val placement: SlidePlacement? = null
+    internal val placement: SlidePlacement? = null,
+    /** The pictures a reader sees, in reading order. */
+    internal val pictures: List<PlacedPicture> = emptyList(),
+    /** The texts and [pictures], in reading order. */
+    internal val blocks: List<DocBlock> = emptyList()
 )
 
 data class PptxDeck(
     val slides: List<PptxSlideContent>,
     val slideCount: Int,
     /** The file is not a whole zip, or holds no presentation. */
-    val damaged: Boolean = false
+    val damaged: Boolean = false,
+    internal val media: Map<String, ByteArray> = emptyMap()
 )
 
 /**
@@ -52,6 +57,7 @@ object PptxExtractor {
         }.toMap()
         val deck = parseEntries(byPattern(slidePathRegex), if (includeSpeakerNotes) byPattern(notesPathRegex) else emptyMap(), byPattern(relsPathRegex),
             entries["ppt/presentation.xml"].orEmpty(), entries["ppt/_rels/presentation.xml.rels"].orEmpty(), entries)
+            .copy(media = archive.imageMap { it.startsWith("ppt/media/") })
         return if (deck.slides.isEmpty() && "ppt/presentation.xml" !in entries) deck.copy(damaged = true) else deck
     }
 
@@ -88,7 +94,22 @@ object PptxExtractor {
                 placement = placement
             )
         }
-        return PptxDeck(slides = slides, slideCount = slides.size)
+        val designs = shownSlides(slides).mapNotNull { it.last().placement }
+        return PptxDeck(slides = slides.map { slide ->
+            val pictures = slide.placement?.readerPictures(designs).orEmpty()
+            val inOrder = PptxPlacements.ordered<OnSlide>(slide.placement?.texts.orEmpty() + pictures)
+            slide.copy(pictures = inOrder.filterIsInstance<PlacedPicture>(),
+                blocks = inOrder.flatMap { if (it is PlacedText) it.blocks else listOf(DocBlock.Image((it as PlacedPicture).path)) })
+        }, slideCount = slides.size)
+    }
+
+    /**
+     * The slides a reader meets. One that was saved several times while it built up comes as one list, whose last slide
+     * holds everything; only the notes of the others differ.
+     */
+    private fun shownSlides(slides: List<PptxSlideContent>): List<List<PptxSlideContent>> {
+        val shown = slides.filter { it.placement?.hidden != true }
+        return SlideBuildUps.runs(shown.map(::parts)).map { shown.slice(it) }
     }
 
     /**
@@ -102,26 +123,11 @@ object PptxExtractor {
         autoPunctuate: Boolean = false
     ): String {
         val output = StringBuilder()
-        val shown = deck.slides.filter { it.placement?.hidden != true }
-        for (run in SlideBuildUps.runs(shown.map(::parts))) {
-            // Of a slide that was saved several times while it built up, the last one holds everything. Only the notes differ.
-            val slide = shown[run.last]
-            val notes = run.flatMap { shown[it].notesLines }.distinct()
+        for (run in shownSlides(deck.slides)) {
+            val slide = run.last()
+            val notes = run.flatMap { it.notesLines }.distinct()
             val lines = buildList {
-                addAll(slide.titleLines)
-                if (slide.titleLines.isNotEmpty() &&
-                    (slide.contentLines.isNotEmpty() || notes.isNotEmpty() ||
-                        ocrLinesBySlide[slide.number].orEmpty().isNotEmpty())
-                ) {
-                    add("")
-                }
-                addAll(slide.contentLines)
-                ocrLinesBySlide[slide.number].orEmpty().let { ocr ->
-                    if (ocr.isNotEmpty()) {
-                        if (slide.contentLines.isNotEmpty()) add("")
-                        addAll(ocr)
-                    }
-                }
+                addAll(lines(slide.blocks + ocrLinesBySlide[slide.number].orEmpty().map { DocBlock.Paragraph(it) }))
                 if (notes.isNotEmpty()) {
                     add("")
                     notes.forEachIndexed { index, line ->

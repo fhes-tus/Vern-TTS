@@ -6,6 +6,8 @@ import org.w3c.dom.Element
 internal data class SlideBox(val left: Float, val top: Float, val right: Float, val bottom: Float) {
     val width: Float get() = right - left
     val height: Float get() = bottom - top
+    /** Within 3% of the slide on every side. */
+    fun isAt(other: SlideBox): Boolean = listOf(left - other.left, top - other.top, right - other.right, bottom - other.bottom).all { kotlin.math.abs(it) <= .03f }
     companion object { val WHOLE = SlideBox(0f, 0f, 1f, 1f) }
 }
 /** Shapes grouped on the slide stay together. Groups can stand inside each other, the outermost first. */
@@ -13,11 +15,22 @@ internal data class SlideGroup(val order: Int, val box: SlideBox?)
 internal interface OnSlide { val box: SlideBox?; val order: Int; val groups: List<SlideGroup> }
 /** [crop] is the visible part of the picture. [inherited]: it comes from the layout, the master or the background. */
 internal data class PlacedPicture(val path: String, override val box: SlideBox, val crop: SlideBox = SlideBox.WHOLE,
-    override val order: Int = 0, override val groups: List<SlideGroup> = emptyList(), val inherited: Boolean = false) : OnSlide
+    override val order: Int = 0, override val groups: List<SlideGroup> = emptyList(), val inherited: Boolean = false, val description: String = "") : OnSlide
 /** [role] is the kind of placeholder ("title", "body", …), or "text" for a free text box. [order] is the place in the file. */
 internal data class PlacedText(val role: String, override val box: SlideBox?, val blocks: List<DocBlock>, override val order: Int,
     override val groups: List<SlideGroup> = emptyList()) : OnSlide
-internal data class SlidePlacement(val texts: List<PlacedText>, val pictures: List<PlacedPicture>, val hidden: Boolean)
+internal data class SlidePlacement(val texts: List<PlacedText>, val pictures: List<PlacedPicture>, val hidden: Boolean) {
+    /** The pictures worth showing. Small ones, and those that stand in the same place on most of the [slides], are decoration. */
+    fun readerPictures(slides: List<SlidePlacement>): List<PlacedPicture> = pictures.filter { picture ->
+        fun part(from: Float, to: Float) = (to.coerceAtMost(1f) - from.coerceAtLeast(0f)).coerceAtLeast(0f)
+        val box = picture.box
+        !picture.inherited && part(box.left, box.right) * part(box.top, box.bottom) >= SMALLEST_PICTURE &&
+            slides.count { slide -> slide.pictures.any { it.path == picture.path && it.box.isAt(box) } }.let { it < 4 || it < slides.size * REPEATED }
+    }
+}
+private const val SMALLEST_PICTURE = .03f
+/** Something in the same place on this part of the slides, and on at least 4, belongs to the design. */
+internal const val REPEATED = .6f
 
 /** Where the texts and pictures of a slide stand, with positions taken from its layout and master where it names none. */
 internal object PptxPlacements {
@@ -138,7 +151,8 @@ internal object PptxPlacements {
             val cut = source.first("srcRect")
             fun edge(name: String) = (cut?.getAttribute(name)?.toFloatOrNull() ?: 0f) / 100_000f
             val crop = SlideBox(edge("l").coerceIn(0f, 1f), edge("t").coerceIn(0f, 1f), (1 - edge("r")).coerceIn(0f, 1f), (1 - edge("b")).coerceIn(0f, 1f))
-            pictures += PlacedPicture(path, position(shape, scale) ?: SlideBox.WHOLE, if (crop.width > 0 && crop.height > 0) crop else SlideBox.WHOLE, order++, groups)
+            pictures += PlacedPicture(path, position(shape, scale) ?: SlideBox.WHOLE, if (crop.width > 0 && crop.height > 0) crop else SlideBox.WHOLE, order++, groups,
+                description = shape.children().firstNotNullOfOrNull { it.child("cNvPr") }?.getAttribute("descr").orEmpty())
         }
 
         private fun mediaPath(target: String): String? = if ("media/" in target) "ppt/media/" + target.substringAfterLast("media/") else null

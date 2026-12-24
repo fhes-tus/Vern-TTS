@@ -117,11 +117,7 @@ class DocxDocumentParserTest {
             zip.closeEntry()
         }
 
-        val docWithoutImages = DocxDocumentParser.parse(baos.toByteArray(), "Doc", includeImages = false)
-        val imagesWithout = docWithoutImages.pages.flatMap { it.blocks }.filterIsInstance<DocxBlock.Image>()
-        assertTrue(imagesWithout.isEmpty())
-
-        val docWithImages = DocxDocumentParser.parse(baos.toByteArray(), "Doc", includeImages = true)
+        val docWithImages = DocxDocumentParser.parse(baos.toByteArray(), "Doc")
         val imagesWith = docWithImages.pages.flatMap { it.blocks }.filterIsInstance<DocxBlock.Image>()
         assertEquals(1, imagesWith.size)
         assertEquals(2048, imagesWith[0].imageBytes.size)

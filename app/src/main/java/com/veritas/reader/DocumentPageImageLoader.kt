@@ -119,10 +119,7 @@ object DocumentPageImageLoader {
                         }
                     }.getOrNull()
 
-                    val chapter = book?.chapters?.getOrNull(pageNumber - 1)
-                    chapter?.images?.forEach { bytes ->
-                        bitmaps.add(decodeScaledBitmap(bytes, 720, 720))
-                    }
+                    bitmaps.addAll(book?.let { pageSources(it, pageNumber) }.orEmpty().map(::decode))
                 }
                 isDocx -> {
                     val doc = docxDocCache.get(documentId) ?: runCatching {
@@ -131,10 +128,7 @@ object DocumentPageImageLoader {
                         }
                     }.getOrNull()
 
-                    val page = doc?.pages?.getOrNull(pageNumber - 1)
-                    page?.blocks?.filterIsInstance<DocxBlock.Image>()?.forEach { block ->
-                        bitmaps.add(decodeScaledBitmap(block.imageBytes, 720, 720))
-                    }
+                    bitmaps.addAll(doc?.let { pageSources(it, pageNumber) }.orEmpty().map(::decode))
                 }
                 isPdf -> {
                     if (!com.tom_roush.pdfbox.android.PDFBoxResourceLoader.isReady()) {
@@ -168,20 +162,7 @@ object DocumentPageImageLoader {
                         }
                     }.getOrNull()
 
-                    val slide = deck?.slides?.getOrNull(pageNumber - 1)
-                    if (slide != null && slide.mediaPaths.isNotEmpty()) {
-                        context.contentResolver.openInputStream(originalUri)?.use { stream ->
-                            val zip = java.util.zip.ZipInputStream(stream)
-                            val wanted = slide.mediaPaths.toSet()
-                            while (true) {
-                                val entry = zip.nextEntry ?: break
-                                if (entry.name in wanted || entry.name.trimStart('/') in wanted) {
-                                    val bytes = zip.readBytes()
-                                    bitmaps.add(decodeScaledBitmap(bytes, 720, 720))
-                                }
-                            }
-                        }
-                    }
+                    bitmaps.addAll(deck?.let { pageSources(it, pageNumber) }.orEmpty().map(::decode))
                 }
             }
         } catch (cancelled: kotlinx.coroutines.CancellationException) {
@@ -192,6 +173,15 @@ object DocumentPageImageLoader {
 
         DocumentPageMedia(bitmaps.toList(), followingTexts).also { bitmapCache.put(key, it) }
         }
+    }
+
+    /** A picture that cannot be read keeps its place in the list, so the ones after it keep their numbers. */
+    private fun decode(source: PageSource): Bitmap? {
+        val whole = runCatching { decodeScaledBitmap(source.load(), 720, 720) }.getOrNull() ?: return null
+        val crop = source.crop ?: return whole
+        val left = (crop.left * whole.width).toInt(); val top = (crop.top * whole.height).toInt()
+        val width = (crop.width * whole.width).toInt().coerceIn(1, whole.width - left); val height = (crop.height * whole.height).toInt().coerceIn(1, whole.height - top)
+        return Bitmap.createBitmap(whole, left, top, width, height).also { if (it !== whole) whole.recycle() }
     }
 
     private fun decodeScaledBitmap(bytes: ByteArray, maxWidth: Int, maxHeight: Int): Bitmap? {

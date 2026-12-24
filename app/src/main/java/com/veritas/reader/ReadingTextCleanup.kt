@@ -10,6 +10,7 @@ internal object ReadingTextCleanup {
     private val headingEnd = Regex("""[ \t]+#+[ \t]*$""")
     private val underlineTag = Regex("</?u>")
     private val divider = Regex("""(?m)^[ \t]{0,3}(?:(?:-[ \t]*){3,}|(?:\*[ \t]*){3,}|(?:_[ \t]*){3,})\r?$""")
+    private val picture = Regex("""\[\[VERITAS_IMAGE:[^]]*]]""")
     private val reference = Regex("""\[[1-9][0-9]{0,2}\]""")
     private val mathematicalContext = Regex(
         """[=+×÷^<>]|\b(?:equals|squared|cubed|matrix|vector|array|indices|index|subscript)\b|\b(?:plus|minus|times)\s+[0-9]""",
@@ -70,6 +71,7 @@ internal object ReadingTextCleanup {
             if (code.none { it.first <= range.last && range.first <= it.last }) hidden.add(range)
         }
         divider.findAll(text).forEach { hide(it.range) }
+        picture.findAll(text).forEach { hide(it.range) }
         underlineTag.findAll(text).forEach { hide(it.range) }
         heading.findAll(text).forEach { match ->
             hide(match.range)

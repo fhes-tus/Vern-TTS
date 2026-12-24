@@ -14,6 +14,7 @@ class ReadingTextCleanupTest {
 
     @Test fun listenPresentationHidesHeadingMarkersAndStandaloneDividers() {
         assertEquals("Chapter one", ReadingTextCleanup.forDisplay("## Chapter one ##"))
+        assertEquals("", ReadingTextCleanup.forDisplay("[[VERITAS_IMAGE:0]]"))
         assertEquals("Chapter one\n\nText", ReadingTextCleanup.forDisplay("# Chapter one\n---\nText"))
         for (source in listOf("---", "***", "___", "- - -", "  *****  ")) {
             assertEquals("", ReadingTextCleanup.forDisplay(source))

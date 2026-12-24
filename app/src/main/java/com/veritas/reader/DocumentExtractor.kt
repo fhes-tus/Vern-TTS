@@ -690,7 +690,7 @@ object DocumentExtractor {
      * both sides.
      */
     internal fun extractDocx(file: File): ExtractionBody {
-        val parsed = readMainText("Word") { DocxDocumentParser.parse(file, "", includeImages = false) }
+        val parsed = readMainText("Word") { DocxDocumentParser.parse(file, "") }
         if (parsed.damaged) throw DamagedDocumentException.mainText("Word")
         if (!parsed.readable) return ExtractionBody("", pageCount = parsed.totalPages)
         val pages = parsed.pages.map { page -> DocumentPage(page.pageNumber, page.blocks.map(::docBlock) + page.notes.map { (label, text) -> DocBlock.Note(label, text) }) }
@@ -702,7 +702,7 @@ object DocumentExtractor {
         is DocxBlock.Paragraph -> DocBlock.Paragraph(block.text)
         is DocxBlock.Bullet -> DocBlock.ListItem(block.level, block.marker, block.text)
         is DocxBlock.Table -> DocBlock.Table(block.rows)
-        is DocxBlock.Image -> DocBlock.Image("")
+        is DocxBlock.Image -> DocBlock.Image(block.path)
     }
 
     private fun <T> readMainText(kind: String, read: () -> T): T = try { read() }
