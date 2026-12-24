@@ -2,10 +2,13 @@ package com.veritas.reader.ui.screens
 
 import android.content.Intent
 import android.net.Uri
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.graphics.Color
 import androidx.compose.material.icons.automirrored.outlined.VolumeUp
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Bookmark
@@ -19,7 +22,9 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Translate
 import androidx.compose.material.icons.outlined.Close
 import androidx.compose.material.icons.outlined.ContentCopy
+import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.outlined.Search
+import androidx.compose.material.icons.filled.Stop
 import androidx.compose.material.icons.outlined.MoreVert
 import androidx.compose.material3.*
 import com.veritas.reader.ui.kit.DropdownMenuItem
@@ -117,6 +122,29 @@ internal fun OfflineDictionaryPanel(initialQuery: String = "", anchor: Dictionar
             if (work?.state?.isFinished == true) pack = withContext(Dispatchers.IO) { OfflineDictionaryStore.info(context) }
         }
     }
+    // Which part of the entry is being read: the word, then each meaning. Null when silent.
+    var speaking by remember { mutableStateOf<Int?>(null) }
+    var speakTurn by remember { mutableIntStateOf(0) }
+    fun stopSpeaking() {
+        speakTurn++
+        if (speaking != null) VoiceManager.releasePreviewEngine()
+        speaking = null
+    }
+    fun speak(parts: List<IndexedValue<String>>) {
+        // Two voices at once is unusable, so the book gives way.
+        if (PlaybackStateStore.isPlaying) sendPlaybackIntent(context, PlaybackActions.ACTION_PAUSE)
+        val turn = ++speakTurn
+        val voice = DocumentRepository(context).loadVoiceSettings()
+        fun next(at: Int) {
+            if (turn != speakTurn) return
+            speaking = parts.getOrNull(at)?.index ?: return
+            VoiceManager.previewVoice(context, voice.enginePackage, voice.voiceName, parts[at].value) { failed ->
+                if (turn == speakTurn) { if (failed == null) next(at + 1) else speaking = null }
+            }
+        }
+        next(0)
+    }
+    DisposableEffect(request) { onDispose { stopSpeaking() } }
     val lookupAvailable = lookupSource != DictionaryLookupSource.OFFLINE || pack != null
     LaunchedEffect(request, lookupSource, packChecked, lookupAvailable) {
         val source = lookupSource ?: return@LaunchedEffect
@@ -291,20 +319,23 @@ internal fun OfflineDictionaryPanel(initialQuery: String = "", anchor: Dictionar
                         finally { saving = false }
                     }
                 },
-                onSpeak = {
-                    val voice = com.veritas.reader.DocumentRepository(context).loadVoiceSettings()
-                    com.veritas.reader.VoiceManager.previewVoice(context, voice.enginePackage, voice.voiceName, found.displayedWord)
-                }
+                onSpeak = { speak(listOf(IndexedValue(-1, found.displayedWord))) }
             )
             if (senses.isEmpty()) DictionaryNotFound(
                 if (found.source == DictionaryLookupSource.OFFLINE) menuString(R.string.dict_not_found_offline) else menuString(R.string.dict_not_found_online)
             ) { searchGoogle(context, found.displayedWord) }
-            senses.groupBy { it.partOfSpeech.trim() }.forEach { (kind, group) ->
+            val spokenParts = spokenEntry(found.displayedWord, senses)
+            senses.withIndex().groupBy { it.value.partOfSpeech.trim() }.forEach { (kind, group) ->
                 Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(14.dp)) {
                     if (kind.isNotBlank()) Text(kind.uppercase(), style = MaterialTheme.typography.labelLarge,
                         color = VernMaterial.ink(), letterSpacing = androidx.compose.ui.unit.TextUnit(1.2f, androidx.compose.ui.unit.TextUnitType.Sp))
-                    group.forEachIndexed { index, sense ->
-                        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    group.forEachIndexed { index, (place, sense) ->
+                        val read = speaking == place
+                        Row(Modifier.fillMaxWidth()
+                            .background(if (read) VernMaterial.ink().copy(alpha = .12f) else Color.Transparent, MaterialTheme.shapes.medium)
+                            .clickable(onClickLabel = menuString(R.string.ui_listen)) {
+                                if (read) stopSpeaking() else speak(listOf(spokenParts[place + 1]))
+                            }.testTag("dictionary-meaning-$place"), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                             Text(localizedUiValue(index + 1), style = MaterialTheme.typography.titleMedium, color = colors.onSurfaceVariant,
                                 modifier = Modifier.widthIn(min = 18.dp))
                             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -320,6 +351,11 @@ internal fun OfflineDictionaryPanel(initialQuery: String = "", anchor: Dictionar
                 }
             }
             Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                if (senses.isNotEmpty()) FilledTonalButton(onClick = { if (speaking != null) stopSpeaking() else speak(spokenParts) },
+                    modifier = Modifier.testTag("dictionary-listen")) {
+                    Icon(if (speaking != null) Icons.Filled.Stop else Icons.Filled.PlayArrow, null, Modifier.size(18.dp)); Spacer(Modifier.width(6.dp))
+                    Text(menuString(if (speaking != null) R.string.ui_stop else R.string.ui_listen))
+                }
                 if (senses.isNotEmpty()) FilledTonalButton(onClick = { copyTextToClipboard(context, "Dictionary definition", "${found.displayedWord}\n${found.meaning.definition}\n${found.meaning.examples.joinToString("\n")}") }) {
                     Icon(Icons.Outlined.ContentCopy, null, Modifier.size(16.dp)); Spacer(Modifier.width(6.dp)); Text(menuString(R.string.dict_copy_definition))
                 }
@@ -337,6 +373,17 @@ internal fun OfflineDictionaryPanel(initialQuery: String = "", anchor: Dictionar
         Spacer(Modifier.height(12.dp))
     }
 }
+
+/** The whole entry for the voice: the word (-1), then each meaning with its examples and similar words. */
+internal fun spokenEntry(word: String, senses: List<DictionarySense>): List<IndexedValue<String>> =
+    listOf(IndexedValue(-1, word)) + senses.mapIndexed { index, sense ->
+        val previous = senses.getOrNull(index - 1)?.partOfSpeech?.trim()
+        val kind = sense.partOfSpeech.trim().takeIf { it.isNotEmpty() && it != previous }
+        IndexedValue(index, listOfNotNull(kind, "${index + 1}", sense.definition,
+            sense.examples.takeIf { it.isNotEmpty() }?.joinToString(". ", "For example: "),
+            sense.synonyms.takeIf { it.isNotEmpty() }?.joinToString(", ", "Similar words: "))
+            .joinToString(" ") { com.veritas.reader.tts.NeuralSpeechText.closed(it) })
+    }
 
 /** The looked-up word: large in the book's serif, its sound and its kinds, with saving at hand. */
 @Composable

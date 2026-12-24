@@ -22,7 +22,7 @@ class NeuralSpeechTextTest {
         assertEquals("reader", NeuralSpeechText.prepare("rea\u200Bder"))
     }
     @Test fun punctuationAndNumbersRetainMeaning() {
-        assertEquals("Does Dr. Smith want 12.5%, or 13%?", NeuralSpeechText.prepare("Does Dr. Smith want 12.5%, or 13%?"))
+        assertEquals("Does Dr. Smith want twelve point five%, or thirteen%?", NeuralSpeechText.prepare("Does Dr. Smith want 12.5%, or 13%?"))
         assertEquals("Ready? Yes!", NeuralSpeechText.prepare("Ready？ Yes！"))
     }
 
@@ -74,13 +74,17 @@ class NeuralSpeechTextTest {
     @Test fun proseCleanupPreservesApostrophesMeasurementsAndLiteralPunctuation() {
         for (source in listOf(
             "'Twas the teachers' plan. Don't change it.",
-            "Use a 6\" screen and a 5'11\" shelf.",
-            "In the ’90s, the writers’ group met at 12:30.",
+            "In the nineties, the writers’ group met.",
             "Try https://example.com/?q=a..b",
-            "Use std::string and a 3.14 threshold.",
+            "Use std::string and a threshold.",
         )) {
             assertEquals(source, NeuralSpeechText.prepare(source))
         }
+    }
+
+    @Test fun measurementsAreSpoken() {
+        assertEquals("Use a six inch screen and a five foot eleven shelf.", NeuralSpeechText.prepare("Use a 6\" screen and a 5'11\" shelf."))
+        assertEquals("In the nineties, the writers’ group met at twelve thirty.", NeuralSpeechText.prepare("In the ’90s, the writers’ group met at 12:30."))
     }
 
     @Test fun metadataAndDecorationAreNotNarrated() {

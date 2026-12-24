@@ -21,6 +21,9 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 
+/** Frames before the silence that ends [pcm]. */
+internal fun spokenFrames(pcm: ShortArray): Int = pcm.indexOfLast { it != 0.toShort() } + 1
+
 /** Service-scoped local PCM output. Same-rate model switches reuse a track; rate changes rebuild it. */
 class PcmAudioOutput {
     @Volatile internal var lastUnderruns: Int = 0; private set
@@ -78,7 +81,8 @@ class PcmAudioOutput {
                     }
                     if (track.playState != AudioTrack.PLAYSTATE_PLAYING) track.play()
                     val initialFrame = track.playbackHeadPosition.toLong() and 0xffffffffL
-                    val totalFrames = pcm.size
+                    // Word timing follows the speech, not the pause after it.
+                    val totalFrames = spokenFrames(pcm)
                     monitor = launch {
                         var started = false
                         while (currentCoroutineContext().isActive && owner.active && isCurrent()) {

@@ -2264,3 +2264,17 @@ From `UI reworks/` screenshots and the owner's notes. Library voice-picker style
 - Play Console's native debug symbols warning: `ndk.debugSymbolLevel` stays `NONE`. The native libraries come already stripped, so there are no symbols to add.
 - Play upload bundle (owner asked): `:app:bundleRelease` without lint, 3 min 45 s, passes; lint had passed on the same code. 3.2.0 (58), signer 3B:14:3A:77…4D:B8, same dex files as the release APK, R8 map included. `output_apks/Vern-3.2.0-play-upload-58.aab`, 54,932,265 bytes, SHA-256 88c7fe12…bcbb. Not uploaded.
 - GitHub: draft release `v3.1.0` with the build 57 AAB (target 646c59a); the owner adds the APKs and publishes. `reader-redesign` merged into `main` (e05909e).
+
+## 2026-12-24 — Notes kept when an edit joins two sentences
+
+- Fault: `remapEditedAnnotations` ended with `distinctBy { stableKey }`, so when an edit joined two sentences that each had a note, one note was dropped. Now `mergeOnSameSentence` (`ExtractedTextEditing.kt`) keeps every text and recording; the older sentence-index migration uses it too, where recordings were lost.
+- Windows, Android Studio1 JBR: `:app:testDebugUnitTest` for `ExtractedTextEditingTest` and `LiteraryReadingRegressionTest` passes. Not run on a phone; the full suite was not run.
+
+### Same day: numbers, the pop, Lite's pauses, listening in the dictionary
+
+- Kitten swallows the start of large numbers given as digits. `SpeechNumbers.kt` writes years, times, decades, amounts and all other numbers in words for Vern's voices; the phone's voices still get digits.
+- The pop: Kitten adds noise when the text does not end in a pause mark, or ends in ".)". `NeuralSpeechText.closed` is applied in both engines, so reading, previews and exports all have it.
+- Lite adds 600 ms after a sentence (page ends included) and 150 ms after a clause, and its last 15 ms fade. Word highlighting and the page-edge cut leave the added quiet out.
+- Dictionary: Listen reads the word, meanings, examples and similar words; tapping a meaning reads that one.
+- Checked on the PC with the real voice files (Kitten 1, 3, 5 and Lite Ryan) and Windows' speech recogniser: years, times and headings heard correctly; end noise in Kitten 0 to 3. "Thousand" is still unclear in Kitten.
+- Not checked: any of it on a phone, the dictionary page on screen, the other Lite voices, the full unit suite.

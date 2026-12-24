@@ -25,7 +25,9 @@ class ReadingSymbolsTest {
         )) {
             val speech = SpeechPlan.segment("book", "1", 0, sentence.text, voice,
                 NarrationSettings(), 1f, 1f, emptyList()).spoken
-            assertEquals("R and D paid 59 dollars or 7 pounds and saved 12.5 percent.", speech.text)
+            // Vern's voices get numbers in words, the phone's voice in digits.
+            assertEquals(if (voice.voiceName == "kitten_0") "R and D paid fifty-nine dollars or seven pounds and saved twelve point five percent."
+                else "R and D paid 59 dollars or 7 pounds and saved 12.5 percent.", speech.text)
             assertEquals(imported.indexOf("saved"), speech.sourceOffset(speech.text.indexOf("saved")))
         }
     }
@@ -55,8 +57,8 @@ class ReadingSymbolsTest {
                     SpeechPlan.segment("test", "1", sentence.index, sentence.text, voice,
                         NarrationSettings(), 1f, 1f, emptyList()).spoken.text
                 }.joinToString(" ")
-                assertTrue("Unexpected speech for $citation: $spoken", spoken.contains("Matthew 3 verse 4 to 5"))
-                assertTrue("Subtraction must still be spoken as subtraction: $spoken", spoken.contains("4 minus 5"))
+                assertTrue("Unexpected speech for $citation: $spoken", spoken.contains(if (voiceName.isEmpty()) "Matthew 3 verse 4 to 5" else "Matthew three verse four to five"))
+                assertTrue("Subtraction must still be spoken as subtraction: $spoken", spoken.contains(if (voiceName.isEmpty()) "4 minus 5" else "four minus five"))
             }
         }
     }

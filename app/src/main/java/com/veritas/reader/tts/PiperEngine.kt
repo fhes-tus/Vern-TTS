@@ -58,9 +58,13 @@ class PiperEngine(private val context: Context, private val voiceId: String,
             val caller = currentCoroutineContext()
             val generated = withNative { model ->
                 val chunks = PiperSpeechChunks.split(clean)
-                val clips = chunks.map { chunk ->
+                val clips = chunks.mapIndexed { index, chunk ->
                     caller.ensureActive()
-                    model.generate(chunk,sid = 0,speed = SpeechDelivery.rate(rate))
+                    val last = index == chunks.lastIndex
+                    val clip = model.generate(NeuralSpeechText.closed(chunk, if (last) '.' else ','), sid = 0, speed = SpeechDelivery.rate(rate))
+                    fadeKittenTail(clip.samples, clip.sampleRate)
+                    if (last) clip else GeneratedAudio(clip.samples.copyOf(clip.samples.size +
+                        (clip.sampleRate * kittenSentenceGapMs(chunk, rate, SENTENCE_GAP_MS) / 1000L).toInt()), clip.sampleRate)
                 }
                 val rateHz = clips.first().sampleRate
                 require(clips.all { it.sampleRate == rateHz && it.samples.isNotEmpty() && it.samples.all(Float::isFinite) })
@@ -81,7 +85,8 @@ class PiperEngine(private val context: Context, private val voiceId: String,
             val processed = PcmPitchShift.apply(audio.samples, audio.sampleRate, pitch)
             PiperCapture.record(context, voiceId, rate, pitch, audio.samples, processed, audio.sampleRate,
                 if (generated.second) "fp32" else "legacy")
-            FloatPcmAudio(processed, audio.sampleRate)
+            val gap = (audio.sampleRate * kittenSentenceGapMs(NeuralSpeechText.closed(clean), rate, SENTENCE_GAP_MS) / 1000L).toInt()
+            FloatPcmAudio(processed.copyOf(processed.size + gap), audio.sampleRate)
         } catch (cancelled: CancellationException) { throw cancelled }
         catch (busy: SpeechModelBusyException) { throw busy }
         catch (failure: Exception) { Log.e("PiperEngine", "Piper synthesis failed", failure); null }
@@ -93,4 +98,12 @@ class PiperEngine(private val context: Context, private val voiceId: String,
     }
     override fun shutdown() = synchronized(pinLock) { closed = true; native?.close(); Unit }
     override suspend fun awaitShutdown() { synchronized(pinLock) { native }?.awaitClosed() }
+
+    private companion object {
+        /**
+         * Kitten leaves about 480 ms of quiet around a sentence by itself, Piper about 110 ms. This brings Lite's pause
+         * close to Kitten's; without it one sentence, or page, ran into the next (owner, 24 December 2026).
+         */
+        const val SENTENCE_GAP_MS = 600L
+    }
 }

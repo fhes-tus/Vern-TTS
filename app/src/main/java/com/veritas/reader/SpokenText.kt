@@ -102,7 +102,7 @@ class SpokenText private constructor(
         return edited(edits)
     }
 
-    internal fun appendPause(): SpokenText = edited(listOf(Edit(text.length, text.length, ".")))
+    internal fun appendPause(mark: String = "."): SpokenText = edited(listOf(Edit(text.length, text.length, mark)))
 
     /** Join original mapped cells; generated separators have an empty source span. */
     internal fun join(parts: List<SpokenText>): SpokenText {
@@ -209,8 +209,9 @@ object ReadingSymbols {
             val after = spoken.text.substring(match.range.last + 1).takeWhile(Char::isDigit)
             val preceding = spoken.text.getOrNull(match.range.first - before.length - 1)
             val following = spoken.text.getOrNull(match.range.last + 1 + after.length)
+            val shortYear = before.length == 4 && before[0] in "12" && after.length == 2 && after.toInt() > before.takeLast(2).toInt()
             if (preceding == '-' || following == '-') match.value
-            else if (match.value.contains('–') || rangeContext || (before.length == 4 && after.length == 4 && !match.value.contains(' '))) " to " else " minus "
+            else if (match.value.contains('–') || rangeContext || shortYear || (before.length == 4 && after.length == 4 && !match.value.contains(' '))) " to " else " minus "
         }
         spoken = spoken.replace(Regex("(?<![\\p{L}\\p{N}])-(?=\\d)")) { "minus " }
         val mathematical = Regex("[=+×÷≤≥≠√∑∫]|\\b\\d+\\s*-\\s*\\d+\\b").containsMatchIn(input.text) &&

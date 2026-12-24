@@ -98,10 +98,15 @@ internal object SpeechPlan {
                 val segment = segment(documentId, revision, index, original, base, narration, rate, pitch, rules,
                     role, runStart, leadingPauseMs = if (isEmpty()) leadingPauseMs else 85L,
                     sourceEnd = runEnd, prepared = part)
-                if (segment.spoken.text.isNotBlank()) add(segment)
+                if (segment.spoken.text.isNotBlank()) add(if (runIndex == runs.lastIndex) segment else segment.midSentence())
             }
         }
     }
+
+    /** A part that stops inside a sentence gets a comma, so Vern's voices do not end it like a full stop. */
+    private fun SpeechSegment.midSentence(): SpeechSegment =
+        if (family == SpeechEngineFamily.ANDROID || !NeuralSpeechText.isSpeakable(spoken.text) || NeuralSpeechText.endsWithMark(spoken.text)) this
+        else copy(spoken = spoken.trim().appendPause(","))
 
     /** Bounded final text without reclassifying roles or damaging a grapheme. */
     fun split(segment: SpeechSegment, limit: Int = 800): List<SpeechSegment> {
@@ -121,7 +126,7 @@ internal object SpeechPlan {
             require(end > start) { "A text character sequence exceeds the speech input budget" }
             val part = segment.spoken.slice(start, end)
             val audible = part.text.isNotBlank() && (segment.family == SpeechEngineFamily.ANDROID || NeuralSpeechText.isSpeakable(part.text))
-            if (audible) result.add(segment.copy(spoken = part,
+            if (audible) result.add(segment.copy(spoken = if (end < text.length) segment.copy(spoken = part).midSentence().spoken else part,
                 leadingPauseMs = if (result.isEmpty()) segment.leadingPauseMs else 0))
             start = end
         }
