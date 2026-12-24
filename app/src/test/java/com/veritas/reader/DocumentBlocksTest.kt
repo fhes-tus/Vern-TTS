@@ -35,6 +35,9 @@ class DocumentBlocksTest {
         assertTrue(ReaderTextIndex.hasText(text))
     }
 
+    @Test fun sentencesInACellAreNotJoinedWithASemicolon() = assertEquals("[[VERITAS_PAGE:1]]\n| Hold it. Then go; again |\n| --- |",
+        DocumentTextWriter.write(listOf(DocumentPage(1, listOf(DocBlock.Table(listOf(listOf("Hold it.\nThen go\nagain"))))))))
+
     @Test fun codeLinesAreMarked() = assertEquals("[[VERITAS_PAGE:1]]\n`a = 1`\n`  b = 2`",
         DocumentTextWriter.write(listOf(DocumentPage(1, listOf(DocBlock.Code("a = 1\n  b = 2"))))))
 

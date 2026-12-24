@@ -60,7 +60,8 @@ internal object DocumentTextWriter {
         val width = rows.maxOf { it.size }
         val lines = rows.map { row ->
             List(width) { column ->
-                row.getOrElse(column) { "" }.lines().map { it.trim() }.filter { it.isNotEmpty() }.joinToString("; ").replace('|', '/')
+                row.getOrElse(column) { "" }.lines().map { it.trim() }.filter { it.isNotEmpty() }
+                    .reduceOrNull { all, line -> all + (if (all.last() in ".!?:;,") " " else "; ") + line }.orEmpty().replace('|', '/')
             }.joinToString(" | ", "| ", " |")
         }
         return (listOf(lines.first(), List(width) { "---" }.joinToString(" | ", "| ", " |")) + lines.drop(1)).joinToString("\n")

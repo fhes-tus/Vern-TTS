@@ -7,8 +7,11 @@ data class DocxTextRun(val text: String, val bold: Boolean = false, val italic: 
 data class DocxSourceFormat(val runs: List<DocxTextRun>, val alignment: String = "left",
     val beforePoints: Float = 0f, val afterPoints: Float = 0f, val indentPoints: Float = 0f)
 
-private fun Element.child(tag: String): Element? = (0 until childNodes.length)
-    .mapNotNull { childNodes.item(it) as? Element }.firstOrNull { it.tagName == "w:$tag" }
+internal fun Element.children(): List<Element> = (0 until childNodes.length).mapNotNull { childNodes.item(it) as? Element }
+internal val Element.local: String get() = tagName.substringAfter(':')
+internal fun Element.child(tag: String): Element? = children().firstOrNull { it.local == tag }
+/** The attribute under its usual prefix, or without one as some writers leave it. */
+internal fun Element.attribute(name: String): String = getAttribute(name).ifEmpty { getAttribute(name.substringAfter(':')) }
 private fun Element.value(tag: String) = child(tag)?.getAttribute("w:val").orEmpty()
 
 /** Resolve styles per document, never in shared mutable parser state. */
@@ -65,14 +68,14 @@ internal fun docxSourceFormat(p: Element, styles: DocxStyleResolver = DocxStyleR
         val run = runNodes.item(i) as Element
         var ancestor = run.parentNode
         while (ancestor != null && ancestor != p) {
-            if ((ancestor as? Element)?.tagName in listOf("w:del", "w:moveFrom")) return@mapNotNull null
+            if ((ancestor as? Element)?.tagName in listOf("w:del", "w:moveFrom", "w:txbxContent", "mc:Fallback")) return@mapNotNull null
             ancestor = ancestor.parentNode
         }
         val style = styles.properties(p, "rPr", run)
         val text = buildString {
             for (n in 0 until run.childNodes.length) {
                 val node = run.childNodes.item(n) as? Element ?: continue
-                when (node.tagName.substringAfter(':')) { "t" -> append(node.textContent); "tab" -> append('\t'); "br", "cr" -> append('\n') }
+                when (node.tagName.substringAfter(':')) { "t" -> append(node.textContent); "tab" -> append('\t'); "br", "cr" -> append('\n'); "noBreakHyphen" -> append('-') }
             }
         }
         DocxTextRun(text, style.flag("b"), style.flag("i"), style.flag("u"),

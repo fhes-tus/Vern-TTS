@@ -203,4 +203,61 @@ class DocxDocumentParserTest {
         assertNotNull("Should extract body text as DocxBlock.Paragraph", paragraph)
         assertEquals("The primary objective of this study is to analyze milk storage.", paragraph?.text)
     }
+
+    private fun blocks(body: String, vararg parts: Pair<String, String>): List<DocxBlock> =
+        DocxDocumentParser.parse(zipOf("word/document.xml" to "<w:document xmlns:w='word' xmlns:mc='mc' xmlns:wps='wps' xmlns:v='v' xmlns:m='m' xmlns:r='r' xmlns:a='a'><w:body>$body</w:body></w:document>", *parts), "Doc")
+            .pages.flatMap { it.blocks }
+    private fun texts(body: String, vararg parts: Pair<String, String>): List<String> = blocks(body, *parts).flatMap { block ->
+        when (block) {
+            is DocxBlock.Heading -> listOf(block.text)
+            is DocxBlock.Paragraph -> listOf(block.text)
+            is DocxBlock.Bullet -> listOf(block.text)
+            is DocxBlock.Table -> block.rows.flatten()
+            is DocxBlock.Image -> emptyList()
+        }
+    }
+    private fun p(text: String) = "<w:p><w:r><w:t>$text</w:t></w:r></w:p>"
+
+    @Test fun textBoxesAreReadWhereTheyAreAnchored() {
+        val box = "<w:txbxContent>${p("Boxed")}</w:txbxContent>"
+        assertEquals(listOf("Before", "Boxed", "After"), texts(p("Before") +
+            "<w:p><w:r><mc:AlternateContent><mc:Choice><w:drawing><wps:txbx>$box</wps:txbx></w:drawing></mc:Choice>" +
+            "<mc:Fallback><w:pict><v:textbox>$box</v:textbox></w:pict></mc:Fallback></mc:AlternateContent></w:r></w:p>" + p("After")))
+        assertEquals(listOf("Old box"), texts("<w:p><w:r><w:pict><v:shape><v:textbox><w:txbxContent>${p("Old box")}</w:txbxContent></v:textbox></v:shape></w:pict></w:r></w:p>"))
+    }
+
+    @Test fun contentControlsAreRead() {
+        assertEquals(listOf("Block control.", "An inline control."), texts("<w:sdt><w:sdtPr/><w:sdtContent>${p("Block control.")}</w:sdtContent></w:sdt>" +
+            "<w:p><w:r><w:t xml:space='preserve'>An </w:t></w:r><w:sdt><w:sdtContent><w:r><w:t>inline</w:t></w:r></w:sdtContent></w:sdt><w:r><w:t> control.</w:t></w:r></w:p>"))
+    }
+
+    @Test fun cellParagraphsStayApart() {
+        assertEquals(listOf("2026\nDATE\nPROGRAMME"), texts("<w:tbl><w:tr><w:tc>${p("2026")}${p("DATE")}${p("PROGRAMME")}</w:tc></w:tr></w:tbl>"))
+    }
+
+    @Test fun nestedTablesAreReadOnce() {
+        val all = texts("<w:tbl><w:tr><w:tc>${p("Outer")}<w:tbl><w:tr><w:tc>${p("Inner")}</w:tc></w:tr></w:tbl><w:p/></w:tc><w:tc>${p("Next")}</w:tc></w:tr></w:tbl>").joinToString("|")
+        assertEquals("Outer\nInner|Next", all)
+    }
+
+    @Test fun aFrameAroundTablesIsNoTable() {
+        val inner = "<w:tbl><w:tr><w:tc>${p("4TH")}</w:tc><w:tc>${p("SUNDAY")}</w:tc></w:tr></w:tbl>"
+        val all = blocks("<w:tbl><w:tr><w:tc>${p("JANUARY")}</w:tc></w:tr><w:tr><w:tc>$inner<w:p/></w:tc></w:tr></w:tbl>")
+        assertEquals(listOf("JANUARY"), all.filterIsInstance<DocxBlock.Paragraph>().map { it.text })
+        assertEquals(listOf(listOf("4TH", "SUNDAY")), (all.last() as DocxBlock.Table).rows)
+    }
+
+    @Test fun deletedAndMovedTextIsLeftOut() {
+        assertEquals(listOf("New."), texts("<w:p><w:del><w:r><w:delText>Old.</w:delText></w:r></w:del><w:moveFrom><w:r><w:t>Moved.</w:t></w:r></w:moveFrom><w:ins><w:r><w:t>New.</w:t></w:r></w:ins></w:p>"))
+    }
+
+    @Test fun tabsAndBreaksSeparateWords() {
+        assertEquals(listOf("A B", "A\nB", "A-B"), listOf("tab", "br", "noBreakHyphen").flatMap { texts("<w:p><w:r><w:t>A</w:t><w:$it/><w:t>B</w:t></w:r></w:p>") })
+    }
+
+    @Test fun aCellAcrossTwoColumnsKeepsTheNextOnesInPlace() {
+        val table = blocks("<w:tbl><w:tr><w:tc><w:tcPr><w:gridSpan w:val='2'/></w:tcPr>${p("Wide")}</w:tc><w:tc>${p("C")}</w:tc></w:tr>" +
+            "<w:tr><w:tc>${p("1")}</w:tc><w:tc>${p("2")}</w:tc><w:tc>${p("3")}</w:tc></w:tr></w:tbl>").single() as DocxBlock.Table
+        assertEquals(listOf(listOf("Wide", "", "C"), listOf("1", "2", "3")), table.rows)
+    }
 }
