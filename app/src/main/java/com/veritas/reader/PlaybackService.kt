@@ -582,7 +582,7 @@ class PlaybackService : MediaSessionService() {
         if (nextLabelEnd > 0) return // labelled turns use the normal source-mapped path
         val mappedNext = repository.prepareSpokenText(rawNextText, usesEnglishSymbolReadings())
         val speakNextText = mappedNext.text
-        if (speakNextText.isBlank()) return
+        if (!com.veritas.reader.tts.NeuralSpeechText.isSpeakable(speakNextText)) return
         if (speakNextText.length > TextToSpeech.getMaxSpeechInputLength()) return
 
         val narrationSettings = narrationSettings()

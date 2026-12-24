@@ -95,10 +95,10 @@ class NeuralSpeechTextTest {
     @Test fun finalPreparationMapsComposedAccentsAndDeletedCharacters() {
         val source = "  Cafe\u0301\u00a0\tco\u00ADoperate 😀 next.  "
         val spoken = NeuralSpeechText.prepare(SpokenText.identity(source))
-        assertEquals("Café cooperate 😀 next.", spoken.text)
+        assertEquals("Café cooperate next.", spoken.text)
         assertEquals(2, spoken.sourceOffset(0))
         assertEquals(7, spoken.sourceEndOffset(4))
-        for (word in listOf("co", "operate", "😀", "next")) {
+        for (word in listOf("co", "operate", "next")) {
             assertEquals(word, source.indexOf(word), spoken.sourceOffset(spoken.text.indexOf(word)))
         }
         assertEquals(source.length, spoken.sourceOffset(spoken.text.length))

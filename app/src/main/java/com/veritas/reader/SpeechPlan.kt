@@ -64,7 +64,7 @@ internal object SpeechPlan {
         val english = family == SpeechEngineFamily.KITTEN ||
             voice.localeTag.ifBlank { AppLanguages.systemSpeechLocale().toLanguageTag() }.startsWith("en", true)
         val expanded = ReadingSymbols.expand(prepared ?: SpokenText.identity(source).applyRules(rules), english).sanitize()
-        val spoken = if (family == SpeechEngineFamily.ANDROID) expanded else NeuralSpeechText.prepare(expanded)
+        val spoken = if (family == SpeechEngineFamily.ANDROID) SpeechDecoration.withoutCodeMarks(expanded) else NeuralSpeechText.prepare(expanded)
         val deliveryText = if (prepared == null) original else source
         return SpeechSegment(documentId, revision, index, start, end, original, spoken, role, voice, family,
             NarrationAnalyzer.effectiveRate(rate, narration, deliveryText, family == SpeechEngineFamily.ANDROID, cue),
@@ -125,7 +125,7 @@ internal object SpeechPlan {
             }
             require(end > start) { "A text character sequence exceeds the speech input budget" }
             val part = segment.spoken.slice(start, end)
-            val audible = part.text.isNotBlank() && (segment.family == SpeechEngineFamily.ANDROID || NeuralSpeechText.isSpeakable(part.text))
+            val audible = NeuralSpeechText.isSpeakable(part.text)
             if (audible) result.add(segment.copy(spoken = if (end < text.length) segment.copy(spoken = part).midSentence().spoken else part,
                 leadingPauseMs = if (result.isEmpty()) segment.leadingPauseMs else 0))
             start = end

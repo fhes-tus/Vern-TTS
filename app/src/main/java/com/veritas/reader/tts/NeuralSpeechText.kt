@@ -1,7 +1,7 @@
 package com.veritas.reader.tts
 
-import com.veritas.reader.ReadingTextCleanup
 import com.veritas.reader.SpeechDates
+import com.veritas.reader.SpeechDecoration
 import com.veritas.reader.SpeechNumbers
 import com.veritas.reader.SpokenText
 import java.util.Locale
@@ -11,7 +11,6 @@ internal object NeuralSpeechText {
     private val invisible = Regex("[\\u00AD\\u200B\\u2060\\uFEFF\\u0000-\\u0008\\u000B\\u000C\\u000E-\\u001F]")
     private val whitespace = Regex("[\\s\\u00A0\\u202F]+")
     private val quotationMarks = Regex("""["“”„‟«»‹›'‘’]""")
-    private val addresses = Regex("""(?i)\b(?:https?://|www\.)[^\s<>"“”]+""")
     private val elision = Regex("""(?i)(?:tis|twas|twere|em|cause|cos|til|till|round|bout|n|[0-9]{2}s?)(?![\p{L}\p{N}])""")
     private val clusteredMarks = Regex("""[.!?,;:](?:[ \t]*[.!?,;:]|[ \t]*[)\]}]+[ \t]*[.!?])+""")
     private val gapBeforeMark = Regex("""(?<=[\p{L}\p{N}%)\]}])[ \t]+(?=[.!?,;:](?![\p{L}\p{N}]))""")
@@ -83,8 +82,7 @@ internal object NeuralSpeechText {
         return listOf(before, after).any { it.length > 1 && it.all(Char::isUpperCase) && it !in PRESERVED_ACRONYMS }
     }
 
-    private fun literalRanges(text: String): List<IntRange> =
-        ReadingTextCleanup.codeRanges(text) + addresses.findAll(text).map { it.range }
+    private fun literalRanges(text: String): List<IntRange> = SpeechDecoration.literalRanges(text)
 
     /** Keep grammatical pauses and emphasis; remove typography that the phonemizer can read aloud. */
     private fun normalizeProsody(input: SpokenText): SpokenText {
@@ -153,7 +151,7 @@ internal object NeuralSpeechText {
      * noise, and Piper cuts the last word short. [mark] is used when the text has none.
      */
     fun closed(text: String, mark: Char = '.'): String {
-        val trimmed = text.trimEnd()
+        val trimmed = text.replace("`", "").trimEnd()
         val closers = trimmed.takeLastWhile { it in CLOSERS }
         val core = trimmed.dropLast(closers.length).trimEnd()
         val last = core.lastOrNull() ?: return text

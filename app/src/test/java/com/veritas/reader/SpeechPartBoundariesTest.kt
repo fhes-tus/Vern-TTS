@@ -40,7 +40,7 @@ class SpeechPartBoundariesTest {
     }
 
     @Test fun supplementaryCharactersNeverSplitIntoUnpairedSurrogates() {
-        val source = "a😀b😀c😀d"
+        val source = "a𐐀b𐐀c𐐀d"
         val parts = SpeechPlan.split(segment(source), 2)
         assertEquals(source, parts.joinToString("") { it.spoken.text })
         assertTrue(parts.none { Character.isHighSurrogate(it.spoken.text.last()) || Character.isLowSurrogate(it.spoken.text.first()) })

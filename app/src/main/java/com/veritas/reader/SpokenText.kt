@@ -154,13 +154,16 @@ object ReadingSymbols {
         return total
     }
 
-    fun prepare(source: String, english: Boolean = true): SpokenText = expand(SpokenText.identity(source), english).sanitize()
+    fun prepare(source: String, english: Boolean = true): SpokenText =
+        SpeechDecoration.withoutCodeMarks(expand(SpokenText.identity(source), english).sanitize())
 
     fun expand(input: SpokenText, english: Boolean = true): SpokenText {
         var spoken = ReadingTextCleanup.withoutUnderlineMarkup(input)
         // Presentation ligatures are typographic variants. æ and œ are language letters.
         val ligatures = mapOf("ﬁ" to "fi", "ﬂ" to "fl", "ﬀ" to "ff", "ﬃ" to "ffi", "ﬄ" to "ffl")
         spoken = spoken.replace(Regex("[ﬁﬂﬀﬃﬄ]")) { ligatures.getValue(it.value) }
+        spoken = SpeechDecoration.clean(spoken, english)
+        val mathematical = SpeechDecoration.isMathematical(spoken.text)
         if (!english) return spoken
         spoken = SpeechDates.expand(spoken)
         spoken = spoken.replace(Regex("\\b(?:chapter|part|book|section|volume|act|world war)\\s+([IVXLCDM]+)\\b", RegexOption.IGNORE_CASE)) { match ->
@@ -182,10 +185,10 @@ object ReadingSymbols {
                 elements.getValue(it.groupValues[1]) + if (count.isNotEmpty()) " $count" else ""
             }
         }
-        spoken = spoken.replace(Regex("[⁰¹²³⁴⁵⁶⁷⁸⁹]+")) { match ->
+        spoken = spoken.replace(Regex("⁻?[⁰¹²³⁴⁵⁶⁷⁸⁹]+")) { match ->
             if (!hasExponentBase(spoken.text, match.range.first)) return@replace match.value
-            val power = match.value.map { superscripts.indexOf(it).digitToChar() }.joinToString("")
-            when (power) { "2" -> " squared "; "3" -> " cubed "; else -> " to the power of $power " }
+            val power = match.value.removePrefix("⁻").map { superscripts.indexOf(it).digitToChar() }.joinToString("")
+            if (match.value[0] == '⁻') " to the power of minus $power " else when (power) { "2" -> " squared "; "3" -> " cubed "; else -> " to the power of $power " }
         }
         spoken = spoken.replace(Regex("[₀₁₂₃₄₅₆₇₈₉]+")) { match -> " subscript " + match.value.map { subscripts.indexOf(it).digitToChar() }.joinToString("") + " " }
         // Recognize the complete citation before numeric dashes can become subtraction.
@@ -214,8 +217,6 @@ object ReadingSymbols {
             else if (match.value.contains('–') || rangeContext || shortYear || (before.length == 4 && after.length == 4 && !match.value.contains(' '))) " to " else " minus "
         }
         spoken = spoken.replace(Regex("(?<![\\p{L}\\p{N}])-(?=\\d)")) { "minus " }
-        val mathematical = Regex("[=+×÷≤≥≠√∑∫]|\\b\\d+\\s*-\\s*\\d+\\b").containsMatchIn(input.text) &&
-            input.text.any(Char::isLetterOrDigit) // "= = =" between scenes is not a sum
         spoken = spoken.replace(Regex("[α-ωΑ-Ωϑϕς]|[−×÷±∓≤≥≠≈≡∞√∑∏∫∂∇∝∈∉∪∩⊂⊆∀∃∠⊥∥°‰⁄µΩℏ]")) { match ->
             val char = match.value[0]
             val greekWord = char.code in 0x0370..0x03ff &&
@@ -359,12 +360,13 @@ object ReadingSymbols {
         "rev" to "Revelation", "re" to "Revelation", "revelation" to "Revelation", "revelations" to "Revelation"
     )
 
-    private fun hasExponentBase(text: String, offset: Int): Boolean {
+    internal fun hasExponentBase(text: String, offset: Int): Boolean {
         val before = text.substring(0, offset)
         val base = before.takeLastWhile { it.isLetterOrDigit() || it == '.' }
         if (base.matches(Regex("\\d+(?:\\.\\d+)?"))) return true
         if (base.length == 1 && base[0].isLetter()) return true
-        if (base in setOf("m", "cm", "mm", "km", "ft", "in")) return true
+        if (base in setOf("m", "dm", "cm", "mm", "km", "nm", "µm", "μm", "ft", "in", "yd", "mi",
+            "sin", "cos", "tan", "sec", "cot", "log", "ln")) return true
         // A short variable product directly after an operator, as in E=mc².
         return base.length in 2..3 && base.all { it in 'a'..'z' } &&
             before.dropLast(base.length).lastOrNull() in listOf('=', '+', '-', '×', '÷', '*', '/', '(')
@@ -378,5 +380,5 @@ object ReadingSymbols {
 
 internal fun DocumentRepository.prepareSpokenText(source: String, english: Boolean = true): SpokenText {
     val spoken = SpokenText.identity(source).applyRules(compiledPronunciationRules())
-    return ReadingSymbols.expand(spoken, english).sanitize()
+    return SpeechDecoration.withoutCodeMarks(ReadingSymbols.expand(spoken, english).sanitize())
 }

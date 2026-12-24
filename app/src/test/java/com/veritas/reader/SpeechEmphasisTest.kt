@@ -13,10 +13,10 @@ class SpeechEmphasisTest {
         assertEquals("“bag!”", SpeechSanitizer.forSpeech("“_bag_!”"))
     }
 
-    @Test fun literalUnderscoresAndIncompleteMarkupStayIntact() {
+    @Test fun literalUnderscoresAndIncompleteMarkupAreReadAsGaps() {
         for (source in listOf("bag_name", "a_b_c", "_unfinished", "unfinished_",
             "_ spaced _", "_first\nsecond_", "\\_bag\\_", "name_", "_bag__")) {
-            assertEquals(source, source, SpeechSanitizer.forSpeech(source))
+            assertEquals(source, source.replace(Regex("""[_\\]"""), " "), SpeechSanitizer.forSpeech(source))
         }
     }
 
@@ -33,15 +33,15 @@ class SpeechEmphasisTest {
     }
 
     @Test fun cleanupIsLanguageIndependentAndPreservesCombiningAndSupplementaryCharacters() {
-        val source = "_cafe\u0301_ _バッグ_ _😀_ next"
+        val source = "_cafe\u0301_ _バッグ_ _𐐀_ next"
         val spoken = ReadingSymbols.prepare(source, english = false)
-        assertEquals("cafe\u0301 バッグ 😀 next", spoken.text)
-        for (word in listOf("cafe\u0301", "バッグ", "😀", "next")) {
+        assertEquals("cafe\u0301 バッグ 𐐀 next", spoken.text)
+        for (word in listOf("cafe\u0301", "バッグ", "𐐀", "next")) {
             val start = spoken.text.indexOf(word)
             assertEquals(source.indexOf(word), spoken.sourceOffset(start))
             assertEquals(source.indexOf(word) + word.length, spoken.sourceEndOffset(start + word.length))
         }
-        assertEquals("pré_bag_post", SpeechSanitizer.forSpeech("pré_bag_post"))
+        assertEquals("pré bag post", SpeechSanitizer.forSpeech("pré_bag_post"))
     }
 
     @Test fun emphasisIsAlsoCleanedInsideTableCells() {
