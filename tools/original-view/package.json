@@ -1,0 +1,17 @@
+{
+  "name": "vern-original-view",
+  "private": true,
+  "description": "The page renderer that Vern bundles for Original View. Run `npm ci && npm run build` by hand; the result is committed in app/src/main/assets/original.",
+  "type": "module",
+  "scripts": {
+    "build": "node build.mjs",
+    "test": "node --test"
+  },
+  "dependencies": {
+    "@silurus/ooxml": "0.91.2",
+    "@silurus/ooxml-legacy-office": "0.91.2"
+  },
+  "devDependencies": {
+    "playwright-core": "1.66.1"
+  }
+}
