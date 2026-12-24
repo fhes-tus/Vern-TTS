@@ -364,8 +364,8 @@ internal fun ActualDocumentView(
         if (opening && !pages.word && kind != OriginalKind.TEXT) pageIndex = pages.pageOfNumber(activeSentencePage.coerceAtLeast(1)).coerceIn(0, pageCount - 1)
         else if (opening) pageIndex = 0
     }
-    // The simple view counts its pages by itself.
-    LaunchedEffect(simpleReason) { if (simpleReason != null) { pageCount = 1; pageIndex = (activeSentencePage - 1).coerceAtLeast(0) } }
+    // The simple view counts its pages by itself. Kinds without real pages are not touched.
+    LaunchedEffect(simpleReason) { if (simpleReason != null && kind in OriginalRendererSupport.READY) { pageCount = 1; pageIndex = (activeSentencePage - 1).coerceAtLeast(0) } }
     if (real?.word == true) {
         com.veritas.reader.ui.screens.ReadWordPages(real, activeSentenceIndex, (activeSentencePage - 1).coerceAtLeast(0))
         LaunchedEffect(real, activeSentenceIndex, real.known) {
