@@ -111,6 +111,7 @@ internal fun PlaybackService.resumeOffsetForCurrentChunk(text: String, index: In
         }
     }
     if (docId != resumeDocumentId || index != resumeChunkIndex || resumeWordCount < RESUME_WORD_THRESHOLD) return 0
+    if (resumeCharOffset >= text.length && index in pictureSpeech) return text.length // It stopped in the words of a picture.
     return normalizeResumeOffset(text, resumeCharOffset).takeIf { it in 1 until text.length } ?: 0
 }
 

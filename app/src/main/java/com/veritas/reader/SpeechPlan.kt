@@ -103,6 +103,12 @@ internal object SpeechPlan {
         }
     }
 
+    /** The words of a picture beside sentence [index], said after it. They stand nowhere in [original], so no word of the page is marked for them. */
+    fun pictureParts(documentId: String, revision: String, index: Int, original: String, words: String, base: VoiceSettings, narration: NarrationSettings,
+        rate: Float, pitch: Float, rules: List<DocumentRepository.CompiledPronunciationRule>, cue: NarrationCue?): SpeechSegment =
+        segment(documentId, revision, index, original, base, narration, rate, pitch, rules, cue, resumeOffset = original.length,
+            prepared = SpokenText.identity("").appendPause(SpokenText.identity(words).applyRules(rules).text))
+
     /** A part that stops inside a sentence gets a comma, so Vern's voices do not end it like a full stop. */
     private fun SpeechSegment.midSentence(): SpeechSegment =
         if (family == SpeechEngineFamily.ANDROID || !NeuralSpeechText.isSpeakable(spoken.text) || NeuralSpeechText.endsWithMark(spoken.text)) this

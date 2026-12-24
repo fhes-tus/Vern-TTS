@@ -46,17 +46,8 @@ internal fun ReaderViewModel.useRefreshedText(preview: TextRefreshPreview) {
         WaitingText(getApplication(), id).discard()
         val say = { message: Int -> getApplication<Application>().getString(message) }
         if (saved == null) { _uiState.update { it.copy(importMessage = say(R.string.refresh_text_failed)) }; return@launch }
-        if (uiState.value.activeDocument?.id == id) {
-            val fresh = withContext(Dispatchers.IO) { buildReaderDocument(saved, preview.newText) }
-            val annotations = withContext(Dispatchers.IO) { repository.loadAnnotations(id) }
-            val count = withContext(Dispatchers.IO) { repository.loadAnnotationCount() }
-            val outline = withContext(Dispatchers.IO) { repository.loadDocumentOutline(saved, fresh.chunks) }
-            if (uiState.value.activeDocument?.id == id) {
-                _uiState.update { it.copy(activeDocument = fresh, annotations = annotations, annotationCount = count, documentOutline = outline,
-                    searchMatches = buildSearchMatches(fresh, it.searchQuery), searchCursor = 0) }
-                syncPlaybackStateForDocument(fresh, saved.currentIndex)
-            }
-        }
+        pictureLines = emptyMap()
+        showChangedText(saved, preview.newText) { saved.currentIndex }
         refreshAll()
         _uiState.update { it.copy(importMessage = say(R.string.refresh_text_done), detailsTarget = it.detailsTarget?.let { open -> if (open.id == id) saved else open }) }
     }

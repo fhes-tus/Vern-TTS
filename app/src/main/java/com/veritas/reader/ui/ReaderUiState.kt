@@ -161,6 +161,9 @@ data class ReaderUiState(
     val searchQuery: String = "",
     val searchMatches: List<Int> = emptyList(),
     val searchCursor: Int = 0,
+    /** The places in [searchMatches] whose word stands in a picture beside the sentence. */
+    val searchInPictures: Set<Int> = emptySet(),
+    val pictureTextUndo: PictureTextUndo? = null,
     val documentOutline: List<VeritasDocumentOutlineEntry> = emptyList(),
     val exportInProgress: Boolean = false,
     val exportMessage: String? = null,

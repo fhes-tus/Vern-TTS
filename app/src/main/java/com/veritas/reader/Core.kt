@@ -109,6 +109,8 @@ object PlaybackStateStore {
     var queueCount by mutableIntStateOf(0)
     var autoPlayQueue by mutableStateOf(true)
     var speechPosition by mutableStateOf<SpeechPosition?>(null)
+    /** Set while the voice reads the words of the pictures beside a sentence. */
+    internal var pictureReading by mutableStateOf<PictureReading?>(null)
     var currentSentenceStart by mutableIntStateOf(0)
     var currentSentenceEnd by mutableIntStateOf(0)
     var activeTableColumnIndex by mutableIntStateOf(-1)

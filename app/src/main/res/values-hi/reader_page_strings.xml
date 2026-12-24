@@ -37,4 +37,9 @@
     <string name="picture_damaged">"यह चित्र ख़राब है।"</string>
     <string name="picture_open_original">"मूल दृश्य खोलें"</string>
     <string name="picture_number">"चित्र %1$d / %2$d"</string>
+    <string name="picture_text">"चित्र में लिखा पाठ"</string>
+    <string name="picture_text_lines">"इस चित्र का पाठ (%1$d पंक्तियाँ)"</string>
+    <string name="picture_text_add">"पृष्ठ में जोड़ें"</string>
+    <string name="picture_text_added">"पृष्ठ में जोड़ दिया गया।"</string>
+    <string name="picture_text_match">"एक चित्र में"</string>
 </resources>

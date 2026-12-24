@@ -180,6 +180,8 @@ class ReaderUi(initial: ReaderUiState = ReaderUiState()) {
     val searchQuery by part { it.searchQuery }
     val searchMatches by part { it.searchMatches }
     val searchCursor by part { it.searchCursor }
+    val searchInPictures by part { it.searchInPictures }
+    val pictureTextUndo by part { it.pictureTextUndo }
     val documentOutline by part { it.documentOutline }
     val exportInProgress by part { it.exportInProgress }
     val exportMessage by part { it.exportMessage }

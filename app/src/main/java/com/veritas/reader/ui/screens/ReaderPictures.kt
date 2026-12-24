@@ -10,6 +10,9 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
@@ -19,17 +22,21 @@ import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -42,11 +49,16 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.collapse
+import androidx.compose.ui.semantics.expand
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.DialogProperties
 import com.veritas.reader.PagePicture
 import com.veritas.reader.PictureProblem
+import com.veritas.reader.PictureWords
 import com.veritas.reader.R
 import com.veritas.reader.VernDialog as Dialog
 import com.veritas.reader.ui.kit.TextButton
@@ -107,6 +119,42 @@ internal fun ReaderPicture(picture: PagePicture?, number: Int, total: Int, capti
                 PictureProblem.DAMAGED -> menuString(R.string.picture_damaged)
             }, color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium, textAlign = TextAlign.Center)
             if (picture?.problem == PictureProblem.NOT_DRAWABLE) TextButton(onClick = onOpenOriginal) { Text(menuString(R.string.picture_open_original)) }
+        }
+    }
+}
+
+/**
+ * The words found in a picture, folded under it until the reader opens them. [wanted]: the voice reads them or a search
+ * stopped at them, so they open by themselves.
+ */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+internal fun PictureWordsStrip(words: PictureWords, ink: Color, accent: Color, canUndo: Boolean, wanted: Boolean,
+    onCopy: (String) -> Unit, onTranslate: (String) -> Unit, onListen: (String) -> Unit, onAdd: () -> Unit, onUndo: () -> Unit) {
+    if (words.added && canUndo) Row(Modifier.fillMaxWidth(), Arrangement.Center, Alignment.CenterVertically) {
+        Text(menuString(R.string.picture_text_added), color = ink, style = MaterialTheme.typography.bodyMedium)
+        TextButton(onClick = onUndo) { Text(menuString(R.string.ui_undo), color = accent) }
+    }
+    if (!words.shown) return
+    var open by rememberSaveable(words.picture) { mutableStateOf(false) }
+    LaunchedEffect(wanted) { if (wanted) open = true }
+    Column(Modifier.fillMaxWidth().padding(bottom = 8.dp).testTag("picture-words")) {
+        Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).clickable(role = Role.Button) { open = !open }
+            .semantics { if (open) collapse { open = false; true } else expand { open = true; true } }.heightIn(min = 48.dp).padding(horizontal = 4.dp),
+            Arrangement.spacedBy(4.dp), Alignment.CenterVertically) {
+            Icon(if (open) Icons.Filled.KeyboardArrowDown else Icons.AutoMirrored.Filled.KeyboardArrowRight, null, tint = accent)
+            Text(if (words.lines.size == 1) menuString(R.string.picture_text) else menuString(R.string.picture_text_lines, words.lines.size),
+                color = accent, style = MaterialTheme.typography.labelLarge)
+        }
+        if (open) {
+            words.lines.forEach { Text(it, Modifier.padding(horizontal = 12.dp, vertical = 2.dp), color = ink, style = MaterialTheme.typography.bodyMedium) }
+            val text = com.veritas.reader.PictureWordsRules.paragraphs(words).joinToString("\n")
+            FlowRow {
+                TextButton(onClick = { onCopy(text) }) { Text(menuString(R.string.ui_copy), color = accent) }
+                TextButton(onClick = { onTranslate(text) }) { Text(menuString(R.string.translate_title), color = accent) }
+                TextButton(onClick = { onListen(text) }) { Text(menuString(R.string.ui_listen), color = accent) }
+                TextButton(onClick = onAdd) { Text(menuString(R.string.picture_text_add), color = accent) }
+            }
         }
     }
 }

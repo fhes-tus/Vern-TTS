@@ -564,7 +564,7 @@ class DocumentRepository(context: Context, internal val dbHelper: VeritasDatabas
         replaceDocumentText(preview.documentId, preview.previousText, preview.newText, freshFileName(), preview.pageCount) { previousChunks, chunks, annotations, place ->
             val places = SentenceMatch.place(previousChunks, chunks)
             moveAnnotations(annotations, places, chunks.size) to (places.getOrNull(place)?.index ?: 0)
-        }
+        }?.also { PictureWordsStore(appContext).remove(it.id) } // Its pictures may have other numbers now.
 
     /** The new text, the notes on it and the row of the book change together or not at all. [follow] gives the notes and the reading place in the new text. */
     private fun replaceDocumentText(documentId: String, expectedText: String, text: String, newFileName: String, newPageCount: Int?,

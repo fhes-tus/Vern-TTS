@@ -128,7 +128,10 @@ data class ReaderScreenState(
     val readingListCount: Int,
     val activeDocumentReadingListCount: Int,
     val voices: List<TtsVoiceOption>,
-    val readerMode: ReaderMode
+    val readerMode: ReaderMode,
+    val searchInPictures: Set<Int> = emptySet(),
+    /** The page and the picture whose words were just added, which can still be undone. */
+    val addedPicture: Pair<Int, Int>? = null
 )
 
 data class ReaderPageItem(
@@ -199,6 +202,8 @@ fun ReaderScreen(
     onEditSpeechSelection: (String) -> Unit,
     onReadSelection: (String) -> Unit,
     onEditExtractedSelection: (ReaderTextSelection) -> Unit,
+    onAddPictureText: (Int, Int) -> Unit = { _, _ -> },
+    onUndoPictureText: () -> Unit = {},
     onPlayQueue: () -> Unit,
     onVoiceSelected: (TtsVoiceOption) -> Unit,
     onPreviewVoice: (TtsVoiceOption) -> Unit = {},
@@ -239,6 +244,8 @@ fun ReaderScreen(
     val searchQuery = state.searchQuery
     val searchMatches = state.searchMatches
     val searchCursor = state.searchCursor
+    // A word that is only in a picture must not colour the sentence beside it.
+    val textMatches = remember(searchMatches, state.searchInPictures) { searchMatches.mapIndexed { place, sentence -> if (place in state.searchInPictures) -1 else sentence } }
     val hasCanvas = state.hasCanvas
     val context = LocalContext.current
     val density = LocalDensity.current
@@ -752,7 +759,11 @@ fun ReaderScreen(
                                     isPlaying = isPlaying,
                                     feedbackSentenceIndex = feedbackSentenceIndex,
                                     annotations = annotations,
-                                    searchMatches = searchMatches,
+                                    searchMatches = textMatches,
+                                    foundInPicture = if (searchCursor in state.searchInPictures) searchMatches.getOrNull(searchCursor) else null,
+                                    addedPicture = state.addedPicture,
+                                    onAddPictureText = onAddPictureText,
+                                    onUndoPictureText = onUndoPictureText,
                                     searchCursor = searchCursor,
                                     state = state,
                                     readerSettings = readerSettings,
@@ -1136,6 +1147,7 @@ fun ReaderScreen(
                         query = searchQuery,
                         matchCount = searchMatches.size,
                         currentMatch = if (searchMatches.isEmpty()) 0 else searchCursor + 1,
+                        inPicture = searchCursor in state.searchInPictures,
                         onQueryChange = onSearchQueryChange,
                         onPrevious = onPreviousSearchMatch,
                         onNext = onNextSearchMatch,

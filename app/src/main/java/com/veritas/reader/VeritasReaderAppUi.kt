@@ -108,7 +108,9 @@ import com.veritas.reader.ui.moveToPreviousSearchMatch
 import com.veritas.reader.ui.openCurrentPageTextEditor
 import com.veritas.reader.ui.openDocumentNotes
 import com.veritas.reader.ui.openFileBrowser
+import com.veritas.reader.ui.addWordsOfPicture
 import com.veritas.reader.ui.openSelectionTextEditor
+import com.veritas.reader.ui.undoPictureText
 import com.veritas.reader.ui.prepareImport
 import com.veritas.reader.ui.queueDocuments
 import com.veritas.reader.ui.rateFlashcardRecall
@@ -794,6 +796,8 @@ internal fun VeritasReaderApp(
                             searchQuery = uiState.searchQuery,
                             searchMatches = uiState.searchMatches,
                             searchCursor = uiState.searchCursor,
+                            searchInPictures = uiState.searchInPictures,
+                            addedPicture = uiState.pictureTextUndo?.takeIf { it.documentId == activeDocument.id }?.let { it.page to it.picture },
                             outlineEntries = uiState.documentOutline,
                             hasCanvas = activeMetadata?.originalFileName?.isNotBlank() == true || activeDocument.chunks.any {
                                 it.trim().startsWith("[CANVAS")
@@ -960,6 +964,8 @@ internal fun VeritasReaderApp(
                             }
                         },
                         onReadSelection = { sendSelectionSpeechIntent(context, it) },
+                        onAddPictureText = { page, picture -> viewModel.addWordsOfPicture(page, picture) },
+                        onUndoPictureText = { viewModel.undoPictureText() },
                         onEditExtractedSelection = { selection ->
                             viewModel.openSelectionTextEditor(
                                 selection.sentenceIndexes

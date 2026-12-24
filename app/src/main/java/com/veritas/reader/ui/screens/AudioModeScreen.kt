@@ -1467,7 +1467,11 @@ private fun ListenSentenceList(
 
                 val isTableRow = remember(sentence) { com.veritas.reader.SpeechSanitizer.isTableRow(sentence) }
                 val displayText = remember(sentence) { com.veritas.reader.ReadingTextCleanup.forDisplay(sentence) }
-                if (displayText.isBlank() || (isTableRow && displayText.all { it == '|' || it.isWhitespace() })) return@itemsIndexed
+                val inPicture = com.veritas.reader.PlaybackStateStore.pictureReading?.takeIf { it.sentence == index && index == currentIndex }?.lines
+                if (displayText.isBlank() || (isTableRow && displayText.all { it == '|' || it.isWhitespace() })) {
+                    inPicture?.let { PictureWordsHeard(it, fontSizeSp) }
+                    return@itemsIndexed
+                }
                 val active = index == currentIndex
                 val quoteSelected = index in quoteSelection
                 val alpha by animateFloatAsState(if (active || quoteSelected) 1f else .46f, VeritasMotion.effectsSlow(), label = "sentenceOpacity")
@@ -1535,6 +1539,7 @@ private fun ListenSentenceList(
                         color = scheme.onBackground
                     )
                 }
+                inPicture?.let { PictureWordsHeard(it, fontSizeSp) }
             }
         }
         val indicator = edge
@@ -1818,5 +1823,15 @@ private fun ListenControl(
                 )
             }
         }
+    }
+}
+
+/** The words of a picture while the voice reads them. */
+@Composable
+private fun PictureWordsHeard(lines: List<String>, fontSizeSp: Int) {
+    Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp)) {
+        Text(menuString(R.string.picture_text), color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.labelMedium)
+        lines.forEach { Text(it, color = MaterialTheme.colorScheme.onBackground, style = MaterialTheme.typography.bodyLarge.copy(
+            fontSize = (fontSizeSp * .8f).sp, lineHeight = (fontSizeSp * 1.2f).sp, fontFamily = LocalListenFontFamily.current)) }
     }
 }

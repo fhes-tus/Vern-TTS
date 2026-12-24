@@ -37,4 +37,9 @@
     <string name="picture_damaged">"هذه الصورة تالفة."</string>
     <string name="picture_open_original">"فتح العرض الأصلي"</string>
     <string name="picture_number">"الصورة %1$d من %2$d"</string>
+    <string name="picture_text">"نص في الصورة"</string>
+    <string name="picture_text_lines">"النص في هذه الصورة (عدد الأسطر: %1$d)"</string>
+    <string name="picture_text_add">"إضافة إلى الصفحة"</string>
+    <string name="picture_text_added">"أُضيف إلى الصفحة."</string>
+    <string name="picture_text_match">"في صورة"</string>
 </resources>

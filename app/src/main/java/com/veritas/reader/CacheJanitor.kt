@@ -82,6 +82,7 @@ internal object CacheJanitor {
     /** A deleted book's files that live in the cache. */
     fun removeBookFiles(context: Context, documentId: String) {
         if (documentId.isBlank()) return
+        PictureWordsStore(context).remove(documentId)
         File(context.cacheDir, "pdf_outline").listFiles().orEmpty()
             .filter { it.name.startsWith("$documentId-") }
             .forEach { it.delete() }

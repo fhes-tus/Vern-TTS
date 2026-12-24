@@ -190,7 +190,12 @@ internal fun ReaderPageItemView(
     onLinkTap: (com.veritas.reader.PageLink) -> Unit = {},
     /** The words of a note whose number was tapped, and the way to its place on the page. */
     onNoteTap: (String, () -> Unit) -> Unit = { _, _ -> },
-    onOpenOriginal: () -> Unit = {}
+    onOpenOriginal: () -> Unit = {},
+    /** The sentence of a search match that stands in a picture. */
+    foundInPicture: Int? = null,
+    addedPicture: Pair<Int, Int>? = null,
+    onAddPictureText: (Int, Int) -> Unit = { _, _ -> },
+    onUndoPictureText: () -> Unit = {}
 ) {
     val context = LocalContext.current
     val haptics = LocalHapticFeedback.current
@@ -243,6 +248,27 @@ internal fun ReaderPageItemView(
                     pageMediaReady = true
                 }
             }
+        }
+
+        val pageInView = if (continuous) currentPageNumber == pageNumber else pagerState.currentPage == leftPage(pageIndex, twoPages)
+        var pictureWords by remember(document.id, pageNumber) { mutableStateOf(emptyList<com.veritas.reader.PictureWords>()) }
+        LaunchedEffect(document.id, pageNumber, document.rawText.length, pageMedia, pageInView) {
+            if (pageMedia.pictures.isEmpty() || document.id == null) return@LaunchedEffect
+            val known = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { com.veritas.reader.PictureWordsStore(context).page(document.id, pageNumber) }
+            if (known != null) pictureWords = known
+            else if (pageInView) {
+                kotlinx.coroutines.delay(500) // Only a page the reader stays on.
+                try {
+                    pictureWords = com.veritas.reader.PictureWordsScanner.page(context, docRepository, document.id, pageNumber)
+                } catch (cancelled: kotlinx.coroutines.CancellationException) {
+                    throw cancelled
+                } catch (error: Exception) {
+                    android.util.Log.w("ReaderPictures", "Could not read the words in the pictures of a page.", error)
+                }
+            }
+        }
+        val pictureSentences = remember(readerModel, pictureWords) {
+            com.veritas.reader.PicturePlaces.sentences(readerModel, pageNumber, pictureWords.map { it.picture }, pictureWords.map { it.following })
         }
 
         val paperTone = PaperToneMode.fromString(readerSettings.paperToneMode)
@@ -641,6 +667,15 @@ internal fun ReaderPageItemView(
                                 ReaderPicture(pageMedia.pictures.getOrNull(index), index + 1, pageMedia.pictures.size, caption, canvasBg.luminance() < .5f,
                                     loadFull = { DocumentPageImageLoader.loadFullPicture(context, docRepository, document.id.orEmpty(), pageNumber, index) },
                                     onOpenOriginal = onOpenOriginal, onTap = onTap)
+                                pictureWords.firstOrNull { it.picture == index }?.let { words ->
+                                    val sentence = pictureSentences[index]
+                                    val heard = com.veritas.reader.PlaybackStateStore.pictureReading
+                                    PictureWordsStrip(words, canvasTextColor, paperAccent, canUndo = addedPicture == pageNumber to index,
+                                        wanted = sentence != null && (foundInPicture == sentence || heard?.sentence == sentence && heard.documentId == document.id),
+                                        onCopy = onCopySelection,
+                                        onTranslate = { onTranslateSelection(ReaderTextSelection(pageIndex, 0, it.length, it, listOfNotNull(sentence))) },
+                                        onListen = onReadSelection, onAdd = { onAddPictureText(pageNumber, index) }, onUndo = onUndoPictureText)
+                                }
                             }
                             segments.take(shownSegments).forEach { segment ->
                                 androidx.compose.runtime.key(segment.segmentIndex, segment::class) {
@@ -669,7 +704,7 @@ internal fun ReaderPageItemView(
                                                 textColor = textColor,
                                                 boldTypeface = boldTypeface,
                                                 currentPageNumber = currentPageNumber,
-                                                isVisiblePage = if (continuous) currentPageNumber == pageNumber else pagerState.currentPage == leftPage(pageIndex, twoPages),
+                                                isVisiblePage = pageInView,
                                                 pageNumber = pageNumber,
                                                 document = document,
                                                 bookmarkedSentenceIndexes = bookmarkedSentenceIndexes,

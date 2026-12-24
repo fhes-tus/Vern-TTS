@@ -37,4 +37,9 @@
     <string name="picture_damaged">"此图片已损坏。"</string>
     <string name="picture_open_original">"打开原始视图"</string>
     <string name="picture_number">"图片 %1$d，共 %2$d 张"</string>
+    <string name="picture_text">"图片中的文字"</string>
+    <string name="picture_text_lines">"此图片中的文字（%1$d 行）"</string>
+    <string name="picture_text_add">"添加到页面"</string>
+    <string name="picture_text_added">"已添加到页面。"</string>
+    <string name="picture_text_match">"在图片中"</string>
 </resources>

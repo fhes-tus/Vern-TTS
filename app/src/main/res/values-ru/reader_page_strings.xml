@@ -37,4 +37,9 @@
     <string name="picture_damaged">"Это изображение повреждено."</string>
     <string name="picture_open_original">"Открыть исходный вид"</string>
     <string name="picture_number">"Изображение %1$d из %2$d"</string>
+    <string name="picture_text">"Текст на изображении"</string>
+    <string name="picture_text_lines">"Текст на этом изображении (строк: %1$d)"</string>
+    <string name="picture_text_add">"Добавить на страницу"</string>
+    <string name="picture_text_added">"Добавлено на страницу."</string>
+    <string name="picture_text_match">"на изображении"</string>
 </resources>

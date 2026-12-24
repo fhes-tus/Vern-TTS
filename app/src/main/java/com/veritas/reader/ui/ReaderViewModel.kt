@@ -540,6 +540,9 @@ class ReaderViewModel(application: Application) : AndroidViewModel(application) 
         }
     }
 
+    /** The words in pictures of the open book, by the sentence they are read after: what search looks through. */
+    internal var pictureLines: Map<String?, Map<Int, List<String>>> = emptyMap()
+
     fun clearContinueReading(document: SavedDocument) {
         if (PlaybackStateStore.activeDocumentId == document.id && PlaybackStateStore.isPlaying) {
             stopAndForgetPlayback("Reading dismissed.")
@@ -783,7 +786,7 @@ class ReaderViewModel(application: Application) : AndroidViewModel(application) 
         if (PlaybackStateStore.activeDocumentId == doc.id) PlaybackStateStore.currentIndex = safeIndex
         persistProgress(safeIndex)
         val matches = uiState.value.searchMatches
-        val matchIndex = matches.indexOf(safeIndex)
+        val matchIndex = if (matches.getOrNull(uiState.value.searchCursor) == safeIndex) -1 else matches.indexOf(safeIndex)
         if (matchIndex >= 0) {
             _uiState.update { it.copy(searchCursor = matchIndex) }
         }

@@ -65,6 +65,10 @@ class PlaybackService : MediaSessionService() {
     private var curatedSpeakerLabels = false
     /** The sentence model of [activeDocument], so section ends are found without reading the book again. */
     private var activeReadingModel: ReaderTextModel? = null
+    /** The words of pictures by the sentence they are read after, for the pages prepared so far. */
+    internal val pictureSpeech = HashMap<Int, List<PictureWords>>()
+    private val picturePages = HashSet<Int>()
+    private var pictureWordsJob: kotlinx.coroutines.Job? = null
 
     /** A book read and split off the main thread, waiting for [loadDocument] to take it. */
     private class PreparedText(val id: String, val fileName: String, val charCount: Int, val text: String)
@@ -225,6 +229,7 @@ class PlaybackService : MediaSessionService() {
         speechMeter.finish(speechParts?.utteranceId)
         speechParts?.cancel()
         speechParts = null
+        PlaybackStateStore.pictureReading = null
         // This also runs during ordinary completion cleanup. Finishing the meter must
         // not classify that successfully completed utterance as a stale callback.
         speechMeter.finish(activeChunkUtteranceId)
@@ -520,6 +525,7 @@ class PlaybackService : MediaSessionService() {
             // different places and the voice runs ahead of, or behind, the highlighted sentence.
             val readingModel = ReaderTextModelCache.get(doc.id, rawText, doc.pageCount)
             activeReadingModel = readingModel
+            pictureWordsJob?.cancel(); pictureSpeech.clear(); picturePages.clear()
             chunks = readingModel.sentences.map { it.text }
             speechContentRevision = SpeechPlan.revision(chunks)
             narrationCues = LiteraryDialogue.cues(readingModel.sentences)
@@ -572,7 +578,7 @@ class PlaybackService : MediaSessionService() {
         if (!PlaybackStateStore.isPlaying || chunks.isEmpty()) return
         val nextIndex = (activeRunOn?.index ?: currentIndex) + 1
         if (nextIndex > chunks.lastIndex) return
-        if (leadingSilenceMsFor(nextIndex) > 0L) return
+        if (leadingSilenceMsFor(nextIndex) > 0L || nextIndex in pictureSpeech) return
 
         val rawNextText = chunks.getOrNull(nextIndex).orEmpty()
         if (rawNextText.isBlank()) return
@@ -618,7 +624,8 @@ class PlaybackService : MediaSessionService() {
     private fun runOnAfter(index: Int, spokenText: String, voice: VoiceSettings, rate: Float, pitch: Float): SpeechRunOn? {
         val next = index + 1
         if (engineReportsWords == false || next > chunks.lastIndex || !PageContinuation.endsOpen(spokenText) ||
-            leadingSilenceMsFor(next) > 0L || PlaybackStateStore.sleepTimerStopAtEndOfSection) return null
+            leadingSilenceMsFor(next) > 0L || PlaybackStateStore.sleepTimerStopAtEndOfSection ||
+            index in pictureSpeech || next in pictureSpeech) return null
         val narration = narrationSettings()
         val segment = SpeechPlan.segments(activeDocument?.id.orEmpty(), speechContentRevision, next, chunks[next],
             playbackVoiceSettings(), narration, PlaybackStateStore.rate, PlaybackStateStore.pitch,
@@ -893,6 +900,8 @@ class PlaybackService : MediaSessionService() {
         clearQueuedChunk()
         val index = PlaybackStateStore.currentIndex.coerceIn(0, chunks.lastIndex)
         val rawChunkText = chunks.getOrNull(index).orEmpty()
+        preparePictureWords(index)
+        val pictures = pictureSpeech[index].orEmpty()
 
         val jumpOffset = pendingJumpCharOffset?.coerceIn(0, rawChunkText.length)
         pendingJumpCharOffset = null
@@ -901,7 +910,7 @@ class PlaybackService : MediaSessionService() {
         val narration = narrationSettings()
         val resumeOffset = maxOf(requestedResumeOffset, narrationCues.getOrNull(index)?.labelEnd?.takeIf { curatedSpeakerLabels || (narration.enabled && narration.dialogueDetection) } ?: 0)
         val text = repository.applyPronunciationRules(rawChunkText.substring(resumeOffset).trimStart())
-        if (text.isBlank()) {
+        if (text.isBlank() && pictures.isEmpty()) {
             skipSpeechSection(index)
             return
         }
@@ -913,13 +922,16 @@ class PlaybackService : MediaSessionService() {
             lastSavedPitch = PlaybackStateStore.pitch
         }
         val narrationSettings = narration
-        val segments = SpeechPlan.segments(activeDocument?.id.orEmpty(), speechContentRevision,
+        val segments = if (text.isBlank()) emptyList() else SpeechPlan.segments(activeDocument?.id.orEmpty(), speechContentRevision,
             index, rawChunkText, playbackVoiceSettings(), narrationSettings,
             PlaybackStateStore.rate, PlaybackStateStore.pitch, repository.compiledPronunciationRules(),
             narrationCues.getOrNull(index), resumeOffset, curatedSpeakerLabels || (narrationSettings.enabled && narrationSettings.dialogueDetection),
             leadingSilenceMsFor(index))
         val parts = buildList {
             for (segment in segments) addAll(boundedSpeechParts(segment) ?: return)
+            for (picture in pictures) addAll(boundedSpeechParts(SpeechPlan.pictureParts(activeDocument?.id.orEmpty(), speechContentRevision, index, rawChunkText,
+                PictureWordsRules.spoken(picture, getString(R.string.picture_text)), playbackVoiceSettings(), narrationSettings, PlaybackStateStore.rate,
+                PlaybackStateStore.pitch, repository.compiledPronunciationRules(), narrationCues.getOrNull(index))) ?: return)
         }
         if (parts.isEmpty()) { skipSpeechSection(index); return }
         PlaybackStateStore.currentIndex = index
@@ -940,6 +952,26 @@ class PlaybackService : MediaSessionService() {
         updateMediaSessionState()
         refreshForegroundNotification()
         startNarrationPart(parts.first(), utteranceId)
+    }
+
+    /** Looks for words in the pictures of this page and the next while the voice goes on. Words found too late are passed over. */
+    private fun preparePictureWords(index: Int) {
+        val document = activeDocument ?: return
+        val model = activeReadingModel ?: return
+        val page = model.sentences.getOrNull(index)?.pageNumber ?: return
+        if (page in picturePages && page + 1 in picturePages) return
+        val earlier = pictureWordsJob
+        val pages = listOf(page, page + 1).filter(picturePages::add)
+        pictureWordsJob = serviceScope.launch {
+            earlier?.join()
+            for (number in pages) {
+                val found = runCatchingCancellable {
+                    val words = PictureWordsScanner.page(applicationContext, repository, document.id, number)
+                    withContext(Dispatchers.Default) { PicturePlaces.bySentence(model, mapOf(number to words)) }
+                }.onFailure { Log.w(TAG_TTS, "Could not read the pictures of a page", it) }.getOrNull().orEmpty()
+                if (activeReadingModel === model) pictureSpeech.putAll(found)
+            }
+        }
     }
 
     private fun boundedSpeechParts(segment: SpeechSegment): List<SpeechSegment>? = try {
@@ -985,6 +1017,9 @@ class PlaybackService : MediaSessionService() {
     private fun startNarrationPart(segment: SpeechSegment, utterance: String, continuation: Boolean = false) {
         partSourceStart = segment.sourceStart + segment.spoken.sourceOffset(0)
         partVoice = segment.voice
+        PlaybackStateStore.pictureReading = if (segment.sourceStart < segment.sourceText.length) null else activeDocument?.let { document ->
+            pictureSpeech[segment.sentenceIndex]?.let { PictureReading(document.id, segment.sentenceIndex, it.flatMap { one -> one.lines }) }
+        }
         fun startWhenReady() {
             if (!PlaybackStateStore.isPlaying) {
                 pendingPartStart = null

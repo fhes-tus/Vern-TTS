@@ -37,4 +37,9 @@
     <string name="picture_damaged">"Esta imagem está danificada."</string>
     <string name="picture_open_original">"Abrir a Vista Original"</string>
     <string name="picture_number">"Imagem %1$d de %2$d"</string>
+    <string name="picture_text">"Texto na imagem"</string>
+    <string name="picture_text_lines">"Texto desta imagem (%1$d linhas)"</string>
+    <string name="picture_text_add">"Adicionar à página"</string>
+    <string name="picture_text_added">"Adicionado à página."</string>
+    <string name="picture_text_match">"em uma imagem"</string>
 </resources>
