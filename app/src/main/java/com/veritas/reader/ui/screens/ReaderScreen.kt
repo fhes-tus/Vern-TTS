@@ -53,7 +53,6 @@ import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInWindow
-import androidx.compose.foundation.gestures.animateScrollBy
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
@@ -804,7 +803,7 @@ fun ReaderScreen(
                                     } },
                                     readingArea = { pageBounds[0] to pageBounds[1] - dockCover },
                                     onScrollPages = { step ->
-                                        coroutineScope.launch { continuousState.animateScrollBy(step, androidx.compose.animation.core.tween(150)) }
+                                        coroutineScope.launch { continuousState.followSelection(step) }
                                     },
                                     onOpenColorPalette = { colorPaletteTargetIndexes = it },
                                     onOpenShareToAi = { sel, noPrompt ->

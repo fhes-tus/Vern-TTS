@@ -111,6 +111,7 @@ import com.veritas.reader.ui.kit.VernMaterial
 
 @SuppressLint("WrongConstant")
 private fun TextView.useJustifiedText() {
+    // Once, when the view is made: setting it again, even to the same value, lays the text out anew and ends a selection.
     // Justified like a printed book (owner, 21 December 2026; it was left-aligned before). Inter-word justification
     // only widens spaces, so the line breaks, and therefore the pages, stay the same as the left-aligned measure.
     justificationMode = android.text.Layout.JUSTIFICATION_MODE_INTER_WORD
@@ -554,7 +555,7 @@ internal fun ReaderPageItemView(
                                 val step = SelectionEdge.scrollBy(top + layout.getLineTop(line).toFloat(), top + layout.getLineBottom(line).toFloat(), areaTop, areaBottom)
                                 if (step == 0f) return
                                 if (continuous) onScrollPages(step)
-                                else selectionScope.launch { pageScrollState.animateScrollBy(step, androidx.compose.animation.core.tween(150)) }
+                                else selectionScope.launch { pageScrollState.followSelection(step) }
                             }
                             fun reportSentenceOffsets() {
                                 if (!continuous) return
@@ -1485,7 +1486,6 @@ private fun ReaderProseBlock(
                 holder.isCollapsible = isCollapsible
                 holder.haptics = haptics
 
-                textView.useJustifiedText()
                 if (holder.renderedPage !== renderedPage && !textView.hasSelection() && !holder.touchInProgress) {
                     val currentText = textView.text
                     if (currentText is android.text.Spannable && currentText.toString() == renderedPage.toString()) {

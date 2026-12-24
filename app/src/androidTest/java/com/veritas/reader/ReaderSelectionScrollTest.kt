@@ -11,20 +11,18 @@ import android.view.View
 import android.view.ViewConfiguration
 import android.view.ViewGroup
 import android.widget.TextView
-import androidx.compose.ui.test.junit4.createEmptyComposeRule
 import androidx.lifecycle.ViewModelProvider
 import androidx.test.core.app.ActivityScenario
 import androidx.test.platform.app.InstrumentationRegistry
 import com.veritas.reader.ui.ReaderViewModel
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
-import org.junit.Rule
 import org.junit.Test
 import java.util.UUID
 
-/** A selection on a real page: it scrolls the page, survives a new page number, and the voice does not pull the page away. */
+/** A selection on a real page: it scrolls the page, survives a new page number, and the voice does not pull the page away.
+ *  No Compose rule on purpose: its own clock stops page animations half way. */
 class ReaderSelectionScrollTest {
-    @get:Rule val compose = createEmptyComposeRule()
     private val instrumentation = InstrumentationRegistry.getInstrumentation()
     private val context = instrumentation.targetContext
 
@@ -34,7 +32,6 @@ class ReaderSelectionScrollTest {
     private fun await(label: String, predicate: () -> Boolean) {
         val end = SystemClock.elapsedRealtime() + 15_000
         while (true) {
-            compose.waitForIdle()
             if (predicate()) return
             check(SystemClock.elapsedRealtime() < end) { label }
             SystemClock.sleep(100)
@@ -60,6 +57,7 @@ class ReaderSelectionScrollTest {
         repository.saveReaderSettings(previousSettings.copy(readingLayout = layout, pageTurnStyle = "slide", fontSizeSp = 18,
             showGestureTips = false, collapsibleReaderBars = true))
         repository.markOnboardingComplete("Selection preview")
+        context.getSharedPreferences("veritas_reader_library", 0).edit().putBoolean("battery_unrestricted_never_ask", true).commit()
         val text = (1..3).joinToString("\n\n") { page -> "[[VERITAS_PAGE:$page]]\n" + (1..16).joinToString("\n\n") {
             "Selection page $page paragraph $it continues with enough words for two lines of text on a phone screen."
         } }
@@ -80,6 +78,8 @@ class ReaderSelectionScrollTest {
                 SystemClock.sleep(800)
                 val view = prose!!
                 fun top(): Int { var y = 0; scenario.onActivity { y = IntArray(2).also(view::getLocationInWindow)[1] }; return y }
+                // A touch lands on whatever is on top, so nothing may cover the page: a dialog, or another app.
+                await("The page is on top") { var on = false; scenario.onActivity { on = it.hasWindowFocus() }; on }
                 fun selected(): Boolean { var on = false; scenario.onActivity { on = view.hasSelection() }; return on }
 
                 var x = 0f; var y = 0f
@@ -94,6 +94,18 @@ class ReaderSelectionScrollTest {
                 SystemClock.sleep(ViewConfiguration.getLongPressTimeout() + 250L)
                 touch(MotionEvent.ACTION_UP, pressed, x, y)
                 await("A long press selects") { selected() }
+
+                // The voice goes on while the reader chooses words.
+                fun voiceAt(sentence: Int) = scenario.onActivity {
+                    PlaybackStateStore.activeDocumentId = saved.id
+                    PlaybackStateStore.isPlaying = true
+                    PlaybackStateStore.currentIndex = sentence
+                }
+                for (sentence in 1..6) {
+                    voiceAt(sentence)
+                    SystemClock.sleep(500)
+                    assertTrue("Sentence $sentence keeps the selection", selected())
+                }
 
                 // Move the end of the selection to a line at the bottom of the screen, as its handle would.
                 val beforeEdge = top()
@@ -116,13 +128,14 @@ class ReaderSelectionScrollTest {
                 assertTrue("Scrolling keeps the selection", selected())
 
                 val beforeVoice = top()
-                scenario.onActivity { vm.updateState { it.copy(readerPosition = 20) } }
+                voiceAt(20)
                 SystemClock.sleep(1_200)
-                compose.waitForIdle()
                 assertEquals("The voice does not move the page", beforeVoice, top())
                 assertTrue("A new page number keeps the selection", selected())
+                assertTrue("The page with the selection stays in view", view.getGlobalVisibleRect(Rect()))
             }
         } finally {
+            PlaybackStateStore.reset()
             repository.deleteDocument(saved.id)
             repository.saveReaderSettings(previousSettings)
             PlaybackStateStore.readerMode = previousMode
