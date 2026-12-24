@@ -38,6 +38,7 @@
     <string name="dict_pack_edition">英语词典 %1$s · 可离线使用</string>
     <string name="dict_update_ready">有新版本可用：%1$s · %2$s MB</string>
     <string name="dict_update">更新</string>
+    <string name="dict_own_list">来源：Vern 自编词表</string>
     <string name="dict_browse_words">浏览词条</string>
     <string name="dict_browse_hint">选择字母或在上方输入以筛选。点击单词查看释义。</string>
     <string name="dict_all_letters">全部</string>

@@ -38,6 +38,7 @@
     <string name="dict_pack_edition">Englisches Wörterbuch %1$s · funktioniert offline</string>
     <string name="dict_update_ready">Eine neuere Ausgabe ist verfügbar: %1$s · %2$s MB</string>
     <string name="dict_update">Aktualisieren</string>
+    <string name="dict_own_list">Quelle: Verns eigene Liste</string>
     <string name="dict_browse_words">Wörter durchsuchen</string>
     <string name="dict_browse_hint">Wählen Sie einen Buchstaben oder filtern Sie oben. Tippen Sie auf ein Wort für die Definition.</string>
     <string name="dict_all_letters">Alle</string>

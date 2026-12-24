@@ -167,7 +167,7 @@ internal object VocabularyLookup {
         val placeholder = needsDefinition(explanation)
         if (!placeholder) return VocabularyDefinition(explanation)
         lookupSource.resolve(
-            offline = { runCatching { OfflineDictionaryStore.lookup(context, word) }.getOrNull()?.vocabularyMeaning() },
+            offline = { runCatching { offlineEntry(context, word) }.getOrNull()?.vocabularyMeaning() },
             online = { fetch(word) })?.let { return it }
         if (lookupSource != DictionaryLookupSource.AUTOMATIC) return VocabularyDefinition(UNAVAILABLE)
         val profile = GeminiStudyService.requestProfile(context)

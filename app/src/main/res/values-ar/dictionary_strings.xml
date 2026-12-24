@@ -38,6 +38,7 @@
     <string name="dict_pack_edition">قاموس اللغة الإنجليزية %1$s · يعمل دون اتصال</string>
     <string name="dict_update_ready">يتوفر إصدار أحدث: %1$s · %2$s ميغابايت</string>
     <string name="dict_update">تحديث</string>
+    <string name="dict_own_list">المصدر: قائمة Vern الخاصة</string>
     <string name="dict_browse_words">تصفح الكلمات</string>
     <string name="dict_browse_hint">اختر حرفًا أو اكتب أعلاه للتصفية. انقر فوق كلمة لفتح تعريفها.</string>
     <string name="dict_all_letters">الكل</string>

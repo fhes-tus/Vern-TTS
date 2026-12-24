@@ -38,6 +38,7 @@
     <string name="dict_pack_edition">अंग्रेजी शब्दकोश %1$s · ऑफ़लाइन काम करता है</string>
     <string name="dict_update_ready">नया संस्करण उपलब्ध है: %1$s · %2$s MB</string>
     <string name="dict_update">अपडेट करें</string>
+    <string name="dict_own_list">स्रोत: Vern की अपनी सूची</string>
     <string name="dict_browse_words">शब्द ब्राउज़ करें</string>
     <string name="dict_browse_hint">फ़िल्टर करने के लिए कोई अक्षर चुनें या ऊपर टाइप करें। परिभाषा देखने के लिए किसी शब्द पर टैप करें।</string>
     <string name="dict_all_letters">सभी</string>

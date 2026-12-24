@@ -26,7 +26,9 @@ internal object EnglishDictionaryPack {
 internal data class DictionarySense(val partOfSpeech: String, val definition: String,
     val examples: List<String>, val synonyms: List<String>, val pronunciation: String? = null)
 /** [pronunciation] when all meanings are said alike; otherwise the meanings have their own. */
-internal data class DictionaryEntry(val query: String, val headword: String, val senses: List<DictionarySense>, val pronunciation: String? = null)
+internal data class DictionaryEntry(val query: String, val headword: String, val senses: List<DictionarySense>, val pronunciation: String? = null,
+    /** Known only from the list of grammar words in the app. */
+    val ownList: Boolean = false)
 internal data class DictionaryPackInfo(val words: Int, val bytes: Long, val edition: String = EnglishDictionaryPack.CURRENT.edition, val updateAvailable: Boolean = false)
 internal data class DictionaryWordPage(val words: List<String>, val hasMore: Boolean)
 
@@ -41,6 +43,10 @@ internal object WordNetDictionary {
             .trim().replace(spaces, " ").lowercase(Locale.ROOT)
         return clean.takeIf { it.length in 1..80 && it.none(Char::isISOControl) }
     }
+
+    /** "who's" and "they're" are looked up as "who" and "they"; null for a word without such an ending. */
+    fun withoutContraction(word: String): String? = contraction.matchEntire(word)?.groupValues?.get(1)
+    private val contraction = Regex("(.*[\\p{L}\\p{N}])'(?:s|re|ll|ve|d|m)")
 
     fun sense(pos: String, gloss: String, words: List<String>, headword: String): DictionarySense {
         val examples = example.findAll(gloss).map { it.groupValues[1] }.take(4).toList()
@@ -62,6 +68,7 @@ internal object WordNetDictionary {
 
     /** Candidate forms are used only if the exact word is absent, and must exist in the pack. */
     fun candidateForms(word: String): List<String> = buildList {
+        withoutContraction(word)?.let(::add)
         for ((ending, replacement) in listOf("s" to "", "ses" to "s", "xes" to "x", "zes" to "z",
             "ches" to "ch", "shes" to "sh", "men" to "man", "ies" to "y", "es" to "e", "es" to "",
             "ed" to "e", "ed" to "", "ing" to "e", "ing" to "", "er" to "", "er" to "e", "est" to "", "est" to "e")) {

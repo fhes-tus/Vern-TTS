@@ -146,7 +146,8 @@ internal fun OfflineDictionaryPanel(initialQuery: String = "", anchor: Dictionar
         next(0)
     }
     DisposableEffect(request) { onDispose { stopSpeaking() } }
-    val lookupAvailable = lookupSource != DictionaryLookupSource.OFFLINE || pack != null
+    fun canLookUp(word: String) = lookupSource != DictionaryLookupSource.OFFLINE || pack != null || GrammarWords.of(context).lookup(word) != null
+    val lookupAvailable = canLookUp(submitted)
     LaunchedEffect(request, lookupSource, packChecked, lookupAvailable) {
         val source = lookupSource ?: return@LaunchedEffect
         if (!packChecked || request.isBlank()) return@LaunchedEffect
@@ -168,12 +169,12 @@ internal fun OfflineDictionaryPanel(initialQuery: String = "", anchor: Dictionar
         finally { if (request == lookupRequest) loading = false }
     }
     fun search(word: String = query, updateField: Boolean = true) {
-        if (!packChecked || WordNetDictionary.query(word) == null || (updateField && !lookupAvailable)) return
+        if (!packChecked || WordNetDictionary.query(word) == null || (updateField && !canLookUp(word))) return
         browsing = false
         submitted = word.take(80)
         if (updateField) query = submitted
         result = null; error = null; request = UUID.randomUUID().toString()
-        loading = lookupAvailable
+        loading = canLookUp(submitted)
         focus.clearFocus(); keyboard?.hide()
     }
     fun selectSource(source: DictionaryLookupSource) {
@@ -265,7 +266,7 @@ internal fun OfflineDictionaryPanel(initialQuery: String = "", anchor: Dictionar
         }, singleLine = true,
             label = { Text(if (browsing && pack != null) menuString(R.string.dict_filter_word_list) else menuString(R.string.dict_word_or_phrase)) }, modifier = Modifier.fillMaxWidth().testTag("dictionary-query"),
             keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search), keyboardActions = KeyboardActions(onSearch = { search() }),
-            trailingIcon = { IconButton(onClick = { search() }, enabled = query.isNotBlank() && !loading && (lookupSource == DictionaryLookupSource.ONLINE || pack != null),
+            trailingIcon = { IconButton(onClick = { search() }, enabled = query.isNotBlank() && !loading && canLookUp(query),
                 modifier = Modifier.testTag("dictionary-search")) { Icon(Icons.Outlined.Search, menuString(R.string.dict_search_definitions)) } })
 
         if (lookupSource == DictionaryLookupSource.OFFLINE && pack == null) {
@@ -354,6 +355,7 @@ internal fun OfflineDictionaryPanel(initialQuery: String = "", anchor: Dictionar
                     }
                 }
             }
+            if (entry?.ownList == true) Text(menuString(R.string.dict_own_list), style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
             Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 if (senses.isNotEmpty()) FilledTonalButton(onClick = { if (speaking != null) stopSpeaking() else speak(spokenParts) },
                     modifier = Modifier.testTag("dictionary-listen")) {

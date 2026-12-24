@@ -38,6 +38,7 @@
     <string name="dict_pack_edition">Словарь английского языка %1$s · работает без интернета</string>
     <string name="dict_update_ready">Доступно новое издание: %1$s · %2$s МБ</string>
     <string name="dict_update">Обновить</string>
+    <string name="dict_own_list">Источник: собственный список Vern</string>
     <string name="dict_browse_words">Просмотр слов</string>
     <string name="dict_browse_hint">Выберите букву или введите текст выше. Нажмите на слово для просмотра определения.</string>
     <string name="dict_all_letters">Все</string>

@@ -38,6 +38,7 @@
     <string name="dict_pack_edition">영어 사전 %1$s · 오프라인 사용 가능</string>
     <string name="dict_update_ready">새 버전이 있습니다: %1$s · %2$sMB</string>
     <string name="dict_update">업데이트</string>
+    <string name="dict_own_list">출처: Vern 자체 목록</string>
     <string name="dict_browse_words">단어 둘러보기</string>
     <string name="dict_browse_hint">문자를 선택하거나 위에서 검색하세요. 단어를 탭하여 정의를 확인합니다.</string>
     <string name="dict_all_letters">전체</string>
