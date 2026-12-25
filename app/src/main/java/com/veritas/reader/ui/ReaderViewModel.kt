@@ -271,6 +271,7 @@ class ReaderViewModel(application: Application) : AndroidViewModel(application) 
             // Immediately emit library state so the user sees their documents, notes, and settings instantly
             _uiState.update {
                 it.withVisibility(VeritasScreen.TUTORIAL, !hasCompletedOnboarding && it.activeDocument == null && !it.isOpeningDocument && it.navStack.isEmpty()).copy(
+                    libraryLoaded = true,
                     documents = documents,
                     generalNotes = if (it.generalNoteEditorSession == 0L) generalNotes else it.generalNotes,
                     trashedGeneralNotes = trashedGeneralNotes,

@@ -48,6 +48,8 @@ data class VeritasPendingImport(
 )
 
 data class ReaderUiState(
+    /** The books, notes and goals are read. Until then an empty library would be shown to someone who has one. */
+    val libraryLoaded: Boolean = false,
     val documents: List<SavedDocument> = emptyList(),
     val dismissedHeroDocId: String? = null,
     val dismissedHeroDocIds: Set<String> = emptySet(),

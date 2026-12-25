@@ -232,6 +232,7 @@ open class MainActivity : AppCompatActivity() {
         VeritasThemeState.splashAnimation = initialSettings.splashAnimation
         VeritasThemeState.scatteredCards = initialSettings.scatteredCards
 
+        holdFirstFrame { viewModel.uiState.value.libraryLoaded }
         setContent {
             VeritasTheme {
                 // Screens own top/bottom chrome insets. Consume horizontal safe insets

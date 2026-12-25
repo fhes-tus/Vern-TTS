@@ -57,6 +57,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.unit.LayoutDirection
+import androidx.compose.ui.unit.dp
 import com.veritas.reader.ui.KeptScreen
 import com.veritas.reader.ui.VeritasMotion
 import com.veritas.reader.ui.rememberReaderUi
@@ -392,7 +393,10 @@ internal fun VeritasReaderApp(
                 if (book != null && slides && !pageMotion.reduceMotion) 1f else 0f
             }
             var libraryNeeded by remember { mutableStateOf(false) }
-            if (!readerOpen) libraryNeeded = true
+            if (!readerOpen && uiState.libraryLoaded) libraryNeeded = true
+            // A slow start shows the plain paper, and the library comes up on it.
+            val arriving = remember { androidx.compose.animation.core.Animatable(if (libraryNeeded || readerOpen) 1f else 0f) }
+            LaunchedEffect(libraryNeeded) { if (libraryNeeded) if (pageMotion.reduceMotion) arriving.snapTo(1f) else arriving.animateTo(1f, pageMotion.page()) }
             if (libraryNeeded) KeptScreen(
                 covered = readerOpen || showSetup,
                 hidden = { readerTransition.currentState != null && readerTransition.targetState != null }
@@ -406,6 +410,8 @@ internal fun VeritasReaderApp(
                     val towardsStart = if (LocalLayoutDirection.current == LayoutDirection.Rtl) 1f else -1f
                     Box(modifier = Modifier.fillMaxSize().graphicsLayer {
                         translationX = towardsStart * com.veritas.reader.ui.PageGiveWay * size.width * behind.value
+                        alpha = arriving.value.coerceIn(0f, 1f)
+                        translationY = (1f - arriving.value) * 24.dp.toPx()
                     }) {
                         var chapterCardBounds by remember { mutableStateOf<Rect?>(null) }
                         var chapterSheetOpen by rememberSaveable { mutableStateOf(false) }

@@ -68,6 +68,7 @@ class ReaderUi(initial: ReaderUiState = ReaderUiState()) {
         fun show(next: ReaderUiState) { state.value = read(next) } // An equal value is not a change.
     }
 
+    val libraryLoaded by part { it.libraryLoaded }
     val documents by part { it.documents }
     val dismissedHeroDocId by part { it.dismissedHeroDocId }
     val dismissedHeroDocIds by part { it.dismissedHeroDocIds }
