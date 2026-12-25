@@ -580,7 +580,9 @@ internal fun ActualDocumentView(
     val isTransitionSettled = animatedVisibilityScope?.transition?.let {
         it.currentState == it.targetState
     } ?: true
-    val glassEnabled = VeritasPackStyle.glassChromeEnabled() && isDeviceGlassCapable()
+    // Real pages have a live WebView in them. Every glass button would draw it once more, which makes it flicker
+    // (owner, 25 December 2026): the bars take the clear glass of the PDF viewer instead.
+    val glassEnabled = VeritasPackStyle.glassChromeEnabled() && isDeviceGlassCapable() && !realAllowed
     val readerBackdrop = if (glassEnabled) rememberVeritasLayerBackdrop() else null
     val effectiveBackdrop = if (isTransitionSettled) readerBackdrop else null
     CompositionLocalProvider(
@@ -588,7 +590,8 @@ internal fun ActualDocumentView(
         androidx.compose.ui.platform.LocalClipboard provides selectionClipboard,
         androidx.compose.foundation.text.contextmenu.provider.LocalTextContextMenuToolbarProvider provides selectionMenuProvider,
         androidx.compose.foundation.text.contextmenu.provider.LocalTextContextMenuDropdownProvider provides selectionMenuProvider,
-        LocalVeritasBackdrop provides effectiveBackdrop
+        LocalVeritasBackdrop provides effectiveBackdrop,
+        com.veritas.reader.ui.kit.LocalGlassBehindUnavailable provides realAllowed
     ) {
         Box(
             modifier = Modifier
