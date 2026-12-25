@@ -2342,3 +2342,22 @@ From `UI reworks/` screenshots and the owner's notes. Library voice-picker style
 - Windows, Android Studio1 JBR: `:app:testDebugUnitTest` 1,357 tests, 0 failed. `:app:assembleDebug :app:assembleDebugAndroidTest -PdebugApplicationIdSuffix=.checks` passes (5 min 6 s). `:app:assembleRelease` without lint 14 min 15 s: 73.8 MB, 3.2.0 (58), usual key. Sent to the owner, not installed by me.
 - The owner's table was drawn on the PC with Robolectric, light and dark, and compared with the document: same rows, columns, lists and lines. Blank lines inside a cell are left out.
 - Not checked: anything on a phone, above all the start-up, the page that stays, the memory of a renderer kept ready, and how much sooner pages show there. There is no automatic test for the start-up and the renderer kept ready.
+
+### 25 December, second round: Text | Original pill, one long original view, zoom (tried on an Android 16 emulator, no phone)
+
+- Asked by the owner: the dock of the reading page, the PDF view and the original view is Play, **Text | Original**, Listen, Tt; in landscape the pill stands upright, Play is last and Listen is in the top bar. A book without its file shows Original dimmed and says why. On the Listen page the pill shrinks to two icons while "Listen" opens (`ModePills.kt`); full screen in landscape keeps exit, Tt and Play at the right edge.
+- Original view: with Scrolling, EPUB chapters run on in one WebView (`chapter.js`); turned pages use up to three WebViews that move with the page, so the next chapter is there before the swipe. Word and PowerPoint pages zoom, glide and scroll while zoomed and keep the zoom from page to page (`OriginalZoom.kt`); in EPUB and text files a pinch changes the text size. Search, contents, jump to page, bookmarks and notes work there.
+- Faults found on the emulator and fixed, each at its cause:
+  - a crash after hard swipes in an EPUB ("LayoutNode should be attached to an owner"): the WebView took the focus and left the page with it. It is not focusable any more; 744 hard swipes afterwards without a crash or an empty page;
+  - an import stopped where Google's text recognition is missing: pictures that cannot be read now have no words;
+  - Text to Original opened page 1; the page number stayed on the wrong chapter after a fling;
+  - functions given on as `::name` kept the state of the first drawing (page turns after a while went to the wrong place): they are lambdas now in `ActualDocumentView.kt`. The same writing elsewhere in the app was not looked at;
+  - with the page curl a quick swipe on a busy screen fell back, and a swipe before the first page counted as a tap;
+  - a tap beside a slide did nothing; slide steps and speaker notes lay under the dock and grew with the zoom (`SlideExtras`);
+  - "Jump to page" of the original view put new figures before the old ones and closed without a word: it uses the reader's dialog now, with the number chosen;
+  - "Grid" and "Cards" of a table were hard to read on dark paper in a light theme; the back of a curling page was light on dark paper.
+- By hand on the emulator (1080 x 2340, debug build): alice.epub, potter.epub, three PowerPoint files, two Word files, one PDF; Slide, Page curl and Scrolling; Dark slate; upright and landscape.
+- Device tests on the emulator: `CornerCurlPinchUiTest` 5/5; `OriginalRendererProofTest` 6/7 (`aWordPageIsDrawn…`: the page with one line of small text counts as blank there; its words are right, and a page with words is never treated as blank). `MobileReadingRefinementUiTest`, `ListenRedesignUiTest` (2/3) and `ResponsiveBoundsUiTest` (3/5) still look for controls of the older Listen page ("Larger text", a progress slider, a scrolling controls column); this round did not touch those controls, and the tests were left as they are.
+- Windows, Android Studio1 JBR: `:app:testDebugUnitTest` 1,364 tests, 0 failed (2 min 56 s). `node --test` in `tools/original-view` 26/26. `:app:assembleDebug :app:assembleDebugAndroidTest -PdebugApplicationIdSuffix=.checks` passes.
+- `:app:assembleRelease` without lint (15 min 36 s): 73.8 MB, 3.2.0 (58), usual key, without the library updates. Sent to the owner. The release file itself was not started anywhere: it is for ARM phones, the emulator is x86.
+- Not checked: anything on a phone; two-finger pinch by hand; TalkBack; right-to-left; the PDF viewer opened from another app; speed on a real phone.
