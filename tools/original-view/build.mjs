@@ -23,10 +23,14 @@ function reach(file, seen = new Set()) {
   return seen;
 }
 
+const dist = (name) => fs.readFileSync(path.join(library, 'dist', name), 'utf8');
+const slides = fs.readdirSync(path.join(library, 'dist')).find((name) => /^presentation-/.test(name) && /render-worker-host/.test(dist(name)));
+const slideWorker = dist(dist(slides).match(/render-worker-host-[\w-]+\.js/)[0]).match(/render-worker-[\w-]+\.js/)[0];
 const files = new Map(); // served name -> file
 for (const start of ['pptx.mjs', 'docx.mjs', 'math.mjs', 'internal-companion.mjs'])
   for (const file of reach(path.join(library, 'dist', start)))
-    if (!/xlsx/.test(path.basename(file))) files.set(path.relative(path.join(library, 'dist'), file), file);
+    // Slides are drawn without the worker (page.js), which is large.
+    if (!/xlsx/.test(path.basename(file)) && path.basename(file) !== slideWorker) files.set(path.relative(path.join(library, 'dist'), file), file);
 for (const file of [...reach(path.join(old, 'dist/ppt.mjs')), path.join(old, 'dist/legacy_ppt_direct_bg.wasm')])
   files.set(path.join('legacy', path.relative(path.join(old, 'dist'), file)), file);
 
@@ -36,7 +40,7 @@ for (const [name, file] of [...files].sort(([a], [b]) => (a < b ? -1 : 1))) {
   let bytes = fs.readFileSync(file);
   // The page may not hold an import map: its Content-Security-Policy allows no script inside the page.
   if (/\.m?js$/.test(name)) bytes = Buffer.from(bytes.toString('utf8').replaceAll('"@silurus/ooxml/internal/companion"', '"../internal-companion.mjs"'));
-  if (/^assets.render-worker/.test(name)) bytes = Buffer.concat([fs.readFileSync(path.join(here, 'picture-places.js')), bytes]);
+  if (/^assets.render-worker/.test(name)) bytes = Buffer.concat([fs.readFileSync(path.join(app, 'original/picture-places.js')), fs.readFileSync(path.join(here, 'picture-places.js')), bytes]);
   fs.mkdirSync(path.dirname(path.join(target, name)), { recursive: true });
   fs.writeFileSync(path.join(target, name), bytes);
   sums[name.replaceAll('\\', '/')] = createHash('sha256').update(bytes).digest('hex');

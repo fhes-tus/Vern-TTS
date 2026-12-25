@@ -19,6 +19,10 @@ internal object OriginalRendererSupport {
     fun countCrash(book: String): Int = (crashesOf(book) + 1).also { crashes[book] = it }
     fun forgetCrashes(book: String) { crashes.remove(book) }
 
+    /** Whether this reader looks at real pages at all: only then they are made ready before they are asked for. */
+    fun wasUsed(context: Context): Boolean = context.getSharedPreferences("vern_original_view", Context.MODE_PRIVATE).getBoolean("used", false)
+    fun use(context: Context) { if (!wasUsed(context)) context.getSharedPreferences("vern_original_view", Context.MODE_PRIVATE).edit().putBoolean("used", true).apply() }
+
     fun major(versionName: String?): Int? = versionName?.substringBefore('.')?.trim()?.toIntOrNull()
 
     fun reason(installed: Int?, crashes: Int, fileFailed: Boolean): SimpleViewReason? = when {

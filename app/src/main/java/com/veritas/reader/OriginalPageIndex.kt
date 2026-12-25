@@ -98,26 +98,23 @@ internal class OriginalPageIndex(private val sentences: List<ReaderSentence>) {
     }
 }
 
-/** When the real pages turn by themselves: only when the voice reaches another page than the one it was on. */
-internal class OriginalFollowing(private val index: OriginalPageIndex) {
-    private var voice: Int? = null
+/** Who turns the pages of an original. A page the reader turned to stays until the voice reaches it, or until [release]. */
+internal class OriginalFollowing {
+    private var held = false
+    /** The page of the sentence that is read. */
+    var voice: Int? = null
+        private set
 
-    /** The page to turn to now that [sentence] is read, or null to stay. */
-    fun onSentence(sentence: Int, shownPage: Int): Int? {
-        val page = index.pageAround(sentence, voice ?: shownPage) ?: return null
-        if (page == voice) return null
+    /** The reader turned the page. */
+    fun turned() { held = true }
+
+    /** The reader asked for the reading place. */
+    fun release() { held = false }
+
+    /** The page to turn to now that the voice is on [page], or null to stay on [shown]. */
+    fun turnTo(page: Int, shown: Int): Int? {
         voice = page
-        return page.takeIf { it != shownPage }
+        if (page == shown) held = false
+        return page.takeIf { it != shown && !held }
     }
-
-    /** The reader turned to [page]. While nothing is read aloud the reading place comes along: its new sentence is returned. */
-    fun onTurnedByHand(page: Int, playing: Boolean): Int? {
-        if (playing) return null
-        val sentence = index.firstSentenceOn(page) ?: return null
-        voice = index.pageAround(sentence, page)
-        return sentence
-    }
-
-    /** Page ends have moved: the next sentence is looked for again. */
-    fun again() { voice = null }
 }

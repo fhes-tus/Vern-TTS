@@ -92,7 +92,7 @@ internal class OriginalRenderer(private val context: Context, private val book: 
     private var layout = 0
     private var closed = false
     private val cache = object : LinkedHashMap<Int, RenderedOriginalPage>(4, .75f, true) {
-        override fun removeEldestEntry(eldest: MutableMap.MutableEntry<Int, RenderedOriginalPage>?) = size > if (AppMemory.lowRam) 2 else 3
+        override fun removeEldestEntry(eldest: MutableMap.MutableEntry<Int, RenderedOriginalPage>?) = size > (if (AppMemory.lowRam) 2 else 6) || size > 3 && values.sumOf { it.bitmap.allocationByteCount.toLong() } > MOST_BYTES
     }
 
     init { start() }
@@ -201,10 +201,12 @@ internal class OriginalRenderer(private val context: Context, private val book: 
         }
     }
 
-    private fun gone(why: String) {
+    /** [crash]: a page process that the phone stopped to get its memory back did nothing wrong. */
+    private fun gone(why: String, crash: Boolean = true) {
         if (closed || failure.value != null) return
         Log.w(TAG, "The page stopped: $why")
-        if (OriginalRendererSupport.countCrash(bookId) >= 2) return fail(SimpleViewReason.PAGE_FAILED)
+        if (!crash && view.parent == null) return fail(SimpleViewReason.PAGE_FAILED) // Kept for later: it is opened again when it is needed.
+        if (crash && OriginalRendererSupport.countCrash(bookId) >= 2) return fail(SimpleViewReason.PAGE_FAILED)
         timer?.cancel()
         current?.let(waiting::add)
         current = null
@@ -272,7 +274,7 @@ internal class OriginalRenderer(private val context: Context, private val book: 
         }
         override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest) = true
         override fun onRenderProcessGone(view: WebView, detail: RenderProcessGoneDetail): Boolean {
-            if (web === view) gone("its process ended") else view.destroy()
+            if (web === view) gone("its process ended", detail.didCrash()) else view.destroy()
             return true
         }
     }
@@ -306,6 +308,7 @@ internal class OriginalRenderer(private val context: Context, private val book: 
         const val TAG = "OriginalRenderer"
         const val BRIDGE = "Vern"
         const val ANSWER_MS = 20_000L
+        const val MOST_BYTES = 56L * 1024 * 1024
         const val OPENING_MS = 60_000L
     }
 }

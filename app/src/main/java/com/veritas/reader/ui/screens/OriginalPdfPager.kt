@@ -1,8 +1,6 @@
 package com.veritas.reader.ui.screens
 
 import android.graphics.Bitmap
-import androidx.compose.foundation.MutatePriority
-import androidx.compose.foundation.gestures.stopScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -28,6 +26,8 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
 import com.veritas.reader.ui.VeritasMotion
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.drop
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withContext
 import kotlin.math.abs
 
@@ -84,10 +84,16 @@ private fun TurningPages(
     val rtl = androidx.compose.ui.platform.LocalLayoutDirection.current == androidx.compose.ui.unit.LayoutDirection.Rtl
     // A page chosen elsewhere (the ‹ › buttons, contents, the voice moving on) turns with the effect when it is the next
     // or previous page; further jumps go straight there.
-    LaunchedEffect(pageIndex, count) {
-        val target = pageIndex.coerceIn(0, count - 1)
+    val target = pageIndex.coerceIn(0, count - 1)
+    // Keyed on the page alone: a page count that grows while the file is laid out must not pull at the reader's finger.
+    LaunchedEffect(target) {
+        if (pager.isScrollInProgress) {
+            val before = pager.settledPage
+            snapshotFlow { pager.isScrollInProgress }.first { !it }
+            // The reader's own swipe led elsewhere, and is reported below.
+            if (pager.settledPage != before) return@LaunchedEffect
+        }
         if (pager.settledPage != target && pager.targetPage != target) {
-            if (pager.isScrollInProgress) pager.stopScroll(MutatePriority.PreventUserInput)
             if (curl && !zoomed && abs(target - pager.currentPage) == 1) cornerCurl.turn(target - pager.currentPage)
             else if (motion && abs(target - pager.currentPage) == 1) pager.animateScrollToPage(target, animationSpec = turnSpec)
             else pager.scrollToPage(target)
@@ -139,13 +145,18 @@ private fun ScrollingPages(
         val list = rememberLazyListState(initialFirstVisibleItemIndex = pageIndex.coerceIn(0, count - 1))
         val latestPage by rememberUpdatedState(pageIndex)
         val latestCallback by rememberUpdatedState(onPageChanged)
-        LaunchedEffect(pageIndex, count) {
-            val target = pageIndex.coerceIn(0, count - 1)
-            if (!list.isScrollInProgress && list.pageInView() != target) list.scrollToItem(target)
+        val target = pageIndex.coerceIn(0, count - 1)
+        val placing = remember { BooleanArray(1) }
+        LaunchedEffect(target) {
+            if (list.isScrollInProgress || list.pageInView() == target) return@LaunchedEffect
+            placing[0] = true
+            try { list.scrollToItem(target); repeat(2) { withFrameNanos { } } } finally { placing[0] = false }
         }
         LaunchedEffect(list) {
-            snapshotFlow { list.pageInView() to list.isScrollInProgress }.collect { (shown, moving) ->
-                if (!moving && shown != latestPage) latestCallback(shown)
+            // Only a scroll of the reader's turns the page. Pages that find their height, and the last ones, which cannot
+            // reach the top, also bring another page under the middle of the screen.
+            snapshotFlow { list.isScrollInProgress }.drop(1).collect { moving ->
+                if (!moving && !placing[0]) list.pageInView().let { if (it != latestPage) latestCallback(it) }
             }
         }
         LazyColumn(Modifier.fillMaxSize().testTag("original-scroll-pages"), state = list, userScrollEnabled = !zoomed,
@@ -211,8 +222,11 @@ internal fun OriginalPdfPage(
         value = if (sharpWidth == baseWidth) null else withContext(Dispatchers.IO) { runCatching { source.render(page, sharpWidth) }.getOrNull() }
     }
     val image = sharp ?: rendered?.getOrNull()
-    // In a list a page takes its own height, so pages follow each other without gaps.
-    val shape = if (scrolling && image != null && image.height > 0) Modifier.fillMaxWidth().aspectRatio(image.width.toFloat() / image.height)
+    // In a list a page takes its own height, so pages follow each other without gaps; until it is drawn, that of the page drawn last.
+    val own = image?.takeIf { it.height > 0 }?.let { it.width.toFloat() / it.height }
+    SideEffect { if (own != null) source.lastRatio = own }
+    val ratio = own ?: source.lastRatio
+    val shape = if (scrolling && ratio != null) Modifier.fillMaxWidth().aspectRatio(ratio)
         else modifier
     Box(shape, contentAlignment = Alignment.Center) {
         if (image != null) RealPageImage(image, "Original PDF page ${page + 1} of $pageCount", colorFilter, if (marks == null) null else places.orEmpty(), Modifier.fillMaxSize())

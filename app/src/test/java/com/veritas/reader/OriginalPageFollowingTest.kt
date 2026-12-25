@@ -5,39 +5,44 @@ import org.junit.Assert.assertNull
 import org.junit.Test
 
 class OriginalPageFollowingTest {
-    private val sentences = List(40) { ReaderSentence(it, "Sentence number ${(it + 11) * 101} stands on its own page part.", it / 5 + 1) }
-    private fun words(page: Int) = sentences.filter { it.index / 2 == page }.flatMap { it.text.split(' ') }.map { PdfPageChar(it, 0f, 0f, 1f, 1f) }
-    private val index = OriginalPageIndex(sentences).apply { repeat(12) { set(it, words(it)) } }
-    private val following = OriginalFollowing(index)
+    private val following = OriginalFollowing()
 
     @Test
-    fun thePageTurnsOnceWithTheVoice() {
-        assertNull(following.onSentence(1, 0))
-        assertEquals(1, following.onSentence(2, 0))
-        assertNull(following.onSentence(3, 1))
+    fun thePageTurnsWithTheVoice() {
+        assertNull(following.turnTo(0, shown = 0))
+        assertEquals(1, following.turnTo(1, shown = 0))
+        assertNull(following.turnTo(1, shown = 1))
     }
 
     @Test
-    fun aPageTurnedByHandStaysUntilTheVoiceReachesANewOne() {
-        following.onSentence(2, 1)
-        assertNull(following.onTurnedByHand(9, playing = true))
-        assertNull(following.onSentence(3, 9))
-        assertEquals(2, following.onSentence(4, 9))
+    fun aPageTurnedByHandStaysWhereverTheVoiceIs() {
+        following.turnTo(1, shown = 1)
+        following.turned()
+        assertNull("the sentence of the old page is still the last one known", following.turnTo(1, shown = 2))
+        assertNull("the voice reads on", following.turnTo(2, shown = 9))
+        assertNull(following.turnTo(3, shown = 9))
     }
 
     @Test
-    fun aPlaceThatIsNotLaidOutYetIsWaitedFor() {
-        assertNull(following.onSentence(36, 0))
-        index.set(18, words(18))
-        assertEquals(18, following.onSentence(36, 0))
+    fun aLateAnswerForAnEarlierSwipeChangesNothing() {
+        following.turned()
+        assertNull(following.turnTo(5, shown = 6))
+        assertNull(following.turnTo(6, shown = 6))
+        assertEquals(7, following.turnTo(7, shown = 6))
     }
 
     @Test
-    fun withoutTheVoiceTheReadingPlaceComesAlong() {
-        assertEquals(18, following.onTurnedByHand(9, playing = false))
-        assertNull(following.onSentence(18, 9))
-        index.set(10, emptyList())
-        assertEquals("a page with only a picture stays", 19, following.onTurnedByHand(10, playing = false))
-        assertNull(following.onSentence(19, 10))
+    fun thePageFollowsAgainWhenReaderAndVoiceMeet() {
+        following.turned()
+        following.turnTo(8, shown = 9)
+        following.turnTo(9, shown = 9)
+        assertEquals(10, following.turnTo(10, shown = 9))
+    }
+
+    @Test
+    fun askingForTheReadingPlaceBringsItBack() {
+        following.turned()
+        following.release()
+        assertEquals(2, following.turnTo(2, shown = 9))
     }
 }

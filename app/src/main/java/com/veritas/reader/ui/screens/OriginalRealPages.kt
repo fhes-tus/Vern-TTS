@@ -49,6 +49,7 @@ import androidx.compose.ui.viewinterop.AndroidView
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.repeatOnLifecycle
 import com.veritas.reader.*
 import com.veritas.reader.R
 import com.veritas.reader.ui.bookFontFile
@@ -58,6 +59,7 @@ import com.veritas.reader.ui.VeritasUiFont
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -69,23 +71,46 @@ import kotlin.math.roundToInt
  * view count from 0, the numbers a reader sees and Vern's text use from 1.
  */
 @Stable
-internal class RealPages(val kind: OriginalKind, val book: OriginalBook, val renderer: OriginalRenderer, val sentences: List<ReaderSentence>) {
+internal class RealPages(val bookId: String, val kind: OriginalKind, val book: OriginalBook, val renderer: OriginalRenderer, val sentences: List<ReaderSentence>) {
     val index = OriginalPageIndex(sentences)
-    val following = OriginalFollowing(index)
     /** Grows as more pages are searched. */
     var known by mutableIntStateOf(0)
     var steps by mutableStateOf<SlideSteps?>(null)
     var deck: PptxDeck? = null
     /** Words read off slides that are pictures, by slide. */
     val seen = mutableStateMapOf<Int, List<PdfPageChar>>()
+    /** The words of the pages were read again after their ends stopped moving. */
+    var settled = false
     /** How many steps before the finished slide are shown. */
     var stepsBack by mutableIntStateOf(0)
     /** The place inside the next chapter that a link asked for. */
     var wantedPlace = ""
+    /** Width to height of the page drawn last: pages still to come take as much room, so that the list does not jump when they arrive. */
+    var ratio by mutableStateOf<Float?>(null)
 
     val chapters get() = book.kind == RenderedKind.CHAPTERS
     val slides get() = kind == OriginalKind.PRESENTATION
     val word get() = kind == OriginalKind.DOCX
+
+    suspend fun readSteps() {
+        if (!slides || steps != null) return
+        val found = withContext(Dispatchers.IO) { book.slides() }
+        val drawn = renderer.pages.first { it > 0 }
+        deck = found
+        steps = SlideSteps(found?.let(PptxExtractor::steps)?.takeIf { it.isNotEmpty() && it.last().last == drawn } ?: List(drawn) { it + 1..it + 1 })
+    }
+
+    /** Draws the page of [sentence], so that it is there when it is asked for. */
+    suspend fun drawPlace(sentence: Int, width: Int) {
+        val guess = ((sentences.getOrNull(sentence) ?: return).pageNumber - 1).coerceAtLeast(0)
+        if (slides) { renderer.page(rendered(pageOfNumber(guess + 1), true), width, false); return }
+        for (page in (0 until renderer.pages.value).sortedBy { kotlin.math.abs(it - guess) }.take(12)) {
+            if (!index.has(page)) renderer.words(page)?.let { words -> withContext(Dispatchers.Default) { index.set(page, words) }; known++ }
+            val found = withContext(Dispatchers.Default) { index.pageAround(sentence, guess) } ?: continue
+            renderer.page(found, width, false)
+            return
+        }
+    }
 
     /** The number a reader knows this page by. */
     fun number(page: Int): Int = if (slides) steps?.slides(page)?.last ?: (page + 1) else page + 1
@@ -112,36 +137,112 @@ internal class RealPages(val kind: OriginalKind, val book: OriginalBook, val ren
 }
 
 /**
+ * Keeps the real pages of the open book ready while the reader looks at its text, so that they are there at once.
+ * Everything here runs on the main thread.
+ */
+@Stable
+internal class RealPagesKeeper : AutoCloseable {
+    private var kept: RealPages? = null
+    private var closed = false
+    val empty get() = kept == null
+
+    /** The pages of a book as they were left, if its words are still the same. They are the caller's now, to [keep] or to close. */
+    fun take(bookId: String, kind: OriginalKind, sentences: List<ReaderSentence>): RealPages? {
+        val pages = kept ?: return null
+        kept = null
+        if (pages.bookId == bookId && pages.kind == kind && pages.sentences === sentences && pages.renderer.failure.value == null) return pages.also { it.renderer.onStart() }
+        pages.renderer.close()
+        return null
+    }
+
+    fun keep(pages: RealPages) {
+        if (closed || AppMemory.lowRam || pages.chapters || pages.renderer.failure.value != null) return pages.renderer.close()
+        letGo()
+        pages.stepsBack = 0
+        kept = pages
+    }
+
+    fun letGo() { kept?.renderer?.close(); kept = null }
+    override fun close() { closed = true; letGo() }
+}
+
+private suspend fun openRealPages(context: android.content.Context, document: SavedDocument, original: android.net.Uri, kind: OriginalKind, repository: DocumentRepository,
+    sentences: List<ReaderSentence>, uiFontId: String): RealPages? {
+    val opened = withContext(Dispatchers.IO) {
+        runCatching { OriginalBook.open(context, document, original, kind, repository.originalFile(document) ?: stageOriginalArchive(context, original), VeritasUiFont.fromId(uiFontId).bookFontFile()) }
+            .onFailure { if (it is kotlinx.coroutines.CancellationException) throw it }.getOrNull()
+    } ?: return null
+    return RealPages(document.id, kind, opened, OriginalRenderer(context, opened.files, document.id, opened.kind), sentences)
+}
+
+/**
+ * Makes the real pages of a Word file or slides ready while its text is on the screen, for a reader who looks at them now
+ * and then: starting the renderer and laying out the file is what takes time. It waits until nothing is read aloud ([calm])
+ * and the screen has nothing to do, and gives everything back when Vern leaves the screen.
+ */
+@Composable
+internal fun WarmRealPages(keeper: RealPagesKeeper, document: SavedDocument, repository: DocumentRepository, text: String, sentence: Int, calm: Boolean, uiFontId: String) {
+    val context = LocalContext.current
+    val owner = LocalLifecycleOwner.current
+    val place by rememberUpdatedState(sentence)
+    val quiet by rememberUpdatedState(calm)
+    var working by remember(keeper) { mutableStateOf<RealPages?>(null) }
+    LaunchedEffect(keeper, text, owner) {
+        if (AppMemory.lowRam || !OriginalRendererSupport.wasUsed(context)) return@LaunchedEffect
+        val kind = withContext(Dispatchers.IO) { detectOriginalKind(document, repository, context) }
+        if (kind != OriginalKind.DOCX && kind != OriginalKind.PRESENTATION) return@LaunchedEffect
+        if (OriginalRendererSupport.reason(OriginalRendererSupport.installedVersion(), OriginalRendererSupport.crashesOf(document.id), false) != null) return@LaunchedEffect
+        val original = withContext(Dispatchers.IO) { repository.originalUri(document) } ?: return@LaunchedEffect
+        owner.repeatOnLifecycle(Lifecycle.State.STARTED) {
+            try {
+                if (keeper.empty) {
+                    delay(2_500)
+                    snapshotFlow { quiet }.first { it }
+                    kotlinx.coroutines.suspendCancellableCoroutine { wait -> android.os.Looper.myQueue().addIdleHandler { if (wait.isActive) wait.resumeWith(Result.success(Unit)); false } }
+                    val sentences = withContext(Dispatchers.Default) { ReaderTextModelCache.get(document.id, text, document.pageCount).sentences }
+                    val pages = openRealPages(context, document, original, kind, repository, sentences, uiFontId) ?: return@repeatOnLifecycle
+                    keeper.keep(pages)
+                    working = pages
+                    kotlinx.coroutines.withTimeoutOrNull(60_000) {
+                        combine(pages.renderer.counting, pages.renderer.failure) { counting, failure -> !counting || failure != null }.first { it }
+                        pages.readSteps()
+                        pages.drawPlace(place, PdfRenderWidth.forView(context.resources.displayMetrics.widthPixels))
+                    }
+                    working = null
+                }
+                kotlinx.coroutines.awaitCancellation()
+            } finally {
+                working = null
+                if (!owner.lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED)) keeper.letGo()
+            }
+        }
+    }
+    working?.let { RendererAtWork(it) }
+}
+
+/**
  * Opens [original] for its real pages; null while it opens and when the simple view stands in, for the reason given to
- * [onSimple]. It is closed when the view goes.
+ * [onSimple]. When the view goes, [keeper] has them; without one they are closed.
  */
 @Composable
 internal fun rememberRealPages(document: SavedDocument, original: android.net.Uri?, kind: OriginalKind?, repository: DocumentRepository, sentences: List<ReaderSentence>?,
-    allowed: Boolean, attempt: Int, uiFontId: String, onSimple: (SimpleViewReason) -> Unit): RealPages? {
+    allowed: Boolean, attempt: Int, uiFontId: String, keeper: RealPagesKeeper? = null, onSimple: (SimpleViewReason) -> Unit): RealPages? {
     val context = LocalContext.current
     val simple by rememberUpdatedState(onSimple)
     var real by remember(document.id, attempt) { mutableStateOf<RealPages?>(null) }
     val ready = allowed && kind != null && original != null && sentences != null
     LaunchedEffect(document.id, original, kind, ready, attempt) {
         if (!ready) return@LaunchedEffect
-        val opened = withContext(Dispatchers.IO) {
-            runCatching { OriginalBook.open(context, document, original, kind, repository.originalFile(document) ?: stageOriginalArchive(context, original), VeritasUiFont.fromId(uiFontId).bookFontFile()) }
-                .onFailure { if (it is kotlinx.coroutines.CancellationException) throw it }.getOrNull()
-        } ?: return@LaunchedEffect simple(SimpleViewReason.FILE_FAILED)
-        val renderer = OriginalRenderer(context, opened.files, document.id, opened.kind)
-        val pages = RealPages(kind, opened, renderer, sentences)
+        val pages = keeper?.take(document.id, kind, sentences) ?: openRealPages(context, document, original, kind, repository, sentences, uiFontId)
+            ?: return@LaunchedEffect simple(SimpleViewReason.FILE_FAILED)
         try {
             real = pages
-            if (pages.slides) launch {
-                val deck = withContext(Dispatchers.IO) { opened.slides() }
-                val drawn = renderer.pages.first { it > 0 }
-                pages.deck = deck
-                pages.steps = SlideSteps(deck?.let(PptxExtractor::steps)?.takeIf { it.isNotEmpty() && it.last().last == drawn } ?: List(drawn) { it + 1..it + 1 })
-            }
-            simple(renderer.failure.first { it != null }!!)
+            if (!pages.chapters) OriginalRendererSupport.use(context)
+            launch { pages.readSteps() }
+            simple(pages.renderer.failure.first { it != null }!!)
         } finally {
             real = null
-            renderer.close()
+            if (keeper != null) keeper.keep(pages) else pages.renderer.close()
         }
     }
     val pages = real
@@ -173,7 +274,7 @@ internal fun ReadWordPages(real: RealPages, sentence: Int, guess: Int) {
     val pages by real.renderer.pages.collectAsState()
     val counting by real.renderer.counting.collectAsState()
     val place by rememberUpdatedState(sentence)
-    LaunchedEffect(real, counting) { if (!counting) { real.index.clear(); real.following.again(); real.known++ } }
+    LaunchedEffect(real, counting) { if (!counting && !real.settled) { real.settled = true; real.index.clear(); real.known++ } }
     LaunchedEffect(real, counting, if (counting) pages else 0) {
         if (counting && (place <= 0 || real.index.pageAround(place, guess) != null)) return@LaunchedEffect
         for (page in (0 until pages).sortedBy { kotlin.math.abs(it - guess) }) {
@@ -226,6 +327,10 @@ internal fun OriginalPicturePage(
         val typed = real.deck?.slides?.getOrNull(now.page)?.let { it.titleLines + it.contentLines }.orEmpty()
         if (isCurrent && now.blank && now.words.isEmpty() && typed.any { line -> line.count { it.isLetterOrDigit() } > 2 }) real.renderer.fail(SimpleViewReason.FILE_FAILED)
     }
+    LaunchedEffect(real, rendered, isCurrent, shown != null) {
+        // The next pages are drawn while this one is read.
+        if (isCurrent && shown != null && !AppMemory.lowRam) for (next in rendered + 1..minOf(rendered + 2, real.renderer.pages.value - 1)) real.renderer.page(next, base, false)
+    }
     val lit by produceState<IntRange?>(null, words, sentence, isCurrent, scrolling) {
         val said = real.sentences.getOrNull(sentence)
         val now = shown
@@ -244,7 +349,9 @@ internal fun OriginalPicturePage(
     DisposableEffect(Unit) { onDispose { if (chosen != null) selecting(false) } }
 
     val ratio = shown?.let { it.bitmap.width.toFloat() / it.bitmap.height }
-    val shape = if (scrolling && ratio != null) Modifier.fillMaxWidth().aspectRatio(ratio) else modifier
+    LaunchedEffect(ratio) { if (ratio != null) real.ratio = ratio }
+    val room = ratio ?: real.ratio
+    val shape = if (scrolling && room != null) Modifier.fillMaxWidth().aspectRatio(room) else modifier
     Box(shape, contentAlignment = Alignment.Center) {
         if (shown == null || ratio == null) { CircularProgressIndicator(); return@Box }
         Box(Modifier.aspectRatio(ratio)) {

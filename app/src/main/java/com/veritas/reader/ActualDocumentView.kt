@@ -113,6 +113,8 @@ internal fun ActualDocumentView(
     readerSettings: ReaderSettings? = null,
     onPaperToneModeChange: ((PaperToneMode) -> Unit)? = null,
     readerDocument: ReaderDocument? = null,
+    /** Where the real pages stay when this view is left. */
+    keeper: com.veritas.reader.ui.screens.RealPagesKeeper? = null,
     /** This book's bookmarks and notes, for the Bookmarks panel opened over the page. */
     annotations: List<ReaderAnnotation> = emptyList(),
     /** Moves reading to a sentence (a bookmark was chosen); the page follows. */
@@ -230,7 +232,7 @@ internal fun ActualDocumentView(
     val realSentences by produceState<List<ReaderSentence>?>(null, document.id, actualReaderDoc) {
         value = actualReaderDoc?.let { book -> withContext(Dispatchers.IO) { ReaderTextModelCache.get(document.id, book.rawText, document.pageCount).sentences } }
     }
-    val real = com.veritas.reader.ui.screens.rememberRealPages(document, original, kind, repository, realSentences, realAllowed, realAttempt, pageSettings.uiFontId) { simpleReason = it }
+    val real = com.veritas.reader.ui.screens.rememberRealPages(document, original, kind, repository, realSentences, realAllowed, realAttempt, pageSettings.uiFontId, keeper) { simpleReason = it }
     val realChapters = realAllowed && (kind == OriginalKind.EPUB || kind == OriginalKind.TEXT)
     val realDrawn = real?.renderer?.pages?.collectAsState()?.value ?: 0
     val realCounting = real?.renderer?.counting?.collectAsState()?.value == true && real.word
@@ -353,6 +355,10 @@ internal fun ActualDocumentView(
 
     var linkAsked by remember { mutableStateOf<String?>(null) }
     var selectingOnPage by remember(document.id) { mutableStateOf(false) }
+    val following = remember(document.id) { OriginalFollowing() }
+    var askedForPlace by remember(document.id) { mutableIntStateOf(0) }
+    /** The page goes back to the reading place, wherever the reader has turned to. */
+    fun showPlace() { following.release(); askedForPlace++ }
     /** A page the reader turned to, until its first sentence is known. */
     var turnedByHand by remember(document.id) { mutableStateOf<Int?>(null) }
     LaunchedEffect(real, realReady, realDrawn) {
@@ -366,31 +372,31 @@ internal fun ActualDocumentView(
     LaunchedEffect(simpleReason) { if (simpleReason != null && kind in OriginalRendererSupport.READY) { pageCount = 1; pageIndex = (activeSentencePage - 1).coerceAtLeast(0) } }
     if (real?.word == true) {
         com.veritas.reader.ui.screens.ReadWordPages(real, activeSentenceIndex, (activeSentencePage - 1).coerceAtLeast(0))
-        LaunchedEffect(real, activeSentenceIndex, real.known) {
+        LaunchedEffect(real, activeSentenceIndex, real.known, pageIndex, askedForPlace) {
             val byHand = turnedByHand
             if (byHand != null && real.index.has(byHand)) {
+                // While nothing is read aloud the reading place comes along with the reader.
+                val first = if (isPlaying) null else withContext(Dispatchers.Default) { real.index.firstSentenceOn(byHand) }
                 turnedByHand = null
-                withContext(Dispatchers.Default) { real.following.onTurnedByHand(byHand, isPlaying) }?.let { if (it != activeSentenceIndex) onJumpToSentence(it) }
-            } else if (byHand == null || isPlaying) {
-                val target = withContext(Dispatchers.Default) { real.following.onSentence(activeSentenceIndex, pageIndex) }
-                if (target != null) pageIndex = target.coerceIn(0, pageCount - 1)
+                if (first != null && first != activeSentenceIndex) return@LaunchedEffect onJumpToSentence(first)
             }
+            val page = withContext(Dispatchers.Default) { real.index.pageAround(activeSentenceIndex, following.voice ?: pageIndex) } ?: return@LaunchedEffect
+            following.turnTo(page.coerceIn(0, pageCount - 1), pageIndex)?.let { pageIndex = it }
         }
     }
     LaunchedEffect(pageIndex) { real?.stepsBack = 0; selectingOnPage = false }
 
-    LaunchedEffect(activeSentencePage, pageCount) {
+    LaunchedEffect(activeSentencePage, pageCount, pageIndex, askedForPlace) {
         if (realAllowed) {
             val pages = real?.takeIf { realReady && !it.word && kind != OriginalKind.TEXT } ?: return@LaunchedEffect
-            if (activeSentencePage > 0) pageIndex = pages.pageOfNumber(activeSentencePage).coerceIn(0, pageCount - 1)
+            if (activeSentencePage > 0) following.turnTo(pages.pageOfNumber(activeSentencePage).coerceIn(0, pageCount - 1), pageIndex)?.let { pageIndex = it }
             return@LaunchedEffect
         }
         // Sentences are not spread evenly across pages, so scaling reading progress by page
         // count drifted further the longer the document ran. The sentence carries its own
         // page number; use it.
         if ((isPdf || isPresentation || isEpub || isDocx) && pageCount > 1 && activeSentencePage > 0) {
-            val syncedPage = (activeSentencePage - 1).coerceIn(0, pageCount - 1)
-            if (syncedPage != pageIndex) {
+            following.turnTo((activeSentencePage - 1).coerceIn(0, pageCount - 1), pageIndex)?.let { syncedPage ->
                 pageTurnDirection = if (syncedPage > pageIndex) 1 else -1
                 pageIndex = syncedPage
             }
@@ -408,12 +414,11 @@ internal fun ActualDocumentView(
         if (safeTarget != pageIndex) {
             pageTurnDirection = if (safeTarget > pageIndex) 1 else -1
             pageIndex = safeTarget
+            following.turned()
             if (real?.word == true) turnedByHand = safeTarget
             else onPageChanged((real?.number(safeTarget) ?: (safeTarget + 1)) - 1, real?.count(pageCount) ?: pageCount)
         }
     }
-    // Word pages have their own numbers: the page of Vern's text is found by the words.
-    LaunchedEffect(turnedByHand) { if (turnedByHand != null) real?.let { it.known++ } }
     fun readFromPage(text: String) {
         val sentences = real?.sentences ?: return
         val found = real.index.sentenceSaying(text, activeSentenceIndex.coerceAtLeast(0).takeIf { sentences.getOrNull(it)?.pageNumber == real.number(pageIndex) }
@@ -854,7 +859,7 @@ internal fun ActualDocumentView(
                     if (real?.word == true) {
                         val place = targetIndex.takeIf { targetPage == null || model.sentences.getOrNull(it)?.pageNumber == targetPage } ?: model.sentences.indexOfFirst { it.pageNumber >= resolvedPage }
                         // The page of a place that is not laid out yet follows once it is.
-                        real.index.pageAround(place, pageIndex)?.let(::selectPage) ?: onJumpToSentence(place)
+                        real.index.pageAround(place, pageIndex)?.let(::selectPage) ?: run { showPlace(); onJumpToSentence(place) }
                     } else selectPage((real?.pageOfNumber(resolvedPage) ?: (resolvedPage - 1)).coerceIn(0, (pageCount - 1).coerceAtLeast(0)))
                 },
                 onDismiss = { showOutlineDialog = false },
@@ -906,9 +911,9 @@ internal fun ActualDocumentView(
             canGoPrevious = canGoPrevious,
             canGoNext = canGoNext,
             isLandscape = isLandscape,
-            onPlayPause = onPlayPause,
-            onPrevious = onPrevious,
-            onNext = onNext,
+            onPlayPause = { if (!isPlaying) showPlace(); onPlayPause() },
+            onPrevious = { showPlace(); onPrevious() },
+            onNext = { showPlace(); onNext() },
             onListen = onListen ?: onClose,
             onText = onClose,
             onTextSettings = { showViewerSettings = true },
@@ -950,7 +955,7 @@ internal fun ActualDocumentView(
         if (showBookmarks && bookmarksDoc != null) com.veritas.reader.ui.screens.BookmarksOverviewDialog(
             document = bookmarksDoc,
             annotations = annotations,
-            onJumpToSection = { index -> showBookmarks = false; onJumpToSentence(index) },
+            onJumpToSection = { index -> showBookmarks = false; showPlace(); onJumpToSentence(index) },
             onDismiss = { showBookmarks = false }
         )
         if (showViewerMore) ViewerMoreSheet(buildList {

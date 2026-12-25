@@ -1,4 +1,5 @@
 // Draws slides and Word pages for Vern. The app calls the functions of window.vern; every answer goes back through Vern.say.
+import './picture-places.js';
 import { splitWords } from './words.js';
 
 const say = (answer) => globalThis.Vern.say(JSON.stringify(answer));
@@ -6,7 +7,7 @@ const pen = new OffscreenCanvas(1, 1).getContext('2d');
 const WIDE = 1000; // places are measured on a page this wide
 let book = null;
 
-// The renderer's workers say where the pictures of a page are (tools/original-view/picture-places.js).
+// Word pages are drawn by a worker, which goes on counting a long document meanwhile; it says where their pictures are.
 const pictures = new WeakMap();
 globalThis.Worker = class extends Worker {
   constructor(...options) {
@@ -26,7 +27,8 @@ async function slides(bytes, old) {
   const library = await import('./renderer/pptx.mjs');
   const { math } = await import('./renderer/math.mjs');
   const extra = old ? { legacyPpt: (await import('./renderer/legacy/ppt.mjs')).legacyPpt } : {};
-  const deck = await library.PptxPresentation.load(bytes, { mode: 'worker', fonts: fonts(library), math, ...extra });
+  // Slides are not counted ahead, so a worker would only cost its start.
+  const deck = await library.PptxPresentation.load(bytes, { mode: 'main', fonts: fonts(library), math, ...extra });
   return {
     get pages() { return deck.slideCount; },
     final: true,
@@ -125,7 +127,7 @@ globalThis.vern = {
     if (book === opened) say({ at: 'opened', pages: opened.pages, final: true });
   }),
   draw: (page, width) => answer('draw', page, async () => {
-    const bitmap = await book.bitmap(page, width), seen = pictures.get(bitmap) ?? [];
+    const bitmap = await book.bitmap(page, width), seen = pictures.get(bitmap) ?? picturesOn(bitmap);
     const [picture, found] = [await jpeg(bitmap), await places(page)];
     const failure = book.failure(page);
     if (failure) throw Error(failure);

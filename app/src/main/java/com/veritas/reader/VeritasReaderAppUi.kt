@@ -629,6 +629,10 @@ internal fun VeritasReaderApp(
                             detectOriginalKind(activeMetadata, documentRepository, context) != OriginalKind.OTHER
                     }
                 }
+                val realPages = remember(activeDocument.id) { com.veritas.reader.ui.screens.RealPagesKeeper() }
+                DisposableEffect(realPages) { onDispose { realPages.close() } }
+                if (!uiState.showCanvasView && activeMetadata != null && hasOriginal) com.veritas.reader.ui.screens.WarmRealPages(realPages, activeMetadata, documentRepository,
+                    activeDocument.rawText, readerIndex, !readerPlaying, uiState.readerSettings.uiFontId)
                 val visitedTable = originalTable.takeIf { uiState.showCanvasView && activeMetadata != null }
                 if (uiState.showCanvasView && activeMetadata != null) {
                     val shownIndex = visitedTable ?: readerIndex
@@ -653,6 +657,7 @@ internal fun VeritasReaderApp(
                         document = activeMetadata,
                         repository = documentRepository,
                         readerDocument = activeDoc,
+                        keeper = realPages,
                         readerSettings = uiState.readerSettings,
                         animatedVisibilityScope = this@AnimatedContent,
                         activeSentencePage = activeSentence?.pageNumber ?: 0,

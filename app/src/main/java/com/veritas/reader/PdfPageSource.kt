@@ -36,6 +36,9 @@ internal class PdfPageSource(private val context: Context, private val uri: Uri)
         return PdfRenderer(fd).also { renderer = it }
     }
 
+    /** Width to height of the page drawn last. */
+    var lastRatio: Float? = null
+
     suspend fun pageCount(): Int = lock.withLock { open().pageCount }
 
     /** The page at [widthPx] wide (see [PdfRenderWidth]); from memory when it was drawn at that width before. */
