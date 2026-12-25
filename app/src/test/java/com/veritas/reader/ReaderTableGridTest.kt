@@ -45,5 +45,14 @@ class ReaderTableGridTest {
     @Test fun aNarrowColumnStillHoldsItsLongestWord() = assertEquals(listOf(100, 100, 100), widths(300f, listOf(10, 495, 495), "wonderland is,cd,ef"))
     @Test fun aWideTableIsStillScrolled() = assertEquals(listOf(100, 200, 200), widths(300f, listOf(100, 450, 450), "aaaaa aaaaaaaaaa,${"b ".repeat(20)},${"c ".repeat(20)}"))
     @Test fun aLineOfChineseIsNotOneWord() = assertEquals(listOf(60, 240), widths(300f, listOf(200, 800), "${"表".repeat(12)},x"))
+    private fun fitted(available: Float, shares: List<Int>, vararg rows: String) =
+        ReaderTableRules.fitted(rows(*rows), available, 70f, shares) { it.length * 10f }?.map { it.toInt() }
+
+    @Test fun aTableThatCanBeReadTakesTheWidthOfThePage() =
+        assertEquals(listOf(30, 220, 50, 60), fitted(360f, listOf(61, 690, 113, 136), "NO.,TARGETS,MARKS,STATUS", "1,${"word ".repeat(80)},5,"))
+    @Test fun aTableWithTooManyLongTextsIsNotSqueezed() =
+        assertEquals(null, fitted(360f, List(6) { 160 }, List(6) { "word ".repeat(20) }.joinToString(",")))
+    @Test fun wordsAreNotBrokenToFit() = assertEquals(null, fitted(100f, listOf(500, 500), "abcdef,abcdef"))
+
     @Test fun widthsForOtherColumnsAreLeftOut() = assertEquals(listOf(150, 150), widths(300f, listOf(900, 50, 50), "abcd,efgh"))
 }

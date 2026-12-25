@@ -103,6 +103,9 @@ internal object PptxPlacements {
         }
     }
 
+    /** The table style of PowerPoint without lines or colours. */
+    private const val NO_LINES = "{2D5ABB26-0587-4C30-8999-92F81FD0307C}"
+
     private class Reader(val width: Float, val height: Float, val layout: Element?, val master: Element?, val part: (String) -> String?) {
         val texts = mutableListOf<PlacedText>()
         val pictures = mutableListOf<PlacedPicture>()
@@ -244,6 +247,9 @@ internal object PptxPlacements {
 
         /** The cells under a merged cell are in the file too, marked with hMerge or vMerge. */
         private fun layout(table: Element, cells: List<List<Element>>, texts: List<List<String>>): TableLayout? {
+            val own = table.child("tblPr")
+            val style = own?.child("tableStyleId")?.textContent.orEmpty().trim()
+            val looks = cells.flatMapIndexed { row, line -> line.mapIndexed { column, cell -> look(row, column, cell, row == 0 && own?.getAttribute("firstRow") == "1" && style.isNotEmpty()) } }
             fun Element.isOn(name: String) = getAttribute(name).let { it == "1" || it == "true" }
             val spans = cells.flatMapIndexed { row, line -> line.mapIndexedNotNull { column, cell ->
                 if (cell.isOn("hMerge") || cell.isOn("vMerge")) null
@@ -258,7 +264,32 @@ internal object PptxPlacements {
                     else -> "."
                 }
             } }
-            return TableLayout.of(texts, spans, table.child("tblGrid")?.children().orEmpty().filter { it.local == "gridCol" }.map { it.getAttribute("w").toDoubleOrNull() }, align)
+            return TableLayout.of(texts, spans, table.child("tblGrid")?.children().orEmpty().filter { it.local == "gridCol" }.map { it.getAttribute("w").toDoubleOrNull() }, align, looks,
+                style.isNotEmpty() && !style.equals(NO_LINES, ignoreCase = true) || cells.any { line -> line.any { cell -> cell.child("tcPr")?.children().orEmpty().any { it.local in setOf("lnL", "lnR", "lnT", "lnB") && it.child("noFill") == null && it.children().isNotEmpty() } } })
+        }
+
+        /** The lines of a cell with its bullets, and its colour when the slide names one itself. */
+        private fun look(row: Int, column: Int, cell: Element, bold: Boolean): CellLook {
+            val counts = mutableMapOf<Int, Int>()
+            val lines = cell.child("txBody")?.children().orEmpty().filter { it.local == "p" }.flatMap { paragraph ->
+                val lines = words(paragraph).trim().lines().map { it.trim() }.filter { it.isNotEmpty() }
+                if (lines.isEmpty()) return@flatMap emptyList()
+                val properties = paragraph.child("pPr")
+                val level = properties?.getAttribute("lvl")?.toIntOrNull()?.coerceIn(0, 8) ?: 0
+                val number = properties?.child("buAutoNum")
+                counts.keys.removeAll { it > level }
+                val marker = when {
+                    number != null -> numbered(counts.merge(level, number.getAttribute("startAt").toIntOrNull() ?: 1) { before, _ -> before + 1 }!!, number.getAttribute("type"))
+                    properties?.child("buChar") != null || properties?.child("buBlip") != null -> if (level == 0) "•" else "◦"
+                    else -> ""
+                }
+                val runs = paragraph.children().filter { it.local == "r" && !it.child("t")?.textContent.isNullOrBlank() }
+                val strong = runs.isNotEmpty() && runs.all { run -> run.child("rPr")?.getAttribute("b")?.takeIf { it.isNotEmpty() }?.let { it == "1" || it == "true" } ?: bold }
+                lines.mapIndexed { index, line -> CellLine(marker.takeIf { index == 0 }.orEmpty(), level, if (strong) listOf(0, line.count { !it.isWhitespace() }) else emptyList()) }
+            }
+            val properties = cell.child("tcPr")
+            return CellLook(row, column, lines, cellColour(properties?.child("solidFill")?.child("srgbClr")?.getAttribute("val").orEmpty()),
+                when (properties?.getAttribute("anchor")) { "ctr" -> 'c'; "b" -> 'b'; else -> 't' })
         }
 
         private fun frame(element: Element, targets: Map<String, String>, scale: Scale, groups: List<SlideGroup>) {

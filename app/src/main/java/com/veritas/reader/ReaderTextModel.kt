@@ -16,7 +16,9 @@ data class ReaderSentence(
     val index: Int,
     val text: String,
     val pageNumber: Int,
-    val separatorBefore: String = ""
+    val separatorBefore: String = "",
+    /** Goes on in the table row of the sentence before it. */
+    val inRow: Boolean = false
 )
 
 data class ReaderPartSentenceRange(
@@ -124,12 +126,14 @@ object ReaderTextIndex {
         val sentences = mutableListOf<ReaderSentence>()
         pages.forEach { page ->
             splitSentenceFragments(page.text, legacySentenceBoundaries).forEach { sentence ->
+                val before = sentences.lastOrNull()?.takeIf { it.pageNumber == page.pageNumber }
                 sentences.add(
                     ReaderSentence(
                         index = sentences.size,
                         text = sentence.text,
                         pageNumber = page.pageNumber,
-                        separatorBefore = sentence.separatorBefore
+                        separatorBefore = sentence.separatorBefore,
+                        inRow = before != null && '\n' !in sentence.separatorBefore && (before.inRow || before.text.startsWith("|"))
                     )
                 )
             }
@@ -392,6 +396,8 @@ object ReaderTextIndex {
         previousSentence: ReaderSentence?,
         currentSentence: ReaderSentence
     ): String {
+        // Whatever a cell holds, a list or a second sentence, its row stays one line.
+        if (previousSentence != null && currentSentence.inRow) return if (rawSeparator.isEmpty()) "" else " "
         val normalized = rawSeparator.replace('\r', '\n')
         val currText = currentSentence.text.trim()
         val prevText = previousSentence?.text?.trim().orEmpty()

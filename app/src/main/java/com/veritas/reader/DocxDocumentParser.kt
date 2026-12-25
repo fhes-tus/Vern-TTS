@@ -271,8 +271,11 @@ private class DocxBlockReader(
     }
 
     /** A paragraph's text. A note's mark right after a digit is left out, because 1990² would be read as a power. */
-    private fun join(runs: List<DocxRun>): String = buildString {
-        for (run in runs) if (!run.isNote || lastOrNull()?.let { it.isLetter() || it in ".,;:!?)]”’\"'" } == true) append(run.text)
+    private fun join(runs: List<DocxRun>): String = kept(runs).joinToString("") { it.text }
+
+    private fun kept(runs: List<DocxRun>): List<DocxRun> {
+        var last: Char? = null
+        return runs.filter { run -> (!run.isNote || last?.let { it.isLetter() || it in ".,;:!?)]”’\"'" } == true).also { if (it) last = run.text.lastOrNull() ?: last } }
     }
 
     /** Word writes a drawing twice: as it is, and once more for old programs. */
@@ -301,7 +304,18 @@ private class DocxBlockReader(
         return DocxBlock.Image({ mediaMap[path] ?: ByteArray(0) }, description, path)
     }
 
-    private fun isBold(run: Element): Boolean = run.child("rPr")?.child("b")?.let { it.attribute("w:val") in listOf("", "true", "1", "on") } ?: false
+    /** Inside a table the style of the cell or the paragraph counts too. Elsewhere bold only tells headings, which name their style. */
+    private var boldCell = false
+
+    private fun isBold(run: Element): Boolean = run.child("rPr")?.child("b")?.isOn() ?: boldCell
+
+    /** The list a paragraph belongs to, and its level in it. */
+    private fun listOf(properties: Element?, styleId: String): Pair<String, Int>? {
+        val direct = properties?.child("numPr")
+        val fromStyle = styles.numbering(styleId)
+        val list = (direct?.child("numId")?.attribute("w:val") ?: fromStyle?.first)?.takeIf { it.isNotEmpty() && it != "0" } ?: return null
+        return list to (direct?.child("ilvl")?.attribute("w:val")?.toIntOrNull() ?: fromStyle?.second ?: numbering.levelOf(list, styleId) ?: 0)
+    }
 
     private fun paragraph(p: Element, runs: List<DocxRun>): List<DocxBlock> {
         var headingLevel: Int? = null
@@ -318,14 +332,11 @@ private class DocxBlockReader(
         if (named.startsWith("toc")) isToc = true
         else if (written.length <= MAX_HEADING_CHARS) headingLevel = if (outline != null) outlineHeading(outline)
             else if (styles.knows(styleId)) styles.headingLevel(styleId) else headingName(named)
-        val direct = properties?.child("numPr")
-        val fromStyle = styles.numbering(styleId)
-        val list = (direct?.child("numId")?.attribute("w:val") ?: fromStyle?.first)?.takeIf { it.isNotEmpty() && it != "0" }
+        val list = listOf(properties, styleId)
         var marker = "•"
         if (list != null && written.isNotBlank()) {
-            val level = direct?.child("ilvl")?.attribute("w:val")?.toIntOrNull() ?: fromStyle?.second ?: numbering.levelOf(list, styleId) ?: 0
-            marker = numbering.next(list, level)
-            if (!isToc) bulletLevel = level
+            marker = numbering.next(list.first, list.second)
+            if (!isToc) bulletLevel = list.second
         } else if (!styles.knows(styleId) && (named.contains("list") || named.contains("bullet"))) bulletLevel = 0
 
         if (written.isBlank()) return emptyList()
@@ -403,9 +414,11 @@ private class DocxBlockReader(
         if (cells.all { it.size == 1 } && cells.any { it[0].child("tbl") != null }) return cells.flatMap { it[0].children().flatMap(::block) }
         val graphics = mutableListOf<Element>()
         val source = tableRows(element)
-        val all = source.map { cells(it, graphics) }
+        val look = DocxTableLook(element, styles, source.size, element.child("tblGrid")?.children()?.count { it.local == "gridCol" } ?: 0)
+        val looks = mutableListOf<CellLook>()
+        val all = source.mapIndexed { index, row -> cells(row, graphics, index, look, looks) }
         val rows = all.filter { row -> row.any { it.isNotBlank() } }
-        return (if (rows.isEmpty()) emptyList() else listOf(DocxBlock.Table(rows).also { it.layout = layout(element, source, all) })) + graphics.flatMap(::graphic)
+        return (if (rows.isEmpty()) emptyList() else listOf(DocxBlock.Table(rows).also { it.layout = layout(element, source, all, looks, look.grid) })) + graphics.flatMap(::graphic)
     }
 
     private fun tableRows(table: Element): List<Element> = table.children().flatMap { child ->
@@ -427,12 +440,19 @@ private class DocxBlockReader(
     private fun across(cell: Element): Int = (cell.child("tcPr")?.child("gridSpan")?.attribute("w:val")?.toIntOrNull() ?: 1).coerceIn(1, 63)
 
     // A cell over several columns leaves the others empty, so the cells after it stay under their own heading.
-    private fun cells(row: Element, graphics: MutableList<Element>): List<String> = rowCells(row).flatMap { cell ->
-        listOf(cellLines(cell, graphics).joinToString("\n")) + List(across(cell) - 1) { "" }
+    private fun cells(row: Element, graphics: MutableList<Element>, index: Int, look: DocxTableLook, looks: MutableList<CellLook>): List<String> {
+        var column = 0
+        return rowCells(row).flatMap { cell ->
+            val lines = cellLines(cell, graphics, look.bold(index, column))
+            val place = when (cell.child("tcPr")?.child("vAlign")?.attribute("w:val")) { "center" -> 'c'; "bottom" -> 'b'; else -> 't' }
+            looks += CellLook(index, column, lines.map { it.second }, look.fill(cell, index, column), place)
+            column += across(cell)
+            listOf(lines.joinToString("\n") { it.first }) + List(across(cell) - 1) { "" }
+        }
     }
 
     /** [texts] holds the words of every one of the [rows], the blank ones too. */
-    private fun layout(table: Element, rows: List<Element>, texts: List<List<String>>): TableLayout? {
+    private fun layout(table: Element, rows: List<Element>, texts: List<List<String>>, looks: List<CellLook>, grid: Boolean): TableLayout? {
         val spans = mutableListOf<TableSpan>()
         /** The cells of the row above that may go on, by their place on Word's grid: a row can begin further in. */
         var open = emptyMap<Int, Int>()
@@ -456,7 +476,7 @@ private class DocxBlockReader(
             }.also { open = next }
         }
         val widths = table.child("tblGrid")?.children().orEmpty().filter { it.local == "gridCol" }.map { it.attribute("w:w").toDoubleOrNull() }
-        return TableLayout.of(texts, spans, widths, align)
+        return TableLayout.of(texts, spans, widths, align, looks, grid)
     }
 
     private fun alignment(cell: Element): String {
@@ -469,12 +489,35 @@ private class DocxBlockReader(
         }
     }
 
-    private fun cellLines(cell: Element, graphics: MutableList<Element>): List<String> = cell.children().flatMap { child ->
+    private fun cellLines(cell: Element, graphics: MutableList<Element>, bold: Boolean): List<Pair<String, CellLine>> = cell.children().flatMap { child ->
         when (child.local) {
-            "p" -> listOf(join(runs(child, graphics)).replace('\t', ' ').trim()).filter { it.isNotEmpty() }
-            "tbl" -> tableRows(child).map { cells(it, graphics) }.map { row -> row.filter { it.isNotBlank() }.joinToString(", ") }.filter { it.isNotEmpty() }
-            "sdt", "sdtContent", "customXml", "ins", "moveTo" -> cellLines(child, graphics)
+            "p" -> cellParagraph(child, graphics, bold)
+            "tbl" -> tableRows(child).map { row -> rowCells(row).map { inner -> cellLines(inner, graphics, false).joinToString("\n") { it.first } }.filter { it.isNotBlank() }.joinToString(", ") }
+                .flatMap { it.lines() }.filter { it.isNotBlank() }.map { it.trim() to CellLine() }
+            "sdt", "sdtContent", "customXml", "ins", "moveTo" -> cellLines(child, graphics, bold)
             else -> emptyList()
+        }
+    }
+
+    /** The lines of a paragraph in a cell. The mark of a list is only told, not written: the text of a table does not have it. */
+    private fun cellParagraph(p: Element, graphics: MutableList<Element>, bold: Boolean): List<Pair<String, CellLine>> {
+        boldCell = styles.bold(p) ?: bold
+        val runs = try { kept(runs(p, graphics)) } finally { boldCell = false }
+        val lines = mutableListOf<Pair<StringBuilder, MutableList<Boolean>>>(StringBuilder() to mutableListOf())
+        for (run in runs) for (letter in run.text) {
+            if (letter == '\n') { lines += StringBuilder() to mutableListOf(); continue }
+            lines.last().first.append(if (letter == '\t') ' ' else letter)
+            if (!letter.isWhitespace()) lines.last().second += run.isBold
+        }
+        val written = lines.filter { it.first.isNotBlank() }
+        if (written.isEmpty()) return emptyList()
+        val properties = p.child("pPr")
+        val list = listOf(properties, properties?.child("pStyle")?.attribute("w:val").orEmpty())
+        val marker = list?.let { numbering.next(it.first, it.second) }.orEmpty()
+        val level = list?.second ?: ((properties?.child("ind")?.let { it.attribute("w:left").ifEmpty { it.attribute("w:start") } }?.toDoubleOrNull() ?: 0.0) / 720).toInt().coerceIn(0, 3)
+        return written.mapIndexed { index, (text, flags) ->
+            val ends = flags.indices.filter { flags[it] && (it == 0 || !flags[it - 1]) }.flatMap { from -> listOf(from, (from until flags.size).firstOrNull { !flags[it] } ?: flags.size) }
+            text.toString().trim() to CellLine(marker.takeIf { index == 0 }.orEmpty(), level, ends)
         }
     }
 }

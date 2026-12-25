@@ -218,6 +218,7 @@ internal object EpubChapterReader {
             val covered = mutableMapOf<Int, Int>()
             val spans = mutableListOf<TableSpan>()
             val align = mutableListOf<String>()
+            val looks = mutableListOf<CellLook>()
             val all = rows.mapIndexed { index, row ->
                 val line = mutableListOf<String>()
                 val sides = StringBuilder()
@@ -229,6 +230,7 @@ internal object EpubChapterReader {
                     val down = (cell.attr("rowspan").toIntOrNull() ?: 1).coerceIn(1, 1_000)
                     val columns = (cell.attr("colspan").toIntOrNull() ?: 1).coerceIn(1, 63)
                     spans += TableSpan(index, line.size, down, columns)
+                    looks += look(index, line.size, cell, inside)
                     sides.append(".".repeat(line.size - sides.length)).append(side(cell, table))
                     repeat(columns) { across ->
                         if (down > 1) covered[line.size] = down - 1
@@ -240,7 +242,7 @@ internal object EpubChapterReader {
                 line.toList()
             }
             val cells = all.filter { row -> row.any { it.isNotBlank() } }
-            if (cells.isNotEmpty()) blocks += DocBlock.Table(cells).also { it.layout = TableLayout.of(all, spans, widths(table, rows), align) }
+            if (cells.isNotEmpty()) blocks += DocBlock.Table(cells).also { it.layout = TableLayout.of(all, spans, widths(table, rows), align, looks, (table.attr("border").toIntOrNull() ?: 0) > 0) }
             blocks += pictures
         }
 
@@ -272,6 +274,18 @@ internal object EpubChapterReader {
                 .map { WIDTH.matchEntire(style(it, "width").ifEmpty { it.attr("width").trim() }) }
             return if (named.mapNotNull { it?.groupValues?.get(2)?.lowercase()?.ifEmpty { "px" } }.distinct().size > 1) emptyList()
                 else named.map { it?.groupValues?.get(1)?.toDoubleOrNull() }
+        }
+
+        /** The lines of a cell. shortcut: bold inside a line is not kept, only a whole bold cell. */
+        private fun look(row: Int, column: Int, cell: Element, inside: List<DocBlock>): CellLook {
+            val strong = cell.name() == "th" || cell.select("b, strong").text().let { it.isNotBlank() && it.trim() == cell.text().trim() }
+            val lines = inside.flatMap { block ->
+                val item = block as? DocBlock.ListItem
+                cellText(block).orEmpty().lines().filter { it.isNotBlank() }.mapIndexed { index, line ->
+                    CellLine(if (index == 0 && item?.marker == "•") "•" else "", item?.level?.coerceIn(0, 8) ?: 0, if (strong) listOf(0, line.count { !it.isWhitespace() }) else emptyList())
+                }
+            }
+            return CellLook(row, column, lines, cellColour(style(cell, "background-color").ifEmpty { cell.attr("bgcolor") }.removePrefix("#")))
         }
 
         private fun cellText(block: DocBlock): String? = when (block) {

@@ -65,6 +65,13 @@ internal class DocxStyleResolver(xml: String = "") {
         .firstNotNullOfOrNull { it.child("pPr")?.child("numPr")?.takeIf { list -> list.child("numId") != null } }
         ?.let { it.child("numId")!!.attribute("w:val") to it.child("ilvl")?.attribute("w:val")?.toIntOrNull() }
 
+    /** Whether the style of a paragraph is bold; null when it does not say. */
+    fun bold(p: Element): Boolean? = chain(p.child("pPr")?.value("pStyle").orEmpty().ifBlank { defaultParagraph?.getAttribute("w:styleId").orEmpty() })
+        .mapNotNull { it.child("rPr")?.child("b") }.lastOrNull()?.isOn()
+
+    /** A table style and those it is based on, the nearest first. */
+    fun table(table: Element): List<Element> = chain(table.child("tblPr")?.value("tblStyle").orEmpty()).asReversed()
+
     fun properties(p: Element, kind: String, run: Element? = null): List<Element> {
         val paragraph = p.child("pPr")
         val id = paragraph?.value("pStyle").orEmpty().ifBlank { defaultParagraph?.getAttribute("w:styleId").orEmpty() }
@@ -79,6 +86,43 @@ internal class DocxStyleResolver(xml: String = "") {
         }
     }
 }
+
+/** A switch such as <w:b/>, which is on unless it says otherwise. */
+internal fun Element.isOn(): Boolean = attribute("w:val") in listOf("", "true", "1", "on")
+
+/** What a table and its style say about the look of its cells. */
+internal class DocxTableLook(table: Element, styles: DocxStyleResolver, private val rows: Int, private val columns: Int) {
+    private val chain = styles.table(table)
+    private val own = table.child("tblPr")
+    private val look = own?.child("tblLook")
+    private val bits = look?.attribute("w:val")?.toIntOrNull(16) ?: 0
+    private fun on(name: String, bit: Int) = look?.attribute("w:$name")?.takeIf { it.isNotEmpty() }?.let { it == "1" || it == "true" } ?: (bits and bit != 0)
+    private val firstRow = on("firstRow", 0x20); private val lastRow = on("lastRow", 0x40)
+    private val firstColumn = on("firstColumn", 0x80); private val lastColumn = on("lastColumn", 0x100); private val bands = !on("noHBand", 0x200)
+
+    /** Lines between the cells. */
+    val grid: Boolean = ((listOfNotNull(own) + chain.mapNotNull { it.child("tblPr") }).firstNotNullOfOrNull { it.child("tblBorders") }?.children().orEmpty() +
+        table.all("tcBorders").take(200).flatMap { it.children() }).any { it.local in INSIDE && it.attribute("w:val") !in listOf("", "nil", "none") }
+
+    /** The parts of the style that hold for a cell, the strongest first. */
+    private fun parts(row: Int, column: Int): List<Element> {
+        val names = listOfNotNull("firstRow".takeIf { firstRow && row == 0 }, "lastRow".takeIf { lastRow && row == rows - 1 },
+            "firstCol".takeIf { firstColumn && column == 0 }, "lastCol".takeIf { lastColumn && column == columns - 1 },
+            (if ((row - if (firstRow) 1 else 0) % 2 == 0) "band1Horz" else "band2Horz").takeIf { bands && !(firstRow && row == 0) })
+        return names.flatMap { name -> chain.flatMap { style -> style.children().filter { it.local == "tblStylePr" && it.attribute("w:type") == name } } } + chain
+    }
+
+    fun bold(row: Int, column: Int): Boolean = parts(row, column).firstNotNullOfOrNull { it.child("rPr")?.child("b") }?.isOn() == true
+
+    fun fill(cell: Element, row: Int, column: Int): Int =
+        (listOfNotNull(cell.child("tcPr")) + parts(row, column).mapNotNull { it.child("tcPr") }).firstNotNullOfOrNull { it.child("shd") }
+            ?.let { cellColour(it.attribute("w:fill")) } ?: 0
+
+    private companion object { val INSIDE = setOf("insideH", "insideV", "top", "bottom", "left", "right", "start", "end") }
+}
+
+/** A colour such as "D9E2F3", or 0 for none. White is the paper, which has a tone of its own. */
+internal fun cellColour(hex: String): Int = hex.takeIf { it.length == 6 }?.toIntOrNull(16)?.takeIf { it != 0xFFFFFF }?.let { it or (0xFF shl 24) } ?: 0
 
 /** Outline levels count from 0; 9 means body text. */
 internal fun outlineHeading(level: Int): Int? = (level + 1).takeIf { level in 0..8 }

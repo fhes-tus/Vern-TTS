@@ -9,10 +9,24 @@ import java.security.MessageDigest
 data class TableSpan(val row: Int, val column: Int, val down: Int, val across: Int)
 
 /**
+ * One line of a cell. [marker] is a list mark that Word or PowerPoint draws, so it is not in the text; [level] tells how far the line is set in.
+ * Places count characters without white space: [bold] holds a start and an end for each bold part of the line, and [start]
+ * is the place of the line in its cell. [joined]: a "; " that is only in the text stands before it.
+ */
+data class CellLine(val marker: String = "", val level: Int = 0, val bold: List<Int> = emptyList(), val start: Int = 0, val joined: Boolean = false)
+
+/** How the document draws one cell. [fill] is its colour, 0 for none; [place] is where its words stand, one of 't', 'c' and 'b'. */
+data class CellLook(val row: Int, val column: Int, val lines: List<CellLine> = emptyList(), val fill: Int = 0, val place: Char = 't') {
+    val plain get() = fill == 0 && place == 't' && lines.size <= 1 && lines.all { it.marker.isEmpty() && it.level == 0 && it.bold.isEmpty() }
+}
+
+/**
  * How the document draws a table whose words are in the text. Nothing here is needed to read the table.
+ * [looks] has the cells that are more than one plain line, and [grid] tells that there are lines between the cells.
  * [widths] are shares of a thousand. [align] has a line for each row and a letter for each cell, see [ALIGN_CENTER] and [ALIGN_END].
  */
-data class TableLayout(val spans: List<TableSpan> = emptyList(), val widths: List<Int> = emptyList(), val align: List<String> = emptyList()) {
+data class TableLayout(val spans: List<TableSpan> = emptyList(), val widths: List<Int> = emptyList(), val align: List<String> = emptyList(),
+    val looks: List<CellLook> = emptyList(), val grid: Boolean = false) {
     companion object {
         const val ALIGN_START = '.'
         const val ALIGN_CENTER = 'c'
@@ -22,7 +36,8 @@ data class TableLayout(val spans: List<TableSpan> = emptyList(), val widths: Lis
         const val MAX_SPANS = 5_000
 
         /** [rows] are those of the document, of which the writer leaves out the blank ones. Null when there is nothing to keep. */
-        internal fun of(rows: List<List<String>>, spans: List<TableSpan>, widths: List<Double?>, align: List<String>): TableLayout? {
+        internal fun of(rows: List<List<String>>, spans: List<TableSpan>, widths: List<Double?>, align: List<String>,
+            looks: List<CellLook> = emptyList(), grid: Boolean = false): TableLayout? {
             val columns = rows.maxOfOrNull { it.size } ?: return null
             if (columns > MAX_COLUMNS) return null
             /** How many rows of the text come before each row of the document. */
@@ -37,7 +52,8 @@ data class TableLayout(val spans: List<TableSpan> = emptyList(), val widths: Lis
                     TableSpan(before[span.row], span.column, before[end + 1] - before[span.row], last - span.column + 1).takeIf { it.down > 1 || it.across > 1 && it.down > 0 }
                 }
             val lines = align.filterIndexed { index, _ -> index < rows.size && before[index + 1] > before[index] }.map { it.trimEnd(ALIGN_START) }
-            return TableLayout(kept, shares(widths, columns), if (lines.all { it.isEmpty() }) emptyList() else lines)
+            val drawn = looks.filter { !it.plain && it.row in rows.indices && before[it.row + 1] > before[it.row] && it.column < columns }.take(MAX_SPANS).map { it.copy(row = before[it.row]) }
+            return TableLayout(kept, shares(widths, columns), if (lines.all { it.isEmpty() }) emptyList() else lines, drawn, grid)
                 .takeIf { it != TableLayout() }
         }
 
@@ -63,7 +79,9 @@ data class TableLayouts(private val tables: Map<String, TableLayout>) {
         return TableLayout(
             found.flatMapIndexed { index, layout -> layout?.spans.orEmpty().map { it.copy(row = it.row + firsts[index]) } },
             found[0]?.widths?.takeIf { oneWidth }.orEmpty(),
-            found.flatMapIndexed { index, layout -> parts[index].indices.map { layout?.align?.getOrNull(it).orEmpty() } }
+            found.flatMapIndexed { index, layout -> parts[index].indices.map { layout?.align?.getOrNull(it).orEmpty() } },
+            found.flatMapIndexed { index, layout -> layout?.looks.orEmpty().map { it.copy(row = it.row + firsts[index]) } },
+            found.any { it?.grid == true }
         )
     }
 
@@ -87,16 +105,27 @@ data class TableLayouts(private val tables: Map<String, TableLayout>) {
             var room = MAX_CHARS - 100
             for (page in pages) for (table in page.blocks.filterIsInstance<DocBlock.Table>()) {
                 val layout = table.layout ?: continue
-                val key = key(page.number, DocumentTextWriter.storedRows(table))
+                val rows = DocumentTextWriter.storedRows(table)
+                val key = key(page.number, rows)
                 if (!seen.add(key)) continue
+                val looks = layout.looks.map { look -> look.copy(lines = CellLines.placed(look.lines, table.rows.getOrNull(look.row)?.getOrNull(look.column).orEmpty(), rows.getOrNull(look.row)?.getOrNull(look.column).orEmpty())) }
                 val json = JSONObject().put("key", key).put("spans", JSONArray(layout.spans.flatMap { listOf(it.row, it.column, it.down, it.across) }))
-                    .put("widths", JSONArray(layout.widths)).put("align", JSONArray(layout.align))
+                    .put("widths", JSONArray(layout.widths)).put("align", JSONArray(layout.align)).put("grid", layout.grid)
+                JSONArray(looks.filterNot { it.plain }.map { look -> JSONArray(listOf(look.row, look.column, look.fill, look.place.toString()) +
+                    look.lines.map { JSONArray(listOf(it.start, if (it.joined) 1 else 0, it.level, it.marker) + it.bold) }) })
+                    // The looks are left out before a table loses its merged cells.
+                    .takeIf { it.length() > 0 && it.toString().length < (room - json.toString().length) / 2 }?.let { json.put("looks", it) }
                 room -= json.toString().length + 1
                 if (room < 0) break
                 tables.put(json)
             }
             if (tables.length() == 0) "" else JSONObject().put("version", VERSION).put("tables", tables).toString()
         }.getOrDefault("")
+
+        private fun look(json: JSONArray) = CellLook(json.getInt(0), json.getInt(1), (4 until json.length()).map { at ->
+            val line = json.getJSONArray(at)
+            CellLine(line.getString(3), line.getInt(2).coerceIn(0, 8), (4 until line.length()).map(line::getInt), line.getInt(0), line.getInt(1) == 1)
+        }, json.getInt(2), json.getString(3).firstOrNull() ?: 't')
 
         /** A file that is broken, too large or of another version gives no layouts. */
         fun read(json: String): TableLayouts = if (json.isBlank() || json.length > MAX_CHARS) NONE else runCatching {
@@ -109,10 +138,51 @@ data class TableLayouts(private val tables: Map<String, TableLayout>) {
                 table.getString("key") to TableLayout(
                     ints(table.getJSONArray("spans")).chunked(4).take(TableLayout.MAX_SPANS).map { (row, column, down, across) -> TableSpan(row, column, down, across) },
                     ints(table.getJSONArray("widths")).takeIf { widths -> widths.size <= TableLayout.MAX_COLUMNS && widths.all { it in 1..1000 } }.orEmpty(),
-                    List(align.length()) { align.getString(it) }
+                    List(align.length()) { align.getString(it) },
+                    table.optJSONArray("looks")?.let { looks -> List(looks.length()) { look(looks.getJSONArray(it)) } }.orEmpty(),
+                    table.optBoolean("grid")
                 )
             })
         }.getOrDefault(NONE)
+    }
+}
+
+/** Finds the lines of a cell again in its words, which the text keeps in one line. */
+internal object CellLines {
+    class Drawn(val text: String, val line: CellLine, /** Places in [text]. */ val bold: List<IntRange>)
+
+    private fun solid(text: String) = text.filterNot { it.isWhitespace() }
+
+    /** The [lines] of the cell [source] with their places in [shown], the same cell as the page has it; none when it says something else. */
+    fun placed(lines: List<CellLine>, source: String, shown: String): List<CellLine> {
+        val texts = source.lines().map { it.trim() }.filter { it.isNotEmpty() }
+        if (texts.size != lines.size) return emptyList()
+        val all = solid(shown)
+        var at = 0
+        return lines.mapIndexed { index, line ->
+            // Cleaned as the whole text is, so that a changed fraction or power is found.
+            val text = solid(ReaderTableRules.cells(MathText.beautify("| ${texts[index].replace('|', '/')} |".normalizeExtractedText())).first())
+            val joined = index > 0 && !DocumentTextWriter.endsLine(texts[index - 1])
+            if (joined) at++
+            if (!all.startsWith(text, at)) return emptyList()
+            val length = solid(texts[index]).length
+            val bold = if (text.length == length) line.bold else if (line.bold == listOf(0, length)) listOf(0, text.length) else emptyList()
+            line.copy(bold = bold, start = at, joined = joined).also { at += text.length }
+        }.takeIf { at == all.length }.orEmpty()
+    }
+
+    /** The lines to draw for a cell that says [text]; null when the [lines] do not fit it. */
+    fun drawn(text: String, lines: List<CellLine>): List<Drawn>? {
+        val places = text.indices.filterNot { text[it].isWhitespace() }
+        if (lines.isEmpty() || places.isEmpty()) return null
+        return lines.mapIndexed { index, line ->
+            val next = lines.getOrNull(index + 1)
+            val end = (next?.let { it.start - if (it.joined) 1 else 0 } ?: places.size) - 1
+            if (line.start !in 0..end || end > places.lastIndex) return null
+            val from = places[line.start]
+            Drawn(text.substring(from, places[end] + 1), line, line.bold.chunked(2).filter { it.size == 2 && it[0] in 0 until it[1] && line.start + it[1] - 1 <= end }
+                .map { (first, last) -> places[line.start + first] - from..places[line.start + last - 1] - from })
+        }
     }
 }
 

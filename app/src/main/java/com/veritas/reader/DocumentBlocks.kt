@@ -63,6 +63,9 @@ internal object DocumentTextWriter {
 
     private fun isLine(block: DocBlock) = block is DocBlock.ListItem || block is DocBlock.Paragraph
 
+    /** Whether another line of a cell can follow [text] without a mark between them. */
+    fun endsLine(text: String) = text.last() in ".!?:;,"
+
     /** Rows of one width. A line break or a bar inside a cell would break the stored row. */
     private fun table(source: List<List<String>>): String {
         val rows = source.filter { row -> row.any { it.isNotBlank() } }
@@ -71,7 +74,7 @@ internal object DocumentTextWriter {
         val lines = rows.map { row ->
             List(width) { column ->
                 row.getOrElse(column) { "" }.lines().map { it.trim() }.filter { it.isNotEmpty() }
-                    .reduceOrNull { all, line -> all + (if (all.last() in ".!?:;,") " " else "; ") + line }.orEmpty().replace('|', '/')
+                    .reduceOrNull { all, line -> all + (if (endsLine(all)) " " else "; ") + line }.orEmpty().replace('|', '/')
             }.joinToString(" | ", "| ", " |")
         }
         return (listOf(lines.first(), List(width) { "---" }.joinToString(" | ", "| ", " |")) + lines.drop(1)).joinToString("\n")

@@ -93,17 +93,36 @@ internal object ReaderTableRules {
         return if (total <= 0f || total >= available) widths else widths.map { it * available / total }
     }
 
-    private fun shared(rows: List<List<String>>, natural: Float, available: Float, min: Float, max: Float, shares: List<Int>, measure: (String) -> Float): List<Float> {
-        val least = shares.indices.map { column ->
-            rows.maxOf { row -> row.getOrNull(column)?.split(' ', '\n')?.maxByOrNull { it.length }?.takeIf { word -> word.none(::breaksAnywhere) }?.let(measure) ?: 0f }.coerceIn(min, max)
-        }
+    /**
+     * The widths of the document on a page [available] wide. Null when that is too narrow to read: a word that breaks, or a
+     * column of long text less than [least] wide.
+     */
+    fun fitted(rows: List<List<String>>, available: Float, least: Float, shares: List<Int>, measure: (String) -> Float): List<Float>? {
+        if (shares.isEmpty() || shares.size != rows.maxOfOrNull { it.size }) return null
+        val words = longestWords(rows, shares.size, measure).map { it.coerceAtMost(least * 1.5f) }
+        if (words.sum() > available) return null
+        val widths = divided(available, shares, words)
+        return widths.takeIf { it.indices.all { column -> it[column] >= minOf(least, rows.maxOf { row -> row.getOrNull(column)?.let(measure) ?: 0f } / 2) - .5f } }
+    }
+
+    private fun longestWords(rows: List<List<String>>, columns: Int, measure: (String) -> Float) = List(columns) { column ->
+        rows.maxOf { row -> row.getOrNull(column)?.split(' ', '\n')?.maxByOrNull { it.length }?.takeIf { word -> word.none(::breaksAnywhere) }?.let(measure) ?: 0f }
+    }
+
+    /** [all] divided by the [shares], where no column gets less than its [least]. */
+    private fun divided(all: Float, shares: List<Int>, least: List<Float>): List<Float> {
         val held = mutableSetOf<Int>()
         var widths: List<Float>
         do {
-            val room = maxOf(available, natural) - held.sumOf { least[it].toDouble() }.toFloat()
+            val room = all - held.sumOf { least[it].toDouble() }.toFloat()
             val parts = shares.filterIndexed { column, _ -> column !in held }.sum().coerceAtLeast(1)
             widths = shares.mapIndexed { column, share -> if (column in held) least[column] else room * share / parts }
         } while (held.addAll(widths.indices.filter { widths[it] < least[it] }))
+        return widths
+    }
+
+    private fun shared(rows: List<List<String>>, natural: Float, available: Float, min: Float, max: Float, shares: List<Int>, measure: (String) -> Float): List<Float> {
+        var widths = divided(maxOf(available, natural), shares, longestWords(rows, shares.size, measure).map { it.coerceIn(min, max) })
         // Only a table that is moved sideways has a widest column: a page of its own would be too much.
         if (widths.sum() > available + 1f) widths = widths.map { it.coerceAtMost(max) }
         val total = widths.sum()

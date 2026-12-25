@@ -93,6 +93,13 @@ class TableExtractionAndCardTest {
     }
 
     @Test
+    fun `lines, bullets and numbers inside a cell do not break the row`() {
+        val row = "| 1 | TRAINING. The officer attended these: • Evidence of all. 2. The second one. - A third! # Fourth. Contents.....12 | 5 |"
+        assertEquals(listOf(listOf("NO.", "TARGETS", "MARKS"), row.trim('|', ' ').split(" | "), listOf("2", "好。很好。", "3")),
+            tableOf("| NO. | TARGETS | MARKS |\n| --- | --- | --- |\n$row\n| 2 | 好。很好。 | 3 |").rows)
+    }
+
+    @Test
     fun `the voice is in the right column when a sentence starts in the middle of a row`() {
         val text = "| Name | What happened | Times |\n| --- | --- | --- |\n| Ama | He came. She left. | 2 |"
         val left = ReaderTextIndex.build(text).sentences.first { "She left" in it.text }.index
