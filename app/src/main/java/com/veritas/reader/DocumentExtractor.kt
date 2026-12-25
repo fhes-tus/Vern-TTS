@@ -771,7 +771,7 @@ object DocumentExtractor {
     private suspend fun withWordsOfPictures(context: Context, file: File, pictures: List<Triple<Int, Int, String>>, load: (String) -> ByteArray?,
         onProgress: suspend (Int, Int) -> Unit, write: (Map<Pair<Int, Int>, List<DocBlock>>) -> ExtractionBody): ExtractionBody {
         val jobs = pictures.map { (page, place, path) -> PictureScanner.Job("${page}_$place", page, listOf(PlacedPicture(path, SlideBox.WHOLE)), null) }
-        val seen = PictureScanner.scanAll(context, file, jobs, load, onProgress)
+        val seen = PictureScanner.scanAll(context.cacheDir, file, jobs, onProgress) { PictureScanner.scan(it.pictures, it.aspectRatio, load) }
         val blocks = pictures.associate { (page, place, _) -> (page to place) to PictureText.merge(emptyList(), seen["${page}_$place"].orEmpty()).map {
             if (it is DocBlock.Title) DocBlock.Heading(2, it.text) else it
         } }.filterValues { it.isNotEmpty() }
@@ -793,7 +793,7 @@ object DocumentExtractor {
         val jobs = if (options.ocrSlideImages) PptxExtractor.pictureSlides(deck).map { slide ->
             PictureScanner.Job("${slide.number}", slide.number, slide.placement?.pictures.orEmpty(), deck.aspectRatio)
         } else emptyList()
-        val seen = PictureScanner.scanAll(context, file, jobs, { deck.media[it] }, onProgress)
+        val seen = PictureScanner.scanAll(context.cacheDir, file, jobs, onProgress) { PictureScanner.scan(it.pictures, it.aspectRatio) { path -> deck.media[path] } }
         val lines = PictureText.withoutRepeats(jobs.map { seen[it.key].orEmpty() })
         val read = jobs.indices.associate { jobs[it].page to lines[it] }
         return ExtractionBody(

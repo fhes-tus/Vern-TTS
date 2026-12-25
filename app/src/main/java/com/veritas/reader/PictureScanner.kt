@@ -1,6 +1,5 @@
 package com.veritas.reader
 
-import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.graphics.Canvas
@@ -70,20 +69,22 @@ internal object PictureScanner {
 
     /**
      * Scans the jobs of [file] one by one. Each result is kept until the whole file is done, so an import that was stopped
-     * goes on where it was. [onProgress] gets the number done.
+     * goes on where it was. [onProgress] gets the number done. A page that cannot be
+     * read, as on a phone without Google's text recognition, has no words: it does not cost the reader the document.
      */
-    suspend fun scanAll(context: Context, file: File, jobs: List<Job>, load: (String) -> ByteArray?, onProgress: suspend (Int, Int) -> Unit): Map<String, List<SeenLine>> {
+    suspend fun scanAll(cache: File, file: File, jobs: List<Job>, onProgress: suspend (Int, Int) -> Unit, read: suspend (Job) -> List<SeenLine>): Map<String, List<SeenLine>> {
         if (jobs.isEmpty()) return emptyMap()
         val checksum = java.util.zip.CRC32().also { sum -> file.inputStream().use { input ->
             val buffer = ByteArray(64 * 1024)
             while (true) { val count = input.read(buffer); if (count < 0) break; sum.update(buffer, 0, count) }
         } }
-        val kept = File(context.cacheDir, "ocr_${file.length()}_${checksum.value}").apply { mkdirs() }
+        val kept = File(cache, "ocr_${file.length()}_${checksum.value}").apply { mkdirs() }
         val found = jobs.withIndex().associate { (done, job) ->
             currentCoroutineContext().ensureActive()
             onProgress(done, jobs.size)
             val stored = File(kept, "page_${job.key}.txt")
-            job.key to if (stored.exists()) PictureText.read(stored.readText()) else scan(job.pictures, job.aspectRatio, load).also { stored.writeText(PictureText.write(it)) }
+            job.key to if (stored.exists()) PictureText.read(stored.readText()) else
+                runCatchingCancellable { read(job) }.getOrNull()?.also { stored.writeText(PictureText.write(it)) }.orEmpty()
         }
         kept.deleteRecursively()
         return found
