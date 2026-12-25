@@ -2361,3 +2361,9 @@ From `UI reworks/` screenshots and the owner's notes. Library voice-picker style
 - Windows, Android Studio1 JBR: `:app:testDebugUnitTest` 1,364 tests, 0 failed (2 min 56 s). `node --test` in `tools/original-view` 26/26. `:app:assembleDebug :app:assembleDebugAndroidTest -PdebugApplicationIdSuffix=.checks` passes.
 - `:app:assembleRelease` without lint (15 min 36 s): 73.8 MB, 3.2.0 (58), usual key, without the library updates. Sent to the owner. The release file itself was not started anywhere: it is for ARM phones, the emulator is x86.
 - Not checked: anything on a phone; two-finger pinch by hand; TalkBack; right-to-left; the PDF viewer opened from another app; speed on a real phone.
+
+### 25 December, fifth mock release: flickering of the original view
+
+- Fault reported by the owner: with Liquid Glass the original view flickered while the bars were shown. For its blur every glass button drew the page behind it once more, and real pages have a live WebView in them. Over real pages the bars and sheets now use the clear glass of the PDF viewer (`ActualDocumentView.kt`). With glass turned off the owner saw no flickering, which fits the cause.
+- Windows, Android Studio1 JBR: `:app:testDebugUnitTest` 1,364 tests, 0 failed (5 min 27 s). `:app:assembleRelease` without lint 13 min 30 s: 73.8 MB, 3.2.0 (58), usual key. Sent to the owner.
+- Not checked: the fix on a screen. The emulator checks earlier that day used the Neumorphic pack, which is why the fault was not seen there. There is no automatic test for it.
