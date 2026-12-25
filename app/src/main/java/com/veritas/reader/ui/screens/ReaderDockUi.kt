@@ -1,9 +1,6 @@
 package com.veritas.reader.ui.screens
 
-import com.veritas.reader.ui.kit.glassTravel
 import com.veritas.reader.ui.kit.glassPane
-import androidx.compose.material.icons.outlined.Description
-import androidx.compose.material.icons.filled.Headphones
 import androidx.compose.ui.semantics.selected
 import android.widget.Toast
 import androidx.compose.animation.AnimatedVisibility
@@ -151,14 +148,13 @@ import com.veritas.reader.ui.kit.VernMaterial
 
 /*
  * Reader bottom dock (design-refs/reader/02 + 04):
- *   [ Play ] [ Read | Listen ] [ Original ] [ Tt ]   (orientation is in the top bar, owner 21 December 2026)
+ *   [ Play ] [ Text | Original ] [ Listen ] [ Tt ]   (ModePills.kt; orientation is in the top bar, owner 21 December 2026)
  * While playing, a slim back / forward bar slides in directly above it.
  */
 @Composable
 internal fun ReaderDock(
     isPlaying: Boolean,
     isPreparing: Boolean,
-    readerMode: ReaderMode,
     pageIndex: Int,
     pageCount: Int,
     sleepTimer: com.veritas.reader.VeritasSleepTimerSnapshot?,
@@ -171,11 +167,16 @@ internal fun ReaderDock(
     onOpenTools: () -> Unit,
     modifier: Modifier = Modifier,
     /** Landscape: the same buttons stand upright at the right edge (owner, 16 December 2026). */
-    vertical: Boolean = false
+    vertical: Boolean = false,
+    /** Without its file a book has only its text: Original is faint, and says so when it is touched. */
+    hasOriginal: Boolean = true
 ) {
     val scheme = MaterialTheme.colorScheme
     val chrome = rememberDockChrome()
     val onDock = scheme.onSurface
+    val pill = @Composable { shape: Modifier ->
+        TextOriginalPill(false, {}, { onModeChange(ReaderMode.ORIGINAL) }, shape, chrome, hasOriginal, vertical, "reader-dock-mode-TEXT" to "reader-dock-original")
+    }
     if (vertical) {
         DockRail(
             playing = isPlaying || isPreparing,
@@ -183,8 +184,8 @@ internal fun ReaderDock(
             canGoPrevious = canGoPrevious, canGoNext = canGoNext, onPrevious = onPrevious, onNext = onNext,
             chrome = chrome, modifier = modifier.testTag("reader-dock-rail")
         ) {
-            // Owner, 22 December 2026: Play under Read | Listen; Original and Tt are in the top bar (ReaderTopAppBar).
-            TeachButton(VernTip.READ_LISTEN) { ReadListenPill(readerMode, onModeChange, Modifier.width(48.dp).height(112.dp), chrome, vertical = true) }
+            // Owner, 25 December 2026: Text over Original, Play last; Listen and Tt are in the top bar (ReaderTopAppBar).
+            TeachButton(VernTip.ORIGINAL_BUTTON) { pill(Modifier.width(48.dp).height(112.dp)) }
             TeachButton(VernTip.PLAY) { DockPlayButton(isPlaying, isPreparing, chrome, onPlayPause, Modifier.testTag("reader-dock-play")) }
         }
         return
@@ -278,19 +279,9 @@ internal fun ReaderDock(
                 // it was an accent circle with a light icon).
                 TeachButton(VernTip.PLAY) { DockPlayButton(isPlaying, isPreparing, chrome, onPlayPause, Modifier.testTag("reader-dock-play")) }
 
-                TeachButton(VernTip.READ_LISTEN, modifier = Modifier.weight(1f).fillMaxHeight()) { ReadListenPill(readerMode, onModeChange, chrome = chrome) }
+                TeachButton(VernTip.ORIGINAL_BUTTON, modifier = Modifier.weight(1f).fillMaxHeight()) { pill(Modifier.fillMaxSize()) }
 
-                // Owner, 21 December 2026: Original here, Tt in the last slot, orientation in the top bar.
-                TeachButton(VernTip.ORIGINAL_BUTTON) {
-                    DockCircle(
-                        onClick = { onModeChange(ReaderMode.ORIGINAL) },
-                        chrome = chrome,
-                        contentDescription = menuString(R.string.ui_original),
-                        modifier = Modifier.testTag("reader-dock-original")
-                    ) {
-                        Icon(Icons.Outlined.Description, contentDescription = null, tint = onDock, modifier = Modifier.size(20.dp))
-                    }
-                }
+                TeachButton(VernTip.READ_LISTEN) { ListenCircle({ onModeChange(ReaderMode.LISTEN) }, chrome, Modifier.testTag("reader-dock-mode-LISTEN")) }
 
                 TeachButton(VernTip.TOOLS, VernTip.FONTS, VernTip.PAGE_EFFECTS, VernTip.SPEED_READER) {
                     DockCircle(
@@ -489,78 +480,6 @@ internal fun DockCircle(
     ) { content() }
 }
 
-/**
- * Read | Listen segmented pill shared by the reader dock and the Listen page's top bar.
- * The accent indicator slides between the halves on the standard spatial spring.
- */
-@Composable
-internal fun ReadListenPill(
-    readerMode: ReaderMode,
-    onModeChange: (ReaderMode) -> Unit,
-    modifier: Modifier = Modifier,
-    chrome: DockChrome = rememberDockChrome(),
-    /** Upright, for the landscape dock: the halves one above the other, shown as icons, since words do not fit. */
-    vertical: Boolean = false
-) {
-    val scheme = MaterialTheme.colorScheme
-    val listen = readerMode == ReaderMode.LISTEN
-    val position by animateFloatAsState(if (listen) 1f else 0f, VeritasMotion.spatial(), label = "readListenIndicator")
-    if (vertical) {
-        UprightModePill(
-            position = position,
-            first = Triple(painterResource(R.drawable.ic_m3_book), menuString(R.string.ui_read), !listen),
-            second = Triple(androidx.compose.ui.graphics.vector.rememberVectorPainter(Icons.Filled.Headphones), menuString(R.string.ui_listen), listen),
-            onFirst = { if (listen) onModeChange(ReaderMode.TEXT) },
-            onSecond = { if (!listen) onModeChange(ReaderMode.LISTEN) },
-            chrome = chrome,
-            modifier = modifier,
-            tags = "reader-dock-mode-${ReaderMode.TEXT.name}" to "reader-dock-mode-${ReaderMode.LISTEN.name}"
-        )
-        return
-    }
-    val pillHaptics = com.veritas.reader.ui.rememberVeritasHaptics()
-    androidx.compose.foundation.layout.BoxWithConstraints(
-        modifier = modifier.dockSurface(CircleShape, chrome).padding(4.dp)
-    ) {
-        val half = maxWidth / 2
-        Box(
-            Modifier
-                .width(half)
-                .fillMaxHeight()
-                .graphicsLayer { translationX = position * half.toPx() }
-                .then(if (com.veritas.reader.ui.kit.VernMaterial.glass()) Modifier.glassTravel { position } else Modifier)
-                .clip(CircleShape)
-                .background(scheme.primary)
-        )
-        Row(Modifier.fillMaxSize(), verticalAlignment = Alignment.CenterVertically) {
-            listOf(ReaderMode.TEXT to R.string.ui_read, ReaderMode.LISTEN to R.string.ui_listen).forEach { (mode, label) ->
-                val selected = readerMode == mode
-                val text by animateColorAsState(
-                    if (selected) scheme.onPrimary else scheme.onSurface.copy(alpha = .75f),
-                    VeritasMotion.effectsFast(), label = "readListenText"
-                )
-                Box(
-                    modifier = Modifier
-                        .weight(1f)
-                        .fillMaxHeight()
-                        .clip(CircleShape)
-                        .clickable { if (!selected) { pillHaptics.select(); onModeChange(mode) } }
-                        .testTag("reader-dock-mode-${mode.name}"),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Text(
-                        menuString(label),
-                        color = text,
-                        style = MaterialTheme.typography.labelLarge,
-                        fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal,
-                        maxLines = 1
-                    )
-                }
-            }
-        }
-    }
-}
-
 /** A two-way pill standing upright: the accent mark slides between the top and bottom halves, each an icon. */
 @Composable
 internal fun UprightModePill(
@@ -571,7 +490,8 @@ internal fun UprightModePill(
     onSecond: () -> Unit,
     chrome: DockChrome,
     modifier: Modifier = Modifier,
-    tags: Pair<String, String>? = null
+    tags: Pair<String, String>? = null,
+    secondAlpha: Float = 1f
 ) {
     val scheme = MaterialTheme.colorScheme
     val haptics = com.veritas.reader.ui.rememberVeritasHaptics()
@@ -590,7 +510,7 @@ internal fun UprightModePill(
                         .semantics { contentDescription = label; this.selected = selected }
                         .then(if (tag != null) Modifier.testTag(tag) else Modifier),
                     contentAlignment = Alignment.Center
-                ) { Icon(painter, null, tint = tint, modifier = Modifier.size(20.dp)) }
+                ) { Icon(painter, null, tint = tint, modifier = Modifier.size(20.dp).graphicsLayer { alpha = if (item === second) secondAlpha else 1f }) }
             }
         }
     }

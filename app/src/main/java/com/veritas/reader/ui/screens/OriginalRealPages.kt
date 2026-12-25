@@ -2,6 +2,7 @@ package com.veritas.reader.ui.screens
 
 import android.content.ClipData
 import android.view.ViewGroup
+import android.widget.FrameLayout
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectDragGestures
@@ -63,6 +64,7 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import org.json.JSONArray
 import org.json.JSONObject
 import kotlin.math.roundToInt
 
@@ -71,7 +73,8 @@ import kotlin.math.roundToInt
  * view count from 0, the numbers a reader sees and Vern's text use from 1.
  */
 @Stable
-internal class RealPages(val bookId: String, val kind: OriginalKind, val book: OriginalBook, val renderer: OriginalRenderer, val sentences: List<ReaderSentence>) {
+internal class RealPages(val bookId: String, val kind: OriginalKind, val book: OriginalBook, val renderer: OriginalRenderer, val sentences: List<ReaderSentence>,
+    private val helper: () -> OriginalRenderer = { throw IllegalStateException("Only chapters have helpers") }) {
     val index = OriginalPageIndex(sentences)
     /** Grows as more pages are searched. */
     var known by mutableIntStateOf(0)
@@ -83,8 +86,31 @@ internal class RealPages(val bookId: String, val kind: OriginalKind, val book: O
     var settled = false
     /** How many steps before the finished slide are shown. */
     var stepsBack by mutableIntStateOf(0)
-    /** The place inside the next chapter that a link asked for. */
-    var wantedPlace = ""
+    /** The speaker notes of the slide in sight. */
+    var notes by mutableStateOf("")
+    /** The chapter that was chosen, and the place in it a link leads to, until the page goes there. */
+    var asked by mutableStateOf<ChapterAsked?>(null)
+    /** The first chapter is there; the ones beside it wait for that. */
+    var begun by mutableStateOf(false)
+    /** The chapter this visit began with. */
+    var firstChapter = 0
+    private val helpers = arrayOfNulls<OriginalRenderer>(2)
+    /** Chapters that stand beside each other have a WebView each, [renderer] is the first; made when it is needed. */
+    fun rendererAt(place: Int): OriginalRenderer = if (place == 0) renderer else helpers[place - 1] ?: helper().also { helpers[place - 1] = it }
+    /** Which of [count] WebViews shows a chapter: those next to each other never share one, and the first chapter has the first. */
+    fun placeOf(chapter: Int, count: Int): Int = Math.floorMod(chapter - firstChapter, count)
+    fun closeHelpers() = helpers.indices.forEach { helpers[it]?.close(); helpers[it] = null }
+    fun close() { closeHelpers(); renderer.close() }
+    fun onStop() { renderer.onStop(); helpers.forEach { it?.onStop() } }
+    fun onStart() { renderer.onStart(); helpers.forEach { it?.onStart() } }
+    /** Where a sentence stands among the chapters. */
+    fun chapterOf(sentence: ReaderSentence): Int = if (kind == OriginalKind.TEXT) 0 else sentence.pageNumber - 1
+    /** The letters of each chapter, from which its height is guessed until it is there. */
+    val lengths: IntArray by lazy { IntArray(book.chapters.size).also { sizes -> sentences.forEach { said -> chapterOf(said).let { if (it in sizes.indices) sizes[it] += said.text.length + 1 } } } }
+
+    /** The sentence chapter [chapter] says with [text]; the nearest one when it says it more than once. */
+    fun sentenceSaying(text: String, chapter: Int, current: Int): Int? =
+        index.sentenceSaying(text, current.takeIf { at -> chapter < 0 || sentences.getOrNull(at)?.let(::chapterOf) == chapter } ?: sentences.indexOfFirst { chapterOf(it) >= chapter }.coerceAtLeast(0))
     /** Width to height of the page drawn last: pages still to come take as much room, so that the list does not jump when they arrive. */
     var ratio by mutableStateOf<Float?>(null)
 
@@ -136,6 +162,8 @@ internal class RealPages(val bookId: String, val kind: OriginalKind, val book: O
     }
 }
 
+internal class ChapterAsked(val chapter: Int, val place: String)
+
 /**
  * Keeps the real pages of the open book ready while the reader looks at its text, so that they are there at once.
  * Everything here runs on the main thread.
@@ -150,19 +178,19 @@ internal class RealPagesKeeper : AutoCloseable {
     fun take(bookId: String, kind: OriginalKind, sentences: List<ReaderSentence>): RealPages? {
         val pages = kept ?: return null
         kept = null
-        if (pages.bookId == bookId && pages.kind == kind && pages.sentences === sentences && pages.renderer.failure.value == null) return pages.also { it.renderer.onStart() }
-        pages.renderer.close()
+        if (pages.bookId == bookId && pages.kind == kind && pages.sentences === sentences && pages.renderer.failure.value == null) return pages.also { it.onStart() }
+        pages.close()
         return null
     }
 
     fun keep(pages: RealPages) {
-        if (closed || AppMemory.lowRam || pages.chapters || pages.renderer.failure.value != null) return pages.renderer.close()
+        if (closed || AppMemory.lowRam || pages.chapters || pages.renderer.failure.value != null) return pages.close()
         letGo()
         pages.stepsBack = 0
         kept = pages
     }
 
-    fun letGo() { kept?.renderer?.close(); kept = null }
+    fun letGo() { kept?.close(); kept = null }
     override fun close() { closed = true; letGo() }
 }
 
@@ -172,7 +200,7 @@ private suspend fun openRealPages(context: android.content.Context, document: Sa
         runCatching { OriginalBook.open(context, document, original, kind, repository.originalFile(document) ?: stageOriginalArchive(context, original), VeritasUiFont.fromId(uiFontId).bookFontFile()) }
             .onFailure { if (it is kotlinx.coroutines.CancellationException) throw it }.getOrNull()
     } ?: return null
-    return RealPages(document.id, kind, opened, OriginalRenderer(context, opened.files, document.id, opened.kind), sentences)
+    return RealPages(document.id, kind, opened, OriginalRenderer(context, opened.files, document.id, opened.kind), sentences) { OriginalRenderer(context, opened.files, document.id, opened.kind, helper = true) }
 }
 
 /**
@@ -242,7 +270,7 @@ internal fun rememberRealPages(document: SavedDocument, original: android.net.Ur
             simple(pages.renderer.failure.first { it != null }!!)
         } finally {
             real = null
-            if (keeper != null) keeper.keep(pages) else pages.renderer.close()
+            if (keeper != null) keeper.keep(pages) else pages.close()
         }
     }
     val pages = real
@@ -250,7 +278,7 @@ internal fun rememberRealPages(document: SavedDocument, original: android.net.Ur
         val owner = LocalLifecycleOwner.current
         DisposableEffect(pages, owner) {
             val watch = LifecycleEventObserver { _, event ->
-                if (event == Lifecycle.Event.ON_STOP) pages.renderer.onStop() else if (event == Lifecycle.Event.ON_START) pages.renderer.onStart()
+                if (event == Lifecycle.Event.ON_STOP) pages.onStop() else if (event == Lifecycle.Event.ON_START) pages.onStart()
             }
             owner.lifecycle.addObserver(watch)
             onDispose { owner.lifecycle.removeObserver(watch) }
@@ -301,8 +329,6 @@ internal fun OriginalPicturePage(
     colorFilter: ColorFilter?,
     darkPages: Boolean,
     sentence: Int,
-    showNotes: Boolean,
-    onCloseNotes: () -> Unit,
     onTap: () -> Unit,
     onReadFrom: (String) -> Unit,
     onLink: (String) -> Unit,
@@ -320,6 +346,7 @@ internal fun OriginalPicturePage(
     }
     val shown = drawn
     val words = remember(shown, real.seen[rendered]) { shown?.words.orEmpty() + if (shown?.page == rendered) real.seen[rendered].orEmpty() else emptyList() }
+    LaunchedEffect(shown, isCurrent) { if (isCurrent) real.notes = shown?.notes.orEmpty() }
     LaunchedEffect(shown) {
         val now = shown ?: return@LaunchedEffect
         if (real.word) { withContext(Dispatchers.Default) { real.index.set(now.page, now.words) }; real.known++ }
@@ -390,9 +417,6 @@ internal fun OriginalPicturePage(
                 Text(menuString(R.string.ov_hidden_slide), Modifier.padding(horizontal = 10.dp, vertical = 4.dp), style = MaterialTheme.typography.labelMedium)
             }
         }
-        val run = if (isCurrent) real.steps?.slides(page) else null
-        if (run != null && run.count() > 1) StepBar(run.count() - real.stepsBack, run.count(), Modifier.align(Alignment.BottomCenter)) { real.stepsBack = run.count() - it }
-        if (showNotes && isCurrent && real.slides) NotesCard(shown.notes.orEmpty(), onCloseNotes, Modifier.align(Alignment.BottomCenter))
     }
 }
 
@@ -452,6 +476,14 @@ private fun BoxScope.SelectionEnds(words: List<PdfPageChar>, span: WordSpan, zoo
     }
 }
 
+/** What belongs to the slide in sight but is no part of it: the steps that build it up, and its speaker notes. Not on the page, where they would grow with the zoom and lie under the dock. */
+@Composable
+internal fun SlideExtras(real: RealPages, page: Int, showNotes: Boolean, onCloseNotes: () -> Unit, modifier: Modifier) = Column(modifier, horizontalAlignment = Alignment.CenterHorizontally) {
+    val run = real.steps?.slides(page)
+    if (run != null && run.count() > 1) StepBar(run.count() - real.stepsBack, run.count(), Modifier) { real.stepsBack = run.count() - it }
+    if (showNotes) NotesCard(real.notes, onCloseNotes, Modifier)
+}
+
 @Composable
 private fun StepBar(step: Int, count: Int, modifier: Modifier, onStep: (Int) -> Unit) = Surface(modifier.padding(6.dp), shape = RoundedCornerShape(50)) {
     Row(verticalAlignment = Alignment.CenterVertically) {
@@ -472,82 +504,100 @@ private fun NotesCard(notes: String, onClose: () -> Unit, modifier: Modifier) = 
     }
 }
 
-/** A chapter as its book designed it. The one WebView shows the current chapter; its neighbours are paper with their names. */
+/**
+ * Chapters as their book designed them: [pages] of the book, one under the other in one WebView. All of them for a reader who
+ * scrolls; one alone for each page that turns. [place]: which WebView shows them, null for none yet: then there is only their paper.
+ */
 @Composable
-internal fun OriginalChapterPage(
+internal fun OriginalChapters(
     real: RealPages,
-    page: Int,
-    isCurrent: Boolean,
+    pages: IntRange,
+    place: Int?,
+    /** The chapter the reader looks at. */
+    current: Int,
     sentence: Int,
     tone: PaperToneMode,
     zoom: Float,
     calm: Boolean,
-    onTap: () -> Unit,
-    onReadFrom: (String) -> Unit,
-    onSelection: (ReaderSelectionAction, String) -> Unit,
-    onLink: (String) -> Unit,
-    /** Pulled on past the end of the chapter (1) or its start (-1). */
-    onEdge: (Int) -> Unit,
+    /** Counts up when the reader asks for the place that is read. */
+    follow: Int,
+    reader: ChapterReader,
     modifier: Modifier = Modifier
 ) {
-    val chapter = real.book.chapters.getOrNull(page) ?: return
+    val first = current.coerceIn(pages)
     val (paper, ink) = getCanvasColors(tone)
     Box(modifier.fillMaxSize().background(paper), contentAlignment = Alignment.Center) {
-        Text(chapter.title, Modifier.padding(32.dp), color = ink.copy(alpha = .7f), style = MaterialTheme.typography.titleMedium, textAlign = TextAlign.Center)
-        if (!isCurrent) return@Box
-        val renderer = real.renderer
-        val ready by renderer.ready.collectAsState()
-        var shown by remember(real) { mutableStateOf<String?>(null) }
-        val tap by rememberUpdatedState(onTap)
-        val readFrom by rememberUpdatedState(onReadFrom)
-        val select by rememberUpdatedState(onSelection)
-        val link by rememberUpdatedState(onLink)
-        val edge by rememberUpdatedState(onEdge)
-        DisposableEffect(real, page) {
-            renderer.onChapter = { message ->
-                when (message) {
-                    is OriginalMessage.Shown -> shown = message.path
-                    OriginalMessage.Tap -> tap()
-                    is OriginalMessage.ReadFrom -> readFrom(message.text)
-                    is OriginalMessage.Link -> link(message.address)
-                    is OriginalMessage.Edge -> edge(message.step)
-                    else -> Unit
-                }
-            }
-            renderer.onSelection = { action, text -> select(action, text) }
-            onDispose { renderer.onChapter = {}; renderer.onSelection = { _, _ -> } }
-        }
-        val accent = readableDocumentInk(MaterialTheme.colorScheme.primary, paper)
-        val dark = paper.luminance() < .4f
-        val colours = remember(paper, ink, accent, tone, calm) {
-            JSONObject().put("paper", css(paper)).put("ink", css(ink)).put("link", css(accent)).put("mark", css(Band.copy(alpha = if (dark) .34f else .5f)))
-                .put("dark", dark).put("own", tone == PaperToneMode.NATURAL_WHITE).put("calm", calm).toString()
-        }
-        LaunchedEffect(ready, colours) { if (ready > 0) renderer.run("vern.tone($colours)") }
-        LaunchedEffect(ready, chapter.path) {
-            if (ready == 0) return@LaunchedEffect
-            shown = null
-            renderer.textSize((zoom * 100).roundToInt())
-            renderer.run("vern.show(${JSONObject.quote(chapter.path)},${JSONObject.quote(real.wantedPlace)})")
-            real.wantedPlace = ""
-        }
-        LaunchedEffect(zoom) {
-            if (shown == null) return@LaunchedEffect
-            // A pinch sends many sizes; the text is laid out once it rests.
-            delay(150)
-            renderer.run("vern.hold()")
-            renderer.textSize((zoom * 100).roundToInt())
-            delay(80)
-            renderer.run("vern.settle()")
-        }
-        LaunchedEffect(shown, sentence) {
-            if (shown != chapter.path) return@LaunchedEffect
-            val said = real.sentences.getOrNull(sentence)?.takeIf { real.kind == OriginalKind.TEXT || it.pageNumber == page + 1 }
-            val before = real.sentences.getOrNull(sentence - 1)?.takeIf { it.pageNumber == said?.pageNumber }
-            renderer.run("vern.highlight(${said?.let { JSONObject.quote(it.text) }},${before?.let { JSONObject.quote(it.text) }})")
-        }
-        AndroidView({ renderer.view.apply { (parent as? ViewGroup)?.removeView(this) } }, Modifier.fillMaxSize().alpha(if (shown == null) 0f else 1f).testTag("original-chapter"))
+        Text(real.book.chapters.getOrNull(first)?.title.orEmpty(), Modifier.padding(32.dp), color = ink.copy(alpha = .7f), style = MaterialTheme.typography.titleMedium, textAlign = TextAlign.Center)
+        if (place != null) key(place) { ChapterView(real, pages, remember(real) { real.rendererAt(place) }, first, current in pages, sentence, tone, paper, ink, zoom, calm, follow, reader) }
     }
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun ChapterView(real: RealPages, pages: IntRange, renderer: OriginalRenderer, first: Int, isCurrent: Boolean, sentence: Int, tone: PaperToneMode, paper: Color, ink: Color,
+    zoom: Float, calm: Boolean, follow: Int, reader: ChapterReader) {
+    val ready by renderer.ready.collectAsState()
+    var shown by remember { mutableStateOf(false) }
+    val now by rememberUpdatedState(reader)
+    val mine = remember(renderer, pages) {
+        ChapterReader({ message ->
+            if (message is OriginalMessage.Shown && message.index in pages) { shown = true; real.begun = true }
+            now.on(message)
+        }, { action, chapter, text -> now.onSelection(action, chapter, text) }, { now.onZoom(it) })
+    }
+    // The page that comes next may have the WebView before this one has left.
+    DisposableEffect(renderer, mine) { onDispose { if (renderer.reader === mine) renderer.reader = null } }
+    val context = LocalContext.current
+    val holder = remember { FrameLayout(context) }
+    /** Which start of the WebView has this chapter. */
+    var opened by remember(renderer, pages) { mutableIntStateOf(0) }
+    val accent = readableDocumentInk(MaterialTheme.colorScheme.primary, paper)
+    val dark = paper.luminance() < .4f
+    val colours = remember(paper, ink, accent, tone, calm) {
+        JSONObject().put("paper", css(paper)).put("ink", css(ink)).put("link", css(accent)).put("mark", css(Band.copy(alpha = if (dark) .34f else .5f)))
+            .put("dark", dark).put("own", tone == PaperToneMode.NATURAL_WHITE).put("calm", calm).toString()
+    }
+    fun open() = "vern.open(${JSONArray(pages.map { JSONObject().put("index", it).put("path", real.book.chapters[it].path).put("title", real.book.chapters[it].title).put("size", real.lengths[it]) })},$first)"
+    val spoken = remember(real, pages, sentence) {
+        val said = real.sentences.getOrNull(sentence)?.takeIf { real.chapterOf(it) in pages }
+        val before = real.sentences.getOrNull(sentence - 1)?.takeIf { it.pageNumber == said?.pageNumber }
+        if (said == null) "vern.highlight(-1,null)" else "vern.highlight(${real.chapterOf(said)},${JSONObject.quote(said.text)},${before?.let { JSONObject.quote(it.text) }})"
+    }
+    LaunchedEffect(renderer, mine, ready, isCurrent) {
+        // The WebView moves to this page here and never while pages are laid out: it may still stand in another one.
+        if (renderer.view.parent !== holder) {
+            // Another page has it now; it comes back when the reader does.
+            if (opened != 0 && !isCurrent) return@LaunchedEffect
+            (renderer.view.parent as? ViewGroup)?.removeView(renderer.view)
+            holder.addView(renderer.view)
+            opened = 0
+        }
+        renderer.reader = mine
+        if (ready == 0 || opened == ready) return@LaunchedEffect
+        opened = ready
+        shown = false
+        renderer.zoom = zoom
+        renderer.run("vern.tone($colours);vern.size($zoom);${open()};$spoken")
+    }
+    LaunchedEffect(ready, colours) { if (ready > 0) renderer.run("vern.tone($colours)") }
+    LaunchedEffect(ready, zoom) { if (ready > 0) { renderer.zoom = zoom; renderer.run("vern.size($zoom)") } }
+    LaunchedEffect(ready, spoken) { if (ready > 0) renderer.run(spoken) }
+    LaunchedEffect(ready, isCurrent, real.asked) {
+        val asked = real.asked?.takeIf { ready > 0 && isCurrent && it.chapter in pages } ?: return@LaunchedEffect
+        real.asked = null
+        renderer.run("vern.go(${asked.chapter},${JSONObject.quote(asked.place)})")
+    }
+    LaunchedEffect(follow) {
+        if (follow == 0 || ready == 0 || !isCurrent) return@LaunchedEffect
+        // The new sentence, when there is one, is told first.
+        delay(60)
+        renderer.run("vern.follow()")
+    }
+    // A chapter that was turned away from begins at its first line again.
+    LaunchedEffect(isCurrent) { if (!isCurrent && shown && ready > 0 && renderer.reader === mine) renderer.run("${open()};$spoken") }
+    // The bars of the app lie over the page (chapter.html leaves room for them), so that it never changes its size when they go.
+    AndroidView({ holder },
+        Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.systemBarsIgnoringVisibility.union(WindowInsets.displayCutout)).alpha(if (shown) 1f else 0f).testTag("original-chapter"))
 }
 
 private fun css(color: Color): String = "#%06x%02x".format(color.toArgb() and 0xFFFFFF, (color.alpha * 255).roundToInt())

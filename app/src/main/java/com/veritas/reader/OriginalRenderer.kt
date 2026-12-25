@@ -9,6 +9,8 @@ import android.util.Log
 import android.view.ActionMode
 import android.view.Menu
 import android.view.MenuItem
+import android.view.MotionEvent
+import android.view.ScaleGestureDetector
 import android.view.View
 import android.view.ViewGroup
 import android.webkit.JavascriptInterface
@@ -47,6 +49,9 @@ internal enum class RenderedKind(val page: String, val opens: String?) {
     CHAPTERS("chapter.html", null)
 }
 
+/** The page of Vern that holds the chapters at this moment, and what it does with what they tell. */
+internal class ChapterReader(val on: (OriginalMessage) -> Unit, val onSelection: (ReaderSelectionAction, Int, String) -> Unit, val onZoom: (Float) -> Unit)
+
 /** One thing that is asked of the page, and which goes first. */
 internal class PageRequest(val what: String, val page: Int, val width: Int, var visible: Boolean) {
     /** A [RenderedOriginalPage], a list of words, or null when it cannot be had. */
@@ -63,17 +68,18 @@ internal class PageRequest(val what: String, val page: Int, val width: Int, var 
 /**
  * The one WebView that draws the pages of an open document, or shows its chapters. It has no way out: [OriginalPageServer]
  * answers all it asks for. Everything here runs on the main thread; [page] and [words] go there by themselves. When its process stops, a new one takes over once; the
- * second time the simple view does.
+ * second time the simple view does. All WebViews of the app share that process, so a [helper], which shows the chapters beside
+ * the one that is read, starts again without counting.
  */
-internal class OriginalRenderer(private val context: Context, private val book: BookFiles, private val bookId: String, private val kind: RenderedKind) : AutoCloseable {
+internal class OriginalRenderer(private val context: Context, private val book: BookFiles, private val bookId: String, private val kind: RenderedKind, private val helper: Boolean = false) : AutoCloseable {
     val pages = MutableStateFlow(0)
     /** Word pages are still being counted, and their ends may move. */
     val counting = MutableStateFlow(true)
     val failure = MutableStateFlow<SimpleViewReason?>(null)
-    /** What a chapter tells: that it is shown, was tapped, and so on. */
-    var onChapter: (OriginalMessage) -> Unit = {}
-    /** Vern's own actions for text selected in a chapter. */
-    var onSelection: (ReaderSelectionAction, String) -> Unit = { _, _ -> }
+    /** Who is told what happens in a chapter. The last one to come has the WebView; one that leaves takes away only itself. */
+    var reader: ChapterReader? = null
+    /** The size of the text, as the page has it. */
+    var zoom = 1f
     /** Holds the WebView, so that a new one can take its place. */
     val view = FrameLayout(context)
     /** The chapter page is loaded and takes orders; it counts up when a new WebView took over. */
@@ -120,8 +126,6 @@ internal class OriginalRenderer(private val context: Context, private val book: 
 
     /** Runs an order of the chapter page; [result] gets its answer as JSON. */
     fun run(script: String, result: ((String?) -> Unit)? = null) { web?.evaluateJavascript(script, result) }
-
-    fun textSize(percent: Int) { web?.settings?.textZoom = percent }
 
     fun onStop() { stopped = true; timer?.cancel(); web?.onPause() }
     fun onStart() { if (!stopped) return; stopped = false; web?.onResume(); arm() }
@@ -174,6 +178,9 @@ internal class OriginalRenderer(private val context: Context, private val book: 
             setGeolocationEnabled(false)
         }
         made.setBackgroundColor(Color.TRANSPARENT)
+        // A page that leaves the screen with the focus makes Compose look for the next one to have it while it is still
+        // taking the page away, and that ends the app ("LayoutNode should be attached to an owner", 25 December 2026).
+        made.isFocusable = false
         made.setRendererPriorityPolicy(WebView.RENDERER_PRIORITY_BOUND, true)
         made.webViewClient = Client()
         made.addJavascriptInterface(Bridge(made), BRIDGE)
@@ -205,8 +212,8 @@ internal class OriginalRenderer(private val context: Context, private val book: 
     private fun gone(why: String, crash: Boolean = true) {
         if (closed || failure.value != null) return
         Log.w(TAG, "The page stopped: $why")
-        if (!crash && view.parent == null) return fail(SimpleViewReason.PAGE_FAILED) // Kept for later: it is opened again when it is needed.
-        if (crash && OriginalRendererSupport.countCrash(bookId) >= 2) return fail(SimpleViewReason.PAGE_FAILED)
+        if (!crash && view.parent == null && kind != RenderedKind.CHAPTERS) return fail(SimpleViewReason.PAGE_FAILED) // Kept for later: it is opened again when it is needed.
+        if (crash && !helper && OriginalRendererSupport.countCrash(bookId) >= 2) return fail(SimpleViewReason.PAGE_FAILED)
         timer?.cancel()
         current?.let(waiting::add)
         current = null
@@ -244,7 +251,8 @@ internal class OriginalRenderer(private val context: Context, private val book: 
                 // Words that cannot be read leave the page itself as it is.
                 if (message.what == "words" && message.page != null) finish(message.page, null) else fail(SimpleViewReason.FILE_FAILED)
             }
-            else -> onChapter(message)
+            OriginalMessage.Sideways -> web?.parent?.requestDisallowInterceptTouchEvent(true)
+            else -> reader?.on?.invoke(message)
         }
     }
 
@@ -279,8 +287,39 @@ internal class OriginalRenderer(private val context: Context, private val book: 
         }
     }
 
-    /** Selecting text in a chapter opens Vern's actions instead of the browser's. */
+    /** Selecting text in a chapter opens Vern's actions instead of the browser's, and two fingers change the size of its text. */
     private inner class PageWebView(context: Context) : WebView(context) {
+        /** How much larger the text is than when the two fingers came down. */
+        private var times = 1f
+        private var pinching = false
+        private val fingers = ScaleGestureDetector(context, object : ScaleGestureDetector.SimpleOnScaleGestureListener() {
+            override fun onScaleBegin(detector: ScaleGestureDetector): Boolean { times = 1f; return true }
+            override fun onScale(detector: ScaleGestureDetector): Boolean {
+                times = (times * detector.scaleFactor).coerceIn(MIN_CANVAS_ZOOM / zoom, MAX_CANVAS_ZOOM / zoom)
+                val dot = resources.displayMetrics.density
+                run("vern.pinch($times,${detector.focusX / dot},${detector.focusY / dot})")
+                return true
+            }
+            override fun onScaleEnd(detector: ScaleGestureDetector) = run("vern.pinched()") { answer ->
+                answer?.toFloatOrNull()?.let { zoom = it; reader?.onZoom?.invoke(it) }
+            }
+        }).apply { isQuickScaleEnabled = false }
+
+        @SuppressLint("ClickableViewAccessibility") // Taps go on to the page, which tells of them itself.
+        override fun onTouchEvent(event: MotionEvent): Boolean {
+            if (kind != RenderedKind.CHAPTERS) return super.onTouchEvent(event)
+            fingers.onTouchEvent(event)
+            if (event.actionMasked == MotionEvent.ACTION_POINTER_DOWN && !pinching) {
+                pinching = true
+                parent?.requestDisallowInterceptTouchEvent(true)
+                // The page forgets the first finger: it neither scrolls nor taps while there are two.
+                MotionEvent.obtain(event).let { it.action = MotionEvent.ACTION_CANCEL; super.onTouchEvent(it); it.recycle() }
+            }
+            if (!pinching) return super.onTouchEvent(event)
+            if (event.actionMasked == MotionEvent.ACTION_UP || event.actionMasked == MotionEvent.ACTION_CANCEL) pinching = false
+            return true
+        }
+
         override fun startActionMode(callback: ActionMode.Callback, type: Int): ActionMode? = super.startActionMode(Actions(callback), type)
 
         private inner class Actions(private val own: ActionMode.Callback) : ActionMode.Callback2() {
@@ -288,9 +327,10 @@ internal class OriginalRenderer(private val context: Context, private val book: 
                 menu.clear()
                 menu.addReaderSelectionActions(context, true) { action ->
                     evaluateJavascript("vern.selection()") { answer ->
-                        val text = runCatching { org.json.JSONTokener(answer).nextValue() as? String }.getOrNull().orEmpty()
+                        val chosen = runCatching { JSONObject(answer) }.getOrNull()
                         run("vern.clearSelection()")
-                        if (text.isNotBlank()) onSelection(action, text)
+                        val text = chosen?.optString("text").orEmpty()
+                        if (chosen != null && text.isNotBlank()) reader?.onSelection?.invoke(action, chosen.optInt("index", -1), text)
                     }
                 }
             }

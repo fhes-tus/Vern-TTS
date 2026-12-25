@@ -1,6 +1,7 @@
 package com.veritas.reader
 
 import androidx.compose.foundation.ScrollState
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -18,15 +19,19 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.test.click
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.swipe
 import androidx.compose.ui.test.swipeLeft
 import androidx.compose.ui.test.swipeRight
 import androidx.compose.ui.unit.dp
 import com.veritas.reader.ui.screens.CornerCurlOverlay
 import com.veritas.reader.ui.screens.CurlPage
+import com.veritas.reader.ui.screens.OriginalPages
 import com.veritas.reader.ui.screens.cornerCurlGestures
 import com.veritas.reader.ui.screens.movesUnderPageCurl
 import com.veritas.reader.ui.screens.readerFontPinch
@@ -132,5 +137,34 @@ class CornerCurlPinchUiTest {
         rule.runOnIdle { assertEquals(1, pager.currentPage); assertTrue(tables[1].value < end) }
         swipe("text-1", left = true)
         rule.runOnIdle { assertEquals(2, pager.currentPage) }
+    }
+
+    private fun pages(at: Int, turned: MutableList<Int>, onTap: () -> Unit) = rule.setContent {
+        OriginalPages(at, 5, "flip", false, false, false, { turned += it }) { page, _ ->
+            Box(Modifier.fillMaxSize().testTag("page-$page").pointerInput(Unit) { detectTapGestures { onTap() } })
+        }
+    }
+
+    @Test
+    fun aQuickSwipeSeenOnlyAtItsStartAndItsEndTurnsThePage() {
+        val turned = mutableListOf<Int>()
+        pages(2, turned) {}
+        rule.onNodeWithTag("page-2").performTouchInput {
+            down(Offset(width * .85f, centerY)); advanceEventTime(16)
+            moveTo(0, Offset(width * .78f, centerY)); advanceEventTime(180)
+            updatePointerTo(0, Offset(width * .15f, centerY)); up()
+        }
+        rule.runOnIdle { assertEquals(listOf(3), turned) }
+    }
+
+    @Test
+    fun aSwipePastTheFirstPageIsNoTap() {
+        val turned = mutableListOf<Int>()
+        var taps = 0
+        pages(0, turned) { taps++ }
+        rule.onNodeWithTag("page-0").performTouchInput { swipe(Offset(width * .2f, centerY), Offset(width * .8f, centerY), 200) }
+        rule.runOnIdle { assertEquals(0, taps); assertEquals(emptyList<Int>(), turned) }
+        rule.onNodeWithTag("page-0").performTouchInput { click() }
+        rule.runOnIdle { assertEquals(1, taps) }
     }
 }

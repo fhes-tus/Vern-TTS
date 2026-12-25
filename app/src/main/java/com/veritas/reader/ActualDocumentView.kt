@@ -16,6 +16,8 @@ import androidx.compose.runtime.produceState
 import android.graphics.Bitmap
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.LinearOutSlowInEasing
+import androidx.compose.animation.core.VectorConverter
+import androidx.compose.animation.core.animateDecay
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.ExperimentalFoundationApi
@@ -25,7 +27,11 @@ import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.calculateCentroid
 import androidx.compose.foundation.gestures.calculatePan
 import androidx.compose.foundation.gestures.calculateZoom
+import androidx.compose.foundation.layout.displayCutout
 import androidx.compose.foundation.layout.safeDrawingPadding
+import androidx.compose.foundation.layout.systemBars
+import androidx.compose.foundation.layout.union
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.fillMaxSize
@@ -71,6 +77,9 @@ import com.veritas.reader.ui.screens.SmartOutlineDialog
 import com.veritas.reader.ui.screens.monitorReadingActivity
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+
+/** The search of the reader, for the original view. */
+internal class ViewerSearch(val query: String, val matches: Int, val current: Int, val inPicture: Boolean, val onQuery: (String) -> Unit, val onPrevious: () -> Unit, val onNext: () -> Unit)
 
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
@@ -128,6 +137,10 @@ internal fun ActualDocumentView(
     onReaderSettingsUpdate: ((ReaderSettings.() -> ReaderSettings) -> Unit)? = null,
     /** Leaves the original for the Listen page; without it, Listen just closes the original. */
     onListen: (() -> Unit)? = null,
+    /** Leaves the original for the text; without it, that is what closing does. */
+    onText: (() -> Unit)? = null,
+    /** Finds words in the book; the reading place goes to a match, and the page marks it. */
+    search: ViewerSearch? = null,
     animatedVisibilityScope: androidx.compose.animation.AnimatedVisibilityScope? = null,
     onClose: () -> Unit
 ) {
@@ -176,6 +189,7 @@ internal fun ActualDocumentView(
     // Pages one under the other, shared with the reader's Scrolling switch as the page effect is.
     var scrolling by remember(document.id) { mutableStateOf(pageSettings.readingLayout == "scroll") }
     var showBookmarks by remember { mutableStateOf(false) }
+    var showSearch by remember { mutableStateOf(false) }
     TrackReaderOverlay("main", showMenu || showJumpToPageDialog || showDocInfoDialog || showOutlineDialog || showViewerSettings || showViewerMore || showBookmarks)
     var outlineOrigin by remember { mutableStateOf(Offset.Unspecified) }
     // The book's text is read off the main thread when the reader has not handed it over already.
@@ -206,9 +220,10 @@ internal fun ActualDocumentView(
         selectedCanvasText,
         showViewerSettings,
         showViewerMore,
-        showBookmarks
+        showBookmarks,
+        showSearch
     ) {
-        val overlayOpen = showMenu || showViewerSettings || showViewerMore || showBookmarks ||
+        val overlayOpen = showMenu || showViewerSettings || showViewerMore || showBookmarks || showSearch ||
             showJumpToPageDialog ||
             showDocInfoDialog ||
             showOutlineDialog ||
@@ -234,6 +249,8 @@ internal fun ActualDocumentView(
     }
     val real = com.veritas.reader.ui.screens.rememberRealPages(document, original, kind, repository, realSentences, realAllowed, realAttempt, pageSettings.uiFontId, keeper) { simpleReason = it }
     val realChapters = realAllowed && (kind == OriginalKind.EPUB || kind == OriginalKind.TEXT)
+    // Chapters stand one under the other in one page that scrolls; turned, each is a page of its own.
+    val chapterList = realChapters && (scrolling || kind == OriginalKind.TEXT)
     val realDrawn = real?.renderer?.pages?.collectAsState()?.value ?: 0
     val realCounting = real?.renderer?.counting?.collectAsState()?.value == true && real.word
     val realReady = real != null && if (real.chapters) true else realDrawn > 0 && (!real.slides || real.steps != null)
@@ -357,8 +374,10 @@ internal fun ActualDocumentView(
     var selectingOnPage by remember(document.id) { mutableStateOf(false) }
     val following = remember(document.id) { OriginalFollowing() }
     var askedForPlace by remember(document.id) { mutableIntStateOf(0) }
+    /** A part of the book outside its order, such as its notes, is shown over the chapter. */
+    var besideBook by remember(document.id) { mutableStateOf(false) }
     /** The page goes back to the reading place, wherever the reader has turned to. */
-    fun showPlace() { following.release(); askedForPlace++ }
+    fun showPlace() { following.release(); askedForPlace++; besideBook = false }
     /** A page the reader turned to, until its first sentence is known. */
     var turnedByHand by remember(document.id) { mutableStateOf<Int?>(null) }
     LaunchedEffect(real, realReady, realDrawn) {
@@ -367,6 +386,7 @@ internal fun ActualDocumentView(
         pageCount = when { pages.chapters -> pages.book.chapters.size; pages.slides -> pages.steps?.pageCount ?: 1; else -> realDrawn }.coerceAtLeast(1)
         if (opening && !pages.word && kind != OriginalKind.TEXT) pageIndex = pages.pageOfNumber(activeSentencePage.coerceAtLeast(1)).coerceIn(0, pageCount - 1)
         else if (opening) pageIndex = 0
+        if (opening && pages.chapters) pages.firstChapter = pageIndex
     }
     // The simple view counts its pages by itself. Kinds without real pages are not touched.
     LaunchedEffect(simpleReason) { if (simpleReason != null && kind in OriginalRendererSupport.READY) { pageCount = 1; pageIndex = (activeSentencePage - 1).coerceAtLeast(0) } }
@@ -389,7 +409,8 @@ internal fun ActualDocumentView(
     LaunchedEffect(activeSentencePage, pageCount, pageIndex, askedForPlace) {
         if (realAllowed) {
             val pages = real?.takeIf { realReady && !it.word && kind != OriginalKind.TEXT } ?: return@LaunchedEffect
-            if (activeSentencePage > 0) following.turnTo(pages.pageOfNumber(activeSentencePage).coerceIn(0, pageCount - 1), pageIndex)?.let { pageIndex = it }
+            // The page of chapters tells itself where the voice has come to.
+            if (activeSentencePage > 0 && !chapterList) following.turnTo(pages.pageOfNumber(activeSentencePage).coerceIn(0, pageCount - 1), pageIndex)?.let { pageIndex = it }
             return@LaunchedEffect
         }
         // Sentences are not spread evenly across pages, so scaling reading progress by page
@@ -403,14 +424,21 @@ internal fun ActualDocumentView(
         }
     }
 
-    LaunchedEffect(document.id, if (realChapters) -1 else pageIndex) {
-        zoomScale = 1f
+    // In chapters the zoom is the size of their text, and stays as the reader left it.
+    val viewPrefs = remember { context.getSharedPreferences("vern_original_view", android.content.Context.MODE_PRIVATE) }
+    LaunchedEffect(document.id, realChapters) {
         zoomOffset = Offset.Zero
+        zoomScale = if (realChapters) viewPrefs.getFloat("text_size", 1f).coerceIn(MIN_CANVAS_ZOOM, MAX_CANVAS_ZOOM) else 1f
+        if (realChapters) androidx.compose.runtime.snapshotFlow { zoomScale }.collect { size -> viewPrefs.edit().putFloat("text_size", size).apply() }
     }
 
-    fun selectPage(target: Int) {
-        if ((!isPdf && !isPresentation && !isEpub && !isDocx) || pageCount <= 1) return
+    // Passed on as { selectPage(it) }, not ::selectPage: two references to a function in here count as equal, and the page view
+    // would go on calling the first one, with the values of that time.
+    fun selectPage(target: Int, place: String = "") {
+        if (!pagedKind || pageCount <= 1 && !realChapters) return
         val safeTarget = target.coerceIn(0, pageCount - 1)
+        besideBook = false
+        if (realChapters && (chapterList || place.isNotEmpty())) real?.asked = com.veritas.reader.ui.screens.ChapterAsked(safeTarget, place)
         if (safeTarget != pageIndex) {
             pageTurnDirection = if (safeTarget > pageIndex) 1 else -1
             pageIndex = safeTarget
@@ -419,9 +447,9 @@ internal fun ActualDocumentView(
             else onPageChanged((real?.number(safeTarget) ?: (safeTarget + 1)) - 1, real?.count(pageCount) ?: pageCount)
         }
     }
-    fun readFromPage(text: String) {
+    fun readFromPage(text: String, chapter: Int? = null) {
         val sentences = real?.sentences ?: return
-        val found = real.index.sentenceSaying(text, activeSentenceIndex.coerceAtLeast(0).takeIf { sentences.getOrNull(it)?.pageNumber == real.number(pageIndex) }
+        val found = if (chapter != null) real.sentenceSaying(text, chapter, activeSentenceIndex) ?: return else real.index.sentenceSaying(text, activeSentenceIndex.coerceAtLeast(0).takeIf { sentences.getOrNull(it)?.pageNumber == real.number(pageIndex) }
             ?: sentences.indexOfFirst { it.pageNumber >= real.number(pageIndex) }.coerceAtLeast(0)) ?: return
         onReadFromSentence?.invoke(sentences[found].text, sentences[found].pageNumber)
     }
@@ -431,12 +459,39 @@ internal fun ActualDocumentView(
             address.startsWith("part:") -> {
                 val path = address.removePrefix("part:").substringBefore('#'); val place = address.substringAfter('#', "")
                 val chapter = real?.book?.chapters?.indexOfFirst { it.path == path } ?: -1
-                if (chapter >= 0 && chapter != pageIndex) { real?.wantedPlace = place; selectPage(chapter) }
-                // Notes that the book keeps out of its order open in place of the chapter; their own links lead back.
-                else real?.renderer?.run("vern.show(${org.json.JSONObject.quote(path)},${org.json.JSONObject.quote(place)})")
+                if (chapter >= 0) selectPage(chapter, place)
+                // Notes that the book keeps out of its order open over the chapter; Back and their own links lead back.
+                else real?.let { pages ->
+                    besideBook = true
+                    pages.rendererAt(if (chapterList) 0 else pages.placeOf(pageIndex, chapterPlaces(pageEffect))).run("vern.aside(${org.json.JSONObject.quote(path)},${org.json.JSONObject.quote(place)})")
+                }
             }
             else -> linkAsked = address
         }
+    }
+    val chapterReader = ChapterReader(on = { message ->
+        when (message) {
+            is OriginalMessage.Chapter -> if (chapterList) pageIndex = message.index.coerceIn(0, pageCount - 1)
+            // While nothing is read aloud the reading place comes along with the reader.
+            is OriginalMessage.Seen -> if (!isPlaying) {
+                val seen = real?.sentenceSaying(message.text, message.index, activeSentenceIndex)
+                if (seen != null) { if (seen != activeSentenceIndex) onJumpToSentence(seen) }
+                else if (isEpub) onPageChanged(message.index, pageCount)
+            }
+            OriginalMessage.Tap -> { topBarVisible = !topBarVisible; bottomBarVisible = !bottomBarVisible }
+            is OriginalMessage.ReadFrom -> readFromPage(message.text, message.index)
+            is OriginalMessage.Link -> openPageLink(message.address)
+            else -> Unit
+        }
+    }, onSelection = { action, chapter, text ->
+        onSelectionAction(action, text, real?.run { sentenceSaying(text, chapter, activeSentenceIndex)?.let { sentences[it].pageNumber } } ?: (maxOf(chapter, 0) + 1))
+    }, onZoom = { zoomScale = it })
+
+    /** Closes the notes that lie over the chapter, and leaves the chapter where it was. */
+    fun showPlaceInBook() {
+        besideBook = false
+        val pages = real ?: return
+        pages.rendererAt(if (chapterList) 0 else pages.placeOf(pageIndex, chapterPlaces(pageEffect))).run("vern.back()")
     }
 
     // Page-turn entrance: when a freshly rendered page arrives, it slides in a little
@@ -556,105 +611,132 @@ internal fun ActualDocumentView(
             val density = LocalDensity.current
             val viewportWidthPx = with(density) { maxWidth.toPx() }.coerceAtLeast(1f)
             val viewportHeightPx = with(density) { maxHeight.toPx() }.coerceAtLeast(1f)
+            val rtl = androidx.compose.ui.platform.LocalLayoutDirection.current == androidx.compose.ui.unit.LayoutDirection.Rtl
+            /** The list of pages, while they stand one under the other. */
+            var pageList by remember { mutableStateOf<androidx.compose.foundation.lazy.LazyListState?>(null) }
             fun clampOffset(offset: Offset, scale: Float): Offset {
-                if (scale <= 1.0f) return Offset.Zero
-                val maxOffsetX = maxOf(0f, (viewportWidthPx * (scale - 1f)) / 2f)
-                val maxOffsetY = maxOf(0f, (viewportHeightPx * (scale - 1f)) / 2f)
-                return Offset(
-                    offset.x.coerceIn(-maxOffsetX, maxOffsetX),
-                    offset.y.coerceIn(-maxOffsetY, maxOffsetY)
-                )
+                // A slide in an upright screen is lower than the screen: there is nothing above or below it to move to.
+                val ratio = if (pageList != null) null else real?.ratio ?: pdfSource?.lastRatio
+                val high = if (ratio == null) viewportHeightPx else minOf(viewportHeightPx, viewportWidthPx / ratio)
+                val wide = if (ratio == null) viewportWidthPx else minOf(viewportWidthPx, viewportHeightPx * ratio)
+                val mostX = OriginalZoom.reach(wide, viewportWidthPx, scale)
+                val mostY = OriginalZoom.reach(high, viewportHeightPx, scale)
+                return Offset(offset.x.coerceIn(-mostX, mostX), offset.y.coerceIn(-mostY, mostY))
             }
-            fun setZoom(nextScale: Float, nextOffset: Offset = zoomOffset) {
-                val safeScale = nextScale.coerceIn(MIN_CANVAS_ZOOM, MAX_CANVAS_ZOOM)
-                zoomScale = safeScale
-                zoomOffset = clampOffset(nextOffset, safeScale)
+            /** Moves larger pages with the finger; returns how far it went on past the side of the page. */
+            fun moveBy(by: Offset, scrollBy: ((Float) -> Float)? = pageList?.let { list -> { delta -> list.dispatchRawDelta(delta) } }): Float {
+                val wanted = zoomOffset + by
+                val at = clampOffset(wanted, zoomScale)
+                zoomOffset = if (scrollBy == null) at
+                    else Offset(at.x, OriginalZoom.moveList(zoomOffset.y, by.y, zoomScale, OriginalZoom.reach(viewportHeightPx, viewportHeightPx, zoomScale), scrollBy))
+                return wanted.x - at.x
             }
+            var glide by remember { mutableStateOf<kotlinx.coroutines.Job?>(null) }
+            val glideDecay = androidx.compose.animation.rememberSplineBasedDecay<Offset>()
+            fun glideOn(speed: Offset) {
+                glide?.cancel()
+                glide = settingsScope.launch {
+                    suspend fun run(scrollBy: ((Float) -> Float)?) {
+                        var last = Offset.Zero
+                        androidx.compose.animation.core.AnimationState(Offset.VectorConverter, Offset.Zero, speed).animateDecay(glideDecay) { moveBy(value - last, scrollBy); last = value }
+                    }
+                    val list = pageList
+                    // The list tells of the page it comes to rest on; a scroll that starts and ends in one frame would go unseen.
+                    if (list != null) list.scroll { androidx.compose.runtime.withFrameNanos { }; run { scrollBy(it) } } else run(null)
+                }
+            }
+            // A larger page that was turned is seen from where one goes on reading.
+            var turnedPastSide by remember { mutableIntStateOf(0) }
+            LaunchedEffect(pageIndex) {
+                if (zoomScale > 1.05f && !realChapters && !scrolling) {
+                    val start = clampOffset(Offset(Float.MAX_VALUE, Float.MAX_VALUE), zoomScale)
+                    val side = if (rtl) -start.x else start.x
+                    zoomOffset = if (turnedPastSide < 0) Offset(-side, zoomOffset.y) else Offset(side, start.y)
+                }
+                turnedPastSide = 0
+            }
+            LaunchedEffect(zoomScale, viewportWidthPx, viewportHeightPx) { if (!realChapters) zoomOffset = clampOffset(zoomOffset, zoomScale) }
 
             Box(
                 modifier = Modifier
                     .fillMaxSize()
-                    .graphicsLayer {
-                        val enter = pageEnter.value
-                        // In a chapter zoom is the size of its text.
-                        scaleX = if (realChapters) 1f else zoomScale
-                        scaleY = if (realChapters) 1f else zoomScale
-                        rotationZ = rotationDegrees.toFloat()
-                        translationX = zoomOffset.x + if (isPdf) 0f else (1f - enter) * pageTurnDirection * 48.dp.toPx()
-                        translationY = zoomOffset.y
-                        alpha = if (isPdf) 1f else 0.3f + 0.7f * enter
+                    // Two fingers belong to the zoom before anything on the page sees them. Chapters have their own (OriginalRenderer).
+                    .pointerInput(viewportWidthPx, viewportHeightPx, realChapters) {
+                        if (realChapters) return@pointerInput
+                        awaitEachGesture {
+                            awaitFirstDown(requireUnconsumed = false, pass = androidx.compose.ui.input.pointer.PointerEventPass.Initial)
+                            var pinched = false
+                            do {
+                                val event = awaitPointerEvent(androidx.compose.ui.input.pointer.PointerEventPass.Initial)
+                                if (event.changes.count { it.pressed } < 2) continue
+                                pinched = true
+                                glide?.cancel()
+                                val centroid = event.calculateCentroid(useCurrent = true)
+                                if (centroid != Offset.Unspecified) {
+                                    val next = (zoomScale * event.calculateZoom()).coerceIn(MIN_CANVAS_ZOOM, MAX_CANVAS_ZOOM)
+                                    val focal = centroid - Offset(viewportWidthPx / 2f, viewportHeightPx / 2f)
+                                    val offset = (zoomOffset - focal) * (next / zoomScale) + focal + event.calculatePan()
+                                    zoomScale = next
+                                    zoomOffset = clampOffset(offset, next)
+                                }
+                                event.changes.forEach { it.consume() }
+                            } while (event.changes.any { it.pressed })
+                            // The list takes over what the fingers moved up or down, so that it stands where it is seen.
+                            if (pinched && pageList != null) { val by = zoomOffset.y; zoomOffset = zoomOffset.copy(y = 0f); moveBy(Offset(0f, by)) }
+                        }
                     }
-                    .pointerInput(pageIndex, pageCount, viewportWidthPx, viewportHeightPx, realAllowed, real != null) {
+                    .pointerInput(viewportWidthPx, viewportHeightPx, kind, realAllowed, real != null, scrolling, rtl) {
+                        if (realChapters) return@pointerInput
+                        val swipeThreshold = 48.dp.toPx()
+                        val turnThreshold = 64.dp.toPx()
                         awaitEachGesture {
                             val down = awaitFirstDown(requireUnconsumed = false)
-                            var zoomCentroid = down.position
-                            var dragTotalX = 0f
-                            var dragTotalY = 0f
-                            var isPinchZoom = false
-                            var childHandledGesture = false
-                            val swipeThreshold = 48.dp.toPx()
-                            val tapThreshold = viewConfiguration.touchSlop
+                            // A touch that the page itself took (a tap on a word, a link), or that only stops a glide, is no tap here.
+                            val answered = down.isConsumed || glide?.isActive == true
+                            glide?.cancel()
+                            val speed = androidx.compose.ui.input.pointer.util.VelocityTracker()
+                            var total = Offset.Zero
+                            var past = 0f
+                            var panning = false
+                            // The page itself, or two fingers, did something with this touch.
+                            var taken = answered
                             var lastTouchUptime = down.uptimeMillis
 
                             do {
                                 val event = awaitPointerEvent()
                                 lastTouchUptime = event.changes.maxOfOrNull { it.uptimeMillis } ?: lastTouchUptime
                                 val pressed = event.changes.filter { it.pressed }
-                                if (pressed.size == 1 && pressed.any { it.isConsumed }) childHandledGesture = true
-                                if (pressed.size > 1) {
-                                    isPinchZoom = true
-                                    val zoom = event.calculateZoom()
-                                    val pan = event.calculatePan()
-                                    val centroid = event.calculateCentroid(useCurrent = true)
-                                    if (centroid != Offset.Unspecified) {
-                                        zoomCentroid = centroid
+                                if (pressed.size > 1) { taken = true; speed.resetTracking(); continue }
+                                val change = pressed.firstOrNull() ?: continue
+                                if (change.isConsumed) { taken = true; continue }
+                                val by = change.positionChange()
+                                total += by
+                                if (zoomScale > 1.05f) {
+                                    if (!panning && total.getDistance() > viewConfiguration.touchSlop) panning = true
+                                    if (panning && by != Offset.Zero) {
+                                        speed.addPosition(change.uptimeMillis, change.position)
+                                        val over = moveBy(by)
+                                        past = if (over == 0f) 0f else past + over
+                                        change.consume()
                                     }
-
-                                    val oldScale = zoomScale
-                                    val nextScale = (oldScale * zoom).coerceIn(MIN_CANVAS_ZOOM, MAX_CANVAS_ZOOM)
-                                    val actualFactor = if (oldScale > 0.0001f) nextScale / oldScale else 1f
-
-                                    val center = Offset(viewportWidthPx / 2f, viewportHeightPx / 2f)
-                                    val focal = zoomCentroid - center
-
-                                    val targetOffset = if (nextScale > 0.80f) {
-                                        (zoomOffset - focal) * actualFactor + focal + pan
-                                    } else {
-                                        Offset.Zero
-                                    }
-                                    setZoom(nextScale, targetOffset)
-                                    pressed.forEach { it.consume() }
-                                    dragTotalX = 0f
-                                    dragTotalY = 0f
-                                } else if (pressed.size == 1) {
-                                    val change = pressed.first()
-                                    val pan = change.positionChange()
-                                    if (zoomScale > 1.05f && !realChapters) {
-                                        if (pan != Offset.Zero) {
-                                            zoomOffset = clampOffset(zoomOffset + pan, zoomScale)
-                                            change.consume()
-                                        }
-                                    } else if (!isPinchZoom) {
-                                        dragTotalX += pan.x
-                                        dragTotalY += pan.y
-                                        if (!pagedKind && !childHandledGesture && kotlin.math.abs(dragTotalX) > swipeThreshold / 2 && kotlin.math.abs(dragTotalX) > kotlin.math.abs(dragTotalY) * 1.4f) {
-                                            change.consume()
-                                        }
-                                    }
+                                } else if (!taken && !pagedKind && kotlin.math.abs(total.x) > swipeThreshold / 2 && kotlin.math.abs(total.x) > kotlin.math.abs(total.y) * 1.4f) {
+                                    change.consume()
                                 }
                             } while (event.changes.any { it.pressed })
 
-                            // Real pages tell taps themselves: a tap there may be a link or the first of two.
-                            if (!isPinchZoom && !childHandledGesture && zoomScale <= 1.05f && !(realAllowed && real != null)) {
-                                val absX = kotlin.math.abs(dragTotalX)
-                                val absY = kotlin.math.abs(dragTotalY)
-                                if (!pagedKind && absX > swipeThreshold && absX > absY * 1.4f) {
-                                    if (dragTotalX < -swipeThreshold) {
-                                        selectPage(pageIndex + 1)
-                                    } else if (dragTotalX > swipeThreshold) {
-                                        selectPage(pageIndex - 1)
-                                    }
-                                } else if (absX < tapThreshold && absY < tapThreshold && lastTouchUptime - down.uptimeMillis < 300) {
+                            if (panning) {
+                                val step = if (scrolling || !pagedKind || kotlin.math.abs(total.x) < kotlin.math.abs(total.y)) 0 else OriginalZoom.turn(past, turnThreshold, rtl)
+                                if (step != 0 && pageIndex + step in 0 until pageCount) { turnedPastSide = step; selectPage(pageIndex + step) }
+                                else glideOn(speed.calculateVelocity().let { Offset(it.x, it.y) })
+                                return@awaitEachGesture
+                            }
+                            // The pages answer the taps on themselves; this is the empty room around them, and PDF pages.
+                            if (!taken) {
+                                val absX = kotlin.math.abs(total.x)
+                                val absY = kotlin.math.abs(total.y)
+                                if (zoomScale <= 1.05f && !pagedKind && absX > swipeThreshold && absX > absY * 1.4f) {
+                                    selectPage(pageIndex + if (total.x < 0) 1 else -1)
+                                } else if (absX < viewConfiguration.touchSlop && absY < viewConfiguration.touchSlop && lastTouchUptime - down.uptimeMillis < 300) {
                                     // Tapping the page is the only way back to the bars on this
                                     // path. Full Screen Mode is toggled from the overflow menu,
                                     // which lives in the top bar it hides, and landscape starts
@@ -666,22 +748,36 @@ internal fun ActualDocumentView(
                                 }
                             }
                         }
+                    }
+                    // After the fingers: they are measured on the screen, not on the page they move.
+                    .graphicsLayer {
+                        val enter = pageEnter.value
+                        // In a chapter zoom is the size of its text.
+                        scaleX = if (realChapters) 1f else zoomScale
+                        scaleY = if (realChapters) 1f else zoomScale
+                        rotationZ = rotationDegrees.toFloat()
+                        translationX = zoomOffset.x + if (isPdf) 0f else (1f - enter) * pageTurnDirection * 48.dp.toPx()
+                        translationY = zoomOffset.y
+                        alpha = if (isPdf) 1f else 0.3f + 0.7f * enter
                     },
                 contentAlignment = Alignment.Center
             ) {
                 val image = bitmap
                 val toggleBars = { topBarVisible = !topBarVisible; bottomBarVisible = !bottomBarVisible }
+                // Not of the keyboard: the page keeps its size while something is searched.
+                val clear = Modifier.windowInsetsPadding(androidx.compose.foundation.layout.WindowInsets.systemBars.union(androidx.compose.foundation.layout.WindowInsets.displayCutout))
                 // Turning pages keep clear of the bars; listed pages run under them (the bars hide on their own).
-                val barsClearance = Modifier.safeDrawingPadding().padding(horizontal = 5.dp)
+                val barsClearance = clear.padding(horizontal = 5.dp)
                     .padding(top = if (topBarVisible) 56.dp else 4.dp, bottom = if (bottomBarVisible) 76.dp else 4.dp)
-                val pagesModifier = if (scrolling) Modifier.safeDrawingPadding() else Modifier
+                val pagesModifier = if (scrolling) clear else Modifier
+                val pageBack = if (paperToneMode == PaperToneMode.ACTIVE_THEME) colorScheme.background else readerPaperColors(colorScheme, paperToneMode).first
                 val canvasModifier: (Modifier) -> Modifier = { pageModifier ->
                     if (scrolling) pageModifier.padding(horizontal = 5.dp) else pageModifier.then(barsClearance)
                 }
                 when {
                     isPdf && pdfSource != null && pdfReady -> {
-                        OriginalPages(pageIndex, pageCount, pageEffect, pageSettings.reduceMotion, scrolling, zoomScale > 1.05f, ::selectPage,
-                            pagesModifier) { page, pageModifier ->
+                        OriginalPages(pageIndex, pageCount, pageEffect, pageSettings.reduceMotion, scrolling, zoomScale > 1.05f, { selectPage(it) },
+                            pagesModifier, pageBack, onList = { pageList = it }) { page, pageModifier ->
                             com.veritas.reader.ui.screens.OriginalPdfPage(pdfSource, page, pageCount, page == pageIndex, scrolling, zoomScale,
                                 viewportWidthPx.toInt(), darkThemeColorFilter, pageModifier.paperTextureOver(paperToneMode), pdfMarks)
                         }
@@ -689,21 +785,24 @@ internal fun ActualDocumentView(
                     realAllowed -> {
                         if (real == null || !realReady) { CircularProgressIndicator(color = MaterialTheme.colorScheme.primary); if (real != null) com.veritas.reader.ui.screens.RendererAtWork(real) }
                         else if (real.chapters) {
-                            val chapterPage: @Composable (Int, Modifier) -> Unit = { page, pageModifier ->
-                                com.veritas.reader.ui.screens.OriginalChapterPage(real, page, page == pageIndex, activeSentenceIndex, paperToneMode, zoomScale, pageSettings.reduceMotion,
-                                    onTap = toggleBars, onReadFrom = ::readFromPage, onSelection = { action, text -> onSelectionAction(action, text, page + 1) },
-                                    onLink = ::openPageLink, onEdge = { step -> if (scrolling || pageCount <= 1) selectPage(page + step) },
-                                    modifier = pageModifier.padding(top = if (topBarVisible) 56.dp else 4.dp, bottom = if (bottomBarVisible) 76.dp else 4.dp).safeDrawingPadding())
+                            val pages = real.book.chapters.indices
+                            if (chapterList) {
+                                com.veritas.reader.ui.screens.OriginalChapters(real, pages, 0, pageIndex, activeSentenceIndex, paperToneMode, zoomScale, pageSettings.reduceMotion, askedForPlace, chapterReader)
+                                LaunchedEffect(real) { real.closeHelpers() }
+                            } else {
+                                val places = chapterPlaces(pageEffect)
+                                var nearest by remember(real) { mutableIntStateOf(pageIndex) }
+                                OriginalPages(pageIndex, pageCount, pageEffect, pageSettings.reduceMotion, false, false, { selectPage(it) }, paper = pageBack, onNearest = { nearest = it }) { page, pageModifier ->
+                                    com.veritas.reader.ui.screens.OriginalChapters(real, page..page, real.placeOf(page, places).takeIf { page == nearest || real.begun && kotlin.math.abs(page - nearest) == 1 },
+                                        pageIndex, activeSentenceIndex, paperToneMode, zoomScale, pageSettings.reduceMotion, askedForPlace, chapterReader, pageModifier)
+                                }
                             }
-                            // One chapter scrolls by itself; pulled past its end, the next one follows.
-                            if (scrolling || pageCount <= 1) chapterPage(pageIndex, Modifier.fillMaxSize())
-                            else OriginalPages(pageIndex, pageCount, pageEffect, pageSettings.reduceMotion, false, false, ::selectPage, Modifier, chapterPage)
                         } else {
                             com.veritas.reader.ui.screens.RendererAtWork(real)
-                            OriginalPages(pageIndex, pageCount, pageEffect, pageSettings.reduceMotion, scrolling, zoomScale > 1.05f || selectingOnPage, ::selectPage,
-                                pagesModifier) { page, pageModifier ->
+                            OriginalPages(pageIndex, pageCount, pageEffect, pageSettings.reduceMotion, scrolling, zoomScale > 1.05f || selectingOnPage, { selectPage(it) },
+                                pagesModifier, pageBack, onList = { pageList = it }) { page, pageModifier ->
                                 com.veritas.reader.ui.screens.OriginalPicturePage(real, page, page == pageIndex, scrolling, zoomScale, viewportWidthPx.toInt(), darkThemeColorFilter, darkPages,
-                                    activeSentenceIndex, showSpeakerNotes, { showSpeakerNotes = false }, onTap = toggleBars, onReadFrom = ::readFromPage, onLink = ::openPageLink,
+                                    activeSentenceIndex, onTap = toggleBars, onReadFrom = { readFromPage(it) }, onLink = { openPageLink(it) },
                                     onSelecting = { selectingOnPage = it }, modifier = pageModifier.paperTextureOver(paperToneMode))
                             }
                         }
@@ -713,8 +812,8 @@ internal fun ActualDocumentView(
                             darkThemeColorFilter, if (darkPages) listOf(PictureBox(0f, 0f, 1f, 1f)) else null, Modifier.fillMaxSize())
                     }
                     isPresentation && pptxDeck != null -> {
-                        OriginalPages(pageIndex, pageCount, pageEffect, pageSettings.reduceMotion, scrolling, zoomScale > 1.05f, ::selectPage,
-                            pagesModifier) { page, pageModifier ->
+                        OriginalPages(pageIndex, pageCount, pageEffect, pageSettings.reduceMotion, scrolling, zoomScale > 1.05f, { selectPage(it) },
+                            pagesModifier, pageBack, onList = { pageList = it }) { page, pageModifier ->
                             val slide = pptxDeck?.slides?.getOrNull(page) ?: return@OriginalPages
                             // Slide pictures are read for the slide on screen; its neighbours show them once they arrive.
                             val images = if (page == pageIndex) currentSlideImages else emptyMap()
@@ -740,8 +839,8 @@ internal fun ActualDocumentView(
                         }
                     }
                     isEpub && epubBook != null -> {
-                        OriginalPages(pageIndex, pageCount, pageEffect, pageSettings.reduceMotion, scrolling, zoomScale > 1.05f, ::selectPage,
-                            pagesModifier) { page, pageModifier ->
+                        OriginalPages(pageIndex, pageCount, pageEffect, pageSettings.reduceMotion, scrolling, zoomScale > 1.05f, { selectPage(it) },
+                            pagesModifier, pageBack, onList = { pageList = it }) { page, pageModifier ->
                             val chapter = epubBook?.chapters?.getOrNull(page) ?: return@OriginalPages
                             EpubBookCanvas(
                                 bookTitle = epubBook?.title ?: document.title,
@@ -762,8 +861,8 @@ internal fun ActualDocumentView(
                         }
                     }
                     isDocx && docxDoc != null -> {
-                        OriginalPages(pageIndex, pageCount, pageEffect, pageSettings.reduceMotion, scrolling, zoomScale > 1.05f, ::selectPage,
-                            pagesModifier) { page, pageModifier ->
+                        OriginalPages(pageIndex, pageCount, pageEffect, pageSettings.reduceMotion, scrolling, zoomScale > 1.05f, { selectPage(it) },
+                            pagesModifier, pageBack, onList = { pageList = it }) { page, pageModifier ->
                             val docPage = docxDoc?.pages?.getOrNull(page) ?: return@OriginalPages
                             DocxDocumentCanvas(
                                 docTitle = docxDoc?.title ?: document.title,
@@ -822,17 +921,16 @@ internal fun ActualDocumentView(
         ViewerTopBar(
             title = document.title,
             subtitle = listOf(pageLabel, document.sourceLabel).filter { it.isNotBlank() }.joinToString(" · "),
-            onBack = onClose,
+            onBack = { if (besideBook) showPlaceInBook() else onClose() },
             onContents = { showOutlineDialog = true },
             isLandscape = isLandscape,
             onToggleOrientation = {
                 rotate()
-                zoomScale = 1f
-                zoomOffset = Offset.Zero
+                if (!realChapters) { zoomScale = 1f; zoomOffset = Offset.Zero }
             },
-            onSearch = null,
+            onSearch = search?.let { { showSearch = true } },
             onMore = { showViewerMore = true },
-            onText = onClose,
+            onListen = onListen ?: onClose,
             onTextSettings = { showViewerSettings = true },
             modifier = Modifier.align(Alignment.TopCenter).viewerBarSlide(topBarVisible, fromTop = true),
             pageColor = getCanvasColors(paperToneMode).first
@@ -860,6 +958,9 @@ internal fun ActualDocumentView(
                         val place = targetIndex.takeIf { targetPage == null || model.sentences.getOrNull(it)?.pageNumber == targetPage } ?: model.sentences.indexOfFirst { it.pageNumber >= resolvedPage }
                         // The page of a place that is not laid out yet follows once it is.
                         real.index.pageAround(place, pageIndex)?.let(::selectPage) ?: run { showPlace(); onJumpToSentence(place) }
+                    } else if (realChapters && !isPlaying && model.sentences.getOrNull(targetIndex)?.pageNumber == resolvedPage) {
+                        // A heading inside a chapter.
+                        showPlace(); onJumpToSentence(targetIndex)
                     } else selectPage((real?.pageOfNumber(resolvedPage) ?: (resolvedPage - 1)).coerceIn(0, (pageCount - 1).coerceAtLeast(0)))
                 },
                 onDismiss = { showOutlineDialog = false },
@@ -868,11 +969,10 @@ internal fun ActualDocumentView(
         }
 
         // Jump to Page Dialog
-        JumpToPageDialog(
+        com.veritas.reader.ui.screens.JumpToPageDialog(
             isOpen = showJumpToPageDialog,
             pageCount = shownCount,
             currentPageIndex = shownNumber - 1,
-            isPresentation = isPresentation,
             onDismiss = { showJumpToPageDialog = false },
             onConfirm = { selectPage(real?.pageOfNumber(it + 1) ?: it) }
         )
@@ -903,7 +1003,25 @@ internal fun ActualDocumentView(
             )
         }
 
-        // 3. The dock: play, Original | Listen, Text (back to the reader) and orientation; a tap on the page hides the bars.
+        androidx.activity.compose.BackHandler(enabled = besideBook) { showPlaceInBook() }
+        if (search != null) {
+            fun closeSearch() { showSearch = false; search.onQuery("") }
+            androidx.activity.compose.BackHandler(enabled = showSearch) { closeSearch() }
+            androidx.compose.animation.AnimatedVisibility(showSearch, Modifier.align(Alignment.BottomCenter).zIndex(9f),
+                enter = androidx.compose.animation.fadeIn(com.veritas.reader.ui.VeritasMotion.effectsFast()) + androidx.compose.animation.slideInVertically(com.veritas.reader.ui.VeritasMotion.spatialFast()) { it / 5 },
+                exit = androidx.compose.animation.fadeOut(com.veritas.reader.ui.VeritasMotion.effectsFast()) + androidx.compose.animation.slideOutVertically(com.veritas.reader.ui.VeritasMotion.spatialFast()) { it / 5 }) {
+                com.veritas.reader.ui.screens.SearchPanel(showSearch, search.query, search.matches, search.current, search.inPicture, search.onQuery,
+                    onPrevious = { showPlace(); search.onPrevious() }, onNext = { showPlace(); search.onNext() }, onClose = { closeSearch() },
+                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp))
+            }
+        }
+
+        if (realAllowed && real != null && real.slides) {
+            val aboveDock by androidx.compose.animation.core.animateDpAsState(if (bottomBarVisible && !isLandscape) 76.dp else 4.dp, com.veritas.reader.ui.VeritasMotion.spatial())
+            com.veritas.reader.ui.screens.SlideExtras(real, pageIndex, showSpeakerNotes, { showSpeakerNotes = false }, Modifier.align(Alignment.BottomCenter).safeDrawingPadding().padding(bottom = aboveDock))
+        }
+
+        // 3. The dock: play, Text | Original, Listen and text settings; a tap on the page hides the bars.
         ViewerDock(
             isPlaying = isPlaying,
             isPreparing = PlaybackStateStore.isPreparingFor(document.id),
@@ -915,10 +1033,10 @@ internal fun ActualDocumentView(
             onPrevious = { showPlace(); onPrevious() },
             onNext = { showPlace(); onNext() },
             onListen = onListen ?: onClose,
-            onText = onClose,
+            onText = onText ?: onClose,
             onTextSettings = { showViewerSettings = true },
-            modifier = if (isLandscape) Modifier.align(Alignment.CenterEnd).viewerBarSlide(bottomBarVisible, fromTop = false, fromEnd = true)
-                else Modifier.align(Alignment.BottomCenter).viewerBarSlide(bottomBarVisible, fromTop = false),
+            modifier = if (isLandscape) Modifier.align(Alignment.CenterEnd).viewerBarSlide(bottomBarVisible && !showSearch, fromTop = false, fromEnd = true)
+                else Modifier.align(Alignment.BottomCenter).viewerBarSlide(bottomBarVisible && !showSearch, fromTop = false),
             vertical = isLandscape,
             compactPageLabel = com.veritas.reader.ui.screens.compactPageLabel(shownNumber - 1, shownCount)
         )
@@ -1000,6 +1118,9 @@ internal fun ActualDocumentView(
 
 
 
+
+/** How many chapters are kept ready side by side; a phone with little memory only has the one that comes in, unless the page curl needs both. */
+private fun chapterPlaces(pageEffect: String) = if (AppMemory.lowRam && pageEffect != "flip") 2 else 3
 
 /** Quiet time before the reader's chrome collapses on its own. */
 private const val BARS_AUTO_HIDE_MS = 5_000L

@@ -29,7 +29,6 @@
     <string name="tip_collections">"책을 표지나 목록으로 보세요.\n책을 묶는 컬렉션을 여세요."</string>
     <string name="tip_tools_title">"내 취향대로"</string>
     <string name="tip_tools">"글자 크기, 글꼴, 간격, 페이지 효과를 바꿔요."</string>
-    <string name="tip_read_listen_title">"읽기 또는 듣기"</string>
     <string name="tip_read_listen">"듣기를 고르면 표지와 글이 나오는 플레이어가 열려요."</string>
     <string name="tip_play">"Vern이 페이지를 소리 내어 읽으며 읽는 문장을 표시해요."</string>
     <string name="tip_contents">"장과 제목을 보고, 눌러서 바로 이동하세요."</string>

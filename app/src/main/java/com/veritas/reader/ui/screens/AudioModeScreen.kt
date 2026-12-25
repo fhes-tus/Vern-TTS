@@ -76,7 +76,6 @@ import androidx.compose.material.icons.filled.SkipNext
 import androidx.compose.material.icons.filled.SkipPrevious
 import androidx.compose.material.icons.outlined.BookmarkAdd
 import androidx.compose.material.icons.outlined.FileDownload
-import androidx.compose.material.icons.outlined.Description
 import androidx.compose.material.icons.outlined.Bookmarks
 import androidx.compose.material.icons.outlined.FormatQuote
 import androidx.compose.material.icons.outlined.Pending
@@ -410,6 +409,7 @@ fun AudioModeScreen(
     // The Listen page may be in a separate window: capture its own backdrop.
     val backdrop = if (glass) rememberVeritasLayerBackdrop() else null
     val haptics = rememberVeritasHaptics()
+    val modes = rememberListenOpening(onReaderModeChange)
     var showRead by rememberSaveable(documentId) { mutableStateOf(false) }
     var fullScreenRead by rememberSaveable(documentId) { mutableStateOf(false) }
     BackHandler(fullScreenRead) { fullScreenRead = false }
@@ -571,15 +571,10 @@ fun AudioModeScreen(
                             Modifier.size(48.dp),
                             onClick = onDismiss
                         )
-                        ReadListenPill(readerMode, onReaderModeChange, Modifier.weight(1f).height(48.dp))
-                        // Original document, same icon and route as the reader's top bar.
-                        ListenControl(
-                            Icons.Outlined.Description,
-                            com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.ui_original),
-                            glass,
-                            Modifier.size(48.dp).testTag("listen-original"),
-                            onClick = { onReaderModeChange(com.veritas.reader.ReaderMode.ORIGINAL) }
-                        )
+                        // In a wide window the row keeps the width it has in the hand.
+                        Box(Modifier.weight(1f), contentAlignment = Alignment.Center) {
+                            ListenModeRow(modes, hasCanvas, Modifier.widthIn(max = 420.dp).fillMaxWidth())
+                        }
                         Box {
                             TeachButton(VernTip.QUOTE, VernTip.LISTEN_LOOK, here = !fullScreenRead, menu = true) {
                                 ListenControl(
@@ -812,11 +807,34 @@ fun AudioModeScreen(
                         },
                         label = "listenViewTransition"
                     ) { read ->
+                        val fullScreenPlay = @Composable {
+                            ListenControl(
+                                if (isPlaying) Icons.Default.Pause else Icons.Default.PlayArrow,
+                                menuString(if (isPlaying) R.string.ui_pause else R.string.ui_play),
+                                glass, Modifier.size(52.dp).testTag("listen-fullscreen-play"), playback = true, preparing = preparing, onClick = onPlayPause
+                            )
+                        }
+                        val fullScreenTextSize = @Composable {
+                            ListenControl(Icons.Default.FormatSize, menuString(R.string.ui_text_size), glass, Modifier.size(52.dp).testTag("listen-fullscreen-text"), onClick = { showTextSize = true })
+                        }
+                        val fullScreenExit = @Composable {
+                            ListenControl(Icons.Default.FullscreenExit, menuString(R.string.l10n_exit_full_screen_reading), glass, Modifier.size(52.dp).testTag("listen-exit-fullscreen"),
+                                onClick = { fullScreenRead = false })
+                        }
+                        // Landscape: upright at the right edge as the other docks, Tt in the middle and Play last (owner, 25 December 2026).
+                        if (read && fullScreenRead && quoteSelection.isEmpty() && isLandscapeSplit) Box(Modifier.fillMaxSize().zIndex(1f), contentAlignment = Alignment.CenterEnd) {
+                            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                                fullScreenExit()
+                                fullScreenTextSize()
+                                fullScreenPlay()
+                            }
+                        }
                         if (read) {
                             Box(
                                 Modifier
                                     .fillMaxSize()
-                                    .padding(horizontal = if (fullScreenRead && isLandscapeSplit) 64.dp else 0.dp)
+                                    // Room for the buttons that stand at the right edge.
+                                    .padding(start = if (fullScreenRead && isLandscapeSplit) 24.dp else 0.dp, end = if (fullScreenRead && isLandscapeSplit) DockRailSpace else 0.dp)
                             ) {
                                 ListenSentenceList(
                                     glass = glass,
@@ -834,49 +852,19 @@ fun AudioModeScreen(
                                     onReturnToCover = handleReturnToPlayerFromRead,
                                     fontSizeSp = fontSizeSp,
                                     quoteSelection = quoteSelection,
-                                    controlsOverlay = fullScreenRead,
+                                    controlsOverlay = fullScreenRead && !isLandscapeSplit,
                                     onSentenceLongClick = { sentence ->
                                         haptics.select()
                                         selectQuoteSentence(sentence)
                                     }
                                 )
-                                if (fullScreenRead && quoteSelection.isEmpty()) {
-                                    Row(
-                                        Modifier
-                                            .align(Alignment.BottomCenter)
-                                            .padding(bottom = 8.dp),
-                                        horizontalArrangement = Arrangement.spacedBy(12.dp)
-                                    ) {
-                                        ListenControl(
-                                            if (isPlaying) Icons.Default.Pause else Icons.Default.PlayArrow,
-                                            if (isPlaying) {
-                                                com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.ui_pause)
-                                            } else {
-                                                com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.ui_play)
-                                            },
-                                            glass,
-                                            Modifier.size(52.dp),
-                                            playback = true,
-                                            preparing = preparing,
-                                            onClick = onPlayPause
-                                        )
-                                        ListenControl(
-                                            Icons.Default.FormatSize,
-                                            com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.ui_text_size),
-                                            glass,
-                                            Modifier.size(52.dp),
-                                            onClick = { showTextSize = true }
-                                        )
-                                        ListenControl(
-                                            Icons.Default.FullscreenExit,
-                                            com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.l10n_exit_full_screen_reading),
-                                            glass,
-                                            Modifier
-                                                .size(52.dp)
-                                                .testTag("listen-exit-fullscreen"),
-                                            onClick = { fullScreenRead = false }
-                                        )
-                                    }
+                                if (fullScreenRead && quoteSelection.isEmpty() && !isLandscapeSplit) Row(
+                                    Modifier.align(Alignment.BottomCenter).padding(bottom = 8.dp),
+                                    horizontalArrangement = Arrangement.spacedBy(12.dp)
+                                ) {
+                                    fullScreenPlay()
+                                    fullScreenTextSize()
+                                    fullScreenExit()
                                 }
                             }
                         } else {

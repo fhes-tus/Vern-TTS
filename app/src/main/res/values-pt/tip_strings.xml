@@ -29,7 +29,6 @@
     <string name="tip_collections">"Veja os seus livros como capas ou numa lista.\nAbra as suas coleções para agrupar livros."</string>
     <string name="tip_tools_title">"Do seu jeito"</string>
     <string name="tip_tools">"Tamanho do texto, fonte, espaçamento e efeitos de página."</string>
-    <string name="tip_read_listen_title">"Ler ou ouvir"</string>
     <string name="tip_read_listen">"Escolha Ouvir para abrir um player com a capa e o texto."</string>
     <string name="tip_play">"O Vern lê a página em voz alta e marca cada frase."</string>
     <string name="tip_contents">"Veja os capítulos e títulos e toque em um para ir até ele."</string>

@@ -623,12 +623,14 @@ internal fun VeritasReaderApp(
                 val activeMetadata = activeDocument.id?.let { activeId ->
                     uiState.documents.firstOrNull { it.id == activeId }
                 }
-                val hasOriginal by produceState(false, activeMetadata?.id, activeMetadata?.originalFileName, activeMetadata?.originalMimeType) {
-                    value = activeMetadata != null && kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
-                        documentRepository.originalUri(activeMetadata) != null &&
-                            detectOriginalKind(activeMetadata, documentRepository, context) != OriginalKind.OTHER
+                /** Whether the file of the book is there, and whether Vern can show it; null until that is known. */
+                val originalState by produceState<Pair<Boolean, Boolean>?>(null, activeMetadata?.id, activeMetadata?.originalFileName, activeMetadata?.originalMimeType) {
+                    value = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+                        val there = activeMetadata != null && documentRepository.originalUri(activeMetadata) != null
+                        there to (there && detectOriginalKind(activeMetadata, documentRepository, context) != OriginalKind.OTHER)
                     }
                 }
+                val hasOriginal = originalState?.second == true
                 val realPages = remember(activeDocument.id) { com.veritas.reader.ui.screens.RealPagesKeeper() }
                 DisposableEffect(realPages) { onDispose { realPages.close() } }
                 if (!uiState.showCanvasView && activeMetadata != null && hasOriginal) com.veritas.reader.ui.screens.WarmRealPages(realPages, activeMetadata, documentRepository,
@@ -799,11 +801,18 @@ internal fun VeritasReaderApp(
                             )
                         },
                         annotations = uiState.annotations,
-                        onJumpToSentence = ::turnTo,
+                        onJumpToSentence = { turnTo(it) },
                         onOpenBookNotes = { viewModel.openDocumentNotes() },
                         onReaderSettingsUpdate = { change -> viewModel.saveReaderSettings(uiState.readerSettings.change()) },
+                        search = ViewerSearch(uiState.searchQuery, uiState.searchMatches.size, if (uiState.searchMatches.isEmpty()) 0 else uiState.searchCursor + 1,
+                            uiState.searchCursor in uiState.searchInPictures, onQuery = viewModel::updateSearchQuery,
+                            onPrevious = { originalTable = null; viewModel.moveToPreviousSearchMatch() }, onNext = { originalTable = null; viewModel.moveToNextSearchMatch() }),
                         onListen = {
                             PlaybackStateStore.readerMode = ReaderMode.LISTEN
+                            viewModel.updateState { it.copy(showCanvasView = false) }
+                        },
+                        onText = {
+                            PlaybackStateStore.readerMode = ReaderMode.TEXT
                             viewModel.updateState { it.copy(showCanvasView = false) }
                         },
                         onClose = { viewModel.updateState { it.copy(showCanvasView = false) } }
@@ -847,7 +856,8 @@ internal fun VeritasReaderApp(
                                     .count { !it.archived }
                             } ?: 0,
                             voices = uiState.ttsVoices,
-                            readerMode = PlaybackStateStore.readerMode
+                            readerMode = PlaybackStateStore.readerMode,
+                            hasOriginal = originalState?.first != false
                         ),
                         sharedTransitionScope = null,
                         animatedVisibilityScope = this@AnimatedContent,
@@ -1041,8 +1051,11 @@ internal fun VeritasReaderApp(
                         onLoadVoices = { viewModel.loadVoicesForEngine() },
                         voicesLoading = uiState.voiceLoadInProgress,
                         onReaderModeChange = { mode ->
-                            if (mode == ReaderMode.ORIGINAL) activeMetadata?.let { openOriginalView(it) }
-                            else PlaybackStateStore.readerMode = mode
+                            // A file that was moved can be found again (openOriginalView asks); a book that never had one says so.
+                            if (mode == ReaderMode.ORIGINAL) {
+                                if (activeMetadata != null && (originalState?.first != false || documentRepository.originalIsMissing(activeMetadata))) openOriginalView(activeMetadata)
+                                else android.widget.Toast.makeText(context, com.veritas.reader.AppText.get(context, R.string.ov_no_original), android.widget.Toast.LENGTH_LONG).show()
+                            } else PlaybackStateStore.readerMode = mode
                         },
                         onPaperToneModeChange = { newTone ->
                             viewModel.saveReaderSettings(

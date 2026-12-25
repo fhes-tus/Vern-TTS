@@ -101,7 +101,7 @@ internal enum class VernTip(val screen: TipScreen, @StringRes val title: Int, @S
     RETURN_PILL(TipScreen.READER, R.string.tip_return_title, R.string.tip_return),
     PAGE_CURL(TipScreen.READER, R.string.tip_curl_title, R.string.tip_curl),
     TOOLS(TipScreen.READER, R.string.tip_tools_title, R.string.tip_tools),
-    READ_LISTEN(TipScreen.READER, R.string.tip_read_listen_title, R.string.tip_read_listen),
+    READ_LISTEN(TipScreen.READER, R.string.ui_listen, R.string.tip_read_listen),
     PLAY(TipScreen.READER, R.string.ui_play, R.string.tip_play),
     CONTENTS(TipScreen.READER, R.string.ui_outline, R.string.tip_contents),
     SEARCH(TipScreen.READER, R.string.ui_search, R.string.tip_search),

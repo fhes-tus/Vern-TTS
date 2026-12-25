@@ -48,7 +48,7 @@ class OriginalRendererProofTest {
         lateinit var renderer: OriginalRenderer
         rule.runOnUiThread {
             renderer = OriginalRenderer(rule.activity, book, "proof-${System.nanoTime()}", kind)
-            (rule.activity.window.decorView as ViewGroup).addView(renderer.view, FrameLayout.LayoutParams(1, 1))
+            (rule.activity.window.decorView as ViewGroup).addView(renderer.view, if (kind == RenderedKind.CHAPTERS) FrameLayout.LayoutParams(900, 1400) else FrameLayout.LayoutParams(1, 1))
         }
         try { return runBlocking { withContext(Dispatchers.Main) { work(renderer) } } } finally { rule.runOnUiThread { renderer.close(); (renderer.view.parent as? ViewGroup)?.removeView(renderer.view) } }
     }
@@ -99,13 +99,13 @@ class OriginalRendererProofTest {
         }
         withRenderer(book, RenderedKind.CHAPTERS) { renderer ->
             val shown = kotlinx.coroutines.CompletableDeferred<OriginalMessage>()
-            renderer.onChapter = { shown.complete(it) }
+            renderer.reader = ChapterReader({ shown.complete(it) }, { _, _, _ -> }, {})
             withTimeout(30_000) { renderer.ready.first { it > 0 } }
-            renderer.run("vern.show('a b/one.xhtml')")
-            assertEquals(OriginalMessage.Shown("a b/one.xhtml"), withTimeout(30_000) { shown.await() })
+            renderer.run("vern.open([{path:'a b/one.xhtml'}])")
+            assertEquals(OriginalMessage.Shown(0, "a b/one.xhtml"), withTimeout(30_000) { shown.await() })
             suspend fun ask(script: String) = kotlinx.coroutines.CompletableDeferred<String?>().also { answer -> renderer.run(script) { answer.complete(it) } }.await()
             assertEquals("null", ask("window.ran ?? null"))
-            assertNotEquals("0", ask("vern.highlight('The keeper went to the shore.')"))
+            assertNotEquals("0", ask("vern.highlight(0,'The keeper went to the shore.')"))
         }
     }
 

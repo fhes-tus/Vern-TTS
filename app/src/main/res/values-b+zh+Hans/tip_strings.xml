@@ -29,7 +29,6 @@
     <string name="tip_collections">"以封面或列表查看书籍。\n打开收藏集，把书归类。"</string>
     <string name="tip_tools_title">"按你的喜好"</string>
     <string name="tip_tools">"字号、字体、间距和翻页效果。"</string>
-    <string name="tip_read_listen_title">"阅读或聆听"</string>
     <string name="tip_read_listen">"选择聆听，打开带封面和文字的播放器。"</string>
     <string name="tip_play">"Vern 会朗读页面，并标出正在读的句子。"</string>
     <string name="tip_contents">"查看章节和标题，点一下即可前往。"</string>

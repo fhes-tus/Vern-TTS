@@ -63,6 +63,11 @@ internal fun VeritasPdfViewerActivity.openPdfSentenceNote(sentenceIndex: Int) {
     }
 }
 
+private fun VeritasPdfViewerActivity.leaveForListen() {
+    PlaybackStateStore.readerMode = ReaderMode.LISTEN
+    finish()
+}
+
 internal fun VeritasPdfViewerActivity.pdfTopBar(title: String): ComposeView = ComposeView(this).apply {
     setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnViewTreeLifecycleDestroyed)
     setContent {
@@ -81,7 +86,7 @@ internal fun VeritasPdfViewerActivity.pdfTopBar(title: String): ComposeView = Co
                 onToggleOrientation = { rotateViewer() },
                 onSearch = { toggleSearch() },
                 onMore = { state.showMore.value = true },
-                onText = { finish() },
+                onListen = { leaveForListen() },
                 onTextSettings = { state.showSettings.value = true },
                 pageColor = com.veritas.reader.getCanvasColors(state.tone.value).first
             )
@@ -110,11 +115,11 @@ internal fun VeritasPdfViewerActivity.pdfDock(): ComposeView = ComposeView(this)
                 },
                 onPrevious = { sendPlaybackIntent(activity, PlaybackActions.ACTION_PREVIOUS) },
                 onNext = { sendPlaybackIntent(activity, PlaybackActions.ACTION_NEXT) },
-                onListen = {
-                    PlaybackStateStore.readerMode = ReaderMode.LISTEN
+                onListen = { leaveForListen() },
+                onText = {
+                    PlaybackStateStore.readerMode = ReaderMode.TEXT
                     finish()
                 },
-                onText = { finish() },
                 onTextSettings = { state.showSettings.value = true },
                 vertical = state.landscape.value,
                 compactPageLabel = if (count > 0) localNumber(state.page.intValue + 1) + "/" + localNumber(count) else ""

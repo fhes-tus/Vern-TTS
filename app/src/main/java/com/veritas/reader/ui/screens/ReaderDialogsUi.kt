@@ -584,8 +584,12 @@ fun JumpToPageDialog(
     onConfirm: (Int) -> Unit
 ) {
     if (!isOpen) return
-    var jumpInput by remember(currentPageIndex) { mutableStateOf("${currentPageIndex + 1}") }
-    val parsed = jumpInput.toIntOrNull()
+    // Chosen from the start, so that the first figure typed takes its place.
+    var jumpInput by remember(currentPageIndex) {
+        val now = "${currentPageIndex + 1}"
+        mutableStateOf(androidx.compose.ui.text.input.TextFieldValue(now, androidx.compose.ui.text.TextRange(0, now.length)))
+    }
+    val parsed = jumpInput.text.toIntOrNull()
     val isValid = parsed != null && parsed in 1..pageCount
 
     AlertDialog(
@@ -620,12 +624,11 @@ fun JumpToPageDialog(
                 OutlinedTextField(
                     value = jumpInput,
                     onValueChange = { input ->
-                        val digits = input.filter { it.isDigit() }.take(5)
-                        jumpInput = digits
+                        if (input.text.length <= 5 && input.text.all { it.isDigit() }) jumpInput = input
                     },
                     singleLine = true,
-                    isError = jumpInput.isNotBlank() && !isValid,
-                    supportingText = if (jumpInput.isNotBlank() && !isValid) {
+                    isError = jumpInput.text.isNotBlank() && !isValid,
+                    supportingText = if (jumpInput.text.isNotBlank() && !isValid) {
                         { Text(com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.l10n_dynamic_132, com.veritas.reader.ui.screens.localizedUiValue(pageCount)), color = MaterialTheme.colorScheme.error) }
                     } else null,
                     textStyle = MaterialTheme.typography.titleLarge.copy(

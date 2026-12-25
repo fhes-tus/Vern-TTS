@@ -29,7 +29,6 @@
     <string name="tip_collections">"اعرض كتبك كأغلفة أو كقائمة.\nافتح مجموعاتك حيث تجمع الكتب."</string>
     <string name="tip_tools_title">"اجعلها على ذوقك"</string>
     <string name="tip_tools">"حجم النص والخط والتباعد وتأثيرات الصفحة."</string>
-    <string name="tip_read_listen_title">"اقرأ أو استمع"</string>
     <string name="tip_read_listen">"اختر الاستماع لفتح مشغّل يعرض الغلاف والكلمات."</string>
     <string name="tip_play">"يقرأ Vern الصفحة بصوت مسموع ويحدد كل جملة أثناء القراءة."</string>
     <string name="tip_contents">"شاهد الفصول والعناوين واضغط على أحدها للانتقال إليه."</string>

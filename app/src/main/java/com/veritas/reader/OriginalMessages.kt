@@ -13,12 +13,18 @@ internal sealed interface OriginalMessage {
     class Page(val page: Int, val width: Int, val height: Int, val blank: Boolean, val picture: ByteArray, val words: List<PdfPageChar>,
         val links: List<PageArea>, val notes: String?, val hidden: Boolean, val pictures: List<PictureBox>) : OriginalMessage
     data class Words(val page: Int, val words: List<PdfPageChar>, val links: List<PageArea>) : OriginalMessage
-    /** A chapter: shown, tapped, tapped twice at [text], a link touched, pulled on past its end (1) or its start (-1). */
-    data class Shown(val path: String) : OriginalMessage
+    /** Chapters, by their place in the book (-1 for a part outside its order). This one can be looked at. */
+    data class Shown(val index: Int, val path: String) : OriginalMessage
+    /** The reader or the voice has come to this one. */
+    data class Chapter(val index: Int) : OriginalMessage
+    /** The reader has scrolled to where the page says [text], and rests there. */
+    data class Seen(val index: Int, val text: String) : OriginalMessage
     data object Tap : OriginalMessage
-    data class ReadFrom(val text: String) : OriginalMessage
+    /** Tapped twice at [text]. */
+    data class ReadFrom(val index: Int, val text: String) : OriginalMessage
     data class Link(val address: String) : OriginalMessage
-    data class Edge(val step: Int) : OriginalMessage
+    /** The finger lies on something wider than the page, which it may move sideways. */
+    data object Sideways : OriginalMessage
     data class Failed(val what: String, val page: Int?, val message: String) : OriginalMessage
 }
 
@@ -39,11 +45,13 @@ internal object OriginalMessages {
         "words" -> message.getInt("width").let { width -> message.getInt("height").let { height ->
             OriginalMessage.Words(message.getInt("page"), words(message, width, height), links(message, width, height))
         } }
-        "shown" -> OriginalMessage.Shown(message.getString("path"))
+        "shown" -> OriginalMessage.Shown(message.getInt("index"), message.getString("path"))
+        "chapter" -> OriginalMessage.Chapter(message.getInt("index"))
+        "seen" -> OriginalMessage.Seen(message.getInt("index"), message.getString("text"))
         "tap" -> OriginalMessage.Tap
-        "readFrom" -> OriginalMessage.ReadFrom(message.getString("text"))
+        "readFrom" -> OriginalMessage.ReadFrom(message.getInt("index"), message.getString("text"))
         "link" -> OriginalMessage.Link(message.getString("address"))
-        "edge" -> OriginalMessage.Edge(message.getInt("step"))
+        "sideways" -> OriginalMessage.Sideways
         "failed" -> OriginalMessage.Failed(message.getString("what"), message.opt("page") as? Int, message.optString("message"))
         else -> throw IllegalArgumentException("Unknown answer: $at")
     }

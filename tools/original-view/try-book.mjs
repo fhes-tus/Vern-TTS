@@ -22,11 +22,11 @@ const dark = { paper: '#161513', ink: '#d9d4ca', link: '#8ab4f8', mark: '#ffe082
 for (const chapter of chapters) {
   said.length = 0; errors.length = 0;
   const start = performance.now();
-  await page.evaluate((chapter) => vern.show(chapter), chapter);
+  await page.evaluate((chapter) => vern.open([{ path: chapter }]), chapter);
   await until('shown');
   const time = Math.round(performance.now() - start);
-  const sentence = await page.frames()[1].evaluate(() => { const one = [...document.querySelectorAll('p,div')].find((one) => !one.querySelector('p,div') && one.textContent.trim().length > 60); return one ? /[^.!?]{30,}[.!?]/.exec(one.textContent.replace(/\s+/g, ' '))?.[0] : null; });
-  const started = performance.now(), lines = await page.evaluate((sentence) => vern.highlight(sentence), sentence), marked = Math.round(performance.now() - started);
+  const sentence = await page.frames().at(-1).evaluate(() => { const one = [...document.querySelectorAll('p,div')].find((one) => !one.querySelector('p,div') && one.textContent.trim().length > 60); return one ? /[^.!?]{30,}[.!?]/.exec(one.textContent.replace(/\s+/g, ' '))?.[0] : null; });
+  const started = performance.now(), lines = await page.evaluate((sentence) => vern.highlight(0, sentence), sentence), marked = Math.round(performance.now() - started);
   for (const [name, tone] of [['own', own], ['dark', dark]]) {
     await page.evaluate((tone) => vern.tone(tone), tone);
     await page.waitForTimeout(150);

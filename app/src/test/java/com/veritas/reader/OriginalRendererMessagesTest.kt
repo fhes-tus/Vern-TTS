@@ -35,11 +35,13 @@ class OriginalRendererMessagesTest {
 
     @Test
     fun aChapterTellsWhatIsTouched() {
-        assertEquals(OriginalMessage.Shown("a/b.xhtml"), OriginalMessages.parse("""{"at":"shown","path":"a/b.xhtml"}"""))
+        assertEquals(OriginalMessage.Shown(4, "a/b.xhtml"), OriginalMessages.parse("""{"at":"shown","index":4,"path":"a/b.xhtml"}"""))
         assertEquals(OriginalMessage.Tap, OriginalMessages.parse("""{"at":"tap"}"""))
-        assertEquals(OriginalMessage.ReadFrom("so it was"), OriginalMessages.parse("""{"at":"readFrom","text":"so it was"}"""))
+        assertEquals(OriginalMessage.ReadFrom(2, "so it was"), OriginalMessages.parse("""{"at":"readFrom","index":2,"text":"so it was"}"""))
         assertEquals(OriginalMessage.Link("https://example.com/x"), OriginalMessages.parse("""{"at":"link","address":"https://example.com/x"}"""))
-        assertEquals(OriginalMessage.Edge(-1), OriginalMessages.parse("""{"at":"edge","step":-1}"""))
+        assertEquals(OriginalMessage.Chapter(7), OriginalMessages.parse("""{"at":"chapter","index":7}"""))
+        assertEquals(OriginalMessage.Seen(7, "It was late."), OriginalMessages.parse("""{"at":"seen","index":7,"text":"It was late."}"""))
+        assertEquals(OriginalMessage.Sideways, OriginalMessages.parse("""{"at":"sideways"}"""))
     }
 
     @Test

@@ -129,6 +129,8 @@ data class ReaderScreenState(
     val activeDocumentReadingListCount: Int,
     val voices: List<TtsVoiceOption>,
     val readerMode: ReaderMode,
+    /** The file the book was made from is there. */
+    val hasOriginal: Boolean = true,
     val searchInPictures: Set<Int> = emptySet(),
     /** The page and the picture whose words were just added, which can still be undone. */
     val addedPicture: Pair<Int, Int>? = null
@@ -1049,7 +1051,6 @@ fun ReaderScreen(
                         ReaderDock(
                             isPlaying = isPlaying,
                             isPreparing = com.veritas.reader.PlaybackStateStore.isPreparingFor(document.id),
-                            readerMode = state.readerMode,
                             pageIndex = curReadingPage,
                             pageCount = totalPages,
                             sleepTimer = sleepTimerSnapshot,
@@ -1060,7 +1061,8 @@ fun ReaderScreen(
                             onNext = onNext,
                             onModeChange = onReaderModeChange,
                             onOpenTools = { showControlsSheet = true },
-                            vertical = dockRail
+                            vertical = dockRail,
+                            hasOriginal = state.hasOriginal
                         )
                     }
 
@@ -1174,7 +1176,7 @@ fun ReaderScreen(
         currentIndex = currentIndex,
         isPlaying = isPlaying,
         state = state,
-        hasCanvas = hasCanvas,
+        hasCanvas = state.hasOriginal,
         onPlayPause = onPlayPause,
         onNext = onNext,
         onPrevious = onPrevious,
