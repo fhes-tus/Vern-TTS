@@ -42,6 +42,7 @@ import androidx.compose.ui.graphics.rememberGraphicsLayer
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.input.pointer.util.VelocityTracker
+import androidx.compose.ui.input.pointer.util.addPointerInputChange
 import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalLayoutDirection
@@ -315,8 +316,10 @@ internal fun Modifier.cornerCurlGestures(state: CornerCurlState, enabled: Boolea
             val sideways = state.sidewaysAreas()
             var moved = Offset.Zero
             var decided = false
+            // Dragged past the first or last page: nothing turns, and it is not a tap on the page either.
+            var nowhere = false
             val tracker = VelocityTracker()
-            tracker.addPosition(down.uptimeMillis, down.position)
+            tracker.addPointerInputChange(down)
             while (true) {
                 val event = awaitPointerEvent(PointerEventPass.Initial)
                 if (event.changes.count { it.pressed } > 1) {
@@ -325,24 +328,32 @@ internal fun Modifier.cornerCurlGestures(state: CornerCurlState, enabled: Boolea
                     return@awaitEachGesture
                 }
                 val change = event.changes.firstOrNull { it.id == down.id } ?: break
-                tracker.addPosition(change.uptimeMillis, change.position)
+                tracker.addPointerInputChange(change)
+                if (nowhere) change.consume()
                 if (!change.pressed) {
                     if (decided) {
+                        // On a busy phone most of a quick swipe arrives only here.
+                        state.follow(book(change.position), grab, (book(change.position) - grab).getDistance(), catchUp)
                         val v = tracker.calculateVelocity()
                         state.release(Offset(v.x * if (rtl) -1f else 1f, v.y), flingSpeed)
                     }
                     break
                 }
                 val finger = book(change.position)
-                if (!decided) {
+                if (!decided && !nowhere) {
                     moved = finger - grab
                     when (curlDragAxis(moved, viewConfiguration.touchSlop)) {
                         CurlDragAxis.Horizontal -> {
                             val delta = if (moved.x < 0) 1 else -1
-                            if (!state.canTurn(delta) || movesSidewaysArea(down.position, moved.x, sideways)) return@awaitEachGesture
-                            state.size = Size(size.width.toFloat(), size.height.toFloat())
-                            state.begin(delta, grab)
-                            decided = true
+                            if (movesSidewaysArea(down.position, moved.x, sideways)) return@awaitEachGesture
+                            if (state.canTurn(delta)) {
+                                state.size = Size(size.width.toFloat(), size.height.toFloat())
+                                state.begin(delta, grab)
+                                decided = true
+                            } else {
+                                nowhere = true
+                                change.consume()
+                            }
                         }
                         CurlDragAxis.Vertical -> return@awaitEachGesture
                         CurlDragAxis.Undecided -> Unit
