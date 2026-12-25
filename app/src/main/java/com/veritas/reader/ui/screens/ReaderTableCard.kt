@@ -105,7 +105,7 @@ internal data class ReaderCellMarks(
 
 /** The colours of a table card. [line] and [header] are seen through to [card], and [card] to the paper. */
 internal data class ReaderTableColors(val card: Color, val line: Color, val header: Color, val ink: Color, val accent: Color,
-    val spoken: Color, val shownView: Color, val otherView: Color)
+    val spoken: Color, val shownView: Color, val otherView: Color, val switch: Color)
 
 /** From the paper itself, which for aged paper is light by day and dark at night. */
 internal fun readerTableColors(scheme: ColorScheme, tone: PaperToneMode): ReaderTableColors {
@@ -135,10 +135,13 @@ internal fun readerTableColors(scheme: ColorScheme, tone: PaperToneMode): Reader
     // The header row, then the buttons: the same accent is written on both, and on the bare card.
     val accent = readableInk(readableInk(readableDocumentInk(scheme.primary, solidCard), header.compositeOver(solidCard)), tint(.12f, solidCard))
     val quiet = ink.copy(alpha = 0.6f)
-    if (scheme.background.luminance() >= .4f && !darkPaper) return ReaderTableColors(card, line, header, ink, accent, accent, accent, quiet)
-    val switch = scheme.surfaceVariant.copy(alpha = 0.5f).compositeOver(solidCard)
+    val darkTheme = scheme.background.luminance() < .4f
+    // On a paper unlike the theme (dark paper in a light app) the theme's own grey is no guide: the switch is made from the card.
+    val switchFill = if (darkTheme == darkPaper) scheme.surfaceVariant.copy(alpha = 0.5f) else ink.copy(alpha = 0.08f).compositeOver(solidCard)
+    if (!darkTheme && !darkPaper) return ReaderTableColors(card, line, header, ink, accent, accent, accent, quiet, switchFill)
+    val switch = switchFill.compositeOver(solidCard)
     return ReaderTableColors(card, line, header, ink, accent, spoken = readableInk(accent, tint(.22f, tint(.18f, solidCard))),
-        shownView = readableInk(accent, tint(.22f, switch)), otherView = readableInk(quiet.compositeOver(switch), switch))
+        shownView = readableInk(accent, tint(.22f, switch)), otherView = readableInk(quiet.compositeOver(switch), switch), switch = switchFill)
 }
 
 /** Rows added a frame, so a long table never holds up a touch. */
@@ -501,7 +504,7 @@ private fun TableTopRow(rows: Int, cards: Boolean, onCards: (Boolean) -> Unit, c
         Text(menuString(R.string.l10n_dynamic_152, localizedUiValue(rows)), style = MaterialTheme.typography.labelSmall,
             fontWeight = FontWeight.SemiBold, color = colors.accent)
         FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp), itemVerticalAlignment = Alignment.CenterVertically) {
-            Surface(shape = RoundedCornerShape(12.dp), color = scheme.surfaceVariant.copy(alpha = 0.5f)) {
+            Surface(shape = RoundedCornerShape(12.dp), color = colors.switch) {
                 Row(Modifier.padding(2.dp), verticalAlignment = Alignment.CenterVertically) {
                     for ((label, isCards) in listOf(R.string.ui_table_view_grid to false, R.string.ui_table_view_cards to true)) {
                         val on = cards == isCards

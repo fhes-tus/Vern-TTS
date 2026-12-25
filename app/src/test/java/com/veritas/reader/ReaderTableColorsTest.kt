@@ -38,10 +38,24 @@ class ReaderTableColorsTest {
             val at = "$tone, accent ${scheme.primary}"
             val colors = readerTableColors(scheme, tone)
             val card = colors.card.compositeOver(readerPaperColors(scheme, tone).first)
-            val switch = scheme.surfaceVariant.copy(alpha = 0.5f).compositeOver(card)
+            val switch = colors.switch.compositeOver(card)
             check("other view, $at", colors.otherView, switch)
             check("shown view, $at", colors.shownView, scheme.primary.copy(alpha = 0.22f).compositeOver(switch))
             check("spoken cell, $at", colors.spoken, spoken(scheme, card))
+        }
+    }
+
+    @Test fun theViewSwitchIsMadeFromTheCardWhenThePaperIsUnlikeTheTheme() {
+        for ((schemes, tones) in listOf(light to listOf(PaperToneMode.DARK),
+            dark to listOf(PaperToneMode.NATURAL_WHITE, PaperToneMode.WARM_SEPIA))) for (scheme in schemes) for (tone in tones) {
+            val at = "$tone, accent ${scheme.primary}"
+            val colors = readerTableColors(scheme, tone)
+            val card = colors.card.compositeOver(readerPaperColors(scheme, tone).first)
+            // A see-through theme grey would be swapped for the theme's own card colour by the kit.
+            assertEquals("solid, $at", 1f, colors.switch.alpha)
+            assertTrue("near the card, $at", contrast(colors.switch, card) < 1.6f)
+            check("other view, $at", colors.otherView, colors.switch)
+            check("shown view, $at", colors.shownView, scheme.primary.copy(alpha = 0.22f).compositeOver(colors.switch))
         }
     }
 
