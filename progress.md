@@ -2400,3 +2400,17 @@ From `UI reworks/` screenshots and the owner's notes. Library voice-picker style
 - Not checked: a real phone, Android 11 to 15 with these fixes, playing a restored memo by ear.
 - `NotesLoadingInstrumentedTest` in its own build (`.notesload.checks`): 5/5. Its 5 failures above come from the shared app id.
 - Sixth mock release: `:app:assembleRelease -x :app:lintVitalRelease` 13 min 39 s: 73.8 MB, 3.2.0 (58), same key as the fifth, without the library updates. Sent to the owner at 13:21. The release file itself was not started anywhere: it is for ARM phones.
+
+### 26 December, later: fixes and library updates in one build (branch `fixes-with-libraries`)
+
+- Asked by the owner: `library-updates` with `data-loss-fixes` merged on top, no conflicts. Neither goes into `reader-redesign` or `main` by this. Pushed to GitHub as its own branch at the owner's wish.
+- Windows, Android Studio1 JBR, Gradle 9.9.4: `:app:testDebugUnitTest` 1,367 tests, 0 failed (22 min 9 s with both test APKs). `:app:assembleRelease` without lint 17 min 48 s: 74.7 MB, 3.2.0 (58), same key. Sent to the owner at 14:32 as the seventh mock release.
+- The phone files themselves were opened for the first time: the Android 16 emulator can run ARM apps. The sixth release imported and opened a book; the seventh was installed over it, the book stayed, two notes left with Back were still there after Vern was ended by force, no crash.
+- Seen on first starts of a new install, twice in three: "Import to Read" from another app led to nothing. The next try worked. Not explained yet; that code is older than these fixes.
+- Sending the same file again to a Vern that was started with it only brings Vern to the front. That is Android's rule for a task, not a fault of Vern.
+- Device suite on the combined build (Android 16 emulator, `.checks`): 120 classes, 374 passed, 33 failed. 28 of these fail without the library updates as well. The other five, looked at one by one:
+  - Three needed the internet, which the emulator had lost. With it back they pass: `ClassicLibraryInstrumentedTest.realCuratedDownload…`, `DurableLookupAcceptanceTest` 3/3, `VocabularyLookupInstrumentedTest` 1/1.
+  - `RsvpAudioTimingUiTest` failed every time, by the test's own fault: turning audio on moves Play up, and with the clock stopped the tap landed where Play had been. With the clock running the speed reader starts its audio. Test corrected on `fixes-with-libraries`: 3/3.
+  - `PageCurlInputInstrumentedTest`, "Fast turn settles on page 4": 3 of 3 failed with the library updates, 6 of 6 without, so not caused by them. Its pass in today's first suite was luck. Cause, from the code: `cornerCurlGestures` drops a swipe that starts while the last page is still landing. Not fixed: for the owner to decide.
+- `DeviceImportFlowTest` was cut off by its 300 s limit in the suite; with more time 19/19.
+- A first round of these repeats does not count: the PC was at 100% CPU with 367 MB of disk left, and Android stopped the test app before it had started.
