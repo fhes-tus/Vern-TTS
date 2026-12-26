@@ -293,6 +293,7 @@ class DeviceImportFlowTest {
         }
         await("batch continues after bundle rejection") { !viewModel.uiState.value.isBatchImporting }
         assertEquals(1, viewModel.uiState.value.batchImportFailed)
+        assertEquals(listOf(bundle.name), viewModel.uiState.value.batchImportFailedNames)
         assertEquals(2, viewModel.uiState.value.batchImportCurrent)
         assertEquals(1, repository.loadDocuments().count { it.title == token })
         assertTrue(ids.all { WorkManager.getInstance(context).getWorkInfoById(it).get()!!.state.isFinished })
@@ -453,6 +454,7 @@ class DeviceImportFlowTest {
         assertEquals(3, viewModel.uiState.value.batchImportTotal)
         assertEquals(3, viewModel.uiState.value.batchImportCurrent)
         assertEquals(1, viewModel.uiState.value.batchImportFailed)
+        assertEquals("The reader is told which file failed", listOf(bad.name), viewModel.uiState.value.batchImportFailedNames)
         assertFalse(viewModel.uiState.value.importInProgress)
         assertNull("Batch must not reopen the browser or reader", viewModel.uiState.value.activeDocument)
         val readings = repository.loadDocuments().filter { it.id in ids.map(UUID::toString) }

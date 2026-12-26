@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { api, call, native } from './api';
-import { importInWorker, extractCoverInWorker } from './import-client';
+import { importInWorker, extractCoverInWorker, isImageImport } from './import-client';
 import { LibraryShelf } from './LibraryShelf';
 import { ReadingLists } from './ReadingLists';
 import { VoiceStudio } from './VoiceStudio';
@@ -36,7 +36,7 @@ import {
 } from './DesktopSettings';
 import { AboutPage } from './AboutPage';
 import { AiHandoff } from './AiHandoff';
-import { StudyHub } from './StudyHub';
+import { StudyHub, type StudyReply } from './StudyHub';
 import { NotesWorkspace } from './NotesWorkspace';
 import { TextEditorDialog } from './TextEditorDialog';
 import { useTheme } from './themes';
@@ -45,6 +45,7 @@ import {
   type Annotation,
   type Book,
   type CardInput,
+  type PersonalNote,
   type Settings,
   type Voice,
   type ActivityTarget,
@@ -166,6 +167,8 @@ export default function App() {
   const [details, setDetails] = useState<Book | null>(null);
   const [addingText, setAddingText] = useState(false);
   const [studySeed, setStudySeed] = useState<CardInput | null>(null);
+  const [studyReply, setStudyReply] = useState<StudyReply | null>(null);
+  const clearStudyReply = useCallback(() => setStudyReply(null), []);
   const [notesEntry, setNotesEntry] = useState<'personal' | 'books'>('personal');
   const [notesEntryVersion, setNotesEntryVersion] = useState(0);
   const [handoffSeed, setHandoffSeed] = useState<(ReaderSelection & { key: string }) | undefined>();
@@ -194,6 +197,10 @@ export default function App() {
   const playbackRun = useRef(0);
   const [audioState, setAudioState] = useState('Ready when you are');
   const [notice, setNotice] = useState('');
+  const [dueReminder, setDueReminder] = useState<PersonalNote | null>(null);
+  const [openNoteId, setOpenNoteId] = useState<string | null>(null);
+  const [notesPulse, setNotesPulse] = useState(0);
+  const firedReminders = useRef<Set<string>>(new Set());
   const [error, setError] = useState('');
   const [ready, setReady] = useState(false);
   const search = useRef<HTMLInputElement>(null);
@@ -208,6 +215,50 @@ export default function App() {
     (reason: unknown) => setError(String(reason).replace(/^Error: /, '')),
     [],
   );
+  useEffect(() => {
+    if (!native || !ready) return;
+    let activeTimer = true;
+    const scanReminders = () => {
+      void api
+        .personalNotes()
+        .then((notes) => {
+          if (!activeTimer) return;
+          const nowMs = Date.now();
+          const due = notes
+            .filter((n) => !n.deletedAt && n.reminderAt != null && n.reminderAt <= nowMs)
+            .sort((a, b) => (a.reminderAt ?? 0) - (b.reminderAt ?? 0));
+          const next = due[0] ?? null;
+          setDueReminder(next);
+          if (next && next.reminderAt) {
+            const key = `${next.id}:${next.reminderAt}`;
+            if (!firedReminders.current.has(key)) {
+              firedReminders.current.add(key);
+              if (typeof Notification !== 'undefined' && Notification.permission === 'granted') {
+                new Notification(next.title || 'Vern note reminder', {
+                  body: next.content.slice(0, 120) || 'Open Vern to view this note.',
+                });
+              }
+            }
+          }
+        })
+        .catch(() => {});
+    };
+    scanReminders();
+    const timer = setInterval(scanReminders, 30_000);
+    return () => {
+      activeTimer = false;
+      clearInterval(timer);
+    };
+  }, [ready, notesPulse]);
+  useEffect(() => {
+    if (!native || !ready || !settings.autoBackupWeekly) return;
+    const runDue = () => {
+      void api.checkAutoBackupDue().catch(() => {});
+    };
+    runDue();
+    const timer = setInterval(runDue, 3_600_000);
+    return () => clearInterval(timer);
+  }, [ready, settings.autoBackupWeekly]);
   const readingTarget = useMemo(
     () => (page === 'reader' && active ? { bookId: active.id, position: active.position } : null),
     [page, active],
@@ -398,7 +449,10 @@ export default function App() {
         Uint8Array.from(file.bytes),
         settingsRef.current.pdfImport,
       );
-      const book = await api.importSource(parsed, file);
+      // OCR'd images become plain-text books; there is no original document to retain.
+      const book = isImageImport(file.name)
+        ? await api.importBook(parsed)
+        : await api.importSource(parsed, file);
       setBooks(await api.books());
       await open(book);
     } catch (e) {
@@ -530,6 +584,9 @@ export default function App() {
           if (run === playbackRun.current)
             setAudioState(state === 'Playing offline' ? 'Previewing voice' : state);
         },
+        undefined,
+        settingsRef.current.pitch,
+        settingsRef.current.kokoroShaping,
       );
     } finally {
       if (run === playbackRun.current) {
@@ -581,6 +638,8 @@ export default function App() {
               );
             }
           },
+          settingsRef.current.pitch,
+          settingsRef.current.kokoroShaping,
         );
         if (run !== playbackRun.current || !finished) return;
         const queue = settingsRef.current.queue;
@@ -1161,6 +1220,56 @@ export default function App() {
             </button>
           </div>
         )}
+        {dueReminder && (
+          <div className="preview-banner" role="status">
+            <span>
+              <strong>Note reminder:</strong> {dueReminder.title || 'Untitled note'}
+            </span>
+            <div className="action-row">
+              <button
+                className="secondary small"
+                onClick={() => {
+                  setOpenNoteId(dueReminder.id);
+                  setNotesEntry('personal');
+                  setNotesEntryVersion((version) => version + 1);
+                  setPage('notes');
+                }}
+              >
+                Open note
+              </button>
+              <button
+                className="secondary small"
+                onClick={() => {
+                  const target = dueReminder;
+                  void api
+                    .updateNoteReminder(target.id, Date.now() + 15 * 60_000)
+                    .then(() => {
+                      setDueReminder(null);
+                      setNotesPulse((p) => p + 1);
+                    })
+                    .catch(fail);
+                }}
+              >
+                Snooze 15m
+              </button>
+              <button
+                className="text-button"
+                onClick={() => {
+                  const target = dueReminder;
+                  void api
+                    .updateNoteReminder(target.id, null)
+                    .then(() => {
+                      setDueReminder(null);
+                      setNotesPulse((p) => p + 1);
+                    })
+                    .catch(fail);
+                }}
+              >
+                Dismiss
+              </button>
+            </div>
+          </div>
+        )}
         <main>
           <WorkspaceScreen page="home" current={page} visited={visited}>
             <HomePage
@@ -1248,6 +1357,9 @@ export default function App() {
               onPreferences={() => setPage('settings-notes')}
               initialView={notesEntry}
               entryVersion={notesEntryVersion}
+              openNoteId={openNoteId}
+              onNoteOpened={() => setOpenNoteId(null)}
+              onNotesChanged={() => setNotesPulse((p) => p + 1)}
               books={books}
               onOpen={(book, passage) => void open(book, passage)}
               onError={fail}
@@ -1390,6 +1502,8 @@ export default function App() {
               books={books}
               seed={studySeed}
               onSeedUsed={() => setStudySeed(null)}
+              reply={studyReply}
+              onReplyUsed={clearStudyReply}
               onOpen={(book, passage) => void open(book, passage)}
               onError={fail}
               onTools={() => setPage('tools')}
@@ -1638,6 +1752,16 @@ export default function App() {
               loading={!ready}
               selected={settings.voice}
               previewing={previewVoice}
+              pitch={settings.pitch}
+              kokoroShaping={settings.kokoroShaping}
+              onPitch={async (pitch) => {
+                await stop();
+                await preferences({ pitch });
+              }}
+              onKokoroShaping={async (kokoroShaping) => {
+                await stop();
+                await preferences({ kokoroShaping });
+              }}
               onStop={stop}
               onPreview={preview}
               onSelect={async (voice) => {
@@ -1698,6 +1822,8 @@ export default function App() {
                   <h2>Sync & backup center</h2>
                   <TransferPanel
                     books={books}
+                    autoBackupWeekly={settings.autoBackupWeekly}
+                    onToggleAutoBackup={(enabled) => preferences({ autoBackupWeekly: enabled })}
                     beforeAction={beforeTransfer}
                     onRestored={restoredLibrary}
                   />
@@ -1715,6 +1841,11 @@ export default function App() {
               active={active}
               onError={fail}
               onStudy={() => setPage('study')}
+              onReview={(reply) => {
+                setStudyReply(reply);
+                setPage('study');
+              }}
+              onSettings={() => setPage('settings-ai')}
             />
           </section>
         </main>
@@ -1813,6 +1944,23 @@ export default function App() {
                   {[0.5, 0.75, 1, 1.25, 1.5, 1.75, 2].map((rate) => (
                     <option key={rate} value={rate}>
                       {rate}×
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <label>
+                <span className="sr-only">Speech pitch</span>
+                <select
+                  aria-label="Speech pitch"
+                  value={Number(settings.pitch.toFixed(2))}
+                  onChange={(e) => {
+                    void stop();
+                    void preferences({ pitch: Number(e.target.value) });
+                  }}
+                >
+                  {[0.7, 0.8, 0.9, 1, 1.1, 1.2, 1.3, 1.4].map((p) => (
+                    <option key={p} value={p}>
+                      Pitch {p.toFixed(1)}×
                     </option>
                   ))}
                 </select>

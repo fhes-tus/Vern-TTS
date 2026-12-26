@@ -2361,3 +2361,42 @@ From `UI reworks/` screenshots and the owner's notes. Library voice-picker style
 - Windows, Android Studio1 JBR: `:app:testDebugUnitTest` 1,364 tests, 0 failed (2 min 56 s). `node --test` in `tools/original-view` 26/26. `:app:assembleDebug :app:assembleDebugAndroidTest -PdebugApplicationIdSuffix=.checks` passes.
 - `:app:assembleRelease` without lint (15 min 36 s): 73.8 MB, 3.2.0 (58), usual key, without the library updates. Sent to the owner. The release file itself was not started anywhere: it is for ARM phones, the emulator is x86.
 - Not checked: anything on a phone; two-finger pinch by hand; TalkBack; right-to-left; the PDF viewer opened from another app; speed on a real phone.
+
+### 25 December, fifth mock release: flickering of the original view
+
+- Fault reported by the owner: with Liquid Glass the original view flickered while the bars were shown. For its blur every glass button drew the page behind it once more, and real pages have a live WebView in them. Over real pages the bars and sheets now use the clear glass of the PDF viewer (`ActualDocumentView.kt`). With glass turned off the owner saw no flickering, which fits the cause.
+- Windows, Android Studio1 JBR: `:app:testDebugUnitTest` 1,364 tests, 0 failed (5 min 27 s). `:app:assembleRelease` without lint 13 min 30 s: 73.8 MB, 3.2.0 (58), usual key. Sent to the owner.
+- Not checked: the fix on a screen. The emulator checks earlier that day used the Neumorphic pack, which is why the fault was not seen there. There is no automatic test for it.
+
+### 25 December: audit of the whole Android app, on Android 11 and 16 emulators (report only, nothing fixed)
+
+- Asked by the owner: five auditors each read one part of the app and tried their most serious findings in the running app. 158 findings: 6 critical, 25 high, 62 medium, 65 low. 71 were seen or tested, 11 are only suspected, the others are proven by reading the code. The report and the evidence are in `.artifacts/audit-2026-12-25/` (not in Git). The fixes wait for the owner's plan.
+- Critical: deleting a book deletes its bookmarks and sentence notes; voice memos of Booknotes are in no backup; a note with two or more memos loses them in a backup; "Select all" with over a thousand files closes the app; a 48 MP photo in a note closes the app; editing a very long chapter closes the app.
+- Windows, Android Studio1 JBR: `:app:testDebugUnitTest` 1,364 tests, 0 failed; on `library-updates` 1,366 tests, 0 failed.
+- Device tests, Android 16 emulator, `.checks` build: 119 of 126 classes run; the other 7 need voice files or large downloads. The classes that need their own build ran again in `.notesload.checks` and `.dictionarychecks`. Together: 377 passed, 31 failed, 21 skipped. Of the 31: 6 real faults, 11 tests that are out of date, 5 set-up of the test or the emulator, 9 not settled. `OfflineDictionaryRenderTest` is one of the 9: the emulator was too slow for the start of that build.
+- Library updates: `library-updates` was put on top of 46bde09, `:app:assembleRelease` passes, sent to the owner at 16:32. On an Android 11 emulator it was installed over the fifth mock release: books and reading place stayed, reading aloud, import and pages work, no crash. PDF search and text selection do nothing on Android 11; they need Android 15, or a newer system part. By the code of the PDF library it is the same without the updates; that was not tried on Android 11.
+- The debug build froze a few times on Home while the emulator was overloaded; the release did not.
+- Not checked: a real phone, Android 12 to 15, Vern's own voices, paid AI and cloud voices, screen readers by hand.
+
+### 26 December: ten fixes for lost work and crashes (branch `data-loss-fixes`, not merged)
+
+- Asked by the owner after the audit of 25 December. The branch waits for the owner's word on the library build of 3.2.0 before it is merged. "Ocean of PDF" and the sample book were left alone.
+- Fixed:
+  1. Bookmarks and sentence notes of a deleted book stay, are listed under Notes > Highlights and Study, and go into a backup. Tapping the deleted book there says that it was deleted instead of opening an empty page.
+  2. Every voice memo of a note is in the backup, not only a single one.
+  3. Voice memos of Booknotes are in the backup (`documentNoteAudio`). A backup without that part leaves the memos on the phone alone.
+  4. Photos in notes are loaded no larger than needed (2048 in the note, 4096 full screen), away from the main thread.
+  5. Back in a sentence note and in Booknotes keeps the text and a running recording.
+  6. Scrolling layout: only the reader's own scroll moves the place. Also found: closing a text selection scrolled the page to the start of that text. Android takes the two ends of a selection away one by one, and `ReaderSelectableText` took the first for a drag.
+  7. "Remove from Continue reading" during playback no longer puts the place back to the start.
+  8. A very long chapter can be edited and saved: its text is kept from autofill and from the saved screen state, both of which have a limit of about 1 MB.
+  9. The same for the list of selected files in the file browser.
+  10. A batch import goes on when Android refuses its foreground notification, and files that failed are named in a dialog, also after Vern was closed.
+- New tests: `VoiceMemoBackupTest` (3, PC) and `DataLossFixesInstrumentedTest` (11, device); `DeviceImportFlowTest` also checks the names of failed files.
+- Windows, Android Studio1 JBR: `:app:testDebugUnitTest` 1,367 tests, 0 failed. `:app:assembleDebug :app:assembleDebugAndroidTest -PdebugApplicationIdSuffix=.checks` passes.
+- Device tests, Android 16 emulator, `.checks` build: 120 of 127 classes run, 383 passed, 28 failed. Every class that failed also failed on 25 December, none with more failures than then. The other 7 classes need voice files or large downloads.
+- By hand on the same emulator: a deleted book with a note, a memo and a bookmark; a sentence note with text and a recording kept on Back; a 48-megapixel photo in a new and an old note; Scrolling: middle of a book, three selections, restart, same place; removal from Continue reading during playback; a chapter of 416,000 characters edited and saved twice; 1,612 files selected, Home and back; 9 PDFs and Home at once: 8 arrived, the broken one was named, also after a restart.
+- Seen once and not explained: on an emulator whose System UI had frozen, a book sent to Vern from outside was ignored until Vern was restarted. It did not happen again; that code was not changed.
+- Not checked: a real phone, Android 11 to 15 with these fixes, playing a restored memo by ear.
+- `NotesLoadingInstrumentedTest` in its own build (`.notesload.checks`): 5/5. Its 5 failures above come from the shared app id.
+- Sixth mock release: `:app:assembleRelease -x :app:lintVitalRelease` 13 min 39 s: 73.8 MB, 3.2.0 (58), same key as the fifth, without the library updates. Sent to the owner at 13:21. The release file itself was not started anywhere: it is for ARM phones.

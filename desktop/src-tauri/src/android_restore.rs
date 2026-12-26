@@ -256,9 +256,6 @@ impl Conversion {
                 }
             }
             notes.push(convert_note(row)?);
-            if uint(row, "reminderAt", 0)? > 0 {
-                warnings.push("Note reminder times are retained; desktop reminder notifications are still pending.".into());
-            }
             // Resolve only manifest references. Never open an Android filesystem path.
             let references = note_references(row);
             for manifest in rows(root, "noteMedia") {
@@ -539,6 +536,7 @@ fn convert_note(row: &Value) -> Result<Value> {
     }
     let updated = uint(row, "updatedAt", 0)?;
     let deleted = uint(row, "deletedAt", 0)?;
+    let reminder = uint(row, "reminderAt", 0)?;
     let color = match text(row, "color") {
         "" => "paper",
         "green" => "sage",
@@ -548,7 +546,7 @@ fn convert_note(row: &Value) -> Result<Value> {
         _ => "paper",
     };
     Ok(
-        json!({"id":stable_id("note",id),"title":text(row,"title"),"content":text(row,"content"),"color":color,"pinned":flag(row,"pinned"),"isChecklist":flag(row,"isChecklist"),"labelIds":labels.iter().map(|id|stable_id("notebook",id)).collect::<Vec<_>>(),"createdAt":uint(row,"createdAt",updated)?,"updatedAt":updated,"deletedAt":if deleted==0 {None} else {Some(deleted)}}),
+        json!({"id":stable_id("note",id),"title":text(row,"title"),"content":text(row,"content"),"color":color,"pinned":flag(row,"pinned"),"isChecklist":flag(row,"isChecklist"),"labelIds":labels.iter().map(|id|stable_id("notebook",id)).collect::<Vec<_>>(),"reminderAt":if reminder==0 {None} else {Some(reminder)},"createdAt":uint(row,"createdAt",updated)?,"updatedAt":updated,"deletedAt":if deleted==0 {None} else {Some(deleted)}}),
     )
 }
 fn rows_strings(row: &Value, key: &str) -> Vec<String> {
@@ -708,6 +706,14 @@ mod tests {
         assert!(voice.starts_with("android_"));
         assert!(crate::voices::descriptor(&voice).is_err());
         let note_id = stable_id("note", "note-a");
+        assert_eq!(
+            db.notes()
+                .unwrap()
+                .into_iter()
+                .find(|n| n.id == note_id)
+                .and_then(|n| n.reminder_at),
+            Some(30)
+        );
         assert_eq!(
             db.note_media_bytes(&db.note_media(&note_id).unwrap()[0].id)
                 .unwrap(),

@@ -66,6 +66,7 @@ class DocumentImportWorker(
                 // Complete the batch item so later files still run, while retaining the import error.
                 return Result.success(workDataOf(
                     "error" to (outcome.output.getString("error") ?: "Import failed"),
+                    "name" to inputData.getString("uri")?.let { getDisplayName(applicationContext, Uri.parse(it)).take(200) },
                     "partialDocumentId" to outcome.output.getString("partialDocumentId")
                 ))
             }
@@ -147,7 +148,14 @@ class DocumentImportWorker(
         } else {
             ForegroundInfo(notificationId, notification)
         }
-        setForeground(foregroundInfo)
+        try {
+            setForeground(foregroundInfo)
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (error: IllegalStateException) {
+            // Android 12 and later refuse this once Vern is in the background. The import still runs as ordinary work.
+            Log.w("DocumentImportWorker", "Importing without a foreground notification", error)
+        }
 
         return try {
             val pdfStartPage = inputData.getInt("pdf_startPage", -1).let { if (it == -1) null else it }

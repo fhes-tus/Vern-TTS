@@ -10,6 +10,10 @@ type Props = {
   loading: boolean;
   selected: string;
   previewing: string;
+  pitch?: number;
+  kokoroShaping?: boolean;
+  onPitch?: (pitch: number) => Promise<void>;
+  onKokoroShaping?: (enabled: boolean) => Promise<void>;
   onSelect: (id: string) => Promise<void>;
   onPreview: (id: string, text: string) => Promise<void>;
   onStop: () => Promise<void>;
@@ -77,7 +81,44 @@ export function VoiceStudio(props: Props) {
           value={sample}
           onChange={(event) => setSample(event.target.value)}
         />
-        <span>Preview uses the current narration speed.</span>
+        <span>Preview uses the current narration speed, pitch, and Studio tone shaping.</span>
+        {(props.onPitch || props.onKokoroShaping) && (
+          <div className="workspace-filters">
+            {props.onPitch && (
+              <label>
+                Pitch ({(props.pitch ?? 1).toFixed(2)}×)
+                <input
+                  type="range"
+                  aria-label="Speech pitch"
+                  min={0.7}
+                  max={1.4}
+                  step={0.05}
+                  value={props.pitch ?? 1}
+                  onChange={(e) => void act(() => props.onPitch!(Number(e.target.value)))}
+                />
+              </label>
+            )}
+            {props.onPitch && (props.pitch ?? 1) !== 1 && (
+              <button
+                type="button"
+                className="secondary small"
+                onClick={() => void act(() => props.onPitch!(1.0))}
+              >
+                Reset pitch
+              </button>
+            )}
+            {props.onKokoroShaping && (
+              <label className="note-check">
+                <input
+                  type="checkbox"
+                  checked={props.kokoroShaping ?? true}
+                  onChange={(e) => void act(() => props.onKokoroShaping!(e.target.checked))}
+                />
+                Studio tone shaping (Kokoro DSP)
+              </label>
+            )}
+          </div>
+        )}
       </div>
       <div className="voice-browser-tools">
         <div className="tabs" aria-label="Voice source">

@@ -10,8 +10,6 @@ import com.veritas.reader.ui.NotesPaperTemplate
 
 import android.content.Context
 import android.content.Intent
-import android.graphics.Bitmap
-import android.graphics.BitmapFactory
 import android.net.Uri
 import android.webkit.MimeTypeMap
 import android.widget.Toast
@@ -92,10 +90,8 @@ internal fun NoteImageViewerDialog(
     onShare: (String) -> Unit,
     onDismiss: () -> Unit
 ) {
-    val context = LocalContext.current
-    val bitmap = remember(path) {
-        loadNoteBitmap(context, path)
-    }
+    val image = rememberNoteImage(path, 4096)
+    val bitmap = image?.getOrNull()
     var scale by remember { mutableFloatStateOf(1f) }
     var offsetX by remember { mutableFloatStateOf(0f) }
     var offsetY by remember { mutableFloatStateOf(0f) }
@@ -136,7 +132,7 @@ internal fun NoteImageViewerDialog(
                             translationY = offsetY
                         )
                 )
-            } else {
+            } else if (image != null) {
                 Text(
                     menuString(R.string.ui_cannot_load_image),
                     color = Color.White,
@@ -477,30 +473,6 @@ object RichTextFormatter {
             it.replaceFirst(Regex("^#{1,3} "), "").replaceFirst(Regex("^> "), "")
         }
         return out
-    }
-}
-
-fun loadNoteBitmap(context: Context, pathOrUri: String): Bitmap? {
-    if (pathOrUri.isBlank()) return null
-    return try {
-        if (pathOrUri.startsWith("content://") || pathOrUri.startsWith("file://")) {
-            val uri = Uri.parse(pathOrUri)
-            context.contentResolver.openInputStream(uri)?.use { stream ->
-                BitmapFactory.decodeStream(stream)
-            }
-        } else {
-            val file = File(pathOrUri)
-            if (file.exists()) {
-                BitmapFactory.decodeFile(file.absolutePath)
-            } else {
-                val uri = Uri.parse(pathOrUri)
-                context.contentResolver.openInputStream(uri)?.use { stream ->
-                    BitmapFactory.decodeStream(stream)
-                }
-            }
-        }
-    } catch (e: Exception) {
-        null
     }
 }
 

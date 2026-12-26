@@ -29,6 +29,7 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
@@ -69,6 +70,7 @@ internal fun SentenceNoteDialog(
         audioMemos = audioMemos.map { (path, previous) -> path to
             (durationReader.read(path)?.div(1000)?.toInt() ?: previous) }
     }
+    val original = rememberSaveable(document.id, indexes) { arrayListOf(noteDraft, audioPath.orEmpty()) }
     val isExistingNote = remember(document.id, indexes) { noteDraft.isNotBlank() || !audioPath.isNullOrBlank() }
     var confirmDelete by remember { mutableStateOf(false) }
     val recordingState by VoiceNoteRecorder.recordingState.collectAsState()
@@ -84,12 +86,17 @@ internal fun SentenceNoteDialog(
         contract = ActivityResultContracts.RequestPermission()
     ) { granted -> if (granted) startRecording() }
 
+    /** Leaving keeps the text and a running recording. A note emptied by hand stays as it was: Delete removes it. */
+    fun keepAndClose() {
+        VoiceNoteRecorder.stopRecording()?.let { updateMemos(audioMemos + it) }
+        VoiceNoteRecorder.stopAll()
+        val changed = noteDraft != original[0] || audioMemos.joinToString("||") { it.first } != original[1]
+        if (changed && (noteDraft.isNotBlank() || audioMemos.isNotEmpty())) onSave() else onDismiss()
+    }
+
     FullScreenSettingsScaffold(
         title = menuString(R.string.ui_sentence_note),
-        onBack = {
-            VoiceNoteRecorder.stopAll()
-            onDismiss()
-        },
+        onBack = ::keepAndClose,
         scrollable = false,
         modifier = Modifier.testTag("sentence-note-screen")
     ) {

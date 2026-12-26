@@ -66,10 +66,10 @@ private fun DocumentRepository.buildBackupSnapshot(
     root.put("readingHistory", readingHistoryArray)
 
     val annotationArray = JSONArray()
-    loadAllAnnotations().forEach { annotationArray.put(it.toJson()) }
+    val documentIds = documents.mapTo(mutableSetOf()) { it.id }
+    loadAllAnnotations().forEach { annotationArray.put(it.toJson().put("sourceDeleted", it.documentId !in documentIds)) }
     root.put("annotations", annotationArray)
 
-    val documentIds = documents.mapTo(mutableSetOf()) { it.id }
     val documentNotesArray = JSONArray()
     loadDocumentNotes().forEach { (documentId, note) ->
         documentNotesArray.put(
@@ -80,6 +80,12 @@ private fun DocumentRepository.buildBackupSnapshot(
         )
     }
     root.put("documentNotes", documentNotesArray)
+    root.put("documentNoteAudio", JSONArray().apply {
+        loadAllDocumentNoteAudio().forEach { (documentId, memos) ->
+            put(JSONObject().put("documentId", documentId).put("sourceDeleted", documentId !in documentIds)
+                .put("memos", JSONArray().apply { memos.forEach { (path, seconds) -> put(JSONObject().put("path", path).put("seconds", seconds)) } }))
+        }
+    })
 
     val pronunciationArray = JSONArray()
     loadPronunciationRules().forEach { pronunciationArray.put(it.toJson()) }
@@ -180,7 +186,9 @@ fun DocumentRepository.estimateFullBackupBytes(): Long {
 private fun DocumentRepository.backedUpNoteMedia(): List<Pair<String, File>> {
     val directories = listOf("notes_media", "voice_notes").map { File(appContext.filesDir, it).canonicalFile }
     val noteVersions = (loadGeneralNotes() + loadTrashedGeneralNotes()).distinctBy { it.id } + loadAllNoteRevisions().map { it.snapshot }
-    val paths = noteVersions.flatMap { com.veritas.reader.ui.screens.NoteSharing.blocks(it).mapNotNull(com.veritas.reader.ui.screens.NoteSharing::path) } + loadAllAnnotations().mapNotNull { it.audioPath } + loadAllQuizzes().flatMap { it.questions }.flatMap { it.attachments }.mapNotNull { it.resolve(appContext)?.path }
+    val paths = noteVersions.flatMap { com.veritas.reader.ui.screens.NoteSharing.blocks(it).mapNotNull(com.veritas.reader.ui.screens.NoteSharing::path) } +
+        loadAllAnnotations().flatMap { it.audioPaths } + loadAllDocumentNoteAudio().values.flatten().map { it.first } +
+        loadAllQuizzes().flatMap { it.questions }.flatMap { it.attachments }.mapNotNull { it.resolve(appContext)?.path }
     return paths.distinct()
         .mapNotNull { path ->
             val file = runCatching { File(path).canonicalFile }.getOrNull() ?: return@mapNotNull null
@@ -222,10 +230,13 @@ fun DocumentRepository.writeFullBackupZip(output: OutputStream) {
     try {
         val manifest = JSONArray()
         val attachmentAssets = assets.takeLast(noteMedia.size)
+        val usedIds = mutableSetOf<String>()
         noteMedia.zip(attachmentAssets).forEach { (reference, asset) ->
             val (path, file) = reference
             manifest.put(JSONObject().put("version", 1)
-                .put("id", identities[file.canonicalPath] ?: managedAttachment(appContext, path, AttachmentKind.FILE, "archive").id)
+                // A note keeps its attachment id when its first memo is replaced, so two files can claim one id.
+                .put("id", (identities[file.canonicalPath] ?: managedAttachment(appContext, path, AttachmentKind.FILE, "archive").id)
+                    .takeIf(usedIds::add) ?: UUID.randomUUID().toString().also(usedIds::add))
                 .put("path", path).put("fileName", asset.name.substringAfter('/'))
                 .put("size", asset.size).put("sha256", mediaSha256(file)))
         }
@@ -246,6 +257,25 @@ fun DocumentRepository.writeFullBackupZip(output: OutputStream) {
         }
     } finally {
         noteMedia.forEach { ManagedMediaLeases.release(it.second.canonicalPath) }
+    }
+}
+
+/** Points the voice memos of sentence notes and Booknotes at their restored files. */
+internal fun rebaseVoiceMemos(root: JSONObject, pathMap: Map<String, String>) {
+    root.optJSONArray("annotations")?.let { annotations ->
+        for (i in 0 until annotations.length()) {
+            val annotation = annotations.optJSONObject(i) ?: continue
+            if (annotation.isNull("audioPath")) continue
+            annotation.put("audioPath", annotation.optString("audioPath").split("||").joinToString("||") { pathMap[it.trim()] ?: it })
+        }
+    }
+    root.optJSONArray("documentNoteAudio")?.let { books ->
+        for (i in 0 until books.length()) {
+            val memos = books.optJSONObject(i)?.optJSONArray("memos") ?: continue
+            for (j in 0 until memos.length()) memos.optJSONObject(j)?.let { memo ->
+                pathMap[memo.optString("path")]?.let { memo.put("path", it) }
+            }
+        }
     }
 }
 
@@ -343,12 +373,7 @@ internal fun DocumentRepository.restoreFullBackupZip(
                 pathMap[media.getString("path")] = target.absolutePath
             }
         }
-        root.optJSONArray("annotations")?.let { annotations ->
-            for (i in 0 until annotations.length()) {
-                val annotation = annotations.optJSONObject(i) ?: continue
-                pathMap[annotation.optString("audioPath")]?.let { annotation.put("audioPath", it) }
-            }
-        }
+        rebaseVoiceMemos(root, pathMap)
         root.optJSONArray("generalNotes")?.let { notes ->
             for (i in 0 until notes.length()) {
                 val note = notes.getJSONObject(i)
@@ -557,12 +582,18 @@ private fun DocumentRepository.applyBackupJsonWithMap(
     files.publish()
     saveDocuments(finalDocuments)
 
+    val restoredDocumentIds = finalDocuments.mapTo(mutableSetOf()) { it.id }
+    /** The book an item belongs to now. One of a book deleted before the backup keeps its old id. */
+    fun ownerOf(item: JSONObject): String? = item.optString("documentId").let { id ->
+        idMap[id] ?: id.takeIf { it.isNotBlank() && it !in restoredDocumentIds && item.optBoolean("sourceDeleted") }
+    }
+
     val importedAnnotations = mutableListOf<ReaderAnnotation>()
     root.optJSONArray("annotations")?.let { array ->
         for (i in 0 until array.length()) {
             val obj = array.optJSONObject(i) ?: continue
             val annotation = ReaderAnnotation.fromJson(obj) ?: continue
-            val mappedId = idMap[annotation.documentId] ?: continue
+            val mappedId = ownerOf(obj) ?: continue
             importedAnnotations.add(annotation.copy(documentId = mappedId))
         }
     }
@@ -573,15 +604,11 @@ private fun DocumentRepository.applyBackupJsonWithMap(
     }.distinctBy { it.stableKey }
     saveAllAnnotations(finalAnnotations)
 
-    val restoredDocumentIds = finalDocuments.mapTo(mutableSetOf()) { it.id }
     val importedDocumentNotes = mutableMapOf<String, String>()
     root.optJSONArray("documentNotes")?.let { array ->
         for (i in 0 until array.length()) {
             val obj = array.optJSONObject(i) ?: continue
-            val originalId = obj.optString("documentId")
-            val mappedId = idMap[originalId] ?: originalId.takeIf {
-                it.isNotBlank() && it !in restoredDocumentIds && obj.optBoolean("sourceDeleted")
-            } ?: continue
+            val mappedId = ownerOf(obj) ?: continue
             val note = obj.optString("note").trim()
             if (note.isNotBlank()) importedDocumentNotes[mappedId] = note
         }
@@ -592,6 +619,19 @@ private fun DocumentRepository.applyBackupJsonWithMap(
         importedDocumentNotes + loadDocumentNotes()
     }
     saveDocumentNotes(finalDocumentNotes)
+
+    // Backups made before 26 December 2026 have no Booknotes memos, so the ones on the phone stay.
+    root.optJSONArray("documentNoteAudio")?.let { array ->
+        if (replaceExisting) loadAllDocumentNoteAudio().keys.forEach { saveDocumentNoteAudio(it, emptyList()) }
+        for (i in 0 until array.length()) {
+            val obj = array.optJSONObject(i) ?: continue
+            val mappedId = ownerOf(obj) ?: continue
+            val memos = obj.optJSONArray("memos") ?: continue
+            val playable = (0 until memos.length()).mapNotNull { memos.optJSONObject(it) }
+                .map { it.optString("path") to it.optInt("seconds") }.filter { File(it.first).isFile }
+            if (playable.isNotEmpty() && loadDocumentNoteAudio(mappedId).isEmpty()) saveDocumentNoteAudio(mappedId, playable)
+        }
+    }
 
     val importedQueue = mutableListOf<QueueEntry>()
     root.optJSONArray("queue")?.let { array ->

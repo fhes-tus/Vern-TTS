@@ -35,7 +35,7 @@ import kotlinx.coroutines.async
  */
 @Composable
 internal fun NotesHighlights(
-    documents: List<SavedDocument>, annotations: List<ReaderAnnotation>, query: String,
+    documents: List<SavedDocument>, documentTitles: Map<String, String>, annotations: List<ReaderAnnotation>, query: String,
     onOpenAt: (SavedDocument, Int) -> Unit, onDelete: (Set<String>) -> Unit
 ) {
     val context = LocalContext.current.applicationContext
@@ -43,9 +43,10 @@ internal fun NotesHighlights(
     val scope = rememberCoroutineScope()
     val sentenceCache = remember(documents, annotations) { mutableMapOf<String, Deferred<Map<Int, ReaderSentence>>>() }
     val selectedIndexes = remember(annotations) { annotations.groupBy { it.documentId }.mapValues { (_, values) -> values.map { it.chunkIndex }.toSet() } }
-    val books = remember(documents, annotations, query) {
+    val books = remember(documents, documentTitles, annotations, query) {
         val byDocument = annotations.groupBy { it.documentId }
-        documents.map { doc ->
+        val deleted = (byDocument.keys - documents.map { it.id }.toSet()).map { missingBook(it, documentTitles[it]) }
+        (documents + deleted).map { doc ->
             doc to groupNotes(doc, byDocument[doc.id].orEmpty())
                 .filter { query.isBlank() || doc.title.contains(query.trim(), true) || it.noteText.contains(query.trim(), true) }
         }.filter { (_, passages) -> passages.isNotEmpty() }

@@ -1,4 +1,4 @@
-# What to approve before we build
+  # What to approve before we build
 
 24 December 2026. This page is all you need to read. The step-by-step plans behind it are for the building.
 

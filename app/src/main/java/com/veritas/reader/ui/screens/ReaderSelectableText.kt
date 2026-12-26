@@ -53,7 +53,8 @@ internal class ReaderSelectableText(context: Context) : TextView(context) {
     override fun onSelectionChanged(selStart: Int, selEnd: Int) {
         super.onSelectionChanged(selStart, selEnd)
         // Only a selection that was already open and moved one end is a drag; a new one, or Select all, is not.
-        if (lastStart != lastEnd && selStart != selEnd) {
+        // Android takes the two ends of a closing selection away one by one: -1 is an end already gone.
+        if (lastStart != lastEnd && selStart != selEnd && selStart >= 0 && selEnd >= 0) {
             if (selStart == lastStart && selEnd != lastEnd) onSelectionMoved?.invoke(selEnd)
             else if (selEnd == lastEnd && selStart != lastStart) onSelectionMoved?.invoke(selStart)
         }

@@ -184,6 +184,10 @@ fun DocumentRepository.loadDocumentNoteAudio(documentId: String): List<Pair<Stri
     }
 }
 
+internal fun DocumentRepository.loadAllDocumentNoteAudio(): Map<String, List<Pair<String, Int>>> =
+    prefs.all.keys.filter { it.startsWith("doc_note_audio_") }.map { it.removePrefix("doc_note_audio_") }
+        .associateWith(::loadDocumentNoteAudio).filterValues { it.isNotEmpty() }
+
 fun DocumentRepository.saveDocumentNoteAudio(documentId: String, memos: List<Pair<String, Int>>) {
     if (documentId.isBlank()) return
     if (memos.isEmpty()) {
@@ -509,7 +513,6 @@ fun DocumentRepository.restoreNoteRevision(revision: NoteRevision): List<General
 }
 
 fun DocumentRepository.loadAllAnnotations(): List<ReaderAnnotation> = synchronized(DocumentRepository.LIBRARY_WRITE_LOCK) {
-    val existingIds = loadDocuments().map { it.id }.toSet()
     val dbList = runCatching { dbHelper.getAllAnnotations() }.getOrDefault(emptyList())
     val sourceList = if (dbList.isEmpty()) {
         val fallback = loadAllAnnotationsFromPrefsRaw()
@@ -533,7 +536,8 @@ fun DocumentRepository.loadAllAnnotations(): List<ReaderAnnotation> = synchroniz
         } else {
             source
         }
-        if (annotation.documentId in existingIds && annotation.chunkIndex >= 0 && seen.add(annotation.stableKey)) {
+        // Marks of a deleted book stay: only the reader removes them.
+        if (annotation.chunkIndex >= 0 && seen.add(annotation.stableKey)) {
             annotations.add(annotation.withManagedAudio(appContext))
         }
     }
