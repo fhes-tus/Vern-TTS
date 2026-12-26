@@ -455,6 +455,10 @@ data class ReaderAnnotation(
     val stableKey: String
         get() = "$documentId:$chunkIndex:${type.name}"
 
+    /** Every voice memo of the note: several are stored in [audioPath] as "a||b". */
+    val audioPaths: List<String>
+        get() = audioPath.orEmpty().split("||").map(String::trim).filter(String::isNotEmpty)
+
     fun toJson(): JSONObject = JSONObject()
         .put("documentId", documentId)
         .put("chunkIndex", chunkIndex)

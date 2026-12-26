@@ -619,6 +619,11 @@ class ReaderViewModel(application: Application) : AndroidViewModel(application) 
     }
 
     fun openSavedDocument(metadata: SavedDocument, startIndex: Int? = null) {
+        // Kept notes and history of a deleted book stand in for it without a text file (missingBook).
+        if (metadata.fileName.isEmpty()) {
+            _uiState.update { it.copy(importMessage = com.veritas.reader.AppText.get(getApplication(), com.veritas.reader.R.string.deleted_book_not_open)) }
+            return
+        }
         if (autoOpenImportId?.toString() != metadata.id) {
             autoOpenImportId = null
             _uiState.update { it.copy(importAwaitingReadyPages = false) }

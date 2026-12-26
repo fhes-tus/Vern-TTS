@@ -18,6 +18,8 @@
     <string name="import_without_text">"No se encontró texto en %1$s. Puedes verlo en Vista original, pero Vern no puede leerlo en voz alta."</string>
     <string name="import_pictures_skipped">"Se añadió %1$s. Imágenes que no se pudieron leer: %2$d."</string>
     <string name="import_batch_without_text">"Archivos sin texto: %1$d."</string>
+    <string name="import_batch_failed_title">"Estos archivos no se añadieron"</string>
+    <string name="deleted_book_not_open">"Este libro se eliminó. Sus notas y marcadores se conservan."</string>
     <string name="import_pages_from_pictures">"Se añadió %1$s. Páginas leídas de imágenes: %2$d."</string>
     <string name="import_pictures_without_text">"No se encontró texto en las imágenes de estas páginas: %1$s."</string>
     <string name="import_reading_pictures">"Leyendo el texto de las imágenes: %1$d de %2$d"</string>

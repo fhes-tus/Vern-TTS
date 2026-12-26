@@ -18,6 +18,8 @@
     <string name="import_without_text">"在“%1$s”中未找到文字。你可以在原始视图中查看，但 Vern 无法朗读。"</string>
     <string name="import_pictures_skipped">"已添加“%1$s”。无法读取的图片数：%2$d。"</string>
     <string name="import_batch_without_text">"没有文字的文件数：%1$d。"</string>
+    <string name="import_batch_failed_title">"这些文件未能添加"</string>
+    <string name="deleted_book_not_open">"这本书已删除。其笔记和书签仍保留。"</string>
     <string name="import_pages_from_pictures">"已添加“%1$s”。从图片中读取的页数：%2$d。"</string>
     <string name="import_pictures_without_text">"以下页面的图片中未找到文字：%1$s。"</string>
     <string name="import_reading_pictures">"正在读取图片中的文字：%1$d/%2$d"</string>

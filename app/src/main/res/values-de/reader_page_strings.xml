@@ -18,6 +18,8 @@
     <string name="import_without_text">"In %1$s wurde kein Text gefunden. Du kannst es unter „Ursprüngliche Ansicht“ ansehen, aber Vern kann es nicht vorlesen."</string>
     <string name="import_pictures_skipped">"%1$s wurde hinzugefügt. Nicht lesbare Bilder: %2$d."</string>
     <string name="import_batch_without_text">"Dateien ohne Text: %1$d."</string>
+    <string name="import_batch_failed_title">"Diese Dateien wurden nicht hinzugefügt"</string>
+    <string name="deleted_book_not_open">"Dieses Buch wurde gelöscht. Seine Notizen und Lesezeichen bleiben erhalten."</string>
     <string name="import_pages_from_pictures">"%1$s wurde hinzugefügt. Aus Bildern gelesene Seiten: %2$d."</string>
     <string name="import_pictures_without_text">"Auf den Bildern dieser Seiten wurde kein Text gefunden: %1$s."</string>
     <string name="import_reading_pictures">"Text auf Bildern wird gelesen: %1$d von %2$d"</string>

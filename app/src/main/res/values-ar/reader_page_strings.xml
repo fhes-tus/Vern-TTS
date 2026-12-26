@@ -18,6 +18,8 @@
     <string name="import_without_text">"لم يُعثر على نص في %1$s. يمكنك مشاهدته في العرض الأصلي، لكن Vern لا يستطيع قراءته بصوت عالٍ."</string>
     <string name="import_pictures_skipped">"تمت إضافة %1$s. عدد الصور التي تعذرت قراءتها: %2$d."</string>
     <string name="import_batch_without_text">"ملفات بلا نص: %1$d."</string>
+    <string name="import_batch_failed_title">"لم تتم إضافة هذه الملفات"</string>
+    <string name="deleted_book_not_open">"تم حذف هذا الكتاب. تم الاحتفاظ بملاحظاته وإشاراته المرجعية."</string>
     <string name="import_pages_from_pictures">"تمت إضافة %1$s. عدد الصفحات المقروءة من الصور: %2$d."</string>
     <string name="import_pictures_without_text">"لم يُعثر على نص في صور هذه الصفحات: %1$s."</string>
     <string name="import_reading_pictures">"جارٍ قراءة النص في الصور: %1$d من %2$d"</string>
