@@ -225,5 +225,7 @@ data class ReaderUiState(
     val isBatchImporting: Boolean = false,
     val batchImportTotal: Int = 0,
     val batchImportCurrent: Int = 0,
-    val batchImportFailed: Int = 0
+    val batchImportFailed: Int = 0,
+    /** Files of a finished batch that were not added, until the reader has seen the list. */
+    val batchImportFailedNames: List<String> = emptyList()
 )

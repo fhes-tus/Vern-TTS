@@ -243,6 +243,7 @@ class ReaderUi(initial: ReaderUiState = ReaderUiState()) {
     val batchImportTotal by part { it.batchImportTotal }
     val batchImportCurrent by part { it.batchImportCurrent }
     val batchImportFailed by part { it.batchImportFailed }
+    val batchImportFailedNames by part { it.batchImportFailedNames }
 
     init { first = null }
 }

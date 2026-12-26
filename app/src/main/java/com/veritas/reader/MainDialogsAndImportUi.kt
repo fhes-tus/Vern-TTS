@@ -19,7 +19,9 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import com.veritas.reader.ui.toggleFavorite
 import androidx.compose.material.icons.automirrored.outlined.MenuBook
@@ -66,6 +68,7 @@ import com.veritas.reader.ui.deleteBrowserFiles
 import com.veritas.reader.ui.deleteDocument
 import com.veritas.reader.ui.deleteSentenceNote
 import com.veritas.reader.ui.dismissSentenceNote
+import com.veritas.reader.ui.dismissBatchImportFailures
 import com.veritas.reader.ui.dismissTextEditor
 import com.veritas.reader.ui.enterFileBrowserDirectory
 import com.veritas.reader.ui.estimateFullBackupBytes
@@ -345,6 +348,15 @@ internal fun MainDialogsHost(
                     onDismiss = { viewModel.dismissTextEditor() }
                 )
             }
+        }
+
+        if (uiState.batchImportFailedNames.isNotEmpty()) {
+            AlertDialog(
+                onDismissRequest = { viewModel.dismissBatchImportFailures() },
+                title = { Text(com.veritas.reader.ui.screens.menuString(R.string.import_batch_failed_title)) },
+                text = { Text(uiState.batchImportFailedNames.joinToString("\n"), Modifier.verticalScroll(rememberScrollState())) },
+                confirmButton = { TextButton(onClick = { viewModel.dismissBatchImportFailures() }) { Text(com.veritas.reader.ui.screens.menuString(R.string.ui_close)) } }
+            )
         }
 
         uiState.deleteTarget?.let { target ->
