@@ -416,6 +416,13 @@ fun ReaderScreen(
     var manualScrollSentence by remember(document.id) { mutableStateOf<Int?>(null) }
     val continuousSentenceOffsets = remember(document.id) { mutableMapOf<Int, Map<Int, Int>>() }
     val coroutineScope = rememberCoroutineScope()
+    /** Where Vern itself put the page. Only a stop somewhere else is the reader's own scroll and moves their place. */
+    var placedAt by remember(document.id) { mutableStateOf(-1 to 0) }
+    fun scrollPosition() = continuousState.firstVisibleItemIndex to continuousState.firstVisibleItemScrollOffset
+    suspend fun placeAt(page: Int, offset: Int = 0) {
+        continuousState.scrollToItem(page, offset)
+        placedAt = scrollPosition()
+    }
 
     val latestIsPlaying = rememberUpdatedState(isPlaying)
     val latestTwoPages = rememberUpdatedState(twoPages)
@@ -434,7 +441,7 @@ fun ReaderScreen(
                     .takeIf { it >= 0 } ?: (targetPageNum - 1))
                     .coerceIn(0, (latestPageItems.value.size - 1).coerceAtLeast(0))
                 coroutineScope.launch {
-                    if (continuous) continuousState.scrollToItem(pageIdx) else pagerState.scrollToPage(leftPage(pageIdx, twoPages))
+                    if (continuous) placeAt(pageIdx) else pagerState.scrollToPage(leftPage(pageIdx, twoPages))
                 }
             }
             onSentenceClick(targetSentenceIdx)
@@ -483,7 +490,7 @@ fun ReaderScreen(
             .coerceIn(0, (pageItems.size - 1).coerceAtLeast(0)), twoPages)
         if (continuous) {
             // Closing a selection must not throw the reader back to the page they started from.
-            if (manualScrollSentence != currentIndex && followedPage != targetPage) continuousState.scrollToItem(targetPage)
+            if (manualScrollSentence != currentIndex && followedPage != targetPage) placeAt(targetPage)
             followedPage = targetPage
             return@LaunchedEffect
         }
@@ -511,8 +518,10 @@ fun ReaderScreen(
 
     LaunchedEffect(continuous, continuousState) {
         if (!continuous) return@LaunchedEffect
+        placedAt = scrollPosition()
         androidx.compose.runtime.snapshotFlow { continuousState.isScrollInProgress }.collect { scrolling ->
-            if (!scrolling && !latestIsPlaying.value && selectedTextSelection == null) {
+            if (!scrolling && !latestIsPlaying.value && selectedTextSelection == null && scrollPosition() != placedAt) {
+                placedAt = scrollPosition()
                 val item = latestPageItems.value.getOrNull(continuousState.firstVisibleItemIndex)
                 if (item != null && item.sentenceRanges.isNotEmpty()) {
                     val offsets = continuousSentenceOffsets[continuousState.firstVisibleItemIndex].orEmpty()
@@ -550,7 +559,7 @@ fun ReaderScreen(
         val target = returnTarget
         val sentence = restingSentence
         if (target != null) coroutineScope.launch {
-            if (continuous) continuousState.scrollToItem(target) else navigateReaderPage(target)
+            if (continuous) placeAt(target) else navigateReaderPage(target)
             if (!isPlaying && sentence != null) onSentenceClick(sentence)
         }
     }
@@ -837,7 +846,7 @@ fun ReaderScreen(
                                     onActiveOffset = { offset ->
                                         if (continuous && manualScrollSentence != currentIndex && !continuousState.isScrollInProgress && !holdPage) {
                                             coroutineScope.launch {
-                                                continuousState.scrollToItem(pageIndex, offset)
+                                                placeAt(pageIndex, offset)
                                             }
                                         }
                                     }
@@ -1015,7 +1024,7 @@ fun ReaderScreen(
                         onVerticalPageSelected = if (continuous) {
                             { target ->
                                 coroutineScope.launch {
-                                    continuousState.scrollToItem(target)
+                                    placeAt(target)
                                     pageItems.getOrNull(target)?.takeIf { it.sentenceRanges.isNotEmpty() }?.let { onSentenceClick(it.sentenceStartIndex) }
                                 }
                             }
@@ -1287,7 +1296,7 @@ fun ReaderScreen(
             coroutineScope.launch {
                 val target = targetPageIndex.coerceIn(0, (pageItems.size - 1).coerceAtLeast(0))
                 if (continuous) {
-                    continuousState.scrollToItem(target)
+                    placeAt(target)
                     pageItems.getOrNull(target)?.takeIf { it.sentenceRanges.isNotEmpty() }?.let { onSentenceClick(it.sentenceStartIndex) }
                 } else {
                     navigateReaderPage(target)

@@ -125,6 +125,8 @@ class PlaybackService : MediaSessionService() {
     /** Saves the place off the main thread, in order, and outliving the service if it stops. */
     internal fun persistProgress(index: Int) {
         val doc = activeDocument ?: return
+        // Playback was told to forget this book: its place is already saved, and the index is back at 0.
+        if (PlaybackStateStore.activeDocumentId != doc.id) return
         PlaybackProgressWriter.save(repository, doc, index)
     }
 
