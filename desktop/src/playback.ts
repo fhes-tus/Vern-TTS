@@ -40,6 +40,8 @@ export class Playback {
     onChunk: (index: number) => Promise<void>,
     onState: (state: string) => void,
     onOutput: (index: number | null) => void = () => {},
+    pitch: number = 1,
+    kokoroShaping: boolean = true,
   ) {
     await this.stop();
     const generation = this.generation;
@@ -53,6 +55,8 @@ export class Playback {
           voiceId,
           text: chunks[index],
           rate,
+          pitch,
+          kokoroShaping,
           generation,
         }).then(
           (audio) => ({ audio, error: null }),

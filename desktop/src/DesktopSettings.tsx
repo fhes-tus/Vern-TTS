@@ -2,6 +2,7 @@ import type { ReactNode } from 'react';
 import { Glyph } from './Glyph';
 import type { Page } from './navigation';
 import type { NotesSettings, Settings } from './types';
+import { AiProviderSettings } from './AiProviderSettings';
 
 const settingsDestinations = [
   ['settings', 'Display & theme', 'palette'],
@@ -323,12 +324,63 @@ export function PdfImportPreferences({ settings, onSave }: Props) {
           Use all pages
         </button>
       </div>
+      <h3 className="settings-subheading">Extraction & encoding</h3>
+      <div className="settings-pair">
+        <label>
+          PDF extraction mode
+          <select
+            value={pdf.extractionMode ?? 'auto'}
+            onChange={(e) => save({ extractionMode: e.target.value as 'auto' | 'text' | 'ocr' })}
+          >
+            <option value="auto">Prefer OCR when text is poor</option>
+            <option value="text">Text layer only</option>
+            <option value="ocr">Force Windows OCR</option>
+          </select>
+        </label>
+        <label>
+          Text file encoding
+          <select
+            value={pdf.textEncoding ?? 'auto'}
+            onChange={(e) =>
+              save({
+                textEncoding: e.target.value as
+                  'auto' | 'utf-8' | 'utf-16le' | 'utf-16be' | 'windows-1252' | 'iso-8859-1',
+              })
+            }
+          >
+            <option value="auto">Auto-detect (UTF-8 / UTF-16 BOM)</option>
+            <option value="utf-8">UTF-8</option>
+            <option value="utf-16le">UTF-16 LE</option>
+            <option value="utf-16be">UTF-16 BE</option>
+            <option value="windows-1252">Windows-1252</option>
+            <option value="iso-8859-1">ISO-8859-1 (Latin-1)</option>
+          </select>
+        </label>
+      </div>
       <h3 className="settings-subheading">Clean extracted text</h3>
+      <SettingToggle
+        label="Detect multi-column reading order"
+        detail="Read the left column top-to-bottom before the right column on academic or dual-column PDFs."
+        checked={pdf.detectColumns ?? true}
+        onChange={(detectColumns) => save({ detectColumns })}
+      />
       <SettingToggle
         label="Remove repeated headers and footers"
         detail="Skip repeated lines at the top or bottom of at least three pages."
         checked={pdf.cleanupRepeatedLines}
         onChange={(cleanupRepeatedLines) => save({ cleanupRepeatedLines })}
+      />
+      <SettingToggle
+        label="Remove top page noise"
+        detail="Strip short running header or margin artifacts from the top of each page."
+        checked={pdf.removeTopPageNoise ?? false}
+        onChange={(removeTopPageNoise) => save({ removeTopPageNoise })}
+      />
+      <SettingToggle
+        label="Remove bottom page noise"
+        detail="Strip short running footer or margin artifacts from the bottom of each page."
+        checked={pdf.removeBottomPageNoise ?? false}
+        onChange={(removeBottomPageNoise) => save({ removeBottomPageNoise })}
       />
       <SettingToggle
         label="Remove page numbers"
@@ -342,9 +394,33 @@ export function PdfImportPreferences({ settings, onSave }: Props) {
         checked={pdf.repairHyphenation}
         onChange={(repairHyphenation) => save({ repairHyphenation })}
       />
+      <h3 className="settings-subheading">Margin crop (%)</h3>
+      <div className="settings-pair">
+        {(
+          [
+            ['Top %', 'cropTopPercent'],
+            ['Bottom %', 'cropBottomPercent'],
+            ['Left %', 'cropLeftPercent'],
+            ['Right %', 'cropRightPercent'],
+          ] as const
+        ).map(([label, key]) => (
+          <label key={key}>
+            {label}
+            <input
+              type="number"
+              min="0"
+              max="40"
+              value={pdf[key] ?? 0}
+              onChange={(e) => {
+                const value = Math.max(0, Math.min(40, Math.trunc(Number(e.target.value) || 0)));
+                save({ [key]: value });
+              }}
+            />
+          </label>
+        ))}
+      </div>
       <p className="muted">
-        Scanned-page OCR, manual crop and advanced column extraction are still being built for
-        desktop. Image-only PDFs can be opened in Original document view.
+        Offline OCR uses Windows OCR on scanned PDF pages and imported images (PNG, JPG, WEBP, BMP).
       </p>
     </section>
   );
@@ -355,42 +431,42 @@ export function AiStudyPreferences({
   onNavigate,
 }: Props & { onNavigate: (page: Page) => void }) {
   return (
-    <section className="settings-card">
-      <h2>AI & study mode</h2>
-      <p>
-        Prepare a prompt for an assistant you already use, then paste its reply into Study Hub to
-        review flashcards or take a scored quiz.
-      </p>
-      <label>
-        Preferred assistant
-        <select
-          value={settings.aiAssistant}
-          onChange={(e) => void onSave({ aiAssistant: e.target.value })}
-        >
-          {['ChatGPT', 'Gemini', 'Claude', 'Copilot', 'Perplexity'].map((name) => (
-            <option key={name} value={name.toLowerCase()}>
-              {name}
-            </option>
-          ))}
-        </select>
-      </label>
-      <ol className="settings-steps">
-        <li>Choose a passage and a task in AI handoff.</li>
-        <li>Review the prompt, then copy it or open your assistant.</li>
-        <li>Paste the response into Study Hub and review it before adding cards or quizzes.</li>
-      </ol>
-      <div className="action-row">
-        <button className="primary" onClick={() => onNavigate('ai')}>
-          Open AI handoff
-        </button>
-        <button className="secondary" onClick={() => onNavigate('study')}>
-          Open Study Hub
-        </button>
-      </div>
-      <p className="muted">
-        No API key or local language model is required for handoff. In-app API generation and
-        optional local models remain separate desktop parity work.
-      </p>
-    </section>
+    <>
+      <AiProviderSettings settings={settings} onSave={onSave} />
+      <section className="settings-card">
+        <h2>AI & study mode</h2>
+        <p>
+          Or prepare a prompt for an assistant you already use, then paste its reply into Study Hub
+          to review flashcards or take a scored quiz.
+        </p>
+        <label>
+          Preferred assistant
+          <select
+            value={settings.aiAssistant}
+            onChange={(e) => void onSave({ aiAssistant: e.target.value })}
+          >
+            {['ChatGPT', 'Gemini', 'Claude', 'Copilot', 'Perplexity'].map((name) => (
+              <option key={name} value={name.toLowerCase()}>
+                {name}
+              </option>
+            ))}
+          </select>
+        </label>
+        <ol className="settings-steps">
+          <li>Choose a passage and a task in AI handoff.</li>
+          <li>Review the prompt, then copy it or open your assistant.</li>
+          <li>Paste the response into Study Hub and review it before adding cards or quizzes.</li>
+        </ol>
+        <div className="action-row">
+          <button className="primary" onClick={() => onNavigate('ai')}>
+            Open AI handoff
+          </button>
+          <button className="secondary" onClick={() => onNavigate('study')}>
+            Open Study Hub
+          </button>
+        </div>
+        <p className="muted">No API key is required for handoff.</p>
+      </section>
+    </>
   );
 }

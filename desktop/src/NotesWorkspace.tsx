@@ -11,6 +11,7 @@ const empty: NoteInput = {
   pinned: false,
   isChecklist: false,
   labelIds: [],
+  reminderAt: null,
 };
 const inputFor = (n: PersonalNote): NoteInput => ({
   id: n.id,
@@ -20,7 +21,20 @@ const inputFor = (n: PersonalNote): NoteInput => ({
   pinned: n.pinned,
   isChecklist: n.isChecklist,
   labelIds: n.labelIds,
+  reminderAt: n.reminderAt ?? null,
 });
+function toLocalDateTimeInput(epochMs?: number | null): string {
+  if (!epochMs || !Number.isFinite(epochMs)) return '';
+  const d = new Date(epochMs);
+  if (Number.isNaN(d.getTime())) return '';
+  const pad = (v: number) => String(v).padStart(2, '0');
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
+}
+function fromLocalDateTimeInput(value: string): number | null {
+  if (!value.trim()) return null;
+  const parsed = new Date(value).getTime();
+  return Number.isFinite(parsed) && parsed > 0 ? parsed : null;
+}
 export function NotesWorkspace(props: {
   settings: NotesSettings;
   onSettings: (settings: NotesSettings) => Promise<boolean>;
@@ -30,6 +44,9 @@ export function NotesWorkspace(props: {
   onError: (e: unknown) => void;
   initialView?: 'personal' | 'books';
   entryVersion?: number;
+  openNoteId?: string | null;
+  onNoteOpened?: () => void;
+  onNotesChanged?: () => void;
 }) {
   const [view, setView] = useState<'personal' | 'books' | 'trash'>(props.initialView ?? 'personal');
   const lastEntry = useRef(props.entryVersion);
@@ -52,7 +69,17 @@ export function NotesWorkspace(props: {
     const [n, b] = await Promise.all([api.personalNotes(), api.notebooks()]);
     setNotes(n);
     setNotebooks(b);
+    props.onNotesChanged?.();
   }
+  useEffect(() => {
+    if (!props.openNoteId || loading) return;
+    const match = notes.find((item) => item.id === props.openNoteId && !item.deletedAt);
+    if (match) {
+      setView('personal');
+      setEditor(inputFor(match));
+    }
+    props.onNoteOpened?.();
+  }, [props.openNoteId, loading, notes, props.onNoteOpened]);
   useEffect(() => {
     let live = true;
     Promise.all([api.personalNotes(), api.notebooks()])
@@ -268,6 +295,9 @@ export function NotesWorkspace(props: {
                   {note.labelIds.map((id) => (
                     <span key={id}>{notebooks.find((n) => n.id === id)?.name}</span>
                   ))}
+                  {!!note.reminderAt && view !== 'trash' && (
+                    <span>Reminder · {new Date(note.reminderAt).toLocaleString()}</span>
+                  )}
                 </div>
                 <small className="muted">{new Date(note.updatedAt).toLocaleDateString()}</small>
                 <div className="action-row">
@@ -485,6 +515,46 @@ function NoteEditor({
             ))}
           </select>
         </label>
+        <div className="workspace-filters">
+          <label>
+            Reminder
+            <input
+              type="datetime-local"
+              value={toLocalDateTimeInput(draft.reminderAt)}
+              onChange={(e) =>
+                setDraft({ ...draft, reminderAt: fromLocalDateTimeInput(e.target.value) })
+              }
+            />
+          </label>
+          <button
+            type="button"
+            className="secondary small"
+            onClick={() => setDraft({ ...draft, reminderAt: Date.now() + 3_600_000 })}
+          >
+            In 1 hour
+          </button>
+          <button
+            type="button"
+            className="secondary small"
+            onClick={() => {
+              const tomorrow = new Date();
+              tomorrow.setDate(tomorrow.getDate() + 1);
+              tomorrow.setHours(9, 0, 0, 0);
+              setDraft({ ...draft, reminderAt: tomorrow.getTime() });
+            }}
+          >
+            Tomorrow 9 AM
+          </button>
+          {!!draft.reminderAt && (
+            <button
+              type="button"
+              className="secondary small"
+              onClick={() => setDraft({ ...draft, reminderAt: null })}
+            >
+              Clear reminder
+            </button>
+          )}
+        </div>
         {!!notebooks.length && (
           <fieldset className="note-label-picker">
             <legend>Keep in notebooks</legend>

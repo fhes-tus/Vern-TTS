@@ -95,6 +95,7 @@ pub(crate) fn apply(
             ("reduceTransparency", &mut settings.reduce_transparency),
             ("bionicReading", &mut settings.bionic_reading),
             ("showSectionNumbers", &mut settings.show_section_numbers),
+            ("autoBackupWeekly", &mut settings.auto_backup_weekly),
         ],
     )?;
     if let Some(accent) = string(reader, "customAccentColor")? {

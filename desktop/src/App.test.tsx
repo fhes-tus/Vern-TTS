@@ -30,6 +30,7 @@ vi.mock('./api', () => ({
     recordReadingOpen: async () => {},
     annotations: async () => store.notes,
     sourceInfo: async () => null,
+    aiStudyStatus: async () => ({ config: defaultSettings.aiStudy, hasKey: false }),
     saveSettings: (...args: unknown[]) => {
       store.settings(...args);
       return Promise.resolve();
@@ -61,7 +62,10 @@ vi.mock('./api', () => ({
 }));
 vi.mock('./import-client', async () => {
   const { parseBook } = await import('./import');
-  return { importInWorker: parseBook };
+  return {
+    importInWorker: parseBook,
+    isImageImport: (name: string) => /\.(png|jpe?g|webp|bmp)$/i.test(name),
+  };
 });
 import App from './App';
 beforeEach(() => {

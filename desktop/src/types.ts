@@ -41,6 +41,8 @@ export type Settings = {
   readerFont: string;
   voice: string;
   rate: number;
+  pitch: number;
+  kokoroShaping: boolean;
   lastBook: string;
   queue: string[];
   pronunciationRules: PronunciationRule[];
@@ -59,6 +61,8 @@ export type Settings = {
   aiAssistant: string;
   cloudVoice: CloudVoiceConfig;
   pauseOnDeviceDisconnect: boolean;
+  autoBackupWeekly: boolean;
+  aiStudy: AiStudyConfig;
 };
 export type NotesSettings = {
   paper: 'blank' | 'ruled' | 'grid' | 'dots';
@@ -76,6 +80,15 @@ export type PdfImportSettings = {
   cleanupRepeatedLines: boolean;
   removePageNumbers: boolean;
   repairHyphenation: boolean;
+  extractionMode?: 'auto' | 'text' | 'ocr';
+  detectColumns?: boolean;
+  removeTopPageNoise?: boolean;
+  removeBottomPageNoise?: boolean;
+  cropTopPercent?: number;
+  cropBottomPercent?: number;
+  cropLeftPercent?: number;
+  cropRightPercent?: number;
+  textEncoding?: 'auto' | 'utf-8' | 'utf-16le' | 'utf-16be' | 'windows-1252' | 'iso-8859-1';
 };
 export const defaultSettings: Settings = {
   theme: 'light',
@@ -86,6 +99,8 @@ export const defaultSettings: Settings = {
   readerFont: 'Bitter',
   voice: 'piper_en_us_lessac',
   rate: 1,
+  pitch: 1,
+  kokoroShaping: true,
   lastBook: '',
   queue: [],
   pronunciationRules: [],
@@ -115,6 +130,15 @@ export const defaultSettings: Settings = {
     cleanupRepeatedLines: true,
     removePageNumbers: true,
     repairHyphenation: true,
+    extractionMode: 'auto',
+    detectColumns: true,
+    removeTopPageNoise: false,
+    removeBottomPageNoise: false,
+    cropTopPercent: 0,
+    cropBottomPercent: 0,
+    cropLeftPercent: 0,
+    cropRightPercent: 0,
+    textEncoding: 'auto',
   },
   aiAssistant: 'chatgpt',
   cloudVoice: {
@@ -133,6 +157,8 @@ export const defaultSettings: Settings = {
     region: '',
   },
   pauseOnDeviceDisconnect: true,
+  autoBackupWeekly: false,
+  aiStudy: { provider: 'gemini', model: '', endpoint: '' },
 };
 export type Voice = {
   id: string;
@@ -268,12 +294,24 @@ export type PersonalNote = {
   pinned: boolean;
   isChecklist: boolean;
   labelIds: string[];
+  reminderAt?: number | null;
   createdAt: number;
   updatedAt: number;
   deletedAt: number | null;
 };
 export type NoteInput = Omit<PersonalNote, 'id' | 'createdAt' | 'updatedAt' | 'deletedAt'> & {
   id?: string;
+};
+export type AutoBackupEntry = {
+  name: string;
+  date: string;
+  size: number;
+  modifiedAt: number;
+};
+export type AutoBackupOverview = {
+  files: AutoBackupEntry[];
+  lastStatus: string | null;
+  lastRunAt: number | null;
 };
 export type NoteRevision = { id: string; noteId: string; note: PersonalNote };
 export type NoteMedia = {
@@ -411,6 +449,53 @@ export type CloudVoiceStatus = {
   usage: CloudVoiceUsage;
 };
 
+export type AiStudyProvider = 'gemini' | 'openai' | 'anthropic' | 'groq' | 'openrouter' | 'custom';
+export type AiStudyConfig = { provider: AiStudyProvider; model: string; endpoint: string };
+export type AiStudyStatus = { config: AiStudyConfig; hasKey: boolean };
+/** Mirrors ai_study.rs and Android's AiProvider defaults; blank model uses the default. */
+export const aiStudyProviders: {
+  id: AiStudyProvider;
+  label: string;
+  defaultModel: string;
+  models: string[];
+}[] = [
+  {
+    id: 'gemini',
+    label: 'Google Gemini',
+    defaultModel: 'gemini-4-hydrogen',
+    models: ['gemini-4-hydrogen', 'gemini-4-neon', 'gemini-4-carbon', 'gemini-3.8-flash'],
+  },
+  {
+    id: 'openai',
+    label: 'OpenAI',
+    defaultModel: 'gpt-6-luna',
+    models: ['gpt-6-luna', 'gpt-6.1-terra', 'gpt-6.2-sol'],
+  },
+  {
+    id: 'anthropic',
+    label: 'Anthropic Claude',
+    defaultModel: 'claude-haiku-5-5',
+    models: ['claude-haiku-5-5', 'claude-sonnet-5-5', 'claude-opus-5-5'],
+  },
+  {
+    id: 'groq',
+    label: 'Groq (fast inference)',
+    defaultModel: 'openai/gpt-oss-120b',
+    models: ['openai/gpt-oss-120b', 'openai/gpt-oss-20b'],
+  },
+  {
+    id: 'openrouter',
+    label: 'OpenRouter',
+    defaultModel: 'openai/gpt-6-luna',
+    models: [
+      'openai/gpt-6-luna',
+      'google/gemini-4-hydrogen',
+      'google/gemini-3.8-flash',
+      'anthropic/claude-sonnet-5.5',
+    ],
+  },
+  { id: 'custom', label: 'Custom OpenAI-compatible', defaultModel: '', models: [] },
+];
 export const defaultCloudVoiceConfig: CloudVoiceConfig = {
   enabled: false,
   provider: 'ELEVENLABS',

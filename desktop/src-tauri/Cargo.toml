@@ -37,7 +37,7 @@ base64 = "0.22"
 minimp3 = "0.5"
 
 [target.'cfg(windows)'.dependencies]
-windows = { version = "0.62.2", features = ["Foundation", "Media_Core", "Media_SpeechSynthesis", "Storage_Streams", "Win32_System_WinRT"] }
+windows = { version = "0.62.2", features = ["Foundation", "Graphics_Imaging", "Media_Core", "Media_Ocr", "Media_SpeechSynthesis", "Storage_Streams", "Win32_System_WinRT"] }
 
 # Generated OS bindings do not need large debug symbols; retain symbols in Vern.
 [profile.dev.package.windows]

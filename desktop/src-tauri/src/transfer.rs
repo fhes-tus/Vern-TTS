@@ -859,6 +859,7 @@ impl Storage {
                     "color": n.color,
                     "notebookId": n.label_ids.first().cloned(),
                     "labelIds": n.label_ids,
+                    "reminderAt": n.reminder_at,
                     "createdAt": n.created_at,
                     "updatedAt": n.updated_at,
                 })
@@ -929,6 +930,193 @@ impl Storage {
     }
 }
 
+const AUTO_BACKUP_KEEP_COUNT: usize = 4;
+const AUTO_BACKUP_WEEK_MS: u64 = 7 * 86_400_000;
+
+#[derive(Clone, Debug, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct AutoBackupEntry {
+    pub name: String,
+    pub date: String,
+    pub size: u64,
+    pub modified_at: u64,
+}
+
+#[derive(Clone, Debug, Serialize, Deserialize, Default)]
+#[serde(rename_all = "camelCase")]
+pub struct AutoBackupOverview {
+    pub files: Vec<AutoBackupEntry>,
+    pub last_status: Option<String>,
+    pub last_run_at: Option<u64>,
+}
+
+#[derive(Serialize, Deserialize, Default)]
+#[serde(rename_all = "camelCase")]
+struct AutoBackupStatusRecord {
+    last_status: Option<String>,
+    last_run_at: Option<u64>,
+}
+
+fn auto_backup_dir(data_dir: &Path) -> std::path::PathBuf {
+    data_dir.join("auto_backups")
+}
+
+fn parse_auto_backup_stamp(name: &str) -> Option<String> {
+    let inner = name
+        .strip_prefix("vern_auto_backup_")
+        .or_else(|| name.strip_prefix("veritas_auto_backup_"))?
+        .strip_suffix(".json")?;
+    if inner.len() != 8 || !inner.bytes().all(|b| b.is_ascii_digit()) {
+        return None;
+    }
+    let parsed = chrono::NaiveDate::parse_from_str(inner, "%Y%m%d").ok()?;
+    Some(parsed.format("%Y-%m-%d").to_string())
+}
+
+fn describe_auto_backup(dir: &Path, path: &Path) -> Option<AutoBackupEntry> {
+    let name = path.file_name()?.to_str()?.to_string();
+    let date = parse_auto_backup_stamp(&name)?;
+    let meta = fs::symlink_metadata(path).ok()?;
+    if !meta.file_type().is_file() {
+        return None;
+    }
+    let canonical_dir = fs::canonicalize(dir).ok()?;
+    let canonical_file = fs::canonicalize(path).ok()?;
+    if canonical_file.parent() != Some(canonical_dir.as_path()) {
+        return None;
+    }
+    let size = meta.len();
+    if size == 0 || size > LIMIT as u64 {
+        return None;
+    }
+    let modified_at = meta
+        .modified()
+        .ok()
+        .and_then(|t| t.duration_since(std::time::UNIX_EPOCH).ok())
+        .map(|d| d.as_millis() as u64)
+        .unwrap_or(0);
+    Some(AutoBackupEntry {
+        name,
+        date,
+        size,
+        modified_at,
+    })
+}
+
+fn read_auto_backup_status(dir: &Path) -> AutoBackupStatusRecord {
+    let status_path = dir.join(".auto_backup_status.json");
+    fs::read(status_path)
+        .ok()
+        .and_then(|bytes| serde_json::from_slice(&bytes).ok())
+        .unwrap_or_default()
+}
+
+fn write_auto_backup_status(dir: &Path, status: &str, at: u64) -> Result<()> {
+    fs::create_dir_all(dir).map_err(error)?;
+    let record = AutoBackupStatusRecord {
+        last_status: Some(status.into()),
+        last_run_at: Some(at),
+    };
+    let bytes = serde_json::to_vec(&record).map_err(error)?;
+    write_file(&dir.join(".auto_backup_status.json"), &bytes)
+}
+
+pub fn list_auto_backups(data_dir: &Path) -> Result<AutoBackupOverview> {
+    let dir = auto_backup_dir(data_dir);
+    let mut files = Vec::new();
+    if dir.is_dir() {
+        for entry in fs::read_dir(&dir).map_err(error)? {
+            let entry = entry.map_err(error)?;
+            if let Some(item) = describe_auto_backup(&dir, &entry.path()) {
+                files.push(item);
+            }
+        }
+    }
+    files.sort_by(|a, b| {
+        b.date
+            .cmp(&a.date)
+            .then_with(|| b.modified_at.cmp(&a.modified_at))
+            .then_with(|| a.name.cmp(&b.name))
+    });
+    let status = read_auto_backup_status(&dir);
+    Ok(AutoBackupOverview {
+        files,
+        last_status: status.last_status,
+        last_run_at: status.last_run_at,
+    })
+}
+
+pub fn run_auto_backup(db: &Storage, data_dir: &Path) -> Result<AutoBackupOverview> {
+    let dir = auto_backup_dir(data_dir);
+    fs::create_dir_all(&dir).map_err(error)?;
+    let stamp = chrono::Local::now().format("%Y%m%d").to_string();
+    let destination = dir.join(format!("vern_auto_backup_{stamp}.json"));
+    let now_ms = crate::storage::now();
+    let result = (|| -> Result<()> {
+        let bytes = db.backup_bytes()?;
+        write_file(&destination, &bytes)?;
+        let mut overview = list_auto_backups(data_dir)?;
+        for stale in overview
+            .files
+            .drain(AUTO_BACKUP_KEEP_COUNT.min(overview.files.len())..)
+        {
+            let _ = fs::remove_file(dir.join(stale.name));
+        }
+        Ok(())
+    })();
+    match result {
+        Ok(()) => {
+            let _ = write_auto_backup_status(&dir, "saved", now_ms);
+            list_auto_backups(data_dir)
+        }
+        Err(err) => {
+            let _ = write_auto_backup_status(&dir, "failed", now_ms);
+            Err(err)
+        }
+    }
+}
+
+pub fn resolve_auto_backup_path(data_dir: &Path, name: &str) -> Result<std::path::PathBuf> {
+    if parse_auto_backup_stamp(name).is_none() || name.contains(['/', '\\']) {
+        return Err("Invalid automatic backup name.".into());
+    }
+    let dir = auto_backup_dir(data_dir);
+    let path = dir.join(name);
+    describe_auto_backup(&dir, &path)
+        .ok_or_else(|| "The selected automatic backup is unavailable.".to_string())?;
+    Ok(path)
+}
+
+pub fn read_auto_backup(data_dir: &Path, name: &str) -> Result<Backup> {
+    let path = resolve_auto_backup_path(data_dir, name)?;
+    read_backup(&path)
+}
+
+pub fn read_auto_backup_bytes(data_dir: &Path, name: &str) -> Result<Vec<u8>> {
+    let path = resolve_auto_backup_path(data_dir, name)?;
+    let mut bytes = Vec::new();
+    fs::File::open(path)
+        .map_err(error)?
+        .take((LIMIT + 1) as u64)
+        .read_to_end(&mut bytes)
+        .map_err(error)?;
+    if bytes.is_empty() || bytes.len() > LIMIT {
+        return Err("The automatic backup exceeds the 64 MB limit.".into());
+    }
+    Ok(bytes)
+}
+
+pub fn should_run_weekly_auto_backup(db: &Storage, data_dir: &Path, now_ms: u64) -> Result<bool> {
+    if !db.settings()?.auto_backup_weekly {
+        return Ok(false);
+    }
+    let overview = list_auto_backups(data_dir)?;
+    let Some(latest) = overview.files.first() else {
+        return Ok(true);
+    };
+    Ok(now_ms.saturating_sub(latest.modified_at) >= AUTO_BACKUP_WEEK_MS)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -974,5 +1162,51 @@ mod tests {
 
         drop(db);
         let _ = std::fs::remove_file(path);
+    }
+
+    #[test]
+    fn automatic_backups_publish_prune_and_validate_paths() {
+        let root = std::env::temp_dir().join(format!("vern-auto-backup-{}", uuid::Uuid::new_v4()));
+        fs::create_dir_all(&root).unwrap();
+        let db_path = root.join("vern.sqlite3");
+        let mut db = Storage::open(&db_path).unwrap();
+        let mut settings = db.settings().unwrap();
+        settings.auto_backup_weekly = true;
+        db.save_settings(settings).unwrap();
+        db.save_book(Book {
+            id: String::new(),
+            title: "Auto Book".into(),
+            author: "Tester".into(),
+            format: "TXT".into(),
+            chunks: vec!["Automatic backup content.".into()],
+            position: 0,
+            favorite: false,
+            collection: String::new(),
+            text_available: true,
+            cover: None,
+            updated_at: 0,
+        })
+        .unwrap();
+
+        assert!(should_run_weekly_auto_backup(&db, &root, crate::storage::now()).unwrap());
+        let dir = auto_backup_dir(&root);
+        fs::create_dir_all(&dir).unwrap();
+        for stamp in ["20250101", "20250108", "20250115", "20250122", "20250129"] {
+            fs::write(dir.join(format!("vern_auto_backup_{stamp}.json")), b"{}").unwrap();
+        }
+        let overview = run_auto_backup(&db, &root).unwrap();
+        assert_eq!(overview.files.len(), AUTO_BACKUP_KEEP_COUNT);
+        assert_eq!(overview.last_status.as_deref(), Some("saved"));
+        assert!(!should_run_weekly_auto_backup(&db, &root, crate::storage::now()).unwrap());
+
+        assert!(resolve_auto_backup_path(&root, "../vern.sqlite3").is_err());
+        assert!(resolve_auto_backup_path(&root, "arbitrary.json").is_err());
+        let latest = &overview.files[0];
+        let parsed = read_auto_backup(&root, &latest.name).unwrap();
+        assert_eq!(parsed.books.len(), 1);
+        assert_eq!(parsed.books[0].title, "Auto Book");
+
+        drop(db);
+        let _ = fs::remove_dir_all(root);
     }
 }

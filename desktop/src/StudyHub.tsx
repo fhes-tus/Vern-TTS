@@ -6,10 +6,15 @@ import { DictionaryBrowser } from './DictionaryBrowser';
 import { parseCards, parseQuiz } from './study-import';
 import type { Book, CardInput, Quiz, QuizQuestion } from './types';
 
+/** A generated AI reply waiting for review in the import dialog. */
+export type StudyReply = { kind: 'cards' | 'quiz'; text: string; title: string; bookId: string };
+
 export function StudyHub(props: {
   books: Book[];
   seed: CardInput | null;
   onSeedUsed: () => void;
+  reply?: StudyReply | null;
+  onReplyUsed?: () => void;
   onOpen: (book: Book, position: number) => void;
   onError: (e: unknown) => void;
   onTools: () => void;
@@ -30,6 +35,15 @@ export function StudyHub(props: {
   });
   const [loading, setLoading] = useState(true);
   const [importing, setImporting] = useState<'cards' | 'quiz' | null>(null);
+  const [pendingReply, setPendingReply] = useState<StudyReply | null>(null);
+  const { reply, onReplyUsed } = props;
+  useEffect(() => {
+    if (!reply) return;
+    setEditing(null);
+    setPendingReply(reply);
+    setImporting(reply.kind);
+    onReplyUsed?.();
+  }, [reply, onReplyUsed]);
   const [editing, setEditing] = useState<Quiz | null>(null);
   const [practice, setPractice] = useState<Quiz | null>(null);
   const [answers, setAnswers] = useState<number[]>([]);
@@ -389,18 +403,22 @@ export function StudyHub(props: {
       )}
       {importing && (
         <StudyImport
+          key={pendingReply?.text ?? 'manual'}
           kind={importing}
           existing={editing}
+          initial={pendingReply}
           books={props.books}
           onClose={() => {
             setImporting(null);
             setEditing(null);
+            setPendingReply(null);
           }}
           onSaved={async () => {
             await refresh();
             setView(importing === 'cards' ? 'cards' : 'quizzes');
             setImporting(null);
             setEditing(null);
+            setPendingReply(null);
           }}
         />
       )}
@@ -411,21 +429,34 @@ export function StudyHub(props: {
 function StudyImport({
   kind,
   existing,
+  initial,
   books,
   onClose,
   onSaved,
 }: {
   kind: 'cards' | 'quiz';
   existing: Quiz | null;
+  initial?: StudyReply | null;
   books: Book[];
   onClose: () => void;
   onSaved: () => Promise<void>;
 }) {
-  const [title, setTitle] = useState(existing?.title ?? 'My study set');
-  const [bookId, setBookId] = useState(existing?.bookId ?? '');
-  const [text, setText] = useState(existing ? JSON.stringify(existing.questions, null, 2) : '');
+  const [title, setTitle] = useState(existing?.title ?? initial?.title ?? 'My study set');
+  const [bookId, setBookId] = useState(existing?.bookId ?? initial?.bookId ?? '');
+  const [text, setText] = useState(
+    existing ? JSON.stringify(existing.questions, null, 2) : (initial?.text ?? ''),
+  );
+  // A generated reply opens straight into its review preview.
   const [items, setItems] = useState<{ front: string; back: string }[] | QuizQuestion[] | null>(
-    null,
+    () => {
+      if (!initial || existing) return null;
+      try {
+        const parsed = kind === 'cards' ? parseCards(initial.text) : parseQuiz(initial.text);
+        return parsed.length ? parsed : null;
+      } catch {
+        return null;
+      }
+    },
   );
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');

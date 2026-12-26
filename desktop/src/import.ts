@@ -1,10 +1,15 @@
 import { unzipSync } from 'fflate';
 import { DOMParser } from '@xmldom/xmldom';
 import { defaultSettings, type ParsedBook, type PdfImportSettings } from './types';
-import { cleanPdfPages } from './pdf-import';
+import { cleanPdfPages, extractPdfPageText } from './pdf-import';
 
 const LIMIT = 32 * 1024 * 1024;
 const decoder = new TextDecoder('utf-8', { fatal: true });
+
+export type WorkerParsedBook = ParsedBook & {
+  rawPages?: string[];
+  ocrPages?: number[];
+};
 export function chunksFromText(text: string): string[] {
   const normalized = text.replace(/\r\n?/g, '\n').replace(/\0/g, '').normalize('NFC');
   const segmenter = new Intl.Segmenter('en', { granularity: 'sentence' });
@@ -186,17 +191,51 @@ export function officeText(bytes: Uint8Array, format: 'docx' | 'pptx') {
   return { ...metadata, text: slides.join('\n\n'), pages: slides };
 }
 
+export function buildPdfBook(
+  title: string,
+  author: string,
+  rawPages: string[],
+  pdfOptions: PdfImportSettings,
+): ParsedBook {
+  const sourcePages = cleanPdfPages(rawPages, pdfOptions);
+  const text = sourcePages.join('\n\n');
+  if (new TextEncoder().encode(text).length > LIMIT)
+    throw new Error('Extracted document text exceeds 32 MB.');
+  const textAvailable = !!text.trim();
+  const chunks = !textAvailable
+    ? sourcePages.map((_, n) => `Page ${n + 1} — no extracted text`)
+    : chunksFromText(text);
+  let offset = 0;
+  const sourcePageStarts = sourcePages.map((page, n) => {
+    const start = textAvailable ? offset : n;
+    if (page.trim()) offset += chunksFromText(page).length;
+    return Math.min(chunks.length - 1, start);
+  });
+  return {
+    title,
+    author,
+    format: 'PDF',
+    chunks,
+    textAvailable,
+    sourcePageStarts,
+    position: 0,
+    favorite: false,
+  };
+}
+
 export async function parseBook(
   name: string,
   bytes: Uint8Array,
   pdfOptions: PdfImportSettings = defaultSettings.pdfImport,
-): Promise<ParsedBook> {
+): Promise<WorkerParsedBook> {
   if (bytes.length > LIMIT) throw new Error('Please choose a book smaller than 32 MB.');
   const format = name.split('.').pop()?.toLowerCase() ?? '';
   let title = name.replace(/\.[^.]+$/, '').replace(/_/g, ' ');
   let author = '';
   let text: string;
   let sourcePages: string[] = [];
+  let rawPages: string[] | undefined;
+  let ocrPages: number[] | undefined;
   if (format === 'epub') {
     const epub = epubText(bytes);
     text = epub.text;
@@ -220,36 +259,45 @@ export async function parseBook(
     try {
       if (pdf.numPages > 3000) throw new Error('PDF exceeds the 3,000-page import limit.');
       const pages: string[] = [];
+      const needsOcr: number[] = [];
       let chars = 0;
+      const mode = pdfOptions.extractionMode ?? 'auto';
       for (let n = 1; n <= pdf.numPages; n++) {
         if (n < pdfOptions.startPage || (pdfOptions.endPage && n > pdfOptions.endPage)) {
           pages.push('');
           continue;
         }
-        const content = await (await pdf.getPage(n)).getTextContent();
-        const page = content.items
-          .map((item) => ('str' in item ? item.str + (item.hasEOL ? '\n' : ' ') : ''))
-          .join('');
+        const pdfPage = await pdf.getPage(n);
+        const viewport = pdfPage.getViewport({ scale: 1 });
+        const content = await pdfPage.getTextContent();
+        const page = extractPdfPageText(content.items, viewport.width, viewport.height, pdfOptions);
         chars += page.length;
         if (chars > LIMIT) throw new Error('Extracted PDF text exceeds 32 MB.');
         pages.push(page);
+        if (mode === 'ocr' || (mode === 'auto' && page.replace(/\s+/g, '').length < 24)) {
+          needsOcr.push(n);
+        }
       }
+      rawPages = pages;
+      ocrPages = needsOcr.length ? needsOcr : undefined;
       sourcePages = cleanPdfPages(pages, pdfOptions);
       text = sourcePages.join('\n\n');
     } finally {
       await task.destroy();
     }
   } else if (['txt', 'md', 'log'].includes(format)) {
-    const utf16 =
-      bytes[0] === 0xff && bytes[1] === 0xfe
-        ? 'utf-16le'
-        : bytes[0] === 0xfe && bytes[1] === 0xff
-          ? 'utf-16be'
-          : 'utf-8';
-    text = new TextDecoder(utf16, { fatal: true }).decode(bytes);
+    const chosen =
+      pdfOptions.textEncoding && pdfOptions.textEncoding !== 'auto'
+        ? pdfOptions.textEncoding
+        : bytes[0] === 0xff && bytes[1] === 0xfe
+          ? 'utf-16le'
+          : bytes[0] === 0xfe && bytes[1] === 0xff
+            ? 'utf-16be'
+            : 'utf-8';
+    text = new TextDecoder(chosen, { fatal: true }).decode(bytes);
   } else
     throw new Error(
-      'Choose TXT, Markdown, EPUB, PDF, DOCX or PPTX. Other formats are not supported yet.',
+      'Choose TXT, Markdown, EPUB, PDF, DOCX, PPTX or an image (PNG/JPG/WEBP/BMP). Other formats are not supported yet.',
     );
   if (new TextEncoder().encode(text).length > LIMIT)
     throw new Error('Extracted document text exceeds 32 MB.');
@@ -273,5 +321,7 @@ export async function parseBook(
     sourcePageStarts,
     position: 0,
     favorite: false,
+    rawPages,
+    ocrPages,
   };
 }

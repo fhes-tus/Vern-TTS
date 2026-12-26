@@ -2,7 +2,7 @@ import { archiveXml, resolve, xml } from './import';
 
 // PDF.js's browser canvas factory creates DOM canvases for embedded images.
 // Covers run in a worker, so every intermediate canvas must stay offscreen too.
-class CoverCanvasFactory {
+export class CoverCanvasFactory {
   create(width: number, height: number) {
     this.check(width, height);
     const canvas = new OffscreenCanvas(Math.ceil(width), Math.ceil(height));
