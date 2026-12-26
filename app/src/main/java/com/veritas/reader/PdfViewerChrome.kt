@@ -188,6 +188,12 @@ private fun VeritasPdfViewerActivity.showPdfSentence(index: Int) {
 private fun VeritasPdfViewerActivity.PdfPanels(state: PdfChromeState) {
     val doc = state.panelDocument.value ?: return
     val close = { state.panel.value = null }
+    val keepBookNote = {
+        val draft = state.noteDraft.value
+        close()
+        doc.id?.let { id -> lifecycleScope.launch(Dispatchers.IO) { repository.saveDocumentNote(id, draft) } }
+        Unit
+    }
     when (state.panel.value.takeIf { state.noteSentence.value == null }) {
         "bookmarks" -> com.veritas.reader.ui.screens.BookmarksOverviewDialog(
             document = doc,
@@ -201,17 +207,12 @@ private fun VeritasPdfViewerActivity.PdfPanels(state: PdfChromeState) {
             documentNote = state.noteDraft.value,
             currentIndex = pdfCurrentSentence(),
             onDocumentNoteChange = { state.noteDraft.value = it },
-            onSaveDocumentNote = {
-                val id = doc.id ?: return@DocumentNotesDialog
-                val draft = state.noteDraft.value
-                close()
-                lifecycleScope.launch(Dispatchers.IO) { repository.saveDocumentNote(id, draft) }
-            },
-            onAddCurrentNote = { close(); openPdfSentenceNote(pdfCurrentSentence()) },
+            onSaveDocumentNote = keepBookNote,
+            onAddCurrentNote = { keepBookNote(); openPdfSentenceNote(pdfCurrentSentence()) },
             onJumpToSection = { index -> close(); showPdfSentence(index) },
             onExportNotes = { sharePdfNotes(doc, state.annotations.value, state.noteDraft.value) },
             onDismiss = close,
-            onEditSentenceNote = { indexes -> close(); openPdfSentenceNote(indexes.first()) }
+            onEditSentenceNote = { indexes -> keepBookNote(); openPdfSentenceNote(indexes.first()) }
         )
     }
     val noteIndex = state.noteSentence.value
