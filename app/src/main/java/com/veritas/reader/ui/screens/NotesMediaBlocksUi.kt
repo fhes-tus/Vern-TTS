@@ -53,7 +53,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.text.style.TextOverflow
@@ -208,10 +207,8 @@ internal fun NoteImageBlockItem(
     onRemove: (Int) -> Unit,
     modifier: Modifier = Modifier
 ) {
-    val context = LocalContext.current
-    val bitmap = remember(block.path) {
-        loadNoteBitmap(context, block.path)
-    }
+    val image = rememberNoteImage(block.path, 2048)
+    val bitmap = image?.getOrNull()
     Card(
         modifier = modifier
             .fillMaxWidth()
@@ -228,7 +225,7 @@ internal fun NoteImageBlockItem(
                     contentScale = ContentScale.Crop,
                     modifier = Modifier.fillMaxSize()
                 )
-            } else {
+            } else if (image != null) {
                 Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                     Text(menuString(R.string.ui_error_loading_image), color = onCardColor)
                 }
