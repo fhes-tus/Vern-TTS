@@ -8,17 +8,23 @@ export function PdfPage({
   width,
   zoom,
   onError,
+  onText,
 }: {
   document: PDFDocumentProxy;
   page: number;
   width: number;
   zoom: number;
   onError: (e: unknown) => void;
+  /** The letters of the page were put in place. */
+  onText: (root: HTMLElement) => void;
 }) {
   const canvas = useRef<HTMLCanvasElement>(null);
   const text = useRef<HTMLDivElement>(null);
   const [rendered, setRendered] = useState(-1);
   const [size, setSize] = useState({ width: 0, height: 0 });
+  useEffect(() => {
+    if (rendered === page) onText(text.current!);
+  }, [rendered, page, size, onText]);
   useEffect(() => {
     let cancelled = false;
     let render: ReturnType<Awaited<ReturnType<PDFDocumentProxy['getPage']>>['render']> | undefined;
@@ -94,9 +100,7 @@ export function PdfPage({
       <canvas ref={canvas} aria-hidden="true" style={{ width: size.width, height: size.height }} />
       <div ref={text} className="textLayer" />
       {rendered !== page && (
-        <span className="pdf-loading" role="status">
-          Rendering page {page + 1}…
-        </span>
+        <span className="page-wait">Page {page + 1}</span>
       )}
     </div>
   );

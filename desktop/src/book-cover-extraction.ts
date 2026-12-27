@@ -1,4 +1,4 @@
-import { archiveXml, resolve, xml } from './import';
+import { archiveXml, resolve, xml } from './text/archive';
 
 // PDF.js's browser canvas factory creates DOM canvases for embedded images.
 // Covers run in a worker, so every intermediate canvas must stay offscreen too.
@@ -198,6 +198,7 @@ export async function extractBookCover(
   const firstImage = Object.keys(files).find((path) =>
     /^(word|ppt)\/media\/image1\.(png|jpe?g)$/i.test(path),
   );
-  const path = thumbnail ?? firstImage;
+  // A small picture is a logo or an icon; the cover Vern draws itself looks better.
+  const path = [thumbnail, firstImage].find((one) => one && dimensions(files[one])?.every((side) => side >= 160));
   return path ? await imageCover(files[path]) : undefined;
 }

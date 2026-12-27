@@ -856,7 +856,14 @@ impl Storage {
                     "text": n.content,
                     "pinned": n.pinned,
                     "isChecklist": n.is_checklist,
-                    "color": n.color,
+                    "color": match n.color.as_str() {
+                        "paper" => "",
+                        "sage" => "#C8E6C9",
+                        "rose" => "#FFCDD2",
+                        "blue" => "#B3E5FC",
+                        "amber" => "#FFF9C4",
+                        own => own,
+                    },
                     "notebookId": n.label_ids.first().cloned(),
                     "labelIds": n.label_ids,
                     "reminderAt": n.reminder_at,
@@ -957,7 +964,7 @@ struct AutoBackupStatusRecord {
     last_run_at: Option<u64>,
 }
 
-fn auto_backup_dir(data_dir: &Path) -> std::path::PathBuf {
+pub fn auto_backup_dir(data_dir: &Path) -> std::path::PathBuf {
     data_dir.join("auto_backups")
 }
 

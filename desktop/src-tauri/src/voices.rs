@@ -452,6 +452,23 @@ impl Voices {
         }
         Ok(())
     }
+    /// Removes a downloaded package. The caller has closed the engine that reads it.
+    pub fn remove(&self, d: Descriptor) -> Result<()> {
+        let mut jobs = self.jobs.lock().map_err(error)?;
+        if jobs.get(d.id).is_some_and(|j| {
+            ["queued", "downloading", "validating", "cancelling"].contains(&j.voice.state.as_str())
+        }) {
+            return Err("This voice is still downloading. Cancel the download first.".into());
+        }
+        let dir = self.root.join(d.id);
+        if dir.is_dir() {
+            // Without its manifest a half-deleted package can never count as installed.
+            let _ = fs::remove_file(dir.join("installed.json"));
+            fs::remove_dir_all(dir).map_err(error)?;
+        }
+        jobs.remove(d.id);
+        Ok(())
+    }
     pub fn invalidate(&self, d: Descriptor, message: String) {
         if let Ok(mut jobs) = self.jobs.lock() {
             jobs.insert(
@@ -934,6 +951,11 @@ mod tests {
             .cancelled
             .load(Ordering::SeqCst));
         drop(jobs);
+        let d = descriptor("kokoro_bf_emma").unwrap();
+        assert!(voices.remove(d).is_err());
+        voices.jobs.lock().unwrap().clear();
+        std::fs::create_dir_all(root.join(d.id).join("espeak-ng-data")).unwrap();
+        voices.remove(d).unwrap();
         std::fs::remove_dir(root).unwrap();
     }
 }

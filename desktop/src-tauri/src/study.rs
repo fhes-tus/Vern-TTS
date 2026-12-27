@@ -84,7 +84,7 @@ impl Storage {
                 let count: i64 = self
                     .connection
                     .query_row(
-                        "SELECT json_array_length(chunks) FROM books WHERE id=?1",
+                        "SELECT sentences FROM books WHERE id=?1",
                         [id],
                         |r| r.get(0),
                     )

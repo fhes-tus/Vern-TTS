@@ -537,12 +537,13 @@ fn convert_note(row: &Value) -> Result<Value> {
     let updated = uint(row, "updatedAt", 0)?;
     let deleted = uint(row, "deletedAt", 0)?;
     let reminder = uint(row, "reminderAt", 0)?;
-    let color = match text(row, "color") {
-        "" => "paper",
-        "green" => "sage",
-        "pink" => "rose",
-        "yellow" => "amber",
-        value if ["paper", "sage", "rose", "blue", "amber"].contains(&value) => value,
+    let color = text(row, "color").to_ascii_lowercase();
+    let color = match color.as_str() {
+        "green" | "#c8e6c9" => "sage",
+        "pink" | "#ffcdd2" => "rose",
+        "yellow" | "#fff9c4" => "amber",
+        "#b3e5fc" => "blue",
+        value if crate::notes::valid_color(value) => value,
         _ => "paper",
     };
     Ok(

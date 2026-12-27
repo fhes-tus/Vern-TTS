@@ -1,12 +1,6 @@
-import React from 'react';
-import ReactDOM from 'react-dom/client';
-import App from './App';
-import './styles.css';
-import './desktop-chrome.css';
-import './motion.css';
+import { createRoot } from 'react-dom/client';
+import './theme/base.css';
+import './app/app.css';
+import { App } from './app/app';
 
-ReactDOM.createRoot(document.getElementById('root')!).render(
-  <React.StrictMode>
-    <App />
-  </React.StrictMode>,
-);
+createRoot(document.getElementById('root')!).render(<App />);

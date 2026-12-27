@@ -1,16 +1,22 @@
+import type { Layout } from './text/model';
+/** A book on the shelf. Its text is asked for separately, when it is opened. */
 export type Book = {
   id: string;
   title: string;
   author: string;
   format: string;
-  chunks: string[];
   position: number;
   favorite: boolean;
   collection?: string;
-  textAvailable?: boolean;
+  textAvailable: boolean;
   updatedAt: number;
   cover?: string | null;
+  sentences: number;
+  characters: number;
+  parts: number;
+  hasSource: boolean;
 };
+export type BookText = { chunks: string[]; layout: Layout | null };
 export type Annotation = {
   id: string;
   bookId: string;
@@ -52,7 +58,7 @@ export type Settings = {
   dailyGoalMinutes: number;
   readingIdleSeconds: number;
   lineSpacing: number;
-  paperTone: 'theme' | 'white' | 'sepia' | 'dark';
+  paperTone: 'theme' | 'white' | 'sepia' | 'dark' | 'slate' | 'bone' | 'aged';
   reduceTransparency: boolean;
   bionicReading: boolean;
   showSectionNumbers: boolean;
@@ -63,6 +69,7 @@ export type Settings = {
   pauseOnDeviceDisconnect: boolean;
   autoBackupWeekly: boolean;
   aiStudy: AiStudyConfig;
+  ui: Partial<Ui> | null;
 };
 export type NotesSettings = {
   paper: 'blank' | 'ruled' | 'grid' | 'dots';
@@ -90,13 +97,82 @@ export type PdfImportSettings = {
   cropRightPercent?: number;
   textEncoding?: 'auto' | 'utf-8' | 'utf-16le' | 'utf-16be' | 'windows-1252' | 'iso-8859-1';
 };
+/** Choices only the window uses. They are saved with the settings and travel in backups. */
+export type Ui = {
+  pack: 'neumorphic' | 'material_you' | 'liquid_glass' | 'one_ui';
+  uiFont: 'crisp' | 'gazette' | 'typewriter' | 'atkinson' | 'system';
+  amoled: boolean;
+  highContrast: boolean;
+  name: string;
+  /** What the reader said they read, in the welcome pages. */
+  reads: string;
+  welcomed: boolean;
+  navLabels: boolean;
+  colourfulCard: boolean;
+  shelfTilt: boolean;
+  librarySort: 'updated' | 'title' | 'author' | 'progress' | 'length';
+  libraryList: boolean;
+  pageTurn: 'slide' | 'curl' | 'flip' | 'none';
+  width: 'narrow' | 'normal' | 'wide';
+  align: 'left' | 'justify';
+  pictures: boolean;
+  showBars: boolean;
+  followSpeech: boolean;
+  autoPlayQueue: boolean;
+  longGoal: { kind: 'year' | 'month' | 'week'; target: number } | null;
+  restDay: boolean;
+  listen: {
+    seek: 'classic' | 'wavy' | 'waveform';
+    buttons: 'classic' | 'orbit' | 'mosaic' | 'focus';
+    background: 'theme' | 'gallery' | 'fluid' | 'blurred' | 'gradient';
+    fontSize: number;
+    text: boolean;
+  };
+  narration: boolean;
+  cast: { name: string; voice: string; rate: number; pitch: number }[];
+  punctuation: number;
+  wordsPerMinute: number;
+  translateTo: string;
+  highlight: string;
+};
+export const defaultUi: Ui = {
+  pack: 'neumorphic',
+  uiFont: 'crisp',
+  amoled: false,
+  highContrast: false,
+  name: '',
+  reads: '',
+  welcomed: false,
+  navLabels: true,
+  colourfulCard: false,
+  shelfTilt: false,
+  librarySort: 'updated',
+  libraryList: false,
+  pageTurn: 'slide',
+  width: 'normal',
+  align: 'left',
+  pictures: true,
+  showBars: true,
+  followSpeech: true,
+  autoPlayQueue: true,
+  longGoal: null,
+  restDay: true,
+  listen: { seek: 'classic', buttons: 'classic', background: 'theme', fontSize: 24, text: true },
+  narration: false,
+  cast: [],
+  punctuation: 0,
+  wordsPerMinute: 300,
+  translateTo: 'en',
+  highlight: 'yellow',
+};
+
 export const defaultSettings: Settings = {
-  theme: 'light',
+  theme: 'system',
   colorTheme: 'sage',
   accentColor: '',
   reduceMotion: false,
-  fontSize: 21,
-  readerFont: 'Bitter',
+  fontSize: 20,
+  readerFont: 'Literata',
   voice: 'piper_en_us_lessac',
   rate: 1,
   pitch: 1,
@@ -105,11 +181,11 @@ export const defaultSettings: Settings = {
   queue: [],
   pronunciationRules: [],
   vocabulary: [],
-  readerLayout: 'single',
+  readerLayout: 'double',
   readerView: 'flow',
   dailyGoalMinutes: 0,
   readingIdleSeconds: 120,
-  lineSpacing: 1.85,
+  lineSpacing: 1.6,
   paperTone: 'theme',
   reduceTransparency: false,
   bionicReading: false,
@@ -159,6 +235,7 @@ export const defaultSettings: Settings = {
   pauseOnDeviceDisconnect: true,
   autoBackupWeekly: false,
   aiStudy: { provider: 'gemini', model: '', endpoint: '' },
+  ui: null,
 };
 export type Voice = {
   id: string;
@@ -174,9 +251,17 @@ export type Voice = {
   error: string | null;
 };
 export type ImportFile = { name: string; bytes: number[] };
-export type ParsedBook = Omit<Book, 'id' | 'updatedAt'> & {
+export type ParsedBook = {
+  title: string;
+  author: string;
+  format: string;
+  chunks: string[];
+  position: number;
+  favorite: boolean;
+  textAvailable: boolean;
+  cover?: string | null;
   sourcePageStarts?: number[];
-  textAvailable?: boolean;
+  layout?: Layout;
 };
 export type SourceInfo = {
   name: string;

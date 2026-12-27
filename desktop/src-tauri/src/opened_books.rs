@@ -41,7 +41,7 @@ impl OpenedBook {
             let count: usize = db
                 .connection
                 .query_row(
-                    "SELECT json_array_length(chunks) FROM books WHERE id=?1",
+                    "SELECT sentences FROM books WHERE id=?1",
                     [id],
                     |r| crate::storage::read_unsigned(r, 0),
                 )
@@ -107,7 +107,7 @@ impl Storage {
         if id.len() != 64 || !id.bytes().all(|c| c.is_ascii_hexdigit()) {
             return Err("Choose a library book.".into());
         }
-        let (title,format,position,passages,text):(String,String,usize,usize,bool)=self.connection.query_row("SELECT title,format,position,json_array_length(chunks),text_available FROM books WHERE id=?1",[id],|r|Ok((r.get(0)?,r.get(1)?,crate::storage::read_unsigned(r,2)?,crate::storage::read_unsigned(r,3)?,r.get(4)?))).map_err(error)?;
+        let (title,format,position,passages,text):(String,String,usize,usize,bool)=self.connection.query_row("SELECT title,format,position,sentences,text_available FROM books WHERE id=?1",[id],|r|Ok((r.get(0)?,r.get(1)?,crate::storage::read_unsigned(r,2)?,crate::storage::read_unsigned(r,3)?,r.get(4)?))).map_err(error)?;
         self.write_opened_book(
             &OpenedBook {
                 id: id.into(),
@@ -248,7 +248,7 @@ mod tests {
         assert!(db.opened_books().unwrap().is_empty());
         assert_eq!(db.books().unwrap().len(), 41);
         db.connection
-            .execute_batch("DROP TABLE reading_history; DROP TABLE legacy_book_times; DROP TABLE legacy_activity_days; PRAGMA user_version=14;")
+            .execute_batch("DROP TABLE reading_history; DROP TABLE legacy_book_times; DROP TABLE legacy_activity_days; DROP TRIGGER book_counts; DROP TRIGGER book_counts_new; ALTER TABLE books DROP COLUMN layout; ALTER TABLE books DROP COLUMN sentences; ALTER TABLE books DROP COLUMN characters; PRAGMA user_version=14;")
             .unwrap();
         drop(db);
         let db = Storage::open(lease.path()).unwrap();
@@ -258,7 +258,7 @@ mod tests {
             db.connection
                 .pragma_query_value(None, "user_version", |r| r.get::<_, u32>(0))
                 .unwrap(),
-            17
+            18
         );
     }
 }

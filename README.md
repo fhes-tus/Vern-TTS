@@ -170,7 +170,7 @@ Suggestions, bug reports, and pull requests are welcome! Feel free to open an is
 
 See [APK/Play signing compatibility](docs/UPDATE_COMPATIBILITY.md) and [verification progress](progress.md).
 
-### Desktop implementation
+### Vern PC
 
-The separate Tauri 2 / React / TypeScript desktop implementation is in [desktop/](desktop/README.md). See [architecture](docs/desktop-architecture.md), [source-based feature inventory](docs/desktop-feature-parity.md), and [progress and actual verification](progress.md). The older `veritas-pc/` Kotlin experiment is retained as reference. Android setup and builds are unchanged.
+Vern PC is in [desktop/](desktop/README.md): Tauri 2, Rust, SQLite and React. [How it is put together](docs/vern-pc.md) and [what was checked](progress.md). The older `veritas-pc/` Kotlin experiment is kept as a reference. Android setup and builds are unchanged.
 

@@ -1,9 +1,12 @@
 {
   "name": "vern-desktop",
   "private": true,
-  "version": "0.1.0",
+  "version": "0.2.0",
   "type": "module",
   "scripts": {
+    "assets": "node scripts/assets.mjs",
+    "predev": "npm run assets",
+    "prebuild": "npm run assets",
     "dev": "vite --host 127.0.0.1 --port 1420 --strictPort",
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview --host 127.0.0.1 --port 1420 --strictPort",
@@ -27,8 +30,6 @@
     "@eslint/js": "^10.0.1",
     "@playwright/test": "^1.64.1",
     "@tauri-apps/cli": "^2.12.3",
-    "@testing-library/jest-dom": "^7.0.1",
-    "@testing-library/react": "^16.3.3",
     "@types/node": "^26.6.5",
     "@types/react": "^19.3.0",
     "@types/react-dom": "^19.3.0",

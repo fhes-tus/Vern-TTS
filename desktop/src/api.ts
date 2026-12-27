@@ -6,6 +6,7 @@ import type {
   BackupInspection,
   AndroidImportSummary,
   Book,
+  BookText,
   CardInput,
   Flashcard,
   ImportFile,
@@ -39,6 +40,7 @@ import type {
 import { defaultSettings, defaultCloudVoiceConfig } from './types';
 import classics from './data/classics.json';
 import type { ParsedBook, SourceInfo } from './types';
+import type { Layout } from './text/model';
 import type { AndroidIndex, AndroidIndexInput } from './android-text-index';
 
 export const native = isTauri();
@@ -112,7 +114,7 @@ export const api = {
   downloadClassic: (id: string) => call<ImportFile>('download_classic', { id }),
   cancelClassic: (id: string) => call<void>('cancel_classic_download', { id }),
   saveClassic: (id: string, book: ParsedBook, file: ImportFile) =>
-    call<Book>('save_classic', { id, book, file }),
+    call<{ id: string }>('save_classic', { id, book, file }),
   exportBackup: () => call<boolean>('export_backup'),
   listAutoBackups: () =>
     native
@@ -143,9 +145,13 @@ export const api = {
   exportQueueAudio: (voiceId: string, rate: number) =>
     call<boolean>('export_queue_audio', { voiceId, rate }),
   updateBookPassage: (id: string, position: number, text: string) =>
-    call<Book>('update_book_passage', { id, position, text }),
+    call<void>('update_book_passage', { id, position, text }),
   exportAndroidSyncPack: () => call<boolean>('export_android_sync_pack'),
   books: () => (native ? call<Book[]>('list_books') : Promise.resolve([])),
+  bookText: (id: string) => call<BookText>('get_book_text', { id }),
+  saveLayout: (id: string, layout: Layout) => call<void>('save_book_layout', { id, layout }),
+  webPage: (url: string) =>
+    call<{ url: string; kind: 'html' | 'text'; text: string }>('fetch_web_page', { url }),
   saveCover: (id: string, cover: string) => call<void>('save_book_cover', { id, cover }),
   settings: async (): Promise<Settings> => {
     const saved = native ? await call<Settings>('get_settings') : defaultSettings;
@@ -157,17 +163,25 @@ export const api = {
     };
   },
   saveSettings: (settings: Settings) => call<void>('save_settings', { settings }),
-  pickBook: () => call<ImportFile | null>('pick_book'),
-  importBook: (book: Omit<Book, 'id' | 'updatedAt'>) => call<Book>('save_book', { book }),
-  importSource: (book: ParsedBook, file: ImportFile) =>
-    call<Book>('save_book_with_source', {
-      book,
-      file,
-      pageStarts: book.sourcePageStarts ?? [],
-      textAvailable: book.textAvailable ?? true,
-    }),
+  /** One body: the length of the description, the description, the file. Answers with the book's id. */
+  importSource: (
+    { layout, sourcePageStarts, ...book }: ParsedBook,
+    name: string,
+    file: Uint8Array,
+  ): Promise<string> => {
+    if (!native) return call('save_book_with_source');
+    const about = new TextEncoder().encode(
+      JSON.stringify({ book, name, pageStarts: sourcePageStarts ?? [], layout }),
+    );
+    const body = new Uint8Array(4 + about.length + file.length);
+    new DataView(body.buffer).setUint32(0, about.length, true);
+    body.set(about, 4);
+    body.set(file, 4 + about.length);
+    return invoke<string>('save_book_with_source', body);
+  },
   sourceInfo: (id: string) => call<SourceInfo | null>('get_source_info', { id }),
-  sourceFile: (id: string) => call<ImportFile | null>('get_source_file', { id }),
+  sourceBytes: async (id: string) =>
+    new Uint8Array(await call<ArrayBuffer>('get_source_bytes', { id })),
   sourcePage: (id: string, page: number) => call<void>('save_source_page', { id, page }),
   sourceIndex: (id: string, pages: number[]) => call<void>('save_source_index', { id, pages }),
   progress: (id: string, position: number) => call<void>('save_progress', { id, position }),
@@ -211,6 +225,15 @@ export const api = {
             error: 'Downloads are available in the desktop app.',
           },
         ]),
+  downloadVoice: (voiceId: string) => call<void>('download_voice', { voiceId }),
+  cancelVoiceDownload: (voiceId: string) => call<void>('cancel_download', { voiceId }),
+  deleteVoice: (voiceId: string) => call<void>('delete_voice', { voiceId }),
+  openVoiceSettings: () => call<void>('open_voice_settings'),
+  openAppLink: (id: string) => call<void>('open_app_link', { id }),
+  storageSizes: () =>
+    call<{ library: number; voices: number; backups: number; dictionary: number; other: number }>(
+      'storage_sizes',
+    ),
   dictionaryStatus: () =>
     native
       ? call<[DictionaryPackInfo | null, DictionaryDownloadState]>('get_dictionary_status')

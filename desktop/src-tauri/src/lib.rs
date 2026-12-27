@@ -15,6 +15,7 @@ pub mod documents;
 mod handoff;
 pub mod highlights;
 mod legacy_activity;
+pub mod library;
 pub mod note_media;
 pub mod notes;
 pub mod ocr;
@@ -334,9 +335,9 @@ async fn work<T: Send + 'static>(f: impl FnOnce() -> Result<T> + Send + 'static)
 }
 
 #[tauri::command]
-async fn list_books(state: State<'_, Arc<AppState>>) -> Result<Vec<Book>> {
+async fn list_books(state: State<'_, Arc<AppState>>) -> Result<Vec<library::Summary>> {
     let state = state.inner().clone();
-    work(move || state.db.lock().map_err(error)?.books()).await
+    work(move || state.db.lock().map_err(error)?.summaries()).await
 }
 #[tauri::command]
 async fn list_personal_notes(state: State<'_, Arc<AppState>>) -> Result<Vec<notes::Note>> {
@@ -385,9 +386,25 @@ async fn delete_notebook(state: State<'_, Arc<AppState>>, id: String) -> Result<
     work(move || state.db.lock().map_err(error)?.delete_notebook(&id)).await
 }
 #[tauri::command]
-async fn save_book(state: State<'_, Arc<AppState>>, book: Book) -> Result<Book> {
+async fn get_book_text(
+    state: State<'_, Arc<AppState>>,
+    id: String,
+) -> Result<library::BookText> {
     let state = state.inner().clone();
-    work(move || state.db.lock().map_err(error)?.save_book(book)).await
+    work(move || state.db.lock().map_err(error)?.book_text(&id)).await
+}
+#[tauri::command]
+async fn save_book_layout(
+    state: State<'_, Arc<AppState>>,
+    id: String,
+    layout: serde_json::Value,
+) -> Result<()> {
+    let state = state.inner().clone();
+    work(move || state.db.lock().map_err(error)?.save_layout(&id, &layout)).await
+}
+#[tauri::command]
+async fn fetch_web_page(url: String) -> Result<library::WebPage> {
+    work(move || library::fetch_page(&url)).await
 }
 #[tauri::command]
 async fn save_progress(state: State<'_, Arc<AppState>>, id: String, position: usize) -> Result<()> {
@@ -1063,7 +1080,7 @@ async fn update_book_passage(
     id: String,
     position: usize,
     text: String,
-) -> Result<Book> {
+) -> Result<()> {
     let state = state.inner().clone();
     work(move || {
         state
@@ -1071,6 +1088,7 @@ async fn update_book_passage(
             .lock()
             .map_err(error)?
             .update_book_passage(&id, position, &text)
+            .map(|_| ())
     })
     .await
 }
@@ -1095,23 +1113,36 @@ struct ImportFile {
     name: String,
     bytes: Vec<u8>,
 }
+#[derive(serde::Deserialize)]
+#[serde(rename_all = "camelCase")]
+struct Import {
+    book: Book,
+    name: String,
+    page_starts: Vec<usize>,
+    layout: Option<serde_json::Value>,
+}
+/// Returns the id of the saved book, which is an older one when the same text was imported before.
 #[tauri::command]
 async fn save_book_with_source(
     state: State<'_, Arc<AppState>>,
-    book: Book,
-    file: ImportFile,
-    page_starts: Vec<usize>,
-    text_available: bool,
-) -> Result<Book> {
+    request: tauri::ipc::Request<'_>,
+) -> Result<String> {
+    let tauri::ipc::InvokeBody::Raw(body) = request.body() else {
+        return Err("The import is incomplete.".into());
+    };
+    let (about, file) = library::split_import(body)?;
+    let import: Import = serde_json::from_slice(about).map_err(error)?;
+    let bytes = file.to_vec();
     let state = state.inner().clone();
     work(move || {
-        state.db.lock().map_err(error)?.import_source(
-            book,
-            file.name,
-            file.bytes,
-            page_starts,
-            text_available,
-        )
+        let mut db = state.db.lock().map_err(error)?;
+        let text_available = import.book.text_available;
+        let saved =
+            db.import_source(import.book, import.name, bytes, import.page_starts, text_available)?;
+        if let Some(layout) = &import.layout {
+            db.save_layout(&saved.id, layout)?;
+        }
+        Ok(saved.id)
     })
     .await
 }
@@ -1129,12 +1160,14 @@ async fn save_book_cover(state: State<'_, Arc<AppState>>, id: String, cover: Str
     work(move || state.db.lock().map_err(error)?.save_cover(&id, &cover)).await
 }
 #[tauri::command]
-async fn get_source_file(
+async fn get_source_bytes(
     state: State<'_, Arc<AppState>>,
     id: String,
-) -> Result<Option<documents::SourceFile>> {
+) -> Result<tauri::ipc::Response> {
     let state = state.inner().clone();
-    work(move || state.db.lock().map_err(error)?.source_file(&id)).await
+    work(move || state.db.lock().map_err(error)?.source_bytes(&id))
+        .await
+        .map(tauri::ipc::Response::new)
 }
 #[tauri::command]
 async fn save_source_page(state: State<'_, Arc<AppState>>, id: String, page: usize) -> Result<()> {
@@ -1170,46 +1203,6 @@ async fn ocr_image(request: tauri::ipc::Request<'_>) -> Result<String> {
     work(move || ocr::recognize_gray(width, height, gray)).await
 }
 #[tauri::command]
-async fn pick_book(app: tauri::AppHandle) -> Result<Option<ImportFile>> {
-    work(move || {
-        let selected = app
-            .dialog()
-            .file()
-            .add_filter(
-                "Books & Scanned Pages",
-                &[
-                    "txt", "md", "log", "epub", "pdf", "docx", "pptx", "png", "jpg", "jpeg",
-                    "webp", "bmp",
-                ],
-            )
-            .blocking_pick_file();
-        let Some(selected) = selected else {
-            return Ok(None);
-        };
-        let path = selected.into_path().map_err(error)?;
-        let file = fs::File::open(&path).map_err(error)?;
-        if !file.metadata().map_err(error)?.is_file() {
-            return Err("Select a regular book file.".into());
-        }
-        let mut bytes = Vec::new();
-        file.take(32 * 1024 * 1024 + 1)
-            .read_to_end(&mut bytes)
-            .map_err(error)?;
-        if bytes.len() > 32 * 1024 * 1024 {
-            return Err("Choose a book smaller than 32 MB.".into());
-        }
-        Ok(Some(ImportFile {
-            name: path
-                .file_name()
-                .ok_or("Invalid filename.")?
-                .to_string_lossy()
-                .into_owned(),
-            bytes,
-        }))
-    })
-    .await
-}
-#[tauri::command]
 async fn list_voices(state: State<'_, Arc<AppState>>) -> Result<Vec<Voice>> {
     let voices = state.voices.clone();
     work(move || voices.list()).await
@@ -1241,6 +1234,62 @@ fn cancel_download(state: State<'_, Arc<AppState>>, voice_id: String) -> Result<
     state.voices.cancel(&voice_id)
 }
 #[tauri::command]
+async fn delete_voice(state: State<'_, Arc<AppState>>, voice_id: String) -> Result<()> {
+    let d = descriptor(&voice_id)?;
+    let state = state.inner().clone();
+    work(move || {
+        state.speech.close_engine()?;
+        state.voices.remove(d)
+    })
+    .await
+}
+fn folder_size(path: &std::path::Path) -> u64 {
+    let Ok(entries) = fs::read_dir(path) else {
+        return 0;
+    };
+    entries
+        .flatten()
+        .map(|entry| match entry.metadata() {
+            Ok(meta) if meta.is_dir() => folder_size(&entry.path()),
+            Ok(meta) => meta.len(),
+            Err(_) => 0,
+        })
+        .sum()
+}
+#[derive(serde::Serialize)]
+#[serde(rename_all = "camelCase")]
+struct StorageSizes {
+    library: u64,
+    voices: u64,
+    backups: u64,
+    dictionary: u64,
+    other: u64,
+}
+/// How much room the library, voices, backups and the rest take on this disk.
+#[tauri::command]
+async fn storage_sizes(state: State<'_, Arc<AppState>>) -> Result<StorageSizes> {
+    let root = state.data_dir.clone();
+    work(move || {
+        let library = ["vern.sqlite3", "vern.sqlite3-wal", "vern.sqlite3-shm"]
+            .iter()
+            .filter_map(|name| fs::metadata(root.join(name)).ok())
+            .map(|meta| meta.len())
+            .sum();
+        let voices = folder_size(&root.join("voices"));
+        let backups = folder_size(&transfer::auto_backup_dir(&root));
+        let dictionary = folder_size(&dictionary::dict_dir(&root));
+        let other = folder_size(&root).saturating_sub(library + voices + backups + dictionary);
+        Ok(StorageSizes {
+            library,
+            voices,
+            backups,
+            dictionary,
+            other,
+        })
+    })
+    .await
+}
+#[tauri::command]
 fn cancel_speech(state: State<'_, Arc<AppState>>, generation: u64) {
     state.speech.cancel(generation);
 }
@@ -1253,7 +1302,7 @@ async fn synthesize(
     generation: u64,
     pitch: Option<f32>,
     kokoro_shaping: Option<bool>,
-) -> Result<Audio> {
+) -> Result<tauri::ipc::Response> {
     let state = state.inner().clone();
     work(move || {
         if text.len() > 4096 || text.trim().is_empty() || !(0.5..=2.0).contains(&rate) {
@@ -1323,6 +1372,15 @@ async fn synthesize(
         )
     })
     .await
+    // Raw bytes: a JSON list of samples would be many times larger and slow to read in the window.
+    .map(|audio: Audio| {
+        let mut bytes = Vec::with_capacity(4 + audio.samples.len() * 4);
+        bytes.extend(audio.sample_rate.to_le_bytes());
+        for sample in &audio.samples {
+            bytes.extend(sample.to_le_bytes());
+        }
+        tauri::ipc::Response::new(bytes)
+    })
 }
 
 #[tauri::command]
@@ -1561,6 +1619,8 @@ async fn clear_cloud_voice_usage(state: State<'_, Arc<AppState>>, provider: Stri
 }
 
 pub fn run() {
+    // Before anything that makes a web client: without it the first one ends the app.
+    let _ = rustls::crypto::ring::default_provider().install_default();
     let mut context = tauri::generate_context!();
     if let Some(path) = std::env::var_os("VERN_PROFILE_DIR") {
         let root = profile::validate(path.into()).expect("Invalid isolated Vern profile");
@@ -1637,14 +1697,18 @@ pub fn run() {
             open_reference,
             open_app_link,
             open_voice_settings,
+            delete_voice,
+            storage_sizes,
             download_classic,
             cancel_classic_download,
             save_classic,
-            save_book,
+            get_book_text,
+            save_book_layout,
+            fetch_web_page,
             save_book_with_source,
             get_source_info,
             save_book_cover,
-            get_source_file,
+            get_source_bytes,
             save_source_page,
             save_source_index,
             save_progress,
@@ -1688,7 +1752,6 @@ pub fn run() {
             update_book_passage,
             export_android_sync_pack,
             ocr_image,
-            pick_book,
             list_voices,
             download_voice,
             cancel_download,

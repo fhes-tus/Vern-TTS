@@ -32,7 +32,7 @@ pub(crate) fn validate_source(
             .chars()
             .any(|c| c.is_control() || matches!(c, '/' | '\\' | ':'))
         || extension != book.format
-        || !["TXT", "MD", "LOG", "PDF", "EPUB", "DOCX", "PPTX"].contains(&extension.as_str())
+        || !crate::library::FORMATS.contains(&extension.as_str())
     {
         return Err("The original file does not match this import.".into());
     }

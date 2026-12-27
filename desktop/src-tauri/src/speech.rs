@@ -32,6 +32,11 @@ impl Speech {
     pub fn cancel(&self, generation: u64) {
         self.generation.fetch_max(generation, Ordering::SeqCst);
     }
+    /// Closes the loaded voice, so its files can be deleted.
+    pub fn close_engine(&self) -> Result<()> {
+        *self.engine.lock().map_err(|e| e.to_string())? = None;
+        Ok(())
+    }
     pub fn synthesize(
         &self,
         voices: &Voices,

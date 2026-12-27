@@ -76,7 +76,7 @@ impl Storage {
         let (count, text_available): (usize, bool) = self
             .connection
             .query_row(
-                "SELECT json_array_length(chunks),text_available FROM books WHERE id=?1",
+                "SELECT sentences,text_available FROM books WHERE id=?1",
                 [&item.book_id],
                 |row| Ok((read_unsigned(row, 0)?, row.get(1)?)),
             )

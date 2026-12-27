@@ -422,18 +422,6 @@ Early failures were corrected: TypeScript 7 exceeded the lint tooling's compatib
 
 Local evidence (ignored): `desktop/.artifacts/cargo-check.log`, `tauri-build.log`, `cargo-metadata.json`, `lite-runtime.log`, `studio-runtime.log`, `lite-upstream.wav`, `studio-upstream.wav`, `library-preview.png`. Downloads/runtime are under ignored `.tools/` and are not distribution artifacts.
 
-## Initial blocker and next acceptance steps (historical; see follow-ups below)
-
-The Microsoft C++ Build Tools bootstrapper was downloaded from Microsoft's official source and invoked silently. It exited **1602 / 0x80070642**; the installer log says **“User may have declined UAC prompt”**. This session has no administrator token. Tauri's environment report confirms no Visual Studio/MSVC/SDK instance. This is an OS administrator-consent blocker, not an automatic approval-review rejection.
-
-1. Install [Microsoft C++ Build Tools](https://visualstudio.microsoft.com/visual-cpp-build-tools/) with **Desktop development with C++**, MSVC x64/x86 and an appropriate Windows SDK; accept the Windows administrator prompt. Rust, Node and WebView2 are already present.
-2. From `desktop/`, run `./scripts/native.ps1 cargo test --locked --manifest-path src-tauri/Cargo.toml` and clippy; fix any newly exposed compiler/runtime errors. Then `./scripts/native.ps1` should build and launch Vern. **The first native milestone is incomplete until this is done.**
-3. In the Tauri window, import the real Alice book, seek and save a note, close/reopen and verify SQLite progress/settings; download both voices concurrently, cancel/retry one, check interruption recovery and invalid package errors, then play both families and seek/switch books during synthesis.
-4. Run `verify-native` with `--download`, then without it under disabled networking, and listen through the actual app. The current upstream executable probe is only independent compatibility evidence.
-5. Build installers; validate on clean Windows and actual macOS/Linux machines. Signing, notarization, licensing/distribution review, system media controls, gapless prebuffering, full Android formats/features and updater setup remain later work in the parity/architecture documents.
-
-Only Windows was used. Android source/build configuration and its pre-existing local changes were not edited; no Android regression build was needed for this isolated desktop addition.
-
 ## 17 October 2026 — native verification follow-up
 
 - Resumed installation at the user's request. Microsoft's bootstrapper signature was valid. Administrator elevation succeeded; the first run then failed with exit 1603 because multiple Microsoft package downloads lost DNS resolution (`0x80072ee7`).
@@ -453,16 +441,6 @@ Only Windows was used. Android source/build configuration and its pre-existing l
 - `tauri build --debug --bundles nsis --ci -- --locked --offline` (through an explicit wrapper argument array) built the native executable in 3m23s. Opened the actual Windows Tauri/WebView2 window and connected Playwright to that window's debug CDP endpoint; `isTauri` was true. A PDF selected through the real native chooser imported and displayed **1,265 passages**; native SQLite returned the saved book. The chooser was completed interactively on the shared desktop, rather than mocked or replaced with a browser file input.
 - Opening the executable before NSIS packaging finished caused a sharing violation (`os error 32`); packaging must be retried with the test app closed. The generated NSIS script also revealed `verify-native.exe` being bundled, so moved that developer probe to a Cargo example (`--example verify-native`) to exclude it from app installation.
 - Actual in-app Lite download exposed a reqwest `rustls-no-provider` panic and a permanently queued/cancelling job. Added explicit ring-provider initialization, a client-construction regression test, and reporting of blocking-worker panics as failed downloads. These follow-up changes are awaiting native checks and rebuilt-app verification; no speech acceptance is claimed yet.
-
-## Paused at the user's request — 17 October 2026
-
-- The user is satisfied with the current foundation and asked to wait and continue later. Stopped only this chat's native test/build shell and its five children. No continuing build or scheduled automation was left running.
-- Latest Rust Clippy command passed with warnings denied: `./scripts/native.ps1 -TaskArgs @('cargo','clippy','--locked','--offline','--manifest-path','src-tauri/Cargo.toml','--all-targets','--','-D','warnings')`. The preceding invocation had stale Cargo target metadata after moving the probe and failed looking for its old `src/bin` path; the fresh invocation passed in 16.71s.
-- In the actual packaged Windows WebView, ran the real Alice TXT through its bundled import worker and Rust IPC: saved 1,906 passages, position 5 and an anchored verification note. Native readback confirmed both. This sample check used the real worker and commands, not a mocked import transport; the PDF chooser path was exercised separately. Saved an ignored `.artifacts/native-checkpoint.json` for close/reopen comparison. The test window was subsequently closed; close/reopen comparison has not run yet.
-- `dumpbin /dependents` on the built Windows executable listed Windows system DLLs, with no separate sherpa/ONNX, Node or Python runtime DLL dependency. This is not a clean-machine installation test.
-- **Current source is ahead of the last executable.** TLS initialization and worker-error reporting are fixed in source, Rust-formatted and Clippy-checked. The new fifth native test was compiling when paused, so it has not passed yet. The planned subsequent app/NSIS rebuild did not run. The existing executable still has the observed voice-download bug; do not present it as the completed speech milestone or a final installer.
-- Resume from `desktop/`: set `$env:CARGO_BUILD_JOBS='2'` and `$env:SHERPA_ONNX_ARCHIVE_DIR=(Resolve-Path .tools).Path`; run `./scripts/native.ps1 -TaskArgs @('cargo','test','--locked','--offline','--manifest-path','src-tauri/Cargo.toml','--lib')`, then, with Vern closed, `./scripts/native.ps1 -TaskArgs @('tauri','build','--debug','--bundles','nsis','--ci','--','--locked','--offline')`. Verify the NSIS script excludes `verify-native.exe`, reopen the rebuilt window, compare saved progress/notes/preferences, test both actual voice downloads with cancellation/retry and speech, and run the `--example verify-native` probe online then in a verified network-restricted environment.
-- This is an initial desktop foundation, not full mobile parity. The existing feature inventory records unported mobile layers. Only Windows has been tested; Android and its unrelated local changes remain untouched.
 
 ## Disk cleanup requested by the user — 17 October 2026
 
@@ -759,14 +737,6 @@ Only Windows was used. Android source/build configuration and its pre-existing l
 - Android canonical sentence-index worker port passes six focused tests; contrast helper passes a theme/custom-accent matrix (seven focused unit tests total). Native Android migration is not yet wired. General accent text is separated from the chosen button/border colour. Frontend build passed; final full frontend/native checks and installed acceptance remain required.
 - Note history keeps 30 saved revisions, offers review/use-before-save in the editor, survives Trash/backup and is deleted with a permanently deleted note. Note image/recording attachment UI/native validation/streamed archive support added; focused browser/native archive checks continue. No full Android parity, offline Windows broker or production-ready release claim is made.
 
-### Desktop paused for preview — user request
-
-The user explicitly paused feature work and asked to review the preview. All feature/checklist work is paused until requested again. Current TypeScript check passed. The native preview rebuild is in progress (.artifacts/pause-preview-native-build.log), with a one-time hidden launcher waiting to reopen the same safeguarded preview library and show Library. No new feature development or full test/release run should be inferred from this pause. The current reading-list browser screenshot was provided immediately. Resume from desktop/production-readiness.md; its pause checkpoint lists implemented and still-unverified items. Production AppData remains separate and preserved; no signing/publishing performed.
-
-- Completion status after user interruption: revised release build passed (41m22s). Same-source ARM64 APK decreased from 52,526,764 to 47,929,408 bytes (8.8%); DEX decreased from 18,118,592 to 14,135,712 bytes (22%); mapping-entry rename ratio 45.22% to 55.71%. All three native libraries have identical SHA-256 contents. The first harness incorrectly selected the old Kotlin sources; corrected AGP 9 Kotlin directories. The next harness compile failed because Android PdfDocument is not Closeable; corrected fixture cleanup to explicit try/finally. Final harness compilation proceeded, but device tests were not run before interruption. The application APK SHA-256 remained b9f57a9d86ea60f5c14f21350ce21410545da9aa84aca2611de3c058317172ea. No minified runtime pass is claimed. Stopped only this task's remaining harness session and removed only its disposable .r8.checks installation/staged phone files; Vern Debug and the normal app remain. Full lint and minified device validation remain incomplete. See docs/verification/2026-10-30/android-r8-review.md.
-- Final-session clarification: the harness had already completed successfully in 10m22s when its session was checked during closeout; no build was canceled at that final check. Its initial Java-only source override and PdfDocument fixture compilation issue were corrected. Both the revised release and final test harness builds passed; the six device tests were not run before interruption. Disposable-package/staged-phone-file cleanup returned Success. The verification report now records this final state explicitly.
-
-
 ## 31 October 2026 — Unsigned Windows installed-build validation (in progress)
 
 - User resumed MSI, shortcut, saved-library/settings and Microsoft/Studio acceptance. Recorded 30 October MSI (17,342,464 bytes; SHA-256 434c4660588c9f3b7864ce037636ecc79a6273f59618ffdd763d5118b4310414) and NSIS (13,285,921 bytes; SHA-256 9417604c9c5b8993a92e8f548b54f1daeaeefbb7163dbdaef803b27355148fca) are absent: desktop/.artifacts and target/release did not exist initially, and a Downloads MSI search returned none. Historical hashes do not identify the new build.
@@ -775,10 +745,6 @@ The user explicitly paused feature work and asked to review the preview. All fea
 - Commands so far: npm ci passed (244 packages). A redundant normal-context npm ci stalled and was stopped; npm ci --offline --no-audit passed (244 packages). Restricted local PowerShell reads were very slow; authorized normal-context retries used. Initial cargo test stalled dependency resolution; stopped only this run's processes and retried --offline. cargo fmt --manifest-path src-tauri/Cargo.toml --all -- --check passed. npm run build passed. npm test -- --maxWorkers=1 --pool=vmForks --no-isolate passed 19 tests in 8 files. Other full checks continue.
 - First packaging invocation preceded npm completion and failed on absent node_modules/.bin/tauri.cmd. Retried after install with CARGO_BUILD_JOBS=2 and CARGO_NET_OFFLINE=true via ./scripts/native.ps1 -TaskArgs @('tauri','build'). A staged documentation script initially failed JavaScript parsing before writing; corrected. Logs/snapshots and 152 build-input hashes are under ignored desktop/.artifacts/msi-validation-20261031. No installed playback/offline/signing/publishing/full-readiness claim yet.
 
-
-### Goal expanded — 31 October 2026
-
-The user expanded the goal from installed MSI acceptance to finishing all desktop work and production readiness, with all required tests followed by cleanup because disk space is limited. Continue the remaining production-readiness/parity ledger; the earlier legacy-PPT pause remains the specific recorded exception. Cleanup must preserve source/lockfiles, libraries/settings/models, final installers/hashes and concise verification evidence. Initial volume observation: 30.31 GiB free of 237.65 GiB. No deletion has occurred in this pass.
 
 ### Windows verification checkpoint before installation — 31 October 2026
 
@@ -2414,3 +2380,18 @@ From `UI reworks/` screenshots and the owner's notes. Library voice-picker style
   - `PageCurlInputInstrumentedTest`, "Fast turn settles on page 4": 3 of 3 failed with the library updates, 6 of 6 without, so not caused by them. Its pass in today's first suite was luck. Cause, from the code: `cornerCurlGestures` drops a swipe that starts while the last page is still landing. Not fixed: for the owner to decide.
 - `DeviceImportFlowTest` was cut off by its 300 s limit in the suite; with more time 19/19.
 - A first round of these repeats does not count: the PC was at 100% CPU with 367 MB of disk left, and Android stopped the test app before it had started.
+
+## 26 December 2026: Vern PC made again from Vern Android (branch `vern-pc`)
+
+- The old desktop interface and its notes on what was left to do are gone. The new one follows Android: its colour engine and four packs, component kit, covers, wording, reader (Text, Original, Listen), Study, Notes, Insights, Settings, welcome pages. How it is put together: `docs/vern-pc.md`. Android's code and build were not changed.
+- Books keep their structure now (headings, lists, tables, pictures, contents) over the same numbered sentences. Database version 18 adds columns only. Word and PowerPoint originals are drawn by Android's own renderer.
+- Version 0.2.0, so its installer replaces 0.1.0.
+- Run on Windows 11, 26 December:
+  - `./scripts/native.ps1 cargo test --release --lib`: 75 passed, on the final code.
+  - `npm test`: 38 passed. `npx tsc --noEmit` and `npm run lint`: no errors.
+  - `npx playwright test` with Edge and a pretend backend: 4 tests. Three passed at once; the one for highlights first failed by mistakes in the test (a wrong command name, then a page number that does not have to change), and passed after they were corrected. All four passed together at the end.
+  - `./scripts/native.ps1 tauri build --bundles nsis`: built. The final one is in the ignored `output_desktop/`: `Vern_0.2.0_x64-setup.exe`, 22,901,050 bytes, SHA-256 b6a32549ff2503e16f65f2ae9f153a7f21855f5cbee7142b0337a8bcdb201adc.
+- In the real window, driven by a script, with a copy of an existing 0.1.0 library (version 17, 1 book): it was upgraded and its book was there. Imported and opened as Text and Original: a PDF (15 pages, 5.1 s), a Word file, a PowerPoint file, an EPUB. Also worked: a free classic from the internet, a Lite voice download and reading aloud with it, reading aloud with the voice the library had, full screen, a note, a backup on the PC.
+- Faults that only the real window showed, all fixed and, with an empty library, looked at again in the final build: the app stopped at start-up (a web client was made before its encryption was set up); a book's pictures could vanish when it was opened again; a tiny logo was used as a PowerPoint cover; the player covered the note editor's buttons.
+- Slow: on this PC a Lite voice takes about 5 seconds before its second sentence the first time.
+- Not tried in the real window: Studio voices, cloud voices, AI with a key, scanned pages, restoring a phone backup, the pack for the phone, saving a sound file, reminders, media keys. macOS and Linux were not tried. The installer is not signed and was not installed.

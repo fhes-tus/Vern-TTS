@@ -1,4 +1,4 @@
-import { parseBook } from './import';
+import { parseBook } from './text/parse';
 import type { PdfImportSettings } from './types';
 import { extractBookCover } from './book-cover-extraction';
 self.onmessage = async (
