@@ -1,13 +1,15 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { minutesOf, span } from '../app/format';
+import { count, minutesOf, span } from '../app/format';
 import { nextSection, play, seek, speakText, toggle, usePlayer } from '../app/player';
-import { back, change, changeUi, go, useApp, useBook, type OpenText } from '../app/store';
+import { back, change, changeUi, go, say, useApp, useBook, type OpenText } from '../app/store';
 import { Cover } from '../kit/cover';
 import { Button, Chips, Empty, Icon, IconButton, MenuButton, MenuItem, Sheet, Slider, SwitchRow } from '../kit/kit';
 import { QueueSheet } from '../pages/library';
 import type { Block } from '../text/model';
 import type { Book, Ui } from '../types';
 import { NarrationSheet } from './narration-sheet';
+import { QuoteSheet } from './quote';
+import { MOST_LINES, quoteOf } from './shorten';
 import { chapterAt } from './paper';
 import { useOpenBook } from './reader';
 import { SleepSheet, sleepText } from './sleep';
@@ -30,6 +32,9 @@ function Player({ book, text }: { book: Book; text: OpenText }) {
   const spoken = usePlayer((s) => (s.bookId === book.id ? s.spoken : null));
   const sleeping = usePlayer(sleepText);
   const [sheet, setSheet] = useState<'look' | 'sleep' | 'voice' | 'queue' | 'narration' | null>(null);
+  // The lines that are being chosen for a picture.
+  const [chosen, setChosen] = useState<number[] | null>(null);
+  const [sharing, setSharing] = useState('');
   const at = spoken ?? book.position;
   const lengths = useMemo(() => {
     let sum = 0;
@@ -52,7 +57,7 @@ function Player({ book, text }: { book: Book; text: OpenText }) {
       if ((event.target as HTMLElement).closest?.('input,textarea,select')) return;
       const act: Record<string, () => void> = {
         ' ': () => toggle(book.id), ArrowRight: () => jump(at + 1), ArrowLeft: () => jump(at - 1),
-        PageDown: () => jump(nextSection(text, at)), PageUp: sectionBack, Escape: back,
+        PageDown: () => jump(nextSection(text, at)), PageUp: sectionBack, Escape: () => (chosen ? setChosen(null) : back()),
       };
       if (!act[event.key] || (event.key === ' ' && (event.target as HTMLElement).closest('button'))) return;
       event.preventDefault();
@@ -67,6 +72,7 @@ function Player({ book, text }: { book: Book; text: OpenText }) {
       <header className="reader-top">
         <IconButton icon="arrow_back" label="Back" onClick={back} />
         <div className="reader-title"><span className="quiet">Listening</span></div>
+        <IconButton icon="format_quote" label="Share lines" on={!!chosen} aria-pressed={!!chosen} onClick={() => setChosen(chosen ? null : [])} />
         <Button icon="menu_book" onClick={() => go('read', { id: book.id, replace: true })}>Read along</Button>
         <MenuButton label="More">
           <MenuItem icon="style" onClick={() => setSheet('look')}>Look of this page</MenuItem>
@@ -75,7 +81,7 @@ function Player({ book, text }: { book: Book; text: OpenText }) {
           <MenuItem icon="info" onClick={() => go('library', { id: book.id })}>Book details</MenuItem>
         </MenuButton>
       </header>
-      <div className={`listen-body ${listen.text ? '' : 'no-text'}`}>
+      <div className={`listen-body ${listen.text || chosen ? '' : 'no-text'}`}>
         <div className="listen-side">
           <div className="listen-cover"><Cover book={book} /></div>
           <div className="listen-names"><h1>{book.title}</h1><p>{chapter?.[0] && chapter[0] !== book.title ? chapter[0] : book.author}</p></div>
@@ -95,8 +101,25 @@ function Player({ book, text }: { book: Book; text: OpenText }) {
             <button type="button" onClick={() => setSheet('queue')}><Icon name="queue_music" /><span>Queue{settings.queue.length ? ` ${settings.queue.length}` : ''}</span></button>
           </div>
         </div>
-        {listen.text && <Lines text={text} at={at} size={listen.fontSize} onSeek={(sentence) => void play(book.id, sentence)} />}
+        {(listen.text || chosen) && (
+          <div className="lines-side">
+            <Lines text={text} at={at} size={listen.fontSize} chosen={chosen} onSeek={(sentence) => {
+              if (!chosen) return void play(book.id, sentence);
+              if (chosen.includes(sentence)) setChosen(chosen.filter((one) => one !== sentence));
+              else if (chosen.length < MOST_LINES) setChosen([...chosen, sentence]);
+              else say(`Up to ${MOST_LINES} lines fit on a picture`);
+            }} />
+            {chosen && (
+              <div className="lines-bar" role="status">
+                <span>{chosen.length ? count(chosen.length, 'line') : `Choose up to ${MOST_LINES} lines`}</span>
+                <Button kind="text" onClick={() => setChosen(null)}>Cancel</Button>
+                <Button kind="main" disabled={!chosen.length} onClick={() => setSharing(quoteOf(text.chunks, chosen))}>Next</Button>
+              </div>
+            )}
+          </div>
+        )}
       </div>
+      {sharing && <QuoteSheet text={sharing} book={book} onClose={() => { setSharing(''); setChosen(null); }} />}
       {sheet === 'sleep' && <SleepSheet bookId={book.id} onClose={() => setSheet(null)} />}
       {sheet === 'queue' && <QueueSheet onClose={() => setSheet(null)} />}
       {sheet === 'narration' && <NarrationSheet bookId={book.id} onClose={() => setSheet(null)} />}
@@ -182,23 +205,26 @@ function Seek({ kind, text, at, part, playing, onSeek }: { kind: Ui['listen']['s
 }
 
 /** The text around the voice, like the words of a song. */
-function Lines({ text, at, size, onSeek }: { text: OpenText; at: number; size: number; onSeek: (sentence: number) => void }) {
+function Lines({ text, at, size, chosen, onSeek }: { text: OpenText; at: number; size: number; chosen: number[] | null; onSeek: (sentence: number) => void }) {
   const box = useRef<HTMLDivElement>(null);
   const blocks = useMemo(() => text.layout.blocks.filter((block): block is Extract<Block, { e: number }> => 'e' in block && block.e > block.s), [text]);
-  const here = Math.max(0, blocks.findLastIndex((block) => block.s <= at));
+  // While lines are chosen the text stays where it is, also when the voice goes on.
+  const [held, setHeld] = useState(at);
+  if (!chosen && held !== at) setHeld(at);
+  const here = Math.max(0, blocks.findLastIndex((block) => block.s <= held));
   const first = Math.max(0, here - 8);
   useEffect(() => {
     const now = box.current?.querySelector<HTMLElement>('.now');
     if (now) box.current!.scrollTo({ top: now.offsetTop - box.current!.clientHeight * 0.36, behavior: 'smooth' });
-  }, [at, first, size]);
+  }, [held, first, size]);
   return (
-    <div ref={box} className="lines" style={{ fontSize: size }}>
+    <div ref={box} className={`lines ${chosen ? 'choosing' : ''}`} style={{ fontSize: size }}>
       <div className="lines-pad" />
       {blocks.slice(first, here + 14).map((block) => (
         <p key={block.s} className={`${block.t} ${block.s <= at && block.e > at ? 'near' : ''}`}>
           {text.chunks.slice(block.s, block.e).map((chunk, index) => {
             const n = block.s + index;
-            return <span key={n}><button type="button" className={n === at ? 'now' : ''} aria-current={n === at || undefined} tabIndex={-1} onClick={() => getSelection()?.isCollapsed !== false && onSeek(n)}>{chunk}</button>{' '}</span>;
+            return <span key={n}><button type="button" className={n === at ? 'now' : ''} aria-current={n === at || undefined} aria-pressed={chosen ? chosen.includes(n) : undefined} tabIndex={chosen ? 0 : -1} onClick={() => getSelection()?.isCollapsed !== false && onSeek(n)}>{chunk}</button>{' '}</span>;
           })}
         </p>
       ))}

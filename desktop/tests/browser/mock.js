@@ -61,7 +61,7 @@
     highlights: [{ id: uuid(), bookId: 'b1', position: 1, endPosition: 2, color: 'yellow', note: '', createdAt: now - day, updatedAt: now - day }],
     lists: [{ id: uuid(), title: 'Exam week', description: '', createdAt: now, updatedAt: now, archived: false, sortMode: 'manual', items: [{ bookId: 'b3', addedAt: now }] }],
     cards: [1, 2, 3, 4, 5, 6].map((n) => ({ id: uuid(), bookId: n < 4 ? 'b3' : null, position: n < 4 ? n : null, deck: n < 4 ? 'Reactions' : 'General', front: `What does SN${n} stand for?`, back: 'Substitution, nucleophilic', recall: '', dueAt: 0, intervalDays: 0, repetitions: 0, ease: 2.5 })),
-    quizzes: [{ id: uuid(), title: 'Reaction types', bookId: 'b3', questions: [{ question: 'Which one is unimolecular?', options: ['SN1', 'SN2', 'E2', 'None'], answer: 'SN1', explanation: 'Its rate depends on one molecule.' }], bestScore: 80, lastScore: 60, attempts: 2, createdAt: now }],
+    quizzes: [{ id: uuid(), title: 'Reaction types', bookId: 'b3', questions: [{ question: 'Which one is unimolecular?', options: ['SN1', 'SN2', 'E2', 'None'], answer: 'SN1', explanation: 'Its rate depends on one molecule.', page: 2 }, { question: 'What does SN2 need to happen?', options: ['A nucleophile that attacks from behind', 'A stable carbocation', 'Heat only'], answer: 'A nucleophile that attacks from behind', explanation: 'The bond forms while the other one breaks.' }], bestScore: 1, lastScore: 0, attempts: 2, createdAt: now, tries: [{ score: 1, total: 2, at: now - 2 * day }, { score: 0, total: 2, at: now - day }] }],
     notebooks: [{ id: uuid(), name: 'School', createdAt: now }],
     notes: [
       { id: uuid(), title: 'Essay plan', content: 'Open with the first sentence and its **irony**. Compare Mr Bennet and Mrs Bennet.', color: 'paper', pinned: true, isChecklist: false, labelIds: [], reminderAt: null, createdAt: now, updatedAt: now, deletedAt: null },
@@ -86,6 +86,7 @@
     else state[name].unshift({ ...value, id: value.id || uuid() });
     return structuredClone(old ?? state[name][0]);
   };
+  const remote = [{ key: 'r1', title: 'Things Fall Apart', author: 'Chinua Achebe', format: 'EPUB', cover: null, part: 4200, wanted: false }, { key: 'r2', title: 'Lecture 5 notes', author: '', format: 'PDF', cover: null, part: 0, wanted: true }];
   const commands = {
     list_books: () => books,
     get_book_text: ({ id }) => texts.get(id),
@@ -119,13 +120,15 @@
     save_flashcard: ({ input }) => void put('cards', { recall: '', dueAt: 0, intervalDays: 0, repetitions: 0, ease: 2.5, ...input }),
     import_flashcards: ({ cards }) => (cards.forEach((card) => put('cards', { recall: '', dueAt: 0, intervalDays: 0, repetitions: 0, ease: 2.5, ...card })), cards.length),
     review_flashcard: ({ id, rating }) => void Object.assign(find(state.cards, id), { recall: rating, dueAt: rating === 'again' ? now : now + day }),
+    restore_flashcard: ({ card }) => void Object.assign(find(state.cards, card.id), card),
     delete_flashcard: ({ id }) => drop('cards', id),
     list_quizzes: () => state.quizzes,
-    save_quiz: ({ input }) => put('quizzes', { bestScore: null, lastScore: null, attempts: 0, createdAt: now, ...input }),
+    save_quiz: ({ input }) => put('quizzes', { bestScore: null, lastScore: null, attempts: 0, createdAt: now, tries: [], ...input }),
     submit_quiz: ({ id, answers }) => {
       const quiz = find(state.quizzes, id);
       const right = quiz.questions.filter((one, n) => one.options[answers[n]] === one.answer).length;
-      quiz.lastScore = Math.round((right / quiz.questions.length) * 100);
+      quiz.lastScore = right;
+      quiz.tries.push({ score: right, total: quiz.questions.length, at: Date.now() });
       quiz.bestScore = Math.max(quiz.bestScore ?? 0, quiz.lastScore);
       quiz.attempts++;
       return quiz;
@@ -141,6 +144,11 @@
     delete_notebook: ({ id }) => drop('notebooks', id),
     list_note_revisions: () => [],
     list_note_media: () => [],
+    sync_status: () => ({ devices: window.__phone ? [{ id: 'p1', name: 'Pixel 8', pairedAt: now - day, lastAt: now - 600_000 }] : [], gone: window.__phone ? [{ key: 'card:1', kind: 'card', text: 'What does SN9 stand for?', at: now - day }] : [] }),
+    start_pairing: () => ({ code: 'ABCDEFGH2345', until: Date.now() + 300_000, picture: Array.from({ length: 29 }, (_, y) => Array.from({ length: 29 }, (_, x) => ((x * 7 + y * 13 + x * y) % 3 ? '0' : '1')).join('')) }),
+    list_remote_books: () => (window.__phone ? remote : []),
+    want_remote_book: ({ key, wanted }) => void (remote.find((one) => one.key === key).wanted = wanted),
+    list_arrived_books: () => [],
     list_opened_books: () => books.map((one, n) => ({ id: `o${n}`, bookId: one.id, title: one.title, format: one.format, openedAt: now - n * day, position: one.position, passages: one.sentences })),
     list_classics: async () => (await (await fetch('/src/data/classics.json')).json()).map((one) => ({ ...one, bookId: null })),
     list_auto_backups: () => ({ files: [{ name: 'vern-2026-12-20.zip', date: '2026-12-20', size: 3_400_000, modifiedAt: now - 6 * day }], lastStatus: 'ok', lastRunAt: now - 6 * day }),

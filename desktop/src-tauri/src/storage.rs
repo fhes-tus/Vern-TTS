@@ -264,7 +264,7 @@ impl Storage {
         let version: u32 = connection
             .pragma_query_value(None, "user_version", |row| row.get(0))
             .map_err(error)?;
-        if version > 18 {
+        if version > 19 {
             return Err("This library was created by a newer Vern version.".into());
         }
         connection
@@ -350,6 +350,9 @@ impl Storage {
         if version < 18 {
             // Counts are kept by the database itself, so no writer of a book's text can forget them.
             connection.execute_batch("BEGIN; ALTER TABLE books ADD COLUMN layout TEXT; ALTER TABLE books ADD COLUMN sentences INTEGER NOT NULL DEFAULT 0; ALTER TABLE books ADD COLUMN characters INTEGER NOT NULL DEFAULT 0; UPDATE books SET sentences=json_array_length(chunks),characters=length(chunks); CREATE TRIGGER book_counts_new AFTER INSERT ON books BEGIN UPDATE books SET sentences=json_array_length(NEW.chunks),characters=length(NEW.chunks) WHERE id=NEW.id; END; CREATE TRIGGER book_counts AFTER UPDATE OF chunks ON books BEGIN UPDATE books SET sentences=json_array_length(NEW.chunks),characters=length(NEW.chunks) WHERE id=NEW.id; END; PRAGMA user_version=18; COMMIT;").map_err(error)?;
+        }
+        if version < 19 {
+            connection.execute_batch("BEGIN; CREATE TABLE sync_state(id INTEGER PRIMARY KEY CHECK(id=1),value TEXT NOT NULL); CREATE TABLE sync_devices(id TEXT PRIMARY KEY,name TEXT NOT NULL,key BLOB NOT NULL,paired_at INTEGER NOT NULL,last_at INTEGER); CREATE TABLE sync_covers(key TEXT PRIMARY KEY,cover TEXT); CREATE TABLE sync_gone(key TEXT PRIMARY KEY,value TEXT NOT NULL,at INTEGER NOT NULL); CREATE TABLE sync_arrived(key TEXT PRIMARY KEY,name TEXT NOT NULL,bytes BLOB NOT NULL); PRAGMA user_version=19; COMMIT;").map_err(error)?;
         }
         Ok(Self { connection })
     }

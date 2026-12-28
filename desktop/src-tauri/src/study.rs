@@ -114,6 +114,16 @@ impl Storage {
         Ok(())
     }
 
+    /// Takes a rating back: the card gets the dates it had before.
+    pub fn restore_flashcard(&mut self, before: &Flashcard) -> Result<()> {
+        if !["", "again", "hard", "good", "easy"].contains(&before.recall.as_str()) || !(1.0..=5.0).contains(&before.ease) {
+            return Err("This rating cannot be taken back.".into());
+        }
+        self.connection.execute("UPDATE flashcards SET recall=?1,due_at=?2,interval_days=?3,repetitions=?4,ease=?5 WHERE id=?6",
+            params![before.recall,i64::try_from(before.due_at).map_err(error)?,before.interval_days,before.repetitions,before.ease,before.id]).map_err(error)?;
+        Ok(())
+    }
+
     pub fn review_flashcard(&mut self, id: &str, rating: &str) -> Result<()> {
         let existing = self
             .connection

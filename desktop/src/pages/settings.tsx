@@ -17,6 +17,7 @@ import { aiStudyProviders, defaultSettings, type AiStudyConfig, type PdfImportSe
 import { GoalSheet } from './home';
 import { NotesOptions } from './notes';
 import { BackupSettings, size } from './settings-backup';
+import { PhoneSettings } from './settings-phone';
 import { Pronunciation, SoundFile, VoiceSettings } from './settings-voice';
 import metadata from '../../package.json';
 import './settings.css';
@@ -48,7 +49,8 @@ export function Settings() {
     ]],
     ['Your library', [
       { tab: 'import', name: 'PDF & import tools', icon: 'picture_as_pdf', hue: 'pink', page: Import },
-      { tab: 'backup', name: 'Backup & sync', icon: 'sync', hue: 'teal', page: BackupSettings },
+      { tab: 'phone', name: 'Sync with phone', icon: 'sync', hue: 'green', page: PhoneSettings },
+      { tab: 'backup', name: 'Backup', icon: 'cloud_upload', hue: 'teal', page: BackupSettings },
       { tab: 'storage', name: 'Storage', icon: 'storage', hue: 'blue', page: Storage },
     ]],
     ['Help', [

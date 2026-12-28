@@ -42,6 +42,8 @@ export type AppState = {
   notesVersion: number;
   /** Grows when the text of a book was corrected. */
   textVersion: number;
+  /** Grows when a phone was paired, joined or left. */
+  syncVersion: number;
 };
 
 const home: Route = { page: 'home', key: 0 };
@@ -61,6 +63,7 @@ let state: AppState = {
   toast: null,
   notesVersion: 0,
   textVersion: 0,
+  syncVersion: 0,
 };
 const listeners = new Set<() => void>();
 export const app = () => state;

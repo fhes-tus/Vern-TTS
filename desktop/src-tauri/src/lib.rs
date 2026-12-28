@@ -28,6 +28,8 @@ pub mod reading_tools;
 pub mod speech;
 pub mod storage;
 pub mod study;
+pub mod sync;
+mod sync_link;
 pub mod transfer;
 pub mod voices;
 pub mod windows_speech;
@@ -57,6 +59,89 @@ struct AppState {
     dictionary: Arc<dictionary::DictionaryManager>,
     cloud_speech: Arc<cloud_speech::CloudSpeechManager>,
     ai_study: Arc<ai_study::AiStudyClient>,
+    link: sync_link::Link,
+}
+impl AppState {
+    fn new(root: std::path::PathBuf, db: Storage) -> Result<Self> {
+        Ok(Self {
+            db: Mutex::new(db),
+            voices: Arc::new(Voices::new(root.join("voices"))?),
+            speech: Arc::new(Speech::default()),
+            pending_backup: Mutex::new(None),
+            pending_import: Mutex::default(),
+            android_conversion: Mutex::new(None),
+            classics: Arc::new(classics::Downloads::default()),
+            activity: Mutex::new(activity::Tracker::default()),
+            dictionary: Arc::new(dictionary::DictionaryManager::new(root.clone())),
+            cloud_speech: Arc::new(cloud_speech::CloudSpeechManager::default()),
+            ai_study: Arc::new(ai_study::AiStudyClient::default()),
+            link: sync_link::Link::default(),
+            data_dir: root,
+        })
+    }
+}
+#[derive(serde::Serialize)]
+struct SyncStatus {
+    devices: Vec<sync::Device>,
+    gone: Vec<sync::Gone>,
+}
+#[tauri::command]
+async fn sync_status(state: State<'_, Arc<AppState>>) -> Result<SyncStatus> {
+    let state = state.inner().clone();
+    work(move || {
+        let db = state.db.lock().map_err(error)?;
+        Ok(SyncStatus { devices: db.sync_devices()?, gone: db.sync_gone()? })
+    })
+    .await
+}
+#[tauri::command]
+async fn start_pairing(app: tauri::AppHandle, state: State<'_, Arc<AppState>>) -> Result<sync_link::PairingCode> {
+    let state = state.inner().clone();
+    work(move || sync_link::Link::pair(&state, &app)).await
+}
+#[tauri::command]
+fn stop_pairing(state: State<'_, Arc<AppState>>) -> Result<()> {
+    state.link.stop_pairing()
+}
+#[tauri::command]
+async fn remove_sync_device(state: State<'_, Arc<AppState>>, id: String) -> Result<()> {
+    let state = state.inner().clone();
+    work(move || state.db.lock().map_err(error)?.remove_sync_device(&id)).await
+}
+#[tauri::command]
+async fn list_remote_books(state: State<'_, Arc<AppState>>) -> Result<Vec<sync::RemoteBook>> {
+    let state = state.inner().clone();
+    work(move || state.db.lock().map_err(error)?.remote_books()).await
+}
+#[tauri::command]
+async fn want_remote_book(state: State<'_, Arc<AppState>>, key: String, wanted: bool) -> Result<()> {
+    let state = state.inner().clone();
+    work(move || state.db.lock().map_err(error)?.want_book(&key, wanted)).await
+}
+#[tauri::command]
+async fn hide_remote_book(state: State<'_, Arc<AppState>>, key: String) -> Result<()> {
+    let state = state.inner().clone();
+    work(move || state.db.lock().map_err(error)?.hide_book(&key)).await
+}
+#[tauri::command]
+async fn restore_sync_removed(state: State<'_, Arc<AppState>>, key: String) -> Result<()> {
+    let state = state.inner().clone();
+    work(move || state.db.lock().map_err(error)?.restore_gone(&key)).await
+}
+#[tauri::command]
+async fn list_arrived_books(state: State<'_, Arc<AppState>>) -> Result<Vec<sync::Arrived>> {
+    let state = state.inner().clone();
+    work(move || state.db.lock().map_err(error)?.arrived_books()).await
+}
+#[tauri::command]
+async fn take_arrived_book(state: State<'_, Arc<AppState>>, key: String) -> Result<tauri::ipc::Response> {
+    let state = state.inner().clone();
+    work(move || state.db.lock().map_err(error)?.arrived_bytes(&key).map(tauri::ipc::Response::new)).await
+}
+#[tauri::command]
+async fn settle_arrived_book(state: State<'_, Arc<AppState>>, key: String, book: String) -> Result<()> {
+    let state = state.inner().clone();
+    work(move || state.db.lock().map_err(error)?.settle_arrived(&key, &book)).await
 }
 #[tauri::command]
 async fn list_opened_books(
@@ -454,7 +539,7 @@ async fn save_quiz(
 async fn submit_quiz(
     state: State<'_, Arc<AppState>>,
     id: String,
-    answers: Vec<usize>,
+    answers: Vec<Option<usize>>,
 ) -> Result<quizzes::Quiz> {
     let state = state.inner().clone();
     work(move || state.db.lock().map_err(error)?.submit_quiz(&id, answers)).await
@@ -476,6 +561,11 @@ async fn import_flashcards(
 async fn save_flashcard(state: State<'_, Arc<AppState>>, input: CardInput) -> Result<()> {
     let state = state.inner().clone();
     work(move || state.db.lock().map_err(error)?.save_flashcard(input)).await
+}
+#[tauri::command]
+async fn restore_flashcard(state: State<'_, Arc<AppState>>, card: study::Flashcard) -> Result<()> {
+    let state = state.inner().clone();
+    work(move || state.db.lock().map_err(error)?.restore_flashcard(&card)).await
 }
 #[tauri::command]
 async fn review_flashcard(
@@ -1579,6 +1669,17 @@ pub fn run() {
     }
     let commands: Box<dyn Fn(tauri::ipc::Invoke<tauri::Wry>) -> bool + Send + Sync> =
         Box::new(tauri::generate_handler![
+            sync_status,
+            start_pairing,
+            stop_pairing,
+            remove_sync_device,
+            list_remote_books,
+            want_remote_book,
+            hide_remote_book,
+            restore_sync_removed,
+            list_arrived_books,
+            take_arrived_book,
+            settle_arrived_book,
             list_opened_books,
             record_reading_open,
             remove_opened_book,
@@ -1640,6 +1741,7 @@ pub fn run() {
             delete_quiz,
             import_flashcards,
             review_flashcard,
+            restore_flashcard,
             delete_flashcard,
             list_annotations,
             save_annotation,
@@ -1712,21 +1814,13 @@ pub fn run() {
                 None => root,
             };
             fs::create_dir_all(&root)?;
-            let state = AppState {
-                data_dir: root.clone(),
-                db: Mutex::new(Storage::open(&root.join("vern.sqlite3"))?),
-                voices: Arc::new(Voices::new(root.join("voices"))?),
-                speech: Arc::new(Speech::default()),
-                pending_backup: Mutex::new(None),
-                pending_import: Mutex::default(),
-                android_conversion: Mutex::new(None),
-                classics: Arc::new(classics::Downloads::default()),
-                activity: Mutex::new(activity::Tracker::default()),
-                dictionary: Arc::new(dictionary::DictionaryManager::new(root.clone())),
-                cloud_speech: Arc::new(cloud_speech::CloudSpeechManager::default()),
-                ai_study: Arc::new(ai_study::AiStudyClient::default()),
-            };
-            app.manage(Arc::new(state));
+            let db = Storage::open(&root.join("vern.sqlite3"))?;
+            let state = AppState::new(root, db)?;
+            let state = Arc::new(state);
+            if !state.db.lock().map_err(error)?.sync_devices()?.is_empty() {
+                let _ = sync_link::Link::start(&state, app.handle());
+            }
+            app.manage(state);
             app.manage(book_sites::BookSites::default());
             book_sites::clear(app.handle());
             Ok(())

@@ -123,6 +123,7 @@ div.today b { color: var(--on-surface); } div.today .progress { width: 84px; } d
 .book-text .progress { margin-top: 3px; }
 .tilt article:nth-child(4n+1) .cover { transform: rotate(-1.6deg); } .tilt article:nth-child(4n+2) .cover { transform: rotate(1.2deg); }
 .tilt article:nth-child(4n+3) .cover { transform: rotate(-.7deg); } .tilt article:nth-child(4n) .cover { transform: rotate(1.8deg); }
+.book-grid .away .cover { opacity: .62; }
 .badge { position: absolute; top: 8px; right: 8px; display: grid; place-items: center; width: 26px; height: 26px; border-radius: 50%; background: rgb(0 0 0 / .55); color: #fff; pointer-events: none; }
 .tick { position: absolute; left: 8px; top: 8px; color: var(--primary); background: var(--card-solid); border-radius: 50%; pointer-events: none; display: grid; }
 article.chosen .cover, article.open .cover { outline: 3px solid var(--primary); outline-offset: 3px; }

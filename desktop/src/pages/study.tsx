@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { api } from '../api';
 import { tasks, type Task } from '../app/ai';
 import { read } from '../app/books';
@@ -12,10 +12,13 @@ import { Button, Chip, Confirm, Empty, Field, Group, Icon, IconButton, MenuButto
 import { addWord, deleteAnnotation, deleteHighlight, saveHighlight, saveNote } from '../reader/marks';
 import { CardSheet, Senses, WordSheet } from '../reader/passage';
 import '../reader/reader.css';
-import { parseCards, parseQuiz } from '../study-import';
+import { parseQuiz } from '../study-import';
 import type { Annotation, Flashcard, Quiz, QuizQuestion, ReadingHighlight, Vocabulary } from '../types';
 import { Shelf } from './home';
 import { ChooseBookFor, StudyWithAi } from './make';
+import { PasteStudy } from './paste';
+import { isDue, Review, TakeQuiz } from './practice';
+import { StudyPdf } from './study-pdf';
 import './study.css';
 
 export const useCards = () => { const version = useApp((s) => s.notesVersion); return useLoaded(() => api.flashcards(), [version]); };
@@ -24,7 +27,6 @@ export const useAllMarks = () => {
   const version = useApp((s) => s.notesVersion);
   return useLoaded(async () => { const [highlights, notes] = await Promise.all([api.highlights(), api.allAnnotations()]); return { highlights, notes }; }, [version]);
 };
-const isDue = (card: Flashcard) => card.dueAt <= Date.now();
 const changed = async (work: Promise<unknown>) => { try { await work; notesChanged(); } catch (reason) { fail(reason); } };
 
 export function Study() {
@@ -97,7 +99,7 @@ export function Cards() {
       <PageHeader title="Flashcards" onBack={back}>
         <MenuButton label="More">
           <MenuItem icon="psychology" onClick={() => setMaking(true)}>Make with AI</MenuItem>
-          <MenuItem icon="content_paste" onClick={() => setImporting(true)}>Paste cards</MenuItem>
+          <MenuItem icon="content_paste" onClick={() => setImporting(true)}>Paste cards or a quiz</MenuItem>
           {deck !== null && <MenuItem icon="delete" danger onClick={() => setRemoving({ name: `the deck “${deck}”`, ids: decks.get(deck)!.map((card) => card.id) })}>Delete this deck</MenuItem>}
         </MenuButton>
       </PageHeader>
@@ -135,118 +137,33 @@ export function Cards() {
         </>
       )}
       {editing && <CardSheet {...(editing === 'new' ? { front: '', back: '', deck: deck ?? 'General', bookId: null, position: null } : editing)} onClose={() => setEditing(null)} />}
-      {importing && <PasteCards deck={deck ?? 'General'} onClose={() => setImporting(false)} />}
+      {importing && <PasteStudy deck={deck ?? undefined} onClose={() => setImporting(false)} />}
       {making && <ChooseBookFor task="cards" onClose={() => setMaking(false)} />}
       {removing && <Confirm title={`Delete ${removing.name}?`} text={removing.ids.length > 1 ? `${count(removing.ids.length, 'card')} and what you learned about them will be gone.` : 'It will be gone for good.'} action="Delete" onClose={() => setRemoving(null)} onConfirm={() => { setDeck(null); void changed(Promise.all(removing.ids.map((id) => api.deleteFlashcard(id)))); }} />}
     </Screen>
   );
 }
-function PasteCards({ deck: start, onClose }: { deck: string; onClose: () => void }) {
-  const [text, setText] = useState('');
-  const [deck, setDeck] = useState(start);
-  const found = useMemo(() => { if (!text.trim()) return null; try { return { cards: parseCards(text) }; } catch (reason) { return { problem: message(reason) }; } }, [text]);
-  const save = async () => {
-    try {
-      const n = await api.importFlashcards(found!.cards!.map((card) => ({ ...card, deck: deck.trim() || 'General', bookId: null, position: null })));
-      notesChanged();
-      say(`${count(n, 'card')} added`);
-      onClose();
-    } catch (reason) { fail(reason); }
-  };
-  return (
-    <Sheet title="Paste cards" onClose={onClose} footer={<Button kind="main" disabled={!found?.cards} onClick={() => void save()}>Add{found?.cards ? ` ${count(found.cards.length, 'card')}` : ''}</Button>}>
-      <Field label="Deck" value={deck} maxLength={80} onChange={(event) => setDeck(event.target.value)} />
-      <label className="field"><span>Q: and A: lines, a table, or JSON</span><textarea autoFocus rows={10} value={text} onChange={(event) => setText(event.target.value)} /></label>
-      {found?.problem && <p className="problem">{found.problem}</p>}
-    </Sheet>
-  );
-}
-
-const ratings: [string, string, string][] = [['again', 'Again', '1'], ['hard', 'Hard', '2'], ['good', 'Good', '3'], ['easy', 'Easy', '4']];
-function Review({ deck, bookId }: { deck: string | null; bookId?: string }) {
-  const [cards, setCards] = useState<Flashcard[] | null>(null);
-  const [at, setAt] = useState(0);
-  const [open, setOpen] = useState(false);
-  const [score, setScore] = useState({ known: 0, again: 0 });
-  const busy = useRef(false);
-  useEffect(() => {
-    void api.flashcards().then((all) => {
-      const mine = all.filter((card) => (deck === null || card.deck === deck) && (!bookId || card.bookId === bookId));
-      const due = mine.filter(isDue);
-      // Nothing is due: practise the deck anyway, those that come up soonest first.
-      setCards((due.length ? due : [...mine].sort((a, b) => a.dueAt - b.dueAt)).slice(0, 100));
-    }).catch(fail);
-  }, [deck, bookId]);
-  const card = cards?.[at];
-  const rate = async (rating: string) => {
-    if (!card || busy.current) return;
-    busy.current = true;
-    try {
-      await api.reviewFlashcard(card.id, rating);
-      setScore((now) => (rating === 'again' ? { ...now, again: now.again + 1 } : { ...now, known: now.known + 1 }));
-      if (rating === 'again') setCards((now) => [...now!, card]);
-      setOpen(false);
-      setAt(at + 1);
-    } catch (reason) { fail(reason); } finally { busy.current = false; }
-  };
-  const leave = () => { notesChanged(); back(); };
-  useEffect(() => {
-    const press = (event: KeyboardEvent) => {
-      if (event.defaultPrevented || event.ctrlKey || event.altKey || document.querySelector('dialog[open], .menu')) return;
-      const rating = ratings.find(([, , key]) => key === event.key);
-      if (event.key === 'Escape') leave();
-      else if ((event.key === ' ' || event.key === 'Enter') && card) setOpen(!open);
-      else if (rating && open) void rate(rating[0]);
-      else return;
-      event.preventDefault();
-    };
-    addEventListener('keydown', press);
-    return () => removeEventListener('keydown', press);
-  });
-  if (!cards) return null;
-  return (
-    <Screen className="narrow review">
-      <PageHeader title={deck ?? 'Review'} onBack={leave}><span className="quiet">{Math.min(at + 1, cards.length)} of {cards.length}</span></PageHeader>
-      <Progress value={at / Math.max(1, cards.length)} />
-      {card ? (
-        <>
-          <button type="button" className={`flip-card ${open ? 'open' : ''}`} onClick={() => setOpen(!open)} aria-label={open ? 'Show the question' : 'Show the answer'}>
-            <span className="face card" aria-hidden={open}><span className="kicker">{card.deck}</span><span className="flip-text">{card.front}</span><span className="quiet small">Space shows the answer</span></span>
-            <span className="face back card" aria-hidden={!open}><span className="kicker">{card.front}</span><span className="flip-text">{card.back}</span><span /></span>
-          </button>
-          <div className={`ratings ${open ? '' : 'off'}`}>
-            {ratings.map(([id, name, key]) => <Button key={id} kind={id === 'good' ? 'main' : 'quiet'} disabled={!open} onClick={() => void rate(id)}>{name}<kbd>{key}</kbd></Button>)}
-          </div>
-          <div className="line"><span className="grow" /><IconButton icon="volume_up" label="Read this card aloud" onClick={() => void speakText(open ? card.back : card.front)} />{card.bookId && inLibrary(card.bookId) && <IconButton icon="menu_book" label="Open in the book" onClick={() => read({ id: card.bookId! }, card.position ?? undefined)} />}<span className="grow" /></div>
-        </>
-      ) : (
-        <Empty title={cards.length ? 'Done for now' : 'No cards here'} text={cards.length ? `You knew ${score.known} and will see ${count(score.again, 'card')} again soon.` : 'Add a few cards first.'} action="Back" onAction={leave} />
-      )}
-    </Screen>
-  );
-}
-const inLibrary = (id: string) => app().books.some((book) => book.id === id);
-
 /* Quizzes */
 export function Quizzes() {
   const id = useApp((s) => s.route.id);
   const quizzes = useQuizzes();
   const books = useApp((s) => s.books);
   const [removing, setRemoving] = useState<Quiz | null>(null);
-  const [editing, setEditing] = useState<Quiz | 'new' | null>(null);
+  const [editing, setEditing] = useState<Quiz | null>(null);
+  const [pasting, setPasting] = useState(false);
   const [making, setMaking] = useState(false);
   const quiz = quizzes?.find((one) => one.id === id);
   if (quiz) return <TakeQuiz key={quiz.id} quiz={quiz} />;
   return (
     <Screen floating={<Button kind="main" icon="psychology" onClick={() => setMaking(true)}>Make a quiz</Button>}>
-      <PageHeader title="Quizzes" onBack={back}><IconButton icon="content_paste" label="Paste a quiz" onClick={() => setEditing('new')} /></PageHeader>
+      <PageHeader title="Quizzes" onBack={back}><IconButton icon="content_paste" label="Paste a quiz" onClick={() => setPasting(true)} /></PageHeader>
       {quizzes && !quizzes.length ? <Empty title="No quizzes yet" text="AI can write a multiple-choice quiz from any part of a book. Vern marks it and keeps your best score." action="Make a quiz" onAction={() => setMaking(true)} /> : (
         <div className="quiz-list">
           {quizzes?.map((one) => (
             <article key={one.id} className="card">
               <h3 className="book-title">{one.title}</h3>
               <p className="quiet small">{books.find((book) => book.id === one.bookId)?.title}</p>
-              <p className="small">{count(one.questions.length, 'question')}{one.attempts ? ` · best ${one.bestScore}% · last ${one.lastScore}%` : ' · not tried yet'}</p>
+              <p className="small">{count(one.questions.length, 'question')}{one.attempts ? `, best ${one.bestScore} of ${one.questions.length}, last ${one.lastScore}` : ', not tried yet'}</p>
               <div className="line"><Button kind="main" onClick={() => go('quizzes', { id: one.id })}>{one.attempts ? 'Try again' : 'Start'}</Button><span className="grow" />
                 <MenuButton label="Quiz options"><MenuItem icon="edit" onClick={() => setEditing(one)}>Edit</MenuItem><MenuItem icon="delete" danger onClick={() => setRemoving(one)}>Delete</MenuItem></MenuButton></div>
             </article>
@@ -254,93 +171,26 @@ export function Quizzes() {
         </div>
       )}
       {making && <ChooseBookFor task="quiz" onClose={() => setMaking(false)} />}
-      {editing && <EditQuiz quiz={editing === 'new' ? null : editing} onClose={() => setEditing(null)} />}
+      {editing && <EditQuiz quiz={editing} onClose={() => setEditing(null)} />}
+      {pasting && <PasteStudy onClose={() => setPasting(false)} />}
       {removing && <Confirm title="Delete this quiz?" text={`“${removing.title}” and its scores will be gone.`} action="Delete" onClose={() => setRemoving(null)} onConfirm={() => void changed(api.deleteQuiz(removing.id))} />}
     </Screen>
   );
 }
 const quizText = (questions: QuizQuestion[]) =>
   questions.map((one) => [`Q: ${one.question}`, ...one.options.map((option, at) => `${'ABCDEFGH'[at]}) ${option}`), `Answer: ${'ABCDEFGH'[one.options.indexOf(one.answer)]}`, one.explanation && `Explanation: ${one.explanation}`].filter(Boolean).join('\n')).join('\n\n');
-function EditQuiz({ quiz, onClose }: { quiz: Quiz | null; onClose: () => void }) {
-  const [title, setTitle] = useState(quiz?.title ?? '');
-  const [text, setText] = useState(quiz ? quizText(quiz.questions) : '');
+function EditQuiz({ quiz, onClose }: { quiz: Quiz; onClose: () => void }) {
+  const [title, setTitle] = useState(quiz.title);
+  const [text, setText] = useState(quizText(quiz.questions));
   const found = useMemo(() => { if (!text.trim()) return null; try { return { questions: parseQuiz(text) }; } catch (reason) { return { problem: message(reason) }; } }, [text]);
   return (
-    <Sheet wide title={quiz ? 'Edit quiz' : 'Paste a quiz'} onClose={onClose} footer={<Button kind="main" disabled={!title.trim() || !found?.questions} onClick={() => void changed(api.saveQuiz({ id: quiz?.id, title: title.trim(), bookId: quiz?.bookId ?? null, questions: found!.questions! })).then(onClose)}>Save{found?.questions ? ` ${count(found.questions.length, 'question')}` : ''}</Button>}>
+    <Sheet wide title="Edit quiz" onClose={onClose} footer={<Button kind="main" disabled={!title.trim() || !found?.questions} onClick={() => void changed(api.saveQuiz({ id: quiz.id, title: title.trim(), bookId: quiz.bookId, questions: found!.questions!.map((one) => ({ ...one, page: quiz.questions.find((old) => old.question === one.question)?.page })) })).then(onClose)}>Save{found?.questions ? ` ${count(found.questions.length, 'question')}` : ''}</Button>}>
       <Field label="Title" value={title} maxLength={200} onChange={(event) => setTitle(event.target.value)} />
       <label className="field"><span>Q:, A) to D), Answer: and Explanation: lines, or JSON</span><textarea rows={16} value={text} onChange={(event) => setText(event.target.value)} /></label>
       {found?.problem && <p className="problem">{found.problem}</p>}
     </Sheet>
   );
 }
-function TakeQuiz({ quiz }: { quiz: Quiz }) {
-  const [at, setAt] = useState(0);
-  const [answers, setAnswers] = useState<number[]>([]);
-  const [chosen, setChosen] = useState<number | null>(null);
-  const [checked, setChecked] = useState(false);
-  const [result, setResult] = useState<Quiz | null>(null);
-  const one = quiz.questions[at];
-  const next = async () => {
-    if (!checked) return setChecked(true);
-    const all = [...answers, chosen!];
-    if (at < quiz.questions.length - 1) {
-      setAnswers(all);
-      setAt(at + 1);
-      setChosen(null);
-      setChecked(false);
-      return;
-    }
-    try {
-      setResult(await api.submitQuiz(quiz.id, all));
-      setAnswers(all);
-    } catch (reason) { fail(reason); }
-  };
-  useEffect(() => {
-    const press = (event: KeyboardEvent) => {
-      if (event.defaultPrevented || event.ctrlKey || event.altKey || document.querySelector('dialog[open], .menu')) return;
-      const pick = 'abcdefgh'.indexOf(event.key.toLowerCase());
-      const n = pick >= 0 ? pick : Number(event.key) - 1;
-      if (event.key === 'Escape') back();
-      else if (event.key === 'Enter' && chosen !== null && !result && !(event.target as HTMLElement).closest('.btn')) void next();
-      else if (!checked && !result && n >= 0 && n < one.options.length) setChosen(n);
-      else return;
-      event.preventDefault();
-    };
-    addEventListener('keydown', press);
-    return () => removeEventListener('keydown', press);
-  });
-  if (result) {
-    const right = quiz.questions.filter((question, n) => question.options[answers[n]] === question.answer).length;
-    return (
-      <Screen className="narrow">
-        <PageHeader title={quiz.title} onBack={() => { notesChanged(); back(); }} />
-        <div className="hero result"><div className="hero-text"><span className="hero-label">Your score</span><span className="score">{result.lastScore}%</span><span className="hero-quiet">{right} of {quiz.questions.length} right · best {result.bestScore}%</span><div className="hero-actions"><Button kind="main" onClick={() => { setResult(null); setAt(0); setAnswers([]); setChosen(null); setChecked(false); }}>Try again</Button></div></div></div>
-        <Section title="Answers">
-          <Group>{quiz.questions.map((question, n) => { const good = question.options[answers[n]] === question.answer; return <Row key={n} icon={good ? 'check_circle' : 'error'} hue={good ? 'green' : 'pink'} title={question.question} detail={<>{good ? question.answer : <><s>{question.options[answers[n]]}</s> → <b>{question.answer}</b></>}{question.explanation && <><br />{question.explanation}</>}</>} />; })}</Group>
-        </Section>
-      </Screen>
-    );
-  }
-  return (
-    <Screen className="narrow">
-      <PageHeader title={quiz.title} onBack={back}><span className="quiet">{at + 1} of {quiz.questions.length}</span></PageHeader>
-      <Progress value={at / quiz.questions.length} />
-      <div className="question">
-        <h2>{one.question}</h2>
-        <div className="options" role="radiogroup" aria-label="Answers">
-          {one.options.map((option, n) => (
-            <button type="button" key={n} role="radio" aria-checked={chosen === n} disabled={checked} className={`card option ${chosen === n ? 'chosen' : ''} ${checked && option === one.answer ? 'right' : checked && chosen === n ? 'wrong' : ''}`} onClick={() => setChosen(n)}>
-              <b>{'ABCDEFGH'[n]}</b><span>{option}</span>{checked && option === one.answer && <Icon name="check_circle" />}
-            </button>
-          ))}
-        </div>
-        {checked && <p className="explain" role="status"><b>{one.options[chosen!] === one.answer ? 'Right.' : 'Not quite.'}</b> {one.explanation}</p>}
-        <Button kind="main" disabled={chosen === null} onClick={() => void next()}>{!checked ? 'Check' : at < quiz.questions.length - 1 ? 'Next question' : 'See my score'}</Button>
-      </div>
-    </Screen>
-  );
-}
-
 /* Bookmarks, highlights and notes of all books, or of one */
 type Mark = { id: string; bookId: string; position: number; kind: 'highlight' | 'bookmark' | 'note'; text: string; note: string; colour?: string; at: number; highlight?: ReadingHighlight; annotation?: Annotation };
 function useMarkList(bookId?: string): Mark[] | undefined {
@@ -541,18 +391,19 @@ export function StudyBook({ id }: { id: string }) {
   const [tab, setTab] = useState<'cards' | 'quizzes' | 'marks' | 'words'>('cards');
   const [making, setMaking] = useState<Task | 'any' | null>(null);
   const [editing, setEditing] = useState<Flashcard | 'new' | null>(null);
+  const [printing, setPrinting] = useState(false);
   if (!book) return <Screen><PageHeader title="Study" onBack={back} /><Empty title="This book is gone" text="It is no longer in your library." /></Screen>;
   const due = cards.filter(isDue).length;
   let body: ReactNode;
   if (tab === 'cards')
     body = cards.length ? <Group>{cards.map((card) => <Row key={card.id} title={card.front} detail={card.back} onClick={() => setEditing(card)} />)}</Group> : <Empty title="No cards from this book" text="Make them from a chapter with AI, or from words you select." action="Make flashcards" onAction={() => setMaking('cards')} />;
   else if (tab === 'quizzes')
-    body = quizzes.length ? <Group>{quizzes.map((quiz) => <Row key={quiz.id} icon="quiz" hue="orange" title={quiz.title} detail={`${count(quiz.questions.length, 'question')}${quiz.attempts ? ` · best ${quiz.bestScore}%` : ''}`} onClick={() => go('quizzes', { id: quiz.id })} />)}</Group> : <Empty title="No quizzes from this book" text="AI can write one from the pages you choose." action="Make a quiz" onAction={() => setMaking('quiz')} />;
+    body = quizzes.length ? <Group>{quizzes.map((quiz) => <Row key={quiz.id} icon="quiz" hue="orange" title={quiz.title} detail={`${count(quiz.questions.length, 'question')}${quiz.attempts ? `, best ${quiz.bestScore} of ${quiz.questions.length}` : ''}`} onClick={() => go('quizzes', { id: quiz.id })} />)}</Group> : <Empty title="No quizzes from this book" text="AI can write one from the pages you choose." action="Make a quiz" onAction={() => setMaking('quiz')} />;
   else if (tab === 'marks') body = marks.length ? <MarkList marks={marks} /> : <Empty title="No marks in this book" text="Highlights, bookmarks and notes show up here." action="Open the book" onAction={() => read(book)} />;
   else body = <VocabularyPage inBook={id} />;
   return (
     <Screen className="narrow">
-      <PageHeader title="Study a book" onBack={back} />
+      <PageHeader title="Study a book" onBack={back}><Button icon="picture_as_pdf" onClick={() => setPrinting(true)}>Study PDF</Button></PageHeader>
       <div className="hero study-book">
         <Cover book={book} onClick={() => go('library', { id })} />
         <div className="hero-text">
@@ -563,6 +414,7 @@ export function StudyBook({ id }: { id: string }) {
       </div>
       <div className="list-tools"><div className="chips">{([['cards', `Flashcards ${cards.length || ''}`], ['quizzes', `Quizzes ${quizzes.length || ''}`], ['marks', `Marks ${marks.length || ''}`], ['words', 'Vocabulary']] as const).map(([one, name]) => <Chip key={one} on={one === tab} onClick={() => setTab(one)}>{name}</Chip>)}</div><span className="grow" />{tab === 'cards' && <Button icon="add" onClick={() => setEditing('new')}>New card</Button>}</div>
       {body}
+      {printing && <StudyPdf book={book} onClose={() => setPrinting(false)} />}
       {making && <StudyWithAi bookId={id} task={making === 'any' ? undefined : making} onClose={() => setMaking(null)} />}
       {editing && <CardSheet {...(editing === 'new' ? { front: '', back: '', deck: book.title.slice(0, 80), bookId: id, position: book.position } : editing)} onClose={() => setEditing(null)} />}
     </Screen>

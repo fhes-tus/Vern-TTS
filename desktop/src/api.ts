@@ -52,6 +52,14 @@ export async function call<T>(command: string, args?: Record<string, unknown>): 
 type Place = { x: number; y: number; width: number; height: number };
 /** A file from a book site that Vern has checked. */
 export type SiteBook = { id: string; name: string; format: 'epub' | 'pdf' | 'txt'; bytes: number; host: string };
+export type SyncNews = 'paired' | 'joined' | 'book' | 'done' | 'left';
+export type PairingCode = { code: string; until: number; picture: string[] };
+export type SyncStatus = {
+  devices: { id: string; name: string; pairedAt: number; lastAt: number | null }[];
+  gone: { key: string; kind: string; text: string; at: number }[];
+};
+/** A book that is on the paired phone only. `part` is how far it was read, of 10,000. */
+export type RemoteBook = { key: string; title: string; author: string; format: string; cover: string | null; part: number; wanted: boolean };
 export type SiteNews =
   | { kind: 'page'; url: string; loading: boolean }
   | { kind: 'title'; title: string }
@@ -115,7 +123,7 @@ export const api = {
   deleteNotebook: (id: string) => call<void>('delete_notebook', { id }),
   quizzes: () => (native ? call<Quiz[]>('list_quizzes') : Promise.resolve([])),
   saveQuiz: (input: QuizInput) => call<Quiz>('save_quiz', { input }),
-  submitQuiz: (id: string, answers: number[]) => call<Quiz>('submit_quiz', { id, answers }),
+  submitQuiz: (id: string, answers: (number | null)[]) => call<Quiz>('submit_quiz', { id, answers }),
   deleteQuiz: (id: string) => call<void>('delete_quiz', { id }),
   importFlashcards: (cards: CardInput[]) => call<number>('import_flashcards', { cards }),
   classics: () =>
@@ -211,6 +219,7 @@ export const api = {
   deleteAnnotation: (id: string) => call<void>('delete_annotation', { id }),
   flashcards: () => (native ? call<Flashcard[]>('list_flashcards') : Promise.resolve([])),
   saveFlashcard: (input: CardInput) => call<void>('save_flashcard', { input }),
+  restoreFlashcard: (card: Flashcard) => call<void>('restore_flashcard', { card }),
   reviewFlashcard: (id: string, rating: string) => call<void>('review_flashcard', { id, rating }),
   deleteFlashcard: (id: string) => call<void>('delete_flashcard', { id }),
   annotations: (bookId: string) =>
@@ -271,6 +280,19 @@ export const api = {
   onBookSite: (hear: (news: SiteNews) => void) => listen<SiteNews>('book-site', (event) => hear(event.payload)),
   takeSiteBook: async (id: string) => new Uint8Array(await call<ArrayBuffer>('take_site_book', { id })),
   discardSiteBook: () => call<void>('discard_site_book'),
+  syncStatus: () => (native ? call<SyncStatus>('sync_status') : Promise.resolve<SyncStatus>({ devices: [], gone: [] })),
+  startPairing: () => call<PairingCode>('start_pairing'),
+  stopPairing: () => (native ? call<void>('stop_pairing') : Promise.resolve()),
+  removeSyncDevice: (id: string) => call<void>('remove_sync_device', { id }),
+  remoteBooks: () => (native ? call<RemoteBook[]>('list_remote_books') : Promise.resolve([])),
+  wantRemoteBook: (key: string, wanted: boolean) => call<void>('want_remote_book', { key, wanted }),
+  hideRemoteBook: (key: string) => call<void>('hide_remote_book', { key }),
+  restoreSyncRemoved: (key: string) => call<void>('restore_sync_removed', { key }),
+  arrivedBooks: () => call<{ key: string; name: string; title: string; author: string }[]>('list_arrived_books'),
+  takeArrivedBook: async (key: string) => new Uint8Array(await call<ArrayBuffer>('take_arrived_book', { key })),
+  /** Without a book the file is let go. */
+  settleArrivedBook: (key: string, book: string) => call<void>('settle_arrived_book', { key, book }),
+  onSync: (hear: (news: SyncNews) => void) => listen<SyncNews>('sync', (event) => hear(event.payload)),
   dictionaryStatus: () =>
     native
       ? call<[DictionaryPackInfo | null, DictionaryDownloadState]>('get_dictionary_status')

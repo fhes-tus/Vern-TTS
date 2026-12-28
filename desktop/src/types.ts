@@ -138,6 +138,8 @@ export type Ui = {
   tips: Record<string, number>;
   translateTo: string;
   highlight: string;
+  /** How flash cards look. `theme` is the card of the theme pack, with nothing added to it. */
+  cards: { face: 'theme' | 'lined' | 'paper'; size: 'small' | 'medium' | 'large'; centred: boolean };
 };
 export const defaultUi: Ui = {
   pack: 'neumorphic',
@@ -170,6 +172,7 @@ export const defaultUi: Ui = {
   tips: {},
   translateTo: 'en',
   highlight: 'yellow',
+  cards: { face: 'theme', size: 'medium', centred: false },
 };
 
 export const defaultSettings: Settings = {
@@ -365,7 +368,9 @@ export type QuizQuestion = {
   options: string[];
   answer: string;
   explanation: string;
+  page?: number | null;
 };
+/** `bestScore` and `lastScore` count right answers. */
 export type Quiz = {
   id: string;
   title: string;
@@ -375,6 +380,7 @@ export type Quiz = {
   lastScore: number | null;
   attempts: number;
   createdAt: number;
+  tries: { score: number; total: number; at: number }[];
 };
 export type QuizInput = Pick<Quiz, 'title' | 'bookId' | 'questions'> & { id?: string };
 export type Notebook = { id: string; name: string; createdAt: number };

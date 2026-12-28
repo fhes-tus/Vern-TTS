@@ -13,7 +13,7 @@ export { classics };
 export const ACCEPT = '.epub,.pdf,.docx,.pptx,.txt,.md,.log,.csv,.html,.htm,.png,.jpg,.jpeg,.webp,.bmp';
 const safeName = (name: string) => name.replace(/[\\/:\p{Cc}]/gu, ' ').slice(0, 200).trim() || 'document';
 
-async function addBytes(name: string, bytes: Uint8Array, about: { title?: string; author?: string } = {}): Promise<string> {
+export async function addBytes(name: string, bytes: Uint8Array, about: { title?: string; author?: string } = {}): Promise<string> {
   const extension = name.split('.').pop()?.toLowerCase();
   if (extension === 'html' || extension === 'htm') {
     const { title, markdown } = articleMarkdown(readText(bytes), true);

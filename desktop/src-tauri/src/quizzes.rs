@@ -11,6 +11,16 @@ pub struct Question {
     pub answer: String,
     #[serde(default)]
     pub explanation: String,
+    /// Page of the book this was taken from, when somebody said.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub page: Option<u32>,
+}
+/// One finished go at a quiz.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub struct QuizTry {
+    pub score: usize,
+    pub total: usize,
+    pub at: u64,
 }
 #[derive(Clone, Debug, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
@@ -23,6 +33,8 @@ pub struct Quiz {
     pub last_score: Option<usize>,
     pub attempts: u32,
     pub created_at: u64,
+    #[serde(default)]
+    pub tries: Vec<QuizTry>,
 }
 #[derive(Deserialize)]
 #[serde(rename_all = "camelCase")]
@@ -127,6 +139,7 @@ impl Storage {
             created_at: old
                 .as_ref()
                 .map_or_else(crate::storage::now, |q| q.created_at),
+            tries: old.as_ref().map_or_else(Vec::new, |q| q.tries.clone()),
         };
         if let Some(old) = old {
             if old.questions == quiz.questions {
@@ -142,24 +155,26 @@ impl Storage {
         self.connection.execute("INSERT INTO quizzes(id,book_id,value) VALUES(?1,?2,?3) ON CONFLICT(id) DO UPDATE SET book_id=excluded.book_id,value=excluded.value", params![quiz.id,quiz.book_id,serde_json::to_string(&quiz).map_err(error)?]).map_err(error)?;
         Ok(quiz)
     }
-    pub fn submit_quiz(&mut self, id: &str, answers: Vec<usize>) -> Result<Quiz> {
+    /// A question that was skipped has no answer and counts as not right.
+    pub fn submit_quiz(&mut self, id: &str, answers: Vec<Option<usize>>) -> Result<Quiz> {
         let mut quiz = self.quiz(id)?;
         if answers.len() != quiz.questions.len()
             || answers
                 .iter()
                 .zip(&quiz.questions)
-                .any(|(a, q)| *a >= q.options.len())
+                .any(|(a, q)| a.is_some_and(|a| a >= q.options.len()))
         {
-            return Err("Answer every question before submitting this quiz.".into());
+            return Err("These answers do not belong to this quiz.".into());
         }
         let score = answers
             .iter()
             .zip(&quiz.questions)
-            .filter(|(a, q)| q.options[**a] == q.answer)
+            .filter(|(a, q)| a.is_some_and(|a| q.options[a] == q.answer))
             .count();
         quiz.best_score = Some(quiz.best_score.unwrap_or(0).max(score));
         quiz.last_score = Some(score);
         quiz.attempts = quiz.attempts.saturating_add(1);
+        quiz.tries.push(QuizTry { score, total: quiz.questions.len(), at: crate::storage::now() });
         self.connection
             .execute(
                 "UPDATE quizzes SET value=?1 WHERE id=?2",
@@ -225,16 +240,17 @@ mod tests {
                 options: vec!["Carbon".into(), "Water".into()],
                 answer: "Carbon".into(),
                 explanation: "Carbon is an element.".into(),
+                page: None,
             }],
         };
         let saved = db.save_quiz(input()).unwrap();
-        assert!(db.submit_quiz(&saved.id, vec![8]).is_err());
+        assert!(db.submit_quiz(&saved.id, vec![Some(8)]).is_err());
         assert_eq!(
-            db.submit_quiz(&saved.id, vec![0]).unwrap().best_score,
+            db.submit_quiz(&saved.id, vec![Some(0)]).unwrap().best_score,
             Some(1)
         );
         assert_eq!(
-            db.submit_quiz(&saved.id, vec![1]).unwrap().last_score,
+            db.submit_quiz(&saved.id, vec![None]).unwrap().last_score,
             Some(0)
         );
         drop(db);

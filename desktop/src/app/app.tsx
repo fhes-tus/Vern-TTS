@@ -12,6 +12,7 @@ import { Read } from '../reader/reader';
 import { Speed } from '../reader/speed';
 import { Shell } from './shell';
 import { fail, findCovers, go, load, message, useApp, type Route } from './store';
+import { followSync } from './sync';
 import { useTheme } from './theme';
 import { useBackground } from './background';
 import { Welcome } from '../pages/welcome';
@@ -24,7 +25,7 @@ function Page({ route }: { route: Route }) {
     case 'site':
       return <SitePage key={`${id} ${route.tab}`} id={id} query={route.tab ?? ''} />;
     case 'read':
-      return <Read id={id} />;
+      return <Read key={`${id} ${route.key % 1}`} id={id} />;
     case 'listen':
       return <Listen id={id} />;
     case 'speed':
@@ -75,6 +76,7 @@ export function App() {
   useEffect(() => {
     void load().then(findCovers).catch(fail);
   }, []);
+  useEffect(() => (ready ? followSync() : undefined), [ready]);
   if (ready && !welcomed) return <Welcome />;
   return <Shell>{ready && <Guard key={route.page}><Page route={route} /></Guard>}</Shell>;
 }

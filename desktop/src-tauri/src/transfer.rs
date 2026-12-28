@@ -586,7 +586,7 @@ impl Storage {
         }
         Ok(backup)
     }
-    fn restore_card(&mut self, card: &Flashcard) -> Result<()> {
+    pub(crate) fn restore_card(&mut self, card: &Flashcard) -> Result<()> {
         if !["", "again", "hard", "good", "easy"].contains(&card.recall.as_str())
             || card.due_at > 8_640_000_000_000_000
             || card.interval_days > 100_000

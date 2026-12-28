@@ -2425,3 +2425,17 @@ From `UI reworks/` screenshots and the owner's notes. Library voice-picker style
   - `./scripts/native.ps1 cargo test --release --lib`: 83 passed. `npx vitest run --dir src`: 63 passed. `npx tsc --noEmit` and `npx eslint src tests`: no errors, after one type error in a test was corrected.
   - Playwright with Edge and the pretend backend, in parts: the 5 older tests, the speed reader, the tips and the PDF test passed; the last two first failed by timing in the tests.
 - Not checked: the real window with any of this, how the Windows voices sound now, and a long PDF with many pictures. Pictures cannot be enlarged by a click yet.
+
+## 28 December 2026, evening: sync with the phone, and new study pages (branch `vern-pc`)
+
+- Built from sketches and a plan the owner approved. They asked for a natural look: house parts, one accent, no gradient on a pack that has none.
+- Sync with Vern Android over Wi-Fi or the phone's hotspot (Settings, Sync with phone). Rules, items and the line are in `docs/vern-sync.md`. Library shows an "On your phone" shelf; a book comes over at the next sync after it is opened there. Database version 19 adds columns and tables only.
+- Study: cards as a deck with rating keys 1 to 4, taking a rating back, and a choice of how cards look; quizzes are chosen first and then checked, skipped questions are allowed, every try is kept. A quiz score is now shown as "3 of 10": the count of right answers was shown as a percentage before.
+- Pasting cards and quizzes: Vern shows what it understood and which lines it could not read before it adds anything.
+- Study PDF through Windows' print window: like the book, plain, or cards to cut. Lines from Listen: up to five, words can be left out, three picture shapes.
+- Run on Windows 11, 28 December:
+  - Rust: `sync` tests 5 passed, `quizzes` 1 passed. The whole Rust suite: see the build below.
+  - `npx vitest run --dir src`: 68 passed. `npx tsc --noEmit` and `npx eslint src`: no errors. Playwright with Edge and the pretend backend: 8 of 8.
+  - The phone's real code against this real Rust code over 127.0.0.1 (`docs/vern-sync.md`, last part): wrong code, pairing, the look before the first sync, joining, a second sync without changes, a change, a deletion, a book brought over, a book deleted on the phone, ending it: passed. The first tries failed in the test set-up only: no TLS provider in the test program, a storage check that Robolectric does not know, and a file replacement that Android's code cannot do on Windows.
+- Looked at as browser pictures (Neumorphic light, Liquid Glass dark): cards, quiz, paste, study PDF, lines, sync page, phone shelf. The printed PDF was made by Edge; the cover came out white at first and is right now.
+- Not checked: a real phone, a real network, the Windows firewall question, the camera scan.

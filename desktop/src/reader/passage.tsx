@@ -7,6 +7,7 @@ import { useLoaded } from '../app/use-loaded';
 import { Button, Field, Icon, IconButton, Select, Sheet, type IconName } from '../kit/kit';
 import { StudyWithAi } from '../pages/make';
 import type { Book, ReadingHighlight } from '../types';
+import { QuoteSheet } from './quote';
 import { addWord, colours, deleteHighlight, saveHighlight, saveNote } from './marks';
 
 /** Words the reader chose: the sentences they lie in, the exact text, and where the menu should stand. */
@@ -210,91 +211,4 @@ export function TranslateSheet({ text, onClose }: { text: string; onClose: () =>
       {ready === false && <p className="note">With an AI key of your own, translations appear right here. Without one, Google Translate opens in your browser. <button type="button" className="link" onClick={() => { onClose(); go('settings', { tab: 'ai' }); }}>Add a key</button></p>}
     </Sheet>
   );
-}
-
-const cards: [string, string, string, string][] = [
-  ['Paper', '#f5ecd7', '#3d2f20', '#a4632a'],
-  ['Ink', '#17191c', '#ece6da', '#e0b368'],
-  ['Sage', '#dfe8dc', '#1f2f24', '#40684a'],
-  ['Rose', '#f6e1de', '#432329', '#a1445a'],
-];
-/** A picture of a quotation, to save or paste somewhere. */
-export function QuoteSheet({ text: first, book, onClose }: { text: string; book: Book; onClose: () => void }) {
-  const [text, setText] = useState(first.replace(/\s+/g, ' ').trim().slice(0, 600));
-  const [style, setStyle] = useState(0);
-  const [source, setSource] = useState(true);
-  const canvas = useRef<HTMLCanvasElement>(null);
-  useEffect(() => {
-    let live = true;
-    void document.fonts.load('500 60px Literata').then(() => live && canvas.current && drawQuote(canvas.current, text, source ? book.title : '', source ? book.author : '', cards[style]));
-    return () => {
-      live = false;
-    };
-  }, [text, style, source, book]);
-  const picture = () => new Promise<Blob>((resolve, reject) => canvas.current!.toBlob((blob) => (blob ? resolve(blob) : reject(new Error('The picture could not be made.'))), 'image/png'));
-  const copy = () => void navigator.clipboard.write([new ClipboardItem({ 'image/png': picture() })]).then(() => say('Picture copied'), fail);
-  const save = async () => {
-    try {
-      const url = URL.createObjectURL(await picture());
-      const link = Object.assign(document.createElement('a'), { href: url, download: `Quote from ${book.title.replace(/[\\/:*?"<>|]/g, ' ').slice(0, 80)}.png` });
-      link.click();
-      setTimeout(() => URL.revokeObjectURL(url), 30_000);
-      say('Saved to your Downloads');
-    } catch (reason) {
-      fail(reason);
-    }
-  };
-  return (
-    <Sheet wide title="Quote image" onClose={onClose} footer={<><Button icon="download" onClick={() => void save()}>Save</Button><Button kind="main" icon="content_copy" onClick={copy}>Copy picture</Button></>}>
-      <div className="quote-maker">
-        <canvas ref={canvas} width={1080} height={1080} role="img" aria-label={`Quotation: ${text}`} />
-        <div className="stack">
-          <label className="field"><span>Words</span><textarea rows={7} maxLength={600} value={text} onChange={(event) => setText(event.target.value)} /></label>
-          <div className="chips">{cards.map(([name, back, ink], at) => <button type="button" key={name} className={`chip ${at === style ? 'on' : ''}`} aria-pressed={at === style} onClick={() => setStyle(at)}><span className="swatch" style={{ background: back, borderColor: ink }} /> {name}</button>)}</div>
-          <label className="line"><input type="checkbox" checked={source} onChange={(event) => setSource(event.target.checked)} /> Title and author</label>
-        </div>
-      </div>
-    </Sheet>
-  );
-}
-function drawQuote(canvas: HTMLCanvasElement, text: string, title: string, author: string, [, back, ink, accent]: [string, string, string, string]) {
-  const pen = canvas.getContext('2d')!;
-  pen.fillStyle = back;
-  pen.fillRect(0, 0, 1080, 1080);
-  let size = 72;
-  let lines: string[] = [];
-  for (; size > 26; size -= 2) {
-    pen.font = `500 ${size}px Literata, Georgia, serif`;
-    lines = [];
-    let line = '';
-    for (const word of text.split(' ')) {
-      const next = line ? `${line} ${word}` : word;
-      if (pen.measureText(next).width > 860 && line) {
-        lines.push(line);
-        line = word;
-      } else line = next;
-    }
-    if (line) lines.push(line);
-    if (lines.length * size * 1.4 < 620) break;
-  }
-  pen.fillStyle = accent;
-  pen.font = '700 190px Literata, Georgia, serif';
-  pen.fillText('“', 98, 230);
-  pen.fillStyle = ink;
-  pen.font = `500 ${size}px Literata, Georgia, serif`;
-  lines.forEach((line, at) => pen.fillText(line, 110, 280 + size * 0.6 + at * size * 1.4));
-  const cut = (words: string, width: number) => {
-    let out = words;
-    while (out.length > 1 && pen.measureText(`${out}…`).width > width) out = out.slice(0, -1);
-    return out === words ? words : `${out}…`;
-  };
-  pen.font = '600 34px Literata, Georgia, serif';
-  if (title) pen.fillText(cut(title, 700), 110, 960);
-  pen.font = '400 28px Outfit, sans-serif';
-  pen.fillStyle = accent;
-  if (author) pen.fillText(cut(author, 700), 110, 1004);
-  pen.textAlign = 'right';
-  pen.font = '600 28px Literata, Georgia, serif';
-  pen.fillText('Vern', 970, 1004);
-  pen.textAlign = 'left';
 }

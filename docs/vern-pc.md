@@ -68,6 +68,13 @@ Tauri's `unstable` feature is on for this: it puts two web views in one window. 
 - `src/reader/dark-page.ts` decides how a page of the Original view goes dark: turned, with its pictures laid over it in
   their own colours, or only dimmed when the page is a photo.
 
+## Study pages, lines and sync
+
+- `src/pages/practice.tsx` shows cards and quizzes, `paste.tsx` and `src/study-import.ts` read pasted ones,
+  `study-pdf.tsx` prints through the web view's own print window (page rules in `study.css`), `src/reader/quote.tsx`
+  draws lines from Listen as a picture. How cards look is a setting (`ui.cards`); a card has no gradient of its own.
+- Sync with the phone: rules, items and the line are in `vern-sync.md`.
+
 ## Trying it in the real window
 
 `VERN_PROFILE_DIR=<full path of an empty folder>` starts Vern with a library of its own, so your books are not touched.

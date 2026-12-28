@@ -5,6 +5,7 @@ import { count, progressOf, through } from '../app/format';
 import { play } from '../app/player';
 import { bookPane, Screen, SettingsButton } from '../app/shell';
 import { change, changeUi, fail, go, refreshLists, say, set, useApp } from '../app/store';
+import { useLoaded } from '../app/use-loaded';
 import { Cover } from '../kit/cover';
 import { Button, Card, Chip, Confirm, Empty, Group, Icon, IconButton, Menu, MenuButton, MenuItem, PageHeader, Progress, SearchField, Section, Sheet, Tabs, type Anchor } from '../kit/kit';
 import type { Book, Ui } from '../types';
@@ -223,6 +224,7 @@ function MyBooks({ query, list }: { query: string; list: boolean }) {
           );
         })}
       </div>
+      {current.id === 'all' && !words && !chosen && <PhoneShelf />}
       {menu && (
         <Menu at={menu.at} onClose={() => setMenu(null)}>
           <BookMenu book={menu.book} onEdit={() => setEditing(menu.book)} onDelete={() => setDeleting([menu.book])} onCollect={() => setCollecting([menu.book])} />
@@ -235,6 +237,34 @@ function MyBooks({ query, list }: { query: string; list: boolean }) {
       {showQueue && <QueueSheet onClose={() => setShowQueue(false)} />}
       {deleting && <DeleteBooks books={deleting} onClose={() => { setDeleting(null); setChosen(null); }} />}
     </>
+  );
+}
+/** Books that are on the paired phone only. The phone brings one over the next time it syncs. */
+function PhoneShelf() {
+  const version = useApp((s) => s.syncVersion);
+  const books = useApp((s) => s.books);
+  const [again, setAgain] = useState(0);
+  const there = useLoaded(() => api.remoteBooks(), [version, books.length, again]);
+  if (!there?.length) return null;
+  const act = (work: Promise<void>) => void work.then(() => setAgain((n) => n + 1), fail);
+  return (
+    <Section title="On your phone" note="Choose a book to have it here too. It comes over the next time Vern opens on your phone.">
+      <div className="book-grid">
+        {there.map((one) => (
+          <article key={one.key} className={one.wanted ? '' : 'away'}>
+            <Cover book={{ ...one, id: one.key }} />
+            <button type="button" className="book-text" aria-pressed={one.wanted} onClick={() => act(api.wantRemoteBook(one.key, !one.wanted))}>
+              <span className="book-title">{one.title}</span>
+              <span className={`small ${one.wanted ? 'accent' : 'quiet'}`}>{one.wanted ? 'Comes over next time' : one.part ? `${Math.round(one.part / 100)}% read` : 'Not started'}</span>
+            </button>
+            <MenuButton label={`More for ${one.title}`}>
+              <MenuItem icon={one.wanted ? 'undo' : 'download'} onClick={() => act(api.wantRemoteBook(one.key, !one.wanted))}>{one.wanted ? 'Leave it on the phone' : 'Bring it here'}</MenuItem>
+              <MenuItem icon="close" onClick={() => act(api.hideRemoteBook(one.key))}>Hide from this shelf</MenuItem>
+            </MenuButton>
+          </article>
+        ))}
+      </div>
+    </Section>
   );
 }
 export function DeleteBooks({ books, onClose }: { books: Book[]; onClose: () => void }) {

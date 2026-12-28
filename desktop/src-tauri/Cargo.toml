@@ -35,6 +35,8 @@ regex = "1.13"
 chrono = "0.4"
 chrono-tz = "=0.10.4"
 base64 = "0.22"
+ring = "0.17"
+qrcode = { version = "0.14", default-features = false }
 minimp3 = "0.5"
 
 [target.'cfg(windows)'.dependencies]
