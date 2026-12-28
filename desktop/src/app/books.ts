@@ -1,11 +1,12 @@
 // Adding, opening and removing books.
-import { api, type Classic } from '../api';
+import { api, type Classic, type SiteBook } from '../api';
 import classics from '../data/classics.json';
 import { importInWorker, isImageImport, readImage } from '../import-client';
+import { FILE_LIMIT } from '../text/archive';
 import { articleMarkdown } from '../text/web';
 import { nameTitle, readText } from '../text/parse';
 import type { Book } from '../types';
-import { app, change, fail, findCovers, forgetText, go, message, place, refreshBooks, refreshLists, savesDone, say, set } from './store';
+import { app, change, classicCover, fail, findCovers, forgetText, go, message, place, refreshBooks, refreshLists, savesDone, say, set } from './store';
 import { closePlayer, player } from './player';
 
 export { classics };
@@ -54,7 +55,7 @@ export async function addFiles(files: File[]) {
     for (const [at, file] of files.entries()) {
       set({ importing: { name: file.name, at: at + 1, total: files.length } });
       try {
-        if (file.size > 32 * 1024 * 1024) throw new Error('it is larger than 32 MB');
+        if (file.size > FILE_LIMIT) throw new Error('it is larger than 64 MB');
         const bytes = new Uint8Array(await file.arrayBuffer());
         last = isImageImport(file.name)
           ? await addText(nameTitle(file.name), await readImage(bytes))
@@ -86,13 +87,43 @@ export async function adding(name: string, work: () => Promise<string>) {
   }
 }
 export async function addClassic(classic: Classic) {
-  const file = await api.downloadClassic(classic.id);
-  const parsed = await importInWorker(file.name, Uint8Array.from(file.bytes));
-  const { layout, ...book } = parsed;
-  const { id } = await api.saveClassic(classic.id, book, file);
-  if (layout) await api.saveLayout(id, layout);
+  // Gutenberg's EPUB has the chapters, italics and pictures as published; its plain text is there if that fails.
+  const get = async (kind: 'epub' | 'txt') => {
+    const name = `${classic.id}.${kind}`;
+    const bytes = await api.downloadClassic(classic.id, kind === 'txt');
+    const parsed = await importInWorker(name, bytes.slice());
+    if (kind === 'epub' && parsed.chunks.join('').length < 500) throw new Error('This book has no text.');
+    return { name, bytes, parsed };
+  };
+  const { name, bytes, parsed } = await get('epub').catch((reason) => {
+    if (/cancelled/.test(message(reason))) throw reason;
+    return get('txt');
+  });
+  const cover = (await classicCover(classic.id)) ?? parsed.cover;
+  const id = await api.importSource({ ...parsed, cover }, name, bytes, classic.id);
   await refreshBooks();
   return id;
+}
+
+/** The sites put their own name into file names and page titles. */
+export const withoutSite = (name: string) =>
+  name
+    .replace(/[_[(]*\bocean\s*of\s*pdf(\.com)?\b[_\])]*/gi, ' ')
+    .replace(/\b(project gutenberg|standard ebooks|open library|manybooks|free download)\b/gi, ' ')
+    .replace(/[[(](pdf|epub|txt)[\])]/gi, ' ')
+    .replace(/\.(epub|pdf|txt|utf-8|php|bin|download)\b.*$/i, '')
+    .replace(/_/g, ' ')
+    .replace(/\s+/g, ' ')
+    .replace(/^[\s\-–|•:,]+|[\s\-–|•:,]+$/g, '');
+export async function addSiteBook(book: SiteBook, pageTitle: string) {
+  const file = withoutSite(book.name);
+  const page = withoutSite(pageTitle);
+  // Names such as "pg11" say nothing about the book.
+  const name = (/^\p{L}{0,3}[\d-]+$/u.test(file) ? page || file : file || page) || 'Book';
+  const id = await addBytes(`${safeName(name)}.${book.format}`, await api.takeSiteBook(book.id));
+  await refreshBooks();
+  void findCovers();
+  return { id, name: app().books.find((one) => one.id === id)?.title ?? name };
 }
 
 export function read(book: Pick<Book, 'id'>, sentence?: number, tab?: string) {

@@ -34,8 +34,10 @@ fn main() -> Result<(), String> {
     ordered.sort_by_key(|voice| voice.family != "Windows");
     for voice in ordered.into_iter().filter(|voice| {
         voice.state == "installed"
-            && (voice.family == "Windows"
+            && (["Windows", "Lite"].contains(&voice.family.as_str())
                 || [
+                    "kitten_0",
+                    "kitten_5",
                     "kokoro_af_heart",
                     "kokoro_af_bella",
                     "kokoro_am_michael",
@@ -57,13 +59,21 @@ fn main() -> Result<(), String> {
             {
                 return Err(format!("{} produced silent audio", voice.name));
             }
+            let loud = |sample: &f32| sample.abs() > 0.01;
+            let quiet = audio
+                .samples
+                .iter()
+                .rev()
+                .position(loud)
+                .unwrap_or_default();
             println!(
-                "VERIFIED {} / {}: {} samples at {} Hz, speed {}",
+                "VERIFIED {} / {}: {} samples at {} Hz, speed {}, ends with {} ms of quiet",
                 voice.id,
                 voice.name,
                 audio.samples.len(),
                 audio.sample_rate,
-                rate
+                rate,
+                quiet * 1000 / audio.sample_rate as usize
             );
             std::fs::write(
                 output.join(format!("{}-{rate}.wav", voice.id)),

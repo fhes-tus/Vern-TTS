@@ -3,6 +3,9 @@ use rusqlite::{params, OptionalExtension};
 use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
 
+/// The largest book file, as in Vern for Android and in `FILE_LIMIT` of `src/text/archive.ts`.
+pub const FILE_LIMIT: usize = 64 * 1024 * 1024;
+
 #[derive(Clone, Debug, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct SourceInfo {
@@ -26,7 +29,7 @@ pub(crate) fn validate_source(
 ) -> Result<String> {
     let extension = name.rsplit('.').next().unwrap_or("").to_uppercase();
     if bytes.is_empty()
-        || bytes.len() > 32 * 1024 * 1024
+        || bytes.len() > FILE_LIMIT
         || name.len() > 1000
         || name
             .chars()

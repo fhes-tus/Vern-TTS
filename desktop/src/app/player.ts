@@ -1,8 +1,10 @@
 // Listening: which book is spoken, by whom, and when it stops.
 import { useSyncExternalStore } from 'react';
-import { call, native } from '../api';
+import { api, call, native } from '../api';
+import { goesOn, midway, spoken } from '../text/speech';
 import { linesAt, DIALOGUE, NARRATOR } from '../reader/narration';
 import { app, change, fail, flushPlace, go, openText, place, say, type OpenText } from './store';
+import type { Book } from '../types';
 import { Playback, type Sound } from './playback';
 
 export type PlayerState = {
@@ -37,9 +39,22 @@ const playback = new Playback((generation) =>
   native ? call('cancel_speech', { generation }).catch(fail) : Promise.resolve(),
 );
 let run = 0;
+/** How far the voice is in the sentence that is heard, from 0 to 1. */
+export const spokenPart = () => playback.part();
 
 type Manner = { voice: string; rate: number; pitch: number };
-async function synthesize(text: string, manner: Manner, generation: number): Promise<Sound> {
+/** The words this voice is given for `text`. `open`: the sentence goes on after it. */
+function wordsFor(text: string, id: string, open = false): string {
+  const { voices, settings } = app();
+  const voice = voices.find((one) => one.id === id);
+  const own = ['Lite', 'Studio', 'Kitten'].includes(voice?.family ?? '');
+  const language = voice?.language || (id === 'cloud' && settings.cloudVoice.language) || navigator.language;
+  const words = spoken(text, { own, english: own || /^en/i.test(language), rules: settings.pronunciationRules });
+  return open && (own || voice?.family === 'Windows') ? midway(words) : words;
+}
+async function synthesize(source: string, manner: Manner, generation: number, open = false): Promise<Sound> {
+  const text = wordsFor(source, manner.voice, open);
+  if (!text) return { rate: 24000, samples: new Float32Array(240) }; // A line of stars or pictures.
   const bytes = await call<ArrayBuffer>('synthesize', {
     voiceId: manner.voice,
     text,
@@ -76,21 +91,22 @@ const installed = (id: string) => app().voices.some((voice) => voice.id === id &
 async function speakSentence({ chunks, layout }: OpenText, index: number, generation: number): Promise<Sound> {
   const { settings, ui } = app();
   const base = { voice: settings.voice, rate: settings.rate, pitch: settings.pitch };
+  // A voice asks and calls out by itself; it only needs a little more time for it.
   const mood = (text: string, manner: Manner): Manner => {
-    if (!ui.punctuation) return manner;
-    const strength = ui.punctuation;
-    if (/\?["”’)]*$/.test(text)) return { ...manner, pitch: manner.pitch * (1 + 0.05 * strength) };
-    if (/!["”’)]*$/.test(text)) return { ...manner, pitch: manner.pitch * (1 + 0.03 * strength), rate: manner.rate * (1 + 0.05 * strength) };
-    return manner;
+    const slower = /\?["'”’)]*$/.test(text) ? 0.08 : /!["'”’)]*$/.test(text) ? 0.04 : /(?:…|\.{3})["'”’)]*$/.test(text) ? 0.06 : 0;
+    return { ...manner, rate: manner.rate * (1 - slower * ui.punctuation) };
   };
   const text = chunks[index];
-  if (!ui.narration || !ui.cast.length) return synthesize(text, mood(text, base), generation);
+  const open = goesOn(text, chunks[index + 1]);
+  if (!ui.narration || !ui.cast.length) return synthesize(text, mood(text, base), generation, open);
   const manner = (who: string): Manner => {
     const role = ui.cast.find((one) => one.name === who) ?? (who !== NARRATOR ? ui.cast.find((one) => one.name === DIALOGUE) : undefined);
     return role && installed(role.voice) ? { voice: role.voice, rate: settings.rate * role.rate, pitch: role.pitch } : base;
   };
   const sounds: Sound[] = [];
-  for (const line of linesAt(chunks, layout, index)) sounds.push(await synthesize(line.text, mood(line.text, manner(line.who)), generation));
+  const lines = linesAt(chunks, layout, index);
+  for (const [at, line] of lines.entries())
+    sounds.push(await synthesize(line.text, mood(line.text, manner(line.who)), generation, at + 1 < lines.length || open));
   return joined(sounds);
 }
 
@@ -148,7 +164,7 @@ export async function play(id: string, from?: number) {
           place(current, index);
         },
         onOutput: (index) => mine === run && set({ spoken: index, preparing: false }),
-      });
+      }, app().settings.voice === 'cloud' ? 1 : 3); // Every sentence sent to a voice service may cost money.
       if (!finished || mine !== run) return;
       const queue = app().settings.queue.filter((one) => one !== current);
       if (app().settings.queue.length !== queue.length) await change({ queue });
@@ -157,7 +173,7 @@ export async function play(id: string, from?: number) {
       start = undefined;
       if (next) {
         const { page, id: shown } = app().route;
-        if ((page === 'read' || page === 'listen') && shown === current) go(page, { id: next, replace: true });
+        if ((page === 'read' || page === 'listen' || page === 'speed') && shown === current) go(page, { id: next, replace: true });
       }
     }
     if (mine === run) set({ playing: false, preparing: false, spoken: null });
@@ -171,6 +187,16 @@ export function toggle(id?: string) {
   const target = id ?? state.bookId ?? app().settings.lastBook;
   if (state.playing && (!id || id === state.bookId)) void stop();
   else if (target) void play(target);
+}
+/** Saves these books, each from the given sentence, as one sound file. False when no file was chosen. */
+export async function record(title: string, books: [book: Book, from: number][]): Promise<boolean> {
+  const { voice, rate } = app().settings;
+  const texts: string[] = [];
+  for (const [book, from] of books) {
+    const { chunks } = await openText(book.id);
+    chunks.slice(from).forEach((text, at) => texts.push(wordsFor(text, voice, goesOn(text, chunks[from + at + 1]))));
+  }
+  return api.exportAudio(title, texts.filter(Boolean), voice, rate);
 }
 /** Moves the place, and goes on speaking from there if it was speaking. */
 export async function seek(id: string, sentence: number) {

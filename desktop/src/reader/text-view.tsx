@@ -10,6 +10,8 @@ import {
   type ReactNode,
   type Ref,
 } from 'react';
+import { readAddress } from '../text/pdf-pictures';
+import { PdfPicture } from './pdf-picture';
 import type { Block, Layout, Range } from '../text/model';
 import type { OpenText } from '../app/store';
 
@@ -44,7 +46,7 @@ export const sectionAt = (sections: Section[], sentence: number) => {
   return found;
 };
 
-type Look = { bionic: boolean; pictures: boolean; picture: (src: string) => string | undefined };
+type Look = { book: string; bionic: boolean; pictures: boolean; picture: (src: string) => string | undefined };
 type Marks = Map<number, [number, number, string][]>;
 const bionic = (text: string): ReactNode[] =>
   text.split(/(\p{L}+)/u).map((part, at) =>
@@ -97,6 +99,8 @@ const SectionView = memo(function SectionView({ section, chunks, marks, look }: 
           case 'hr':
             return <hr key={at} />;
           case 'img': {
+            if (readAddress(block.src))
+              return look.pictures ? <figure key={at} data-at={block.s}><PdfPicture book={look.book} src={block.src} w={block.w} h={block.h} /></figure> : null;
             const src = look.pictures ? look.picture(block.src) : undefined;
             return src ? (
               <figure key={at} data-at={block.s}>

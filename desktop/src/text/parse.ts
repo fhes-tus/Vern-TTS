@@ -1,8 +1,9 @@
 import { defaultSettings, type ParsedBook, type PdfImportSettings } from '../types';
-import { LIMIT } from './archive';
+import { FILE_LIMIT, LIMIT } from './archive';
 import { readEpub } from './epub';
 import { readDocx, readPptx } from './office';
-import { cleanPdfPages, extractPdfLines, writePdf, type PdfLine } from './pdf';
+import { cleanPdfPages, extractPdfLines, writePdf, type PagePictures, type PdfLine } from './pdf';
+import { textPictures } from './pdf-pictures';
 import { writeCsv, writeMarkdown, writeText } from './plain';
 import type { Draft, Writer } from './model';
 
@@ -33,9 +34,10 @@ export function buildPdfBook(
   rawPages: PdfLine[][],
   outline: Outline,
   options: PdfImportSettings,
+  pictures?: (PagePictures | undefined)[],
 ): ParsedBook {
   const pages = cleanPdfPages(rawPages, options);
-  const out = writePdf(pages, outline, options.repairHyphenation);
+  const out = writePdf(pages, outline, options.repairHyphenation, pictures);
   if (out.chunks.length) return book(out.finish(title, author), 'PDF', title);
   return {
     title,
@@ -49,7 +51,7 @@ export function buildPdfBook(
   };
 }
 
-async function parsePdf(name: string, bytes: Uint8Array, options: PdfImportSettings): Promise<WorkerParsedBook> {
+async function parsePdf(name: string, bytes: Uint8Array, options: PdfImportSettings, withPictures: boolean): Promise<WorkerParsedBook> {
   const pdfjs = await import('pdfjs-dist');
   pdfjs.GlobalWorkerOptions.workerSrc = new URL('pdfjs-dist/build/pdf.worker.min.mjs', import.meta.url).href;
   const task = pdfjs.getDocument({ data: bytes, useSystemFonts: true });
@@ -58,6 +60,7 @@ async function parsePdf(name: string, bytes: Uint8Array, options: PdfImportSetti
     if (pdf.numPages > 3000) throw new Error('PDF exceeds the 3,000-page import limit.');
     const rawPages: PdfLine[][] = [];
     const ocrPages: number[] = [];
+    const pictures: (PagePictures | undefined)[] = [];
     const mode = options.extractionMode ?? 'auto';
     for (let n = 1; n <= pdf.numPages; n++) {
       if (n < options.startPage || (options.endPage && n > options.endPage)) {
@@ -67,6 +70,8 @@ async function parsePdf(name: string, bytes: Uint8Array, options: PdfImportSetti
       const page = await pdf.getPage(n);
       const view = page.getViewport({ scale: 1 });
       const lines = extractPdfLines((await page.getTextContent()).items, view.width, view.height, options);
+      // Slow, because the pictures are read for it: only when asked, never while a book is added.
+      if (withPictures) pictures[n - 1] = await textPictures(page, lines).catch(() => undefined);
       page.cleanup();
       rawPages.push(lines);
       const letters = lines.reduce((sum, line) => sum + line.text.replace(/\s/g, '').length, 0);
@@ -91,7 +96,7 @@ async function parsePdf(name: string, bytes: Uint8Array, options: PdfImportSetti
     const named = about.Title?.trim() ?? '';
     const title = named.length > 3 && !/\.\w{2,5}$|^(microsoft|untitled|document\d*|slide)/i.test(named) ? named : nameTitle(name);
     return {
-      ...buildPdfBook(title, about.Author?.trim() ?? '', rawPages, outline, options),
+      ...buildPdfBook(title, about.Author?.trim() ?? '', rawPages, outline, options, pictures),
       rawPages,
       outline,
       ocrPages: ocrPages.length ? ocrPages : undefined,
@@ -119,18 +124,20 @@ export async function parseBook(
   name: string,
   bytes: Uint8Array,
   options: PdfImportSettings = defaultSettings.pdfImport,
+  pictures = false,
 ): Promise<WorkerParsedBook> {
-  if (bytes.length > LIMIT) throw new Error('Please choose a book smaller than 32 MB.');
+  if (bytes.length > FILE_LIMIT) throw new Error('Please choose a book smaller than 64 MB.');
   const format = name.split('.').pop()?.toLowerCase() ?? '';
   const title = nameTitle(name);
   if (format === 'epub') return book(readEpub(bytes), format, title);
   if (format === 'docx') return book(readDocx(bytes), format, title);
   if (format === 'pptx') return book(readPptx(bytes), format, title);
-  if (format === 'pdf') return parsePdf(name, bytes, options);
+  if (format === 'pdf') return parsePdf(name, bytes, options, pictures);
   if (TEXT_FORMATS.includes(format)) {
     const text = readText(bytes, options.textEncoding);
     const out: Writer = format === 'md' ? writeMarkdown(text) : format === 'csv' ? writeCsv(text) : writeText(text);
-    const first = format === 'md' && out.toc[0]?.[2] === 1 && out.toc[0][1] === 0 ? out.toc[0][0] : '';
+    const top = out.blocks[0];
+    const first = format === 'md' && top?.t === 'h' && top.l === 1 ? out.chunks.slice(top.s, top.e).join(' ').slice(0, 200) : '';
     return book(out.finish(first, ''), format, title);
   }
   throw new Error('Choose an EPUB, PDF, Word, PowerPoint, text, Markdown, CSV, web page or picture file.');

@@ -1,4 +1,5 @@
 import { invoke, isTauri } from '@tauri-apps/api/core';
+import { listen } from '@tauri-apps/api/event';
 import type {
   Annotation,
   BackupPreview,
@@ -9,7 +10,6 @@ import type {
   BookText,
   CardInput,
   Flashcard,
-  ImportFile,
   Quiz,
   QuizInput,
   PersonalNote,
@@ -49,6 +49,17 @@ export async function call<T>(command: string, args?: Record<string, unknown>): 
   if (!native) throw new Error('Open Vern in its desktop window to import, save, or listen.');
   return invoke<T>(command, args);
 }
+type Place = { x: number; y: number; width: number; height: number };
+/** A file from a book site that Vern has checked. */
+export type SiteBook = { id: string; name: string; format: 'epub' | 'pdf' | 'txt'; bytes: number; host: string };
+export type SiteNews =
+  | { kind: 'page'; url: string; loading: boolean }
+  | { kind: 'title'; title: string }
+  | { kind: 'stopped'; host: string }
+  | { kind: 'downloading'; name: string }
+  | { kind: 'failed'; reason: string }
+  | ({ kind: 'ready' } & SiteBook);
+const PIECE = 1024 * 1024;
 export const api = {
   openedBooks: () => (native ? call<OpenedBook[]>('list_opened_books') : Promise.resolve([])),
   recordReadingOpen: (id: string) => call<void>('record_reading_open', { id }),
@@ -111,10 +122,9 @@ export const api = {
     native
       ? call<Classic[]>('list_classics')
       : Promise.resolve(classics.map((book) => ({ ...book, bookId: null }))),
-  downloadClassic: (id: string) => call<ImportFile>('download_classic', { id }),
+  /** Gutenberg's own EPUB of a classic, or with `text` its plain text. */
+  downloadClassic: async (id: string, text: boolean) => new Uint8Array(await call<ArrayBuffer>('download_classic', { id, text })),
   cancelClassic: (id: string) => call<void>('cancel_classic_download', { id }),
-  saveClassic: (id: string, book: ParsedBook, file: ImportFile) =>
-    call<{ id: string }>('save_classic', { id, book, file }),
   exportBackup: () => call<boolean>('export_backup'),
   listAutoBackups: () =>
     native
@@ -138,12 +148,8 @@ export const api = {
     call<void>('restore_backup', { token, restoreSettings }),
   discardBackup: (token: string) => call<void>('discard_backup', { token }),
   exportBook: (id: string, kind: 'text' | 'notes') => call<boolean>('export_book', { id, kind }),
-  exportPassageAudio: (id: string, position: number, voiceId: string, rate: number) =>
-    call<boolean>('export_passage_audio', { id, position, voiceId, rate }),
-  exportBookAudio: (id: string, voiceId: string, rate: number, fromCurrent: boolean) =>
-    call<boolean>('export_book_audio', { id, voiceId, rate, fromCurrent }),
-  exportQueueAudio: (voiceId: string, rate: number) =>
-    call<boolean>('export_queue_audio', { voiceId, rate }),
+  exportAudio: (title: string, texts: string[], voiceId: string, rate: number) =>
+    call<boolean>('export_audio', { title, texts, voiceId, rate }),
   updateBookPassage: (id: string, position: number, text: string) =>
     call<void>('update_book_passage', { id, position, text }),
   exportAndroidSyncPack: () => call<boolean>('export_android_sync_pack'),
@@ -163,21 +169,33 @@ export const api = {
     };
   },
   saveSettings: (settings: Settings) => call<void>('save_settings', { settings }),
-  /** One body: the length of the description, the description, the file. Answers with the book's id. */
-  importSource: (
+  /**
+   * One body: the length of the description, the description, the file. Answers with the book's id.
+   * It goes in pieces, because the web view dies when it sends a large book at once.
+   */
+  importSource: async (
     { layout, sourcePageStarts, ...book }: ParsedBook,
     name: string,
     file: Uint8Array,
+    classic?: string,
   ): Promise<string> => {
     if (!native) return call('save_book_with_source');
     const about = new TextEncoder().encode(
-      JSON.stringify({ book, name, pageStarts: sourcePageStarts ?? [], layout }),
+      JSON.stringify({ book, name, pageStarts: sourcePageStarts ?? [], layout, classic }),
     );
-    const body = new Uint8Array(4 + about.length + file.length);
-    new DataView(body.buffer).setUint32(0, about.length, true);
-    body.set(about, 4);
-    body.set(file, 4 + about.length);
-    return invoke<string>('save_book_with_source', body);
+    const length = new Uint8Array(4);
+    new DataView(length.buffer).setUint32(0, about.length, true);
+    const id = crypto.randomUUID();
+    let rest = length.length + about.length + file.length;
+    let saved: string | null = null;
+    for (const part of [length, about, file])
+      for (let at = 0; at < part.length; at += PIECE) {
+        const piece = part.slice(at, at + PIECE);
+        rest -= piece.length;
+        saved = await invoke<string | null>('save_book_with_source', piece, { headers: { 'x-import': id, 'x-rest': String(rest) } });
+      }
+    if (!saved) throw new Error('The book was not saved.');
+    return saved;
   },
   sourceInfo: (id: string) => call<SourceInfo | null>('get_source_info', { id }),
   sourceBytes: async (id: string) =>
@@ -207,7 +225,7 @@ export const api = {
             name: 'Lessac',
             family: 'Lite',
             engine: 'Piper',
-            size: '~20 MB',
+            size: '~64 MB',
             state: 'unavailable',
             downloaded: 0,
             total: 0,
@@ -224,6 +242,17 @@ export const api = {
             total: 0,
             error: 'Downloads are available in the desktop app.',
           },
+          {
+            id: 'kitten_0',
+            name: 'Voice 1',
+            family: 'Kitten',
+            engine: 'Kitten',
+            size: '~61 MB',
+            state: 'unavailable',
+            downloaded: 0,
+            total: 0,
+            error: 'Downloads are available in the desktop app.',
+          },
         ]),
   downloadVoice: (voiceId: string) => call<void>('download_voice', { voiceId }),
   cancelVoiceDownload: (voiceId: string) => call<void>('cancel_download', { voiceId }),
@@ -234,6 +263,14 @@ export const api = {
     call<{ library: number; voices: number; backups: number; dictionary: number; other: number }>(
       'storage_sizes',
     ),
+  openBookSite: (id: string, query: string, place: Place) => call<void>('open_book_site', { id, query, place }),
+  placeBookSite: (place: Place, visible: boolean) => call<void>('place_book_site', { place, visible }),
+  searchBookSite: (id: string, query: string) => call<void>('search_book_site', { id, query }),
+  steerBookSite: (way: 'back' | 'forward' | 'reload') => call<void>('steer_book_site', { way }),
+  closeBookSite: () => call<void>('close_book_site'),
+  onBookSite: (hear: (news: SiteNews) => void) => listen<SiteNews>('book-site', (event) => hear(event.payload)),
+  takeSiteBook: async (id: string) => new Uint8Array(await call<ArrayBuffer>('take_site_book', { id })),
+  discardSiteBook: () => call<void>('discard_site_book'),
   dictionaryStatus: () =>
     native
       ? call<[DictionaryPackInfo | null, DictionaryDownloadState]>('get_dictionary_status')

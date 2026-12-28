@@ -13,7 +13,7 @@ use std::{
 use zip::{write::SimpleFileOptions, CompressionMethod, ZipArchive, ZipWriter};
 
 const ARCHIVE_LIMIT: u64 = 2 * 1024 * 1024 * 1024;
-const ENTRY_LIMIT: u64 = 32 * 1024 * 1024;
+const ENTRY_LIMIT: u64 = crate::documents::FILE_LIMIT as u64;
 #[derive(Debug)]
 pub(crate) struct StagedFile {
     path: PathBuf,

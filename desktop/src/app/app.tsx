@@ -6,6 +6,7 @@ import { Settings } from '../pages/settings';
 import { Notes } from '../pages/notes';
 import { Home } from '../pages/home';
 import { Library } from '../pages/library';
+import { SitePage } from '../pages/site';
 import { Listen } from '../reader/listen';
 import { Read } from '../reader/reader';
 import { Speed } from '../reader/speed';
@@ -20,6 +21,8 @@ function Page({ route }: { route: Route }) {
   switch (route.page) {
     case 'library':
       return <Library key={route.tab} />;
+    case 'site':
+      return <SitePage key={`${id} ${route.tab}`} id={id} query={route.tab ?? ''} />;
     case 'read':
       return <Read id={id} />;
     case 'listen':

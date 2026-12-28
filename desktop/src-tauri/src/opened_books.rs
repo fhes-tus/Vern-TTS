@@ -40,11 +40,9 @@ impl OpenedBook {
         if let Some(id) = &self.book_id {
             let count: usize = db
                 .connection
-                .query_row(
-                    "SELECT sentences FROM books WHERE id=?1",
-                    [id],
-                    |r| crate::storage::read_unsigned(r, 0),
-                )
+                .query_row("SELECT sentences FROM books WHERE id=?1", [id], |r| {
+                    crate::storage::read_unsigned(r, 0)
+                })
                 .map_err(error)?;
             if id != &self.id || self.position.is_some_and(|p| p >= count) {
                 return Err("The history entry does not belong to this reading.".into());
@@ -107,7 +105,22 @@ impl Storage {
         if id.len() != 64 || !id.bytes().all(|c| c.is_ascii_hexdigit()) {
             return Err("Choose a library book.".into());
         }
-        let (title,format,position,passages,text):(String,String,usize,usize,bool)=self.connection.query_row("SELECT title,format,position,sentences,text_available FROM books WHERE id=?1",[id],|r|Ok((r.get(0)?,r.get(1)?,crate::storage::read_unsigned(r,2)?,crate::storage::read_unsigned(r,3)?,r.get(4)?))).map_err(error)?;
+        let (title, format, position, passages, text): (String, String, usize, usize, bool) = self
+            .connection
+            .query_row(
+                "SELECT title,format,position,sentences,text_available FROM books WHERE id=?1",
+                [id],
+                |r| {
+                    Ok((
+                        r.get(0)?,
+                        r.get(1)?,
+                        crate::storage::read_unsigned(r, 2)?,
+                        crate::storage::read_unsigned(r, 3)?,
+                        r.get(4)?,
+                    ))
+                },
+            )
+            .map_err(error)?;
         self.write_opened_book(
             &OpenedBook {
                 id: id.into(),

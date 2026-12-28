@@ -1,12 +1,17 @@
 import { useEffect, useRef, useState } from 'react';
 import { TextLayer, type PDFDocumentProxy } from 'pdfjs-dist';
+import { lookOfPage, type PageLook } from './reader/dark-page';
+import { drawnOn, type Box } from './text/pdf-pictures';
 import './pdf-text-layer.css';
 
+/** Covers a picture on a page that was turned dark and gives it its own colours back. */
+export const patchAt = ([left, top, right, bottom]: Box) => ({ left: `${left * 100}%`, top: `${top * 100}%`, width: `${(right - left) * 100}%`, height: `${(bottom - top) * 100}%` });
 export function PdfPage({
   document,
   page,
   width,
   zoom,
+  dark,
   onError,
   onText,
 }: {
@@ -14,6 +19,7 @@ export function PdfPage({
   page: number;
   width: number;
   zoom: number;
+  dark: boolean;
   onError: (e: unknown) => void;
   /** The letters of the page were put in place. */
   onText: (root: HTMLElement) => void;
@@ -22,6 +28,7 @@ export function PdfPage({
   const text = useRef<HTMLDivElement>(null);
   const [rendered, setRendered] = useState(-1);
   const [size, setSize] = useState({ width: 0, height: 0 });
+  const [look, setLook] = useState<PageLook | null>(null);
   useEffect(() => {
     if (rendered === page) onText(text.current!);
   }, [rendered, page, size, onText]);
@@ -88,9 +95,25 @@ export function PdfPage({
       layer?.cancel();
     };
   }, [document, page, width, zoom, onError]);
+  useEffect(() => {
+    if (!dark || rendered !== page) return;
+    let live = true;
+    void document
+      .getPage(page + 1)
+      .then(drawnOn)
+      .catch(() => ({ pictures: [], width: 1, height: 1.4 }))
+      .then(({ pictures, width: wide, height: tall }) => {
+        if (live && canvas.current)
+          setLook(lookOfPage(canvas.current, tall / wide, pictures.map(({ box }) => [box[0] / wide, box[1] / tall, box[2] / wide, box[3] / tall])));
+      });
+    return () => {
+      live = false;
+    };
+  }, [document, page, rendered, dark]);
+  const tone = !dark ? '' : !look || look.turned ? 'dimmed' : look.dimmed ? 'photo' : '';
   return (
     <div
-      className="pdf-page original-paper"
+      className={`pdf-page original-paper ${tone}`}
       data-source-page={page}
       data-rendered-page={rendered}
       aria-label={`Original page ${page + 1}`}
@@ -98,6 +121,7 @@ export function PdfPage({
       style={{ width: size.width || width, height: size.height || width * 1.4 }}
     >
       <canvas ref={canvas} aria-hidden="true" style={{ width: size.width, height: size.height }} />
+      {tone === 'dimmed' && look?.pictures.map((box, n) => <span key={n} className="patch" style={patchAt(box)} />)}
       <div ref={text} className="textLayer" />
       {rendered !== page && (
         <span className="page-wait">Page {page + 1}</span>

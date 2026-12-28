@@ -6,10 +6,11 @@ import { play } from '../app/player';
 import { bookPane, Screen, SettingsButton } from '../app/shell';
 import { change, changeUi, fail, go, refreshLists, say, set, useApp } from '../app/store';
 import { Cover } from '../kit/cover';
-import { Button, Chip, Confirm, Empty, Group, Icon, IconButton, Menu, MenuButton, MenuItem, PageHeader, Progress, SearchField, Section, Sheet, Tabs, type Anchor } from '../kit/kit';
+import { Button, Card, Chip, Confirm, Empty, Group, Icon, IconButton, Menu, MenuButton, MenuItem, PageHeader, Progress, SearchField, Section, Sheet, Tabs, type Anchor } from '../kit/kit';
 import type { Book, Ui } from '../types';
 import { AddToCollection, ListSheet } from './collections';
 import { EditDetails } from './book';
+import { bookSites } from './site';
 import { lengthOf } from './home';
 
 const sorts: [Ui['librarySort'], string][] = [
@@ -62,7 +63,7 @@ export function Library() {
     >
       <PageHeader title="Library">
         {searching ? (
-          <SearchField autoFocus value={query} onChange={setQuery} placeholder={discover ? 'Search the classics' : 'Search your books'} />
+          <SearchField autoFocus value={query} onChange={setQuery} placeholder={discover ? 'Search classics and book sites' : 'Search your books'} />
         ) : (
           <button type="button" data-search className="icon-btn" aria-label="Search" title="Search (Ctrl+F)" onClick={() => setSearching(true)}>
             <Icon name="search" />
@@ -293,9 +294,25 @@ export function QueueSheet({ onClose }: { onClose: () => void }) {
   );
 }
 
+/** The sites Vern opens in its own window. What was typed is searched for there. */
+function BookExplorer({ query }: { query: string }) {
+  return (
+    <Section title={query ? `Search “${query}” on` : 'Book Explorer'} note="The site opens inside Vern, shut off from your library and your computer. It cannot leave its own address, and Vern checks every file before you can add it.">
+      <div className="sites">
+        {bookSites.map((site) => (
+          <Card key={site.id} className="site-card" onClick={() => go('site', { id: site.id, tab: query || undefined })}>
+            <span className="row-icon blue"><Icon name="language" /></span>
+            <span><b>{site.name}</b><span className="quiet small">{site.detail}</span></span>
+          </Card>
+        ))}
+      </div>
+    </Section>
+  );
+}
+
 /** The same book for a whole week, chosen by the calendar. */
 const weekly = (books: Classic[]) => books[Math.floor((Date.now() / 86_400_000 + 3) / 7) % books.length];
-const asBook = (one: Classic) => ({ id: one.id, title: one.title, author: one.author, format: 'Classic' });
+const asBook = (one: Classic) => ({ id: one.id, title: one.title, author: one.author, format: 'Classic', cover: `/covers/${one.id}.jpg` });
 function Discover({ query }: { query: string }) {
   const shelf = useApp((s) => s.books);
   const [books, setBooks] = useState<Classic[]>([]);
@@ -338,13 +355,14 @@ function Discover({ query }: { query: string }) {
           </div>
         </div>
       )}
-      <Section title="Book Explorer" note="Free classics from Project Gutenberg. Vern downloads a book only when you add it.">
+      <BookExplorer query={query.trim()} />
+      <Section title="Classics" note="Free classics from Project Gutenberg. Vern downloads a book only when you add it.">
         <div className="chips scroll">
           {['All', ...new Set(books.map((one) => one.category))].map((name) => (
             <Chip key={name} on={name === category} onClick={() => setCategory(name)}>{name}</Chip>
           ))}
         </div>
-        {!shown.length && <Empty title="No classic has that name" text="Try part of the title or the author." />}
+        {!shown.length && <Empty title="No classic has that name" text="Try part of the title or the author, or search one of the sites above." />}
         <div className="book-grid">
           {shown.map((one) => (
             <article key={one.id}>

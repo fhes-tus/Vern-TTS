@@ -119,7 +119,7 @@ export function Home() {
             <Rhythm onInsights={() => go('insights')} />
           </div>
           <div className="today">
-            <button type="button" onClick={() => setGoals(true)}>
+            <button type="button" data-tip="goal" onClick={() => setGoals(true)}>
               <b>{minutes}</b> {goal ? `of ${goal} min today` : 'min today'}
               {goal ? <Progress value={minutes / goal} /> : <span className="accent">Set a goal</span>}
             </button>

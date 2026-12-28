@@ -83,11 +83,9 @@ impl Storage {
             (Some(id), Some(position)) => {
                 let count: i64 = self
                     .connection
-                    .query_row(
-                        "SELECT sentences FROM books WHERE id=?1",
-                        [id],
-                        |r| r.get(0),
-                    )
+                    .query_row("SELECT sentences FROM books WHERE id=?1", [id], |r| {
+                        r.get(0)
+                    })
                     .map_err(error)?;
                 if position >= usize::try_from(count).map_err(error)? {
                     return Err("The flashcard source is outside this book.".into());

@@ -2395,3 +2395,33 @@ From `UI reworks/` screenshots and the owner's notes. Library voice-picker style
 - Faults that only the real window showed, all fixed and, with an empty library, looked at again in the final build: the app stopped at start-up (a web client was made before its encryption was set up); a book's pictures could vanish when it was opened again; a tiny logo was used as a PowerPoint cover; the player covered the note editor's buttons.
 - Slow: on this PC a Lite voice takes about 5 seconds before its second sentence the first time.
 - Not tried in the real window: Studio voices, cloud voices, AI with a key, scanned pages, restoring a phone backup, the pack for the phone, saving a sound file, reminders, media keys. macOS and Linux were not tried. The installer is not signed and was not installed.
+
+## 27 December 2026: Vern PC 0.3.0 (branch `vern-pc`)
+
+- Asked by the owner: working downloads, the five book sites inside Vern, real contents lists, classics as on the phone, KittenTTS, and voices that read as well as on the phone.
+- Dictionary: now the file Vern Android uses (Open English WordNet 2026, from its project's own releases); the old address no longer gave a file. The Kokoro package had been replaced by its publisher, so its check value is new.
+- Book sites (Gutenberg, Standard Ebooks, Open Library, ManyBooks, Ocean of PDF) open in a web view of their own without any right in Vern. Rules in `docs/vern-pc.md`.
+- Contents: new `src/text/outline.ts`; older books get a new list when they are opened. Classics: EPUB first, text as fallback, with the real covers. Large books go to the backend in pieces of 1 MB; sent whole, a book of 47 MB closed the web view.
+- Voices: `src/text/speech.ts` carries over the phone's reading rules; KittenTTS (8 voices); the full Piper models in place of the small ones, with "Better sound" for voices that are already there.
+- Run on Windows 11, 27 December:
+  - `./scripts/native.ps1 cargo test --release --lib`: 82 passed. `npm test`: 56 passed. `npx tsc --noEmit` and `npx eslint src`: no errors.
+  - `npx playwright test` with Edge: the first run failed for want of Playwright's own browser. With Edge 3 of 5 passed; the other two failed by gaps in the test (pieces unknown to the pretend backend, the search field not opened). After that 5 of 5.
+  - `./scripts/native.ps1 tauri build --bundles nsis`: `Vern_0.3.0_x64-setup.exe`, 22,984,653 bytes, SHA-256 47e6565b02adb68259d36b37ceff75622dd9fb3d1a59ebe15f9321b0ea4b875e.
+- In the real window, with a library of its own: Treasure Island and Peter Pan from Classics (6 to 7 s each, EPUB, cover, chapters under their parts); the 47 MB Treasure Island from Gutenberg's site; an older book got its new contents; Kitten, Lite (Lessac) and Studio (Heart, Emma) voices downloaded and spoke; Peter Pan read aloud with Kitten; a sound file saved. Quiet after a sentence: Kitten 0.5 s, Studio 0.42 to 0.45 s, Lite 0.73 s.
+- Standard Ebooks and the dictionary were downloaded in the real window earlier the same day, and a site could neither call Vern nor leave its address.
+- Not checked: how the voices sound to an ear, search on ManyBooks and Ocean of PDF (they ask "Verify you are human"), files from archive.org (the site was offline), cloud voices, the other Lite voices, macOS and Linux. The installer is not signed and was not installed.
+
+## 28 December 2026: pictures, dark originals, speed reader with the voice, tips (branch `vern-pc`, no installer made)
+
+- Asked by the owner. No installer was built, at their wish.
+- Text view: the pictures and drawn charts of a PDF stand between its paragraphs, as on Android. Older PDFs get theirs once, about 2 s after they are opened in Text view. EPUB, Word and slides already had them.
+- Original view on a dark theme: the page is turned dark and its pictures keep their own colours; pages that are one photo are dimmed and not turned.
+- Speed reader: "Words only" or "Read aloud". Read aloud plays the book's voice and the words follow it.
+- Listen: the fluid background is gone (a saved choice of it becomes the theme's); the waveform of the seek bar moves while reading.
+- Tips: a small note the first time a page or button is met, one at a time, as on Android. Settings has "Show tips again". The list of keys in Settings, Keyboard has Listening and Speed reading too.
+- Windows voices: the long silence Windows puts after a sentence is cut to a short breath, a sentence that goes on over a page edge is not closed, and "Clear voice" (on) lifts warmth and consonants a little.
+- "Short horns" heard by the owner: the installed 0.3.0 was run with an empty library while the sound of every program was measured: starting, 13 key presses, importing, nine sentences with Microsoft George, pause and play. Only the voice made a sound. Not reproduced; nothing changed.
+- Run on Windows 11, 28 December:
+  - `./scripts/native.ps1 cargo test --release --lib`: 83 passed. `npx vitest run --dir src`: 63 passed. `npx tsc --noEmit` and `npx eslint src tests`: no errors, after one type error in a test was corrected.
+  - Playwright with Edge and the pretend backend, in parts: the 5 older tests, the speed reader, the tips and the PDF test passed; the last two first failed by timing in the tests.
+- Not checked: the real window with any of this, how the Windows voices sound now, and a long PDF with many pictures. Pictures cannot be enlarged by a click yet.

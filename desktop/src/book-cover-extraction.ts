@@ -1,4 +1,4 @@
-import { archiveXml, resolve, xml } from './text/archive';
+import { archiveNames, archiveXml, FILE_LIMIT, IMAGE, resolve, xml } from './text/archive';
 
 // PDF.js's browser canvas factory creates DOM canvases for embedded images.
 // Covers run in a worker, so every intermediate canvas must stay offscreen too.
@@ -90,7 +90,7 @@ export async function extractBookCover(
   name: string,
   bytes: Uint8Array,
 ): Promise<string | undefined> {
-  if (bytes.length > 32 * 1024 * 1024) throw new Error('Cover source exceeds 32 MB.');
+  if (bytes.length > FILE_LIMIT) throw new Error('Cover source exceeds 64 MB.');
   const format = name.split('.').pop()?.toLowerCase();
   if (format === 'pdf') {
     const pdfjs = await import('pdfjs-dist');
@@ -166,8 +166,9 @@ export async function extractBookCover(
     }
   }
   if (!['epub', 'docx', 'pptx'].includes(format ?? '')) return undefined;
-  const files = archiveXml(bytes, true);
+  const picture = (path: string) => archiveXml(bytes, { path })[path];
   if (format === 'epub') {
+    const files = archiveXml(bytes);
     const decode = (path: string) => xml(new TextDecoder().decode(files[path]));
     if (!files['META-INF/container.xml']) return undefined;
     const opfPath = decode('META-INF/container.xml')
@@ -190,15 +191,16 @@ export async function extractBookCover(
       );
     const href = item?.getAttribute('href');
     const path = href ? resolve(base, href) : '';
-    return files[path] ? await imageCover(files[path]) : undefined;
+    const found = path && IMAGE.test(path) ? picture(path) : undefined;
+    return found ? await imageCover(found) : undefined;
   }
-  const thumbnail = Object.keys(files).find((path) =>
-    /^docProps\/thumbnail\.(png|jpe?g)$/i.test(path),
-  );
-  const firstImage = Object.keys(files).find((path) =>
-    /^(word|ppt)\/media\/image1\.(png|jpe?g)$/i.test(path),
-  );
+  const names = [...archiveNames(bytes)];
+  const thumbnail = names.find((path) => /^docProps\/thumbnail\.(png|jpe?g)$/i.test(path));
+  const firstImage = names.find((path) => /^(word|ppt)\/media\/image1\.(png|jpe?g)$/i.test(path));
   // A small picture is a logo or an icon; the cover Vern draws itself looks better.
-  const path = [thumbnail, firstImage].find((one) => one && dimensions(files[one])?.every((side) => side >= 160));
-  return path ? await imageCover(files[path]) : undefined;
+  for (const path of [thumbnail, firstImage]) {
+    const found = path && picture(path);
+    if (found && dimensions(found)?.every((side) => side >= 160)) return await imageCover(found);
+  }
+  return undefined;
 }

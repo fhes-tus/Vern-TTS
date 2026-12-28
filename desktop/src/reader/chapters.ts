@@ -92,6 +92,7 @@ export function openChapters(bytes: Uint8Array): Chapters {
       return `<!doctype html><html lang="${clean(language)}"><head><meta charset="utf-8"><style>${styles.replace(/<\/style/gi, '')}</style><style>
         html { background: #fff; color: #1e1c19; overflow: hidden; } body { margin: 0 !important; padding: 48px 8% !important; height: auto !important; overflow-wrap: anywhere; font-size: 18px; line-height: 1.6; }
         img, svg, video { max-width: 100%; height: auto; } a { cursor: pointer; }
+        [data-dark] :is(img, video, svg:not(svg svg)) { background: #fff; filter: invert(1) hue-rotate(180deg); } /* The whole page is turned dark; this turns its pictures back. */
         ::highlight(vern-yellow) { background: #ffe58a; } ::highlight(vern-sage) { background: #c4e4bd; } ::highlight(vern-blue) { background: #bfdcf7; } ::highlight(vern-rose) { background: #fbcbd3; } ::highlight(vern-spoken) { background: #f6c66f; }
         </style></head><body class="${clean(body?.getAttribute('class'))}" id="${clean(body?.id)}">${body ? [...body.childNodes].map((one) => (one.nodeType === 1 ? (one as Element).outerHTML : clean(one.textContent))).join('') : ''}</body></html>`;
     },

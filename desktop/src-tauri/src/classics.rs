@@ -1,4 +1,3 @@
-use crate::documents::SourceFile;
 use crate::storage::{error, Book, Result, Storage};
 use rusqlite::params;
 use serde::{Deserialize, Serialize};
@@ -78,7 +77,8 @@ impl Downloads {
         }
         Ok(())
     }
-    pub fn fetch(&self, id: &str) -> Result<SourceFile> {
+    /// The bytes of the book: Gutenberg's own EPUB, or with `text` its plain text.
+    pub fn fetch(&self, id: &str, text: bool) -> Result<Vec<u8>> {
         let book = entry(id)?;
         let cancelled = Arc::new(AtomicBool::new(false));
         {
@@ -90,74 +90,116 @@ impl Downloads {
             }
             active.insert(id.to_string(), cancelled.clone());
         }
-        let result = (|| {
-            let _ = rustls::crypto::ring::default_provider().install_default();
-            let client = reqwest::blocking::Client::builder()
-                .connect_timeout(Duration::from_secs(15))
-                .timeout(Duration::from_secs(60))
-                .user_agent("Vern-Desktop/0.1 (user-initiated book download)")
-                .redirect(reqwest::redirect::Policy::custom(|attempt| {
-                    if attempt.previous().len() >= 5 {
-                        attempt.error("Too many redirects")
-                    } else if attempt.url().scheme() == "https"
-                        && matches!(
-                            attempt.url().host_str(),
-                            Some("www.gutenberg.org" | "gutenberg.org")
-                        )
-                    {
-                        attempt.follow()
-                    } else {
-                        attempt.error("The book server redirected outside Project Gutenberg")
-                    }
-                }))
-                .build()
-                .map_err(error)?;
-            let mut response = client
-                .get(&book.url)
-                .send()
-                .and_then(|r| r.error_for_status())
-                .map_err(error)?;
-            const LIMIT: usize = 16 * 1024 * 1024;
-            if response
-                .content_length()
-                .is_some_and(|length| length > LIMIT as u64)
-            {
-                return Err("This classic exceeds the 16 MB limit.".into());
-            }
-            let mut bytes = Vec::new();
-            let mut buffer = [0u8; 16384];
-            loop {
-                if cancelled.load(Ordering::SeqCst) {
-                    return Err("Classic download cancelled.".into());
-                }
-                let length = response.read(&mut buffer).map_err(error)?;
-                if length == 0 {
-                    break;
-                }
-                if bytes.len() + length > LIMIT {
-                    return Err("This classic exceeds the 16 MB limit.".into());
-                }
-                bytes.extend_from_slice(&buffer[..length]);
-            }
-            let text = std::str::from_utf8(&bytes)
-                .map_err(|_| "The book server returned unsupported text encoding.")?;
-            if text.trim().is_empty()
-                || text
-                    .trim_start_matches('\u{feff}')
-                    .trim_start()
-                    .starts_with('<')
-                || text.contains('\0')
-            {
-                return Err("The book server returned an empty or invalid text file.".into());
-            }
-            Ok(SourceFile {
-                name: format!("{id}.txt"),
-                bytes,
-            })
-        })();
+        let result = download(&book, text, &cancelled);
         self.active.lock().map_err(error)?.remove(id);
         result
     }
+}
+
+const LIMIT: usize = 16 * 1024 * 1024;
+const MIRROR: &str = "https://mirror.csclub.uwaterloo.ca/gutenberg";
+/// Where a classic can be had, best first, as in Vern for Android.
+fn sources(book: &Classic, text: bool) -> Vec<String> {
+    let number = book.url.split('/').nth_back(1).unwrap_or_default();
+    if !text {
+        // The last one is without pictures: two of the classics are far over the limit with them.
+        return ["epub3.images", "epub.images", "epub.noimages"]
+            .map(|kind| format!("https://www.gutenberg.org/ebooks/{number}.{kind}"))
+            .into();
+    }
+    let folder = match &number[..number.len().saturating_sub(1)] {
+        "" => "0".to_string(),
+        digits => digits
+            .chars()
+            .map(String::from)
+            .collect::<Vec<_>>()
+            .join("/"),
+    };
+    // The mirror has the first editions of the files; these three are older than UTF-8 there.
+    let suffix = match number {
+        "20203" | "39452" => "-8",
+        "4507" => "",
+        _ => "-0",
+    };
+    vec![
+        book.url.clone(),
+        format!("{MIRROR}/{folder}/{number}/{number}{suffix}.txt"),
+    ]
+}
+fn is_book(bytes: &[u8], text: bool) -> bool {
+    if !text {
+        return bytes.starts_with(b"PK");
+    }
+    let start = bytes
+        .strip_prefix(b"\xef\xbb\xbf")
+        .unwrap_or(bytes)
+        .trim_ascii_start();
+    !start.is_empty() && !start.starts_with(b"<") && !bytes.contains(&0)
+}
+fn download(book: &Classic, text: bool, cancelled: &AtomicBool) -> Result<Vec<u8>> {
+    let _ = rustls::crypto::ring::default_provider().install_default();
+    let client = reqwest::blocking::Client::builder()
+        .connect_timeout(Duration::from_secs(15))
+        .timeout(Duration::from_secs(60))
+        .user_agent("Vern-Desktop/0.1 (user-initiated book download)")
+        .redirect(reqwest::redirect::Policy::custom(|attempt| {
+            if attempt.previous().len() >= 5 {
+                attempt.error("Too many redirects")
+            } else if attempt.url().scheme() == "https"
+                && matches!(
+                    attempt.url().host_str(),
+                    Some("www.gutenberg.org" | "gutenberg.org")
+                )
+            {
+                attempt.follow()
+            } else {
+                attempt.error("The book server redirected outside Project Gutenberg")
+            }
+        }))
+        .build()
+        .map_err(error)?;
+    let get = |url: &str| -> Result<Vec<u8>> {
+        let mut response = client
+            .get(url)
+            .send()
+            .and_then(|r| r.error_for_status())
+            .map_err(error)?;
+        let length = response.content_length();
+        if length.is_some_and(|length| length > LIMIT as u64) {
+            return Err("This classic exceeds the 16 MB limit.".into());
+        }
+        let mut bytes = Vec::new();
+        let mut buffer = [0u8; 16384];
+        loop {
+            if cancelled.load(Ordering::SeqCst) {
+                return Err("Classic download cancelled.".into());
+            }
+            let read = response.read(&mut buffer).map_err(error)?;
+            if read == 0 {
+                break;
+            }
+            if bytes.len() + read > LIMIT {
+                return Err("This classic exceeds the 16 MB limit.".into());
+            }
+            bytes.extend_from_slice(&buffer[..read]);
+        }
+        if length.is_some_and(|length| length != bytes.len() as u64) {
+            return Err("The download was incomplete.".into());
+        }
+        if !is_book(&bytes, text) {
+            return Err("The book server returned a page instead of a book.".into());
+        }
+        Ok(bytes)
+    };
+    let mut failure = String::new();
+    for url in sources(book, text) {
+        match get(&url) {
+            Ok(bytes) => return Ok(bytes),
+            Err(reason) if cancelled.load(Ordering::SeqCst) => return Err(reason),
+            Err(reason) => failure = reason,
+        }
+    }
+    Err(failure)
 }
 impl Storage {
     pub fn classics(&self) -> Result<Vec<Classic>> {
@@ -182,20 +224,23 @@ impl Storage {
         mut book: Book,
         name: String,
         bytes: Vec<u8>,
+        page_starts: Vec<usize>,
     ) -> Result<Book> {
         let classic = entry(id)?;
-        if name != format!("{id}.txt") || bytes.len() > 16 * 1024 * 1024 {
-            return Err("Invalid classic source file.".into());
-        }
+        let format = match name.strip_prefix(id) {
+            Some(".epub") => "EPUB",
+            Some(".txt") => "TXT",
+            _ => return Err("Invalid classic source file.".into()),
+        };
         book.title = classic.title;
         book.author = classic.author;
-        book.format = "TXT".into();
+        book.format = format.into();
         book.text_available = true;
         self.connection
             .execute_batch("SAVEPOINT classic_install")
             .map_err(error)?;
         let result = (|| {
-            let saved = self.import_source(book, name, bytes, vec![0], true)?;
+            let saved = self.import_source(book, name, bytes, page_starts, true)?;
             self.connection.execute("INSERT INTO classic_books(catalog_id,book_id) VALUES(?1,?2) ON CONFLICT(catalog_id) DO UPDATE SET book_id=excluded.book_id", params![id, saved.id]).map_err(error)?;
             Ok(saved)
         })();
@@ -226,7 +271,16 @@ mod tests {
                 .url
                 .starts_with("https://www.gutenberg.org/cache/epub/"));
             assert!(book.url.ends_with(".txt"));
+            assert!(std::path::Path::new(&format!("../public/covers/{}.jpg", book.id)).exists());
         }
+        let oz = entry("classic_wizard_of_oz").unwrap();
+        assert_eq!(
+            sources(&oz, false)[0],
+            "https://www.gutenberg.org/ebooks/55.epub3.images"
+        );
+        assert_eq!(sources(&oz, true)[1], format!("{MIRROR}/5/55/55-0.txt"));
+        assert!(is_book(b"PK\x03\x04", false) && !is_book(b"<html>", false));
+        assert!(is_book(b"\xef\xbb\xbfAlice", true) && !is_book(b" <!DOCTYPE html>", true));
         assert!(entry("https://example.com/arbitrary.txt").is_err());
     }
     #[test]
@@ -251,11 +305,11 @@ mod tests {
         let file = format!("{id}.txt");
         let bytes = b"Alice went down the rabbit hole.".to_vec();
         let saved = db
-            .save_classic(id, input.clone(), file.clone(), bytes.clone())
+            .save_classic(id, input.clone(), file.clone(), bytes.clone(), vec![0])
             .unwrap();
         assert_eq!(saved.title, "Alice in Wonderland");
         assert_eq!(
-            db.save_classic(id, input, file, bytes).unwrap().id,
+            db.save_classic(id, input, file, bytes, vec![0]).unwrap().id,
             saved.id
         );
         assert_eq!(db.books().unwrap().len(), 1);

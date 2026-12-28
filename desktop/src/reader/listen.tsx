@@ -113,7 +113,7 @@ export function ListenLook() {
   return (
     <>
       <h3>Background</h3>
-      <Chips label="Background" value={listen.background} onChange={(background) => setLook({ background })} options={[['theme', 'Theme'], ['gallery', 'Gallery'], ['fluid', 'Fluid'], ['blurred', 'Blurred cover'], ['gradient', 'Gradient']]} />
+      <Chips label="Background" value={listen.background} onChange={(background) => setLook({ background })} options={[['theme', 'Theme'], ['gallery', 'Gallery'], ['blurred', 'Blurred cover'], ['gradient', 'Gradient']]} />
       <h3>Seek bar</h3>
       <Chips label="Seek bar" value={listen.seek} onChange={(kind) => setLook({ seek: kind })} options={[['classic', 'Classic'], ['wavy', 'Wavy'], ['waveform', 'Waveform']]} />
       <h3>Buttons</h3>
@@ -153,7 +153,6 @@ function Backdrop({ kind, book, books }: { kind: Ui['listen']['background']; boo
     <div className="listen-back" aria-hidden="true">
       {kind === 'blurred' && <Cover book={book} />}
       {kind === 'gallery' && <div className="wall">{Array.from({ length: 24 }, (_, n) => books[n % books.length]).map((one, n) => <Cover key={n} book={one} />)}</div>}
-      {kind === 'fluid' && <><i /><i /><i /></>}
     </div>
   );
 }
@@ -175,7 +174,7 @@ function Seek({ kind, text, at, part, playing, onSeek }: { kind: Ui['listen']['s
   return (
     <div className={`seek ${kind} ${playing ? 'moving' : ''}`} style={{ '--fill': `${shown * 100}%` } as React.CSSProperties}>
       {kind === 'wavy' && <span className="wave" aria-hidden="true"><svg viewBox="0 0 1200 20" preserveAspectRatio="xMinYMid slice"><path d={`M0 10 ${Array.from({ length: 61 }, () => 'q 5 -9 10 0 t 10 0').join(' ')}`} /></svg></span>}
-      {kind === 'waveform' && <span className="bars-seek" aria-hidden="true">{bars.map((height, n) => <i key={n} className={(n + 0.5) / BARS <= shown ? 'past' : ''} style={{ height: `${height * 100}%` }} />)}</span>}
+      {kind === 'waveform' && <span className="bars-seek" aria-hidden="true">{bars.map((height, n) => <i key={n} className={(n + 0.5) / BARS <= shown ? 'past' : ''} style={{ height: `${height * 100}%`, '--n': n } as React.CSSProperties} />)}</span>}
       <input type="range" aria-label="Place in the book" aria-valuetext={`Sentence ${at + 1} of ${text.chunks.length}`} min={0} max={last} value={held ?? at} onChange={(event) => setHeld(Number(event.target.value))}
         onPointerUp={() => { if (held !== null) onSeek(held); setHeld(null); }} onKeyUp={() => { if (held !== null) onSeek(held); setHeld(null); }} />
     </div>

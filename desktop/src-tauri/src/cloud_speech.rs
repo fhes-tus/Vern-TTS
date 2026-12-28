@@ -308,8 +308,8 @@ impl CloudSpeechManager {
         is_current: impl Fn() -> bool,
     ) -> Result<Audio> {
         config.checked()?;
-        if text.trim().is_empty() || text.len() > 4096 {
-            return Err("Text passage must be between 1 and 4096 characters.".into());
+        if text.trim().is_empty() || text.len() > crate::speech::TEXT_LIMIT {
+            return Err("This passage is empty or too long for a voice service.".into());
         }
         if !is_current() {
             return Err("Speech request cancelled.".into());

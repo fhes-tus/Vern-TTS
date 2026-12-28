@@ -10,6 +10,102 @@ use std::sync::{
 };
 use unicode_normalization::UnicodeNormalization;
 
+/// Numbers in words are much longer than the sentence they stand in.
+pub const TEXT_LIMIT: usize = 16_384;
+const CLOSERS: [char; 8] = ['"', '\'', '”', '’', '»', '›', ')', ']'];
+const PAUSES: [char; 9] = ['.', ',', ';', ':', '!', '?', '…', '—', '–'];
+
+/// Long text in parts of at most `limit` characters that end where a reader would breathe: after a comma or a
+/// dash when one is near, otherwise at a space. The voices swallow the end of anything much longer.
+fn parts(text: &str, limit: usize) -> Vec<String> {
+    let signs: Vec<char> = text.chars().collect();
+    let mut found = Vec::new();
+    let mut start = 0;
+    while start < signs.len() {
+        let mut end = (start + limit).min(signs.len());
+        if end < signs.len() {
+            let clause = (start + limit / 3..end).rev().find(|&at| {
+                [',', ';', ':', '—', '–'].contains(&signs[at]) && signs[at + 1].is_whitespace()
+            });
+            let space = (start + limit / 2..end)
+                .rev()
+                .find(|&at| signs[at].is_whitespace());
+            end = clause.or(space).map_or(end, |at| at + 1);
+        }
+        let part: String = signs[start..end].iter().collect();
+        if part.chars().any(char::is_alphanumeric) {
+            found.push(part.trim().to_string());
+        }
+        start = end;
+    }
+    found
+}
+/// `text` ending in a pause mark, `mark` when it has none, with closing signs before it: after a bare word or
+/// "word.)" Kitten adds a burst of noise, and Piper cuts the last word short.
+fn closed(text: &str, mark: char) -> String {
+    let core = text.trim_end().trim_end_matches(CLOSERS);
+    let closers = &text.trim_end()[core.len()..];
+    let core = core.trim_end();
+    match core.chars().last() {
+        Some(last) if PAUSES.contains(&last) => {
+            format!("{}{closers}{last}", &core[..core.len() - last.len_utf8()])
+        }
+        _ => format!("{core}{closers}{mark}"),
+    }
+}
+/// The quiet after a part, in seconds: a breath after a sentence, less after a clause. Each engine leaves a
+/// different quiet of its own, so what is added makes their pauses about the same.
+fn pause(text: &str, engine: &str, rate: f32) -> f32 {
+    let base = match text.trim_end().trim_end_matches(CLOSERS).chars().last() {
+        Some('.' | '!' | '?' | '…') => match engine {
+            "Piper" => 0.6,
+            _ => 0.34,
+        },
+        Some(',' | ';' | ':' | '—' | '–') => 0.15,
+        _ => 0.0,
+    };
+    base / rate
+}
+/// What Vern does with a sentence of a Windows voice: the quiet around it becomes the same short breath the other
+/// voices take, and `shaping` lifts the two ranges that make words clear, as on Android's own voices.
+fn windows_phrase(audio: &mut Audio, text: &str, rate: f32, shaping: bool) -> Result<()> {
+    let samples = &mut audio.samples;
+    let margin = audio.sample_rate.max(0) as usize / 50;
+    let loud = |sample: &f32| sample.abs() > 0.003;
+    let (Some(first), Some(last)) = (
+        samples.iter().position(loud),
+        samples.iter().rposition(loud),
+    ) else {
+        return Ok(());
+    };
+    samples.truncate((last + margin).min(samples.len()));
+    samples.drain(..first.saturating_sub(margin));
+    if shaping && audio.sample_rate >= 12000 {
+        BiquadSection::peak(audio.sample_rate, 250.0, 0.8, 2.5)?.process(samples)?;
+        BiquadSection::peak(audio.sample_rate, 2700.0, 0.8, 3.0)?.process(samples)?;
+        let most = samples.iter().fold(0.0_f32, |most, one| most.max(one.abs()));
+        if most > 0.98 {
+            samples.iter_mut().for_each(|one| *one *= 0.98 / most);
+        }
+    }
+    fade_tail(samples, audio.sample_rate);
+    let quiet = (pause(text, "Windows", rate) * audio.sample_rate as f32) as usize;
+    samples.resize(samples.len() + quiet, 0.0);
+    Ok(())
+}
+/// Lets the last 15 ms fade, so the end of a sentence does not click.
+fn fade_tail(samples: &mut [f32], sample_rate: i32) {
+    let length = (sample_rate.max(0) as usize * 15 / 1000).min(samples.len() / 2);
+    if length < 2 {
+        return;
+    }
+    let start = samples.len() - length;
+    for (at, sample) in samples[start..].iter_mut().enumerate() {
+        let left = (length - 1 - at) as f32 / (length - 1) as f32;
+        *sample *= left * left;
+    }
+}
+
 pub struct Speech {
     pub generation: Arc<AtomicU64>,
     engine: Mutex<Option<(String, OfflineTts)>>,
@@ -58,7 +154,7 @@ impl Speech {
         kokoro_shaping: bool,
         generation: u64,
     ) -> Result<Audio> {
-        if text.len() > 4096
+        if text.len() > TEXT_LIMIT
             || text.trim().is_empty()
             || !(0.5..=2.0).contains(&rate)
             || !(0.7..=1.4).contains(&pitch)
@@ -75,7 +171,8 @@ impl Speech {
             if !is_current() {
                 return Err("Speech request cancelled.".into());
             }
-            let audio = crate::windows_speech::synthesize(voice_id, text, rate, is_current)?;
+            let mut audio = crate::windows_speech::synthesize(voice_id, text, rate, is_current)?;
+            windows_phrase(&mut audio, text, rate, kokoro_shaping)?;
             return process_audio(
                 &audio.samples,
                 audio.sample_rate,
@@ -116,28 +213,41 @@ impl Speech {
             speed: rate,
             ..Default::default()
         };
-        let audio = cache
-            .as_ref()
-            .unwrap()
-            .1
-            .generate_with_config(
-                &clean,
-                &config,
-                Some(move |_: &[f32], _: f32| epoch.load(Ordering::SeqCst) == generation),
-            )
-            .ok_or("Voice could not synthesize this passage.")?;
-        if !is_current() {
-            return Err("Speech request cancelled.".into());
+        let engine = &cache.as_ref().unwrap().1;
+        let spoken = parts(&clean, if d.engine == "Kitten" { 220 } else { 320 });
+        if spoken.is_empty() {
+            return Err("There is nothing to say in this passage.".into());
         }
-        if audio.samples().is_empty() {
-            return Err("Voice returned no audio.".into());
+        let mut samples = Vec::new();
+        let mut sample_rate = 0;
+        for (at, part) in spoken.iter().enumerate() {
+            let last = at + 1 == spoken.len();
+            let epoch = epoch.clone();
+            let text = closed(part, if last { '.' } else { ',' });
+            let audio = engine
+                .generate_with_config(
+                    &text,
+                    &config,
+                    Some(move |_: &[f32], _: f32| epoch.load(Ordering::SeqCst) == generation),
+                )
+                .ok_or("Voice could not synthesize this passage.")?;
+            if !is_current() {
+                return Err("Speech request cancelled.".into());
+            }
+            if audio.samples().is_empty() {
+                return Err("Voice returned no audio.".into());
+            }
+            sample_rate = audio.sample_rate();
+            samples.extend_from_slice(audio.samples());
+            fade_tail(&mut samples, sample_rate);
+            let quiet = (pause(&text, d.engine, rate) * sample_rate as f32) as usize;
+            samples.resize(samples.len() + quiet, 0.0);
         }
-        let is_kokoro = d.engine == "Kokoro";
         process_audio(
-            audio.samples(),
-            audio.sample_rate(),
+            &samples,
+            sample_rate,
             pitch,
-            is_kokoro,
+            d.engine == "Kokoro",
             kokoro_shaping,
             is_current,
         )
@@ -195,6 +305,20 @@ impl BiquadSection {
             1.0 / a0,
             -2.0 * w.cos() / a0,
             (1.0 - alpha) / a0,
+        )
+    }
+
+    fn peak(rate: i32, hz: f64, q: f64, gain_db: f64) -> Result<Self> {
+        let w = Self::frequency(rate, hz)?;
+        let a = 10.0_f64.powf(gain_db / 40.0);
+        let alpha = w.sin() / (2.0 * q);
+        let a0 = 1.0 + alpha / a;
+        Self::new(
+            (1.0 + alpha * a) / a0,
+            -2.0 * w.cos() / a0,
+            (1.0 - alpha * a) / a0,
+            -2.0 * w.cos() / a0,
+            (1.0 - alpha / a) / a0,
         )
     }
 
@@ -575,6 +699,66 @@ pub fn resample(samples: &[f32], source_rate: i32, target_rate: i32) -> Vec<f32>
 mod tests {
     use super::*;
 
+    #[test]
+    fn long_text_is_cut_where_a_reader_breathes_and_loses_nothing() {
+        assert_eq!(parts("Is it? Yes.", 220), ["Is it? Yes."]);
+        assert!(parts("* * *", 220).is_empty());
+        let text =
+            "The path crossed the river, past the school and through the village. ".repeat(20);
+        let found = parts(&text, 220);
+        assert_eq!(found.join(" "), text.trim());
+        assert!(found.len() > 5 && found.iter().all(|part| part.chars().count() <= 220));
+        assert!(found[..found.len() - 1]
+            .iter()
+            .all(|part| part.ends_with(',')));
+        let unbroken = "é".repeat(700);
+        assert_eq!(parts(&unbroken, 320).concat(), unbroken);
+    }
+    #[test]
+    fn a_windows_sentence_ends_in_a_short_breath() {
+        let tone = |n: usize| (n as f32 * 0.2).sin() * 0.9;
+        let mut samples = vec![0.0; 1600];
+        samples.extend((0..16000).map(tone));
+        samples.extend(vec![0.0; 9600]); // What Windows adds after it.
+        let mut audio = Audio {
+            samples,
+            sample_rate: 16000,
+        };
+        windows_phrase(&mut audio, "That was all.", 1.0, true).unwrap();
+        let length = audio.samples.len() as f32 / 16000.0;
+        assert!((1.33..1.40).contains(&length), "{length}");
+        assert!(audio.samples.iter().all(|one| one.abs() <= 0.99));
+        let mut silent = Audio {
+            samples: vec![0.0; 100],
+            sample_rate: 16000,
+        };
+        windows_phrase(&mut silent, "...", 1.0, true).unwrap();
+        assert_eq!(silent.samples.len(), 100);
+    }
+    #[test]
+    fn every_text_given_to_a_voice_ends_in_a_pause_mark() {
+        for (text, expected) in [
+            ("house", "house."),
+            ("He left.)", "He left)."),
+            ("(He left)", "(He left)."),
+            ("First,", "First,"),
+            ("Wait…", "Wait…"),
+            ("Chapter One ", "Chapter One."),
+        ] {
+            assert_eq!(closed(text, '.'), expected);
+            assert_eq!(closed(expected, '.'), expected);
+        }
+        assert_eq!(closed("the old", ','), "the old,");
+        assert_eq!(pause("That was all.", "Piper", 1.0), 0.6);
+        assert_eq!(pause("to the city,", "Piper", 2.0), 0.075);
+    }
+    #[test]
+    fn the_last_samples_fade_to_silence() {
+        let mut samples = vec![0.5; 2400];
+        fade_tail(&mut samples, 24000);
+        assert_eq!((samples[2039], samples[2399]), (0.5, 0.0));
+        assert!(samples[2220] < 0.25);
+    }
     #[test]
     fn resample_preserves_length_when_rates_match() {
         let input = vec![0.1, 0.2, 0.3, 0.4];

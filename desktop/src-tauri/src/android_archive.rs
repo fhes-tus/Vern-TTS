@@ -67,13 +67,13 @@ impl AndroidAsset {
             .staged
             .as_ref()
             .ok_or("Choose the full backup to include retained Android attachments.")?
-            .read(32 * 1024 * 1024)?;
+            .read(crate::documents::FILE_LIMIT)?;
         self.validate_bytes(&bytes)?;
         Ok(bytes)
     }
     fn validate_bytes(&self, bytes: &[u8]) -> Result<()> {
         if !safe_name(&self.name)
-            || self.size > 32 * 1024 * 1024
+            || self.size > crate::documents::FILE_LIMIT
             || self.size != bytes.len()
             || self.sha256 != hex_digest(Sha256::digest(bytes))
         {
@@ -86,7 +86,7 @@ impl AndroidImport {
     pub fn from_parts(metadata: Value, assets: &HashMap<String, Arc<StagedFile>>) -> Result<Self> {
         let mut records = Vec::new();
         for (name, staged) in assets {
-            let bytes = staged.read(32 * 1024 * 1024)?;
+            let bytes = staged.read(crate::documents::FILE_LIMIT)?;
             records.push(AndroidAsset {
                 name: name.clone(),
                 size: bytes.len(),
@@ -131,7 +131,7 @@ impl AndroidImport {
             if !names.insert(&asset.name) {
                 return Err("Duplicate retained Android attachment.".into());
             }
-            if asset.size > 32 * 1024 * 1024
+            if asset.size > crate::documents::FILE_LIMIT
                 || asset.sha256.len() != 64
                 || !asset.sha256.bytes().all(|c| c.is_ascii_hexdigit())
             {

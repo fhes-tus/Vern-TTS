@@ -101,10 +101,11 @@ export async function importInWorker(
   name: string,
   bytes: Uint8Array,
   pdfOptions?: PdfImportSettings,
+  pictures = false,
 ): Promise<ParsedBook> {
   const format = name.split('.').pop()?.toLowerCase() ?? '';
   const sourceCopy = format === 'pdf' ? bytes.slice() : null;
-  const result = await runWorker<WorkerParsedBook>(name, bytes, { pdfOptions });
+  const result = await runWorker<WorkerParsedBook>(name, bytes, { pdfOptions, pictures });
   const options = { ...defaultSettings.pdfImport, ...pdfOptions };
   if (
     native &&
@@ -139,14 +140,14 @@ export function extractCoverInWorker(name: string, bytes: Uint8Array): Promise<{
 function runWorker<T>(
   name: string,
   bytes: Uint8Array,
-  options: { pdfOptions?: PdfImportSettings; coverOnly?: boolean },
+  options: { pdfOptions?: PdfImportSettings; coverOnly?: boolean; pictures?: boolean },
 ): Promise<T> {
   return new Promise((resolve, reject) => {
     const worker = new Worker(new URL('./import.worker.ts', import.meta.url), { type: 'module' });
     const timer = setTimeout(() => {
       worker.terminate();
       reject(new Error('Import timed out. Try a smaller book.'));
-    }, 120_000);
+    }, options.pictures ? 900_000 : 120_000);
     const stop = () => {
       clearTimeout(timer);
       worker.terminate();

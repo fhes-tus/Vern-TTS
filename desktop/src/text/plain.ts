@@ -1,11 +1,18 @@
 import { Writer, type Run } from './model';
+import { promote, tidy, titleLevel } from './outline';
 
-const CHAPTER =
-  /^(?:(?:chapter|part|book|section|act|scene|canto|letter)\s+(?:\d+|[ivxlc]+|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|thirteen|fourteen|fifteen|sixteen|seventeen|eighteen|nineteen|twenty|the)\b.{0,70}|prologue|epilogue|preface|introduction|foreword|afterword|contents|appendix\b.{0,40}|[IVXLC]{1,7}\.?)$/i;
+/** Project Gutenberg's notes and licence around the text of its books. */
+function withoutFrame(text: string) {
+  const start = /\*\*\*\s*START OF (?:THE|THIS) PROJECT GUTENBERG[^\n]*\n/i.exec(text);
+  const from = start ? start.index + start[0].length : 0;
+  const end = text.slice(from).search(/\*\*\*\s*END OF (?:THE|THIS) PROJECT GUTENBERG/i);
+  const body = end < 0 ? text.slice(from) : text.slice(from, from + end);
+  return body.trim() ? body : text;
+}
 
 export function writeText(text: string) {
   const out = new Writer();
-  const lines = text.replace(/\r\n?/g, '\n').split('\n');
+  const lines = withoutFrame(text.replace(/\r\n?/g, '\n')).split('\n');
   const filled = lines.filter((line) => line.trim());
   const longest = filled.map((line) => line.trimEnd().length).sort((a, b) => a - b)[Math.floor(filled.length * 0.9)] ?? 0;
   // Old text files break every line near the same width; elsewhere each line is a paragraph of its own.
@@ -14,8 +21,8 @@ export function writeText(text: string) {
   const flush = () => {
     if (!open.length) return;
     const first = open[0].trim();
-    if (open.length === 1 && (CHAPTER.test(first) || (first.length < 60 && /\p{Lu}{3}/u.test(first) && first === first.toUpperCase())))
-      out.text('h', first, { l: 2 });
+    if (open.length === 1 && (titleLevel(first) || (first.length < 60 && /\p{Lu}{3}/u.test(first) && first === first.toUpperCase() && !/^["“‘']|[,;:]$|^\p{L}+\.$|^the end\b/iu.test(first))))
+      out.text('h', first, { l: titleLevel(first) || 2 });
     else {
       const short = open.filter((line, n) => n < open.length - 1 && line.trim().length < longest * 0.7).length;
       const verse = !wrapped || (open.length > 2 && short > open.length * 0.6);
@@ -33,10 +40,12 @@ export function writeText(text: string) {
       if (!wrapped) flush();
       else if (/^(\t| {2,8})\S/.test(line) && open.length && !/^\s/.test(open[0])) flush();
       open.push(line);
-      if (CHAPTER.test(line.trim())) flush();
+      if (open.length === 1 && titleLevel(line)) flush();
     }
   }
   flush();
+  promote(out);
+  tidy(out);
   return out;
 }
 
@@ -122,6 +131,7 @@ export function writeMarkdown(text: string) {
     }
   }
   flush();
+  tidy(out);
   return out;
 }
 

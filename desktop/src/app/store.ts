@@ -12,13 +12,13 @@ import {
   type Ui,
   type Voice,
 } from '../types';
-import { align, plainLayout, type Layout } from '../text/model';
+import { align, OUTLINE, plainLayout, withPictures, type Layout } from '../text/model';
 import { extractCoverInWorker, importInWorker } from '../import-client';
 
 export type Page =
   | 'home' | 'library' | 'study' | 'notes' // the four tabs
   | 'read' | 'listen' | 'speed'
-  | 'insights' | 'history' | 'collections'
+  | 'insights' | 'history' | 'collections' | 'site'
   | 'bookmarks' | 'vocabulary' | 'cards' | 'quizzes' | 'studybook' | 'make' | 'dictionary'
   | 'settings';
 export type Route = { page: Page; id?: string; tab?: string; key: number };
@@ -114,7 +114,11 @@ export function forward() {
 // Settings are saved one after another; a failed save puts the last saved values back.
 let saved: Settings = defaultSettings;
 let saving = Promise.resolve();
-const withUi = (settings: Settings) => ({ ...defaultUi, ...settings.ui, listen: { ...defaultUi.listen, ...settings.ui?.listen } });
+const withUi = (settings: Settings): Ui => {
+  const listen = { ...defaultUi.listen, ...settings.ui?.listen };
+  if (!['theme', 'gallery', 'blurred', 'gradient'].includes(listen.background)) listen.background = 'theme'; // Fluid was taken away.
+  return { ...defaultUi, ...settings.ui, listen };
+};
 export async function change(patch: Partial<Settings>): Promise<boolean> {
   const next = { ...state.settings, ...patch };
   set({ settings: next, ui: withUi(next) });
@@ -202,23 +206,49 @@ export function openText(id: string): Promise<OpenText> {
   while (texts.size > 3) texts.delete(texts.keys().next().value!);
   return found;
 }
+async function readAgain(id: string, chunks: string[], pictures = false): Promise<Layout | null> {
+  const book = state.books.find((one) => one.id === id);
+  if (!book?.hasSource || !book.textAvailable) return null;
+  const info = await api.sourceInfo(id);
+  if (!info) return null;
+  const options = { ...state.settings.pdfImport, extractionMode: 'text' as const };
+  const parsed = await importInWorker(info.name, await api.sourceBytes(id), options, pictures).catch(() => null);
+  return parsed?.layout ? align(chunks, { chunks: parsed.chunks, layout: parsed.layout }) : null;
+}
+/** Gives a book from an older version the better contents list, while it is already open. */
+async function renewContents(id: string, chunks: string[], layout: Layout) {
+  const fresh = await readAgain(id, chunks).catch(() => null);
+  if (fresh?.toc.length) layout.toc.splice(0, layout.toc.length, ...fresh.toc);
+  layout.o = OUTLINE;
+  await api.saveLayout(id, layout).catch(() => {});
+}
+const looking = new Set<string>();
+/** Looks for the pictures of a PDF, once, while its text can already be read. */
+export async function addPictures(id: string) {
+  const text = await openText(id);
+  if (looking.has(id) || text.layout.p || state.books.find((one) => one.id === id)?.format !== 'PDF') return;
+  looking.add(id);
+  try {
+    const fresh = await readAgain(id, text.chunks, true);
+    if ((await openText(id)) !== text) return; // The text was corrected meanwhile.
+    const pictures = fresh?.blocks.filter((block) => block.t === 'img') ?? [];
+    Object.assign(text.layout, { p: 1, blocks: withPictures(text.layout.blocks, pictures) });
+    await api.saveLayout(id, text.layout);
+    if (!pictures.length) return;
+    texts.set(id, Promise.resolve({ chunks: text.chunks, layout: { ...text.layout } }));
+    set({ textVersion: state.textVersion + 1 });
+  } finally {
+    looking.delete(id);
+  }
+}
 async function readText(id: string): Promise<OpenText> {
   const text: BookText = await api.bookText(id);
-  if (text.layout) return { chunks: text.chunks, layout: text.layout };
-  const book = state.books.find((one) => one.id === id);
-  let layout: Layout | null = null;
-  // Books from an older version have no layout yet: read the file once more and keep it.
-  if (book?.hasSource && book.textAvailable) {
-    const info = await api.sourceInfo(id);
-    const parsed = info
-      ? await importInWorker(info.name, await api.sourceBytes(id), {
-          ...state.settings.pdfImport,
-          extractionMode: 'text',
-        }).catch(() => null)
-      : null;
-    if (parsed?.layout) layout = align(text.chunks, { chunks: parsed.chunks, layout: parsed.layout });
+  if (text.layout) {
+    if (text.layout.o !== OUTLINE) void renewContents(id, text.chunks, text.layout);
+    return { chunks: text.chunks, layout: text.layout };
   }
-  layout ??= plainLayout(text.chunks);
+  // Books from an older version have no layout yet: read the file once more and keep it.
+  const layout = (await readAgain(id, text.chunks)) ?? plainLayout(text.chunks);
   void api.saveLayout(id, layout).catch(() => {});
   return { chunks: text.chunks, layout };
 }
@@ -226,10 +256,30 @@ async function readText(id: string): Promise<OpenText> {
 // Covers of books that were added without one, for example from a backup.
 const tried = new Set<string>();
 let covering = false;
+/** The cover that comes with Vern for one of the free classics. */
+export async function classicCover(id: string): Promise<string | undefined> {
+  const answer = await fetch(`/covers/${id}.jpg`).catch(() => null);
+  if (!answer?.ok) return undefined;
+  const picture = await answer.blob();
+  return new Promise((resolve) => {
+    const file = new FileReader();
+    file.onload = () => resolve(file.result as string);
+    file.onerror = () => resolve(undefined);
+    file.readAsDataURL(picture);
+  });
+}
 export async function findCovers() {
   if (covering || !native) return;
   covering = true;
   try {
+    // Classics that were added before Vern had their covers.
+    for (const { id, bookId } of await api.classics().catch(() => [])) {
+      const book = bookId && state.books.find((one) => one.id === bookId && !one.cover);
+      const cover = book && (await classicCover(id));
+      if (!cover) continue;
+      await api.saveCover(bookId, cover);
+      set({ books: state.books.map((one) => (one.id === bookId ? { ...one, cover } : one)) });
+    }
     for (;;) {
       const book = state.books.find(
         (one) => !one.cover && one.hasSource && !tried.has(one.id) && /^(PDF|EPUB|DOCX|PPTX)$/.test(one.format),

@@ -124,7 +124,7 @@ export type Ui = {
   listen: {
     seek: 'classic' | 'wavy' | 'waveform';
     buttons: 'classic' | 'orbit' | 'mosaic' | 'focus';
-    background: 'theme' | 'gallery' | 'fluid' | 'blurred' | 'gradient';
+    background: 'theme' | 'gallery' | 'blurred' | 'gradient';
     fontSize: number;
     text: boolean;
   };
@@ -132,6 +132,10 @@ export type Ui = {
   cast: { name: string; voice: string; rate: number; pitch: number }[];
   punctuation: number;
   wordsPerMinute: number;
+  /** The speed reader follows the voice. */
+  speedAloud: boolean;
+  /** The tips that were read. */
+  tips: Record<string, number>;
   translateTo: string;
   highlight: string;
 };
@@ -162,6 +166,8 @@ export const defaultUi: Ui = {
   cast: [],
   punctuation: 0,
   wordsPerMinute: 300,
+  speedAloud: false,
+  tips: {},
   translateTo: 'en',
   highlight: 'yellow',
 };
@@ -246,11 +252,12 @@ export type Voice = {
   language?: string;
   gender?: string;
   state: string;
+  /** A better package of this installed voice can be downloaded. */
+  better?: boolean;
   downloaded: number;
   total: number;
   error: string | null;
 };
-export type ImportFile = { name: string; bytes: number[] };
 export type ParsedBook = {
   title: string;
   author: string;
@@ -471,6 +478,7 @@ export type ActivityReport = {
 };
 export type DictionarySense = {
   partOfSpeech: string;
+  pronunciation?: string | null;
   definition: string;
   examples: string[];
   synonyms: string[];
@@ -478,6 +486,7 @@ export type DictionarySense = {
 export type DictionaryEntry = {
   query: string;
   headword: string;
+  pronunciation?: string | null;
   senses: DictionarySense[];
 };
 export type DictionaryPackInfo = {

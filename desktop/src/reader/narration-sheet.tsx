@@ -25,7 +25,7 @@ export function NarrationSheet({ bookId, onClose }: { bookId: string; onClose: (
     <Sheet wide title="Narration" onClose={onClose}>
       <div className="card group">
         <SwitchRow title="Give characters their own voices" detail="Vern finds who speaks from the words around the quotation marks" checked={ui.narration} onChange={(narration) => void changeUi({ narration })} />
-        <SwitchRow title="Express punctuation" detail="Questions rise and exclamations are livelier" checked={ui.punctuation > 0} onChange={(on) => void changeUi({ punctuation: on ? 1 : 0 })} />
+        <SwitchRow title="Express punctuation" detail="Questions and exclamations get a little more time" checked={ui.punctuation > 0} onChange={(on) => void changeUi({ punctuation: on ? 1 : 0 })} />
       </div>
       {ui.punctuation > 0 && <Chips label="Strength" value={String(ui.punctuation)} onChange={(value) => void changeUi({ punctuation: Number(value) })} options={[['0.5', 'Light'], ['1', 'Medium'], ['2', 'Strong']]} />}
       {ui.narration && (

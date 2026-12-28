@@ -501,7 +501,7 @@ export function Dictionary() {
       {status && !pack ? (
         <div className="stack narrow-block">
           <h2>A whole dictionary, without the internet</h2>
-          <p className="quiet">About 150,000 English words with meanings, examples and synonyms. It is downloaded once and stays on this computer.</p>
+          <p className="quiet">About 127,000 English words with meanings, examples and synonyms. It is downloaded once and stays on this computer.</p>
           {busy ? <><Progress value={work!.progress > 1 ? work!.progress / 100 : work!.progress} active /><div className="line"><span className="quiet grow">Downloading</span><Button onClick={() => void api.cancelDictionaryDownload().then(() => setTick(tick + 1), fail)}>Cancel</Button></div></> : <div><Button kind="main" icon="cloud_download" onClick={() => void api.downloadDictionary().then(() => setTick((now) => now + 1), fail)}>Download</Button></div>}
           {work?.error && <p className="problem">{work.error}</p>}
         </div>

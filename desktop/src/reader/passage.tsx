@@ -153,10 +153,12 @@ export function WordSheet({ word: first, book, position = null, onClose }: { wor
 }
 export function Senses({ entry, onWord }: { entry: NonNullable<Awaited<ReturnType<typeof api.lookupWord>>>; onWord: (word: string) => void }) {
   return (
+    <>
+    {entry.pronunciation && <p className="quiet">{entry.pronunciation}</p>}
     <ol className="senses">
       {entry.senses.map((sense, at) => (
         <li key={at}>
-          <span className="kicker">{sense.partOfSpeech}</span>
+          <span className="kicker">{sense.partOfSpeech}</span> {sense.pronunciation && <span className="small quiet">{sense.pronunciation}</span>}
           <p>{sense.definition}</p>
           {sense.examples.slice(0, 2).map((example) => <p key={example} className="quiet"><i>{example}</i></p>)}
           {!!sense.synonyms.length && (
@@ -165,6 +167,7 @@ export function Senses({ entry, onWord }: { entry: NonNullable<Awaited<ReturnTyp
         </li>
       ))}
     </ol>
+    </>
   );
 }
 export function TranslateSheet({ text, onClose }: { text: string; onClose: () => void }) {

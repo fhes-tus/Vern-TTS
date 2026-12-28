@@ -1,4 +1,5 @@
-import { all, archiveXml, attribute, children, decode, resolve, xml, type Element, type Node } from './archive';
+import { all, archiveNames, archiveXml, attribute, children, decode, IMAGE, resolve, xml, type Element, type Node } from './archive';
+import { placeTitle, plain, promote, tidy } from './outline';
 import { Writer, type Align, type Run, type TextKind, type TocEntry } from './model';
 
 type Style = { marks: string; align?: Align; hidden?: boolean };
@@ -98,6 +99,7 @@ export function writeMarkup(
       return;
     }
     const id = attribute(element, 'id') || (name === 'a' ? attribute(element, 'name') : '');
+    if (id === 'pg-header' || id === 'pg-footer') return; // Project Gutenberg's notes and licence.
     const look = attribute(element, 'class').split(/\s+/).map((one) => styles.get(one));
     look.push(inlineStyle(attribute(element, 'style')));
     if (look.some((one) => one?.hidden) || attribute(element, 'hidden')) return;
@@ -174,7 +176,8 @@ export function writeMarkup(
 }
 
 export function readEpub(bytes: Uint8Array) {
-  const files = archiveXml(bytes, true);
+  const files = archiveXml(bytes);
+  const names = archiveNames(bytes);
   const read = (name: string) => {
     if (!files[name]) throw new Error(`EPUB is missing ${name}.`);
     return decode(files[name]);
@@ -209,7 +212,7 @@ export function readEpub(bytes: Uint8Array) {
         if (!src || /^[a-z]+:/i.test(src)) return null;
         try {
           const picture = resolve(folder, src);
-          return files[picture] ? picture : null;
+          return IMAGE.test(picture) && names.has(picture) ? picture : null;
         } catch {
           return null;
         }
@@ -217,11 +220,12 @@ export function readEpub(bytes: Uint8Array) {
       (id) => anchors.set(`${path}#${id}`, out.chunks.length),
     );
   }
-  const contents = epubContents(files, opf, items, base, anchors);
-  if (contents.length) {
+  const contents = epubContents(files, opf, items, base, anchors, out);
+  // Some books come with a list of one entry, such as "Start", over a text full of headings.
+  if (contents.length < 2) promote(out, out.toc.length < 2);
+  if (contents.length > 1 || (contents.length && out.toc.length < 2)) {
     // Many books mark chapter titles only by their look; the table of contents names them.
     const names = new Map(contents.map(([title, at, level]) => [at, [title, level] as const]));
-    const plain = (text: string) => text.toLowerCase().replace(/[^\p{L}\p{N}]/gu, '');
     for (const block of out.blocks) {
       const entry = block.t === 'p' && names.get(block.s);
       if (!entry) continue;
@@ -230,7 +234,8 @@ export function readEpub(bytes: Uint8Array) {
         Object.assign(block, { t: 'h', l: entry[1] + 1 });
     }
     out.toc = contents;
-  }
+    tidy(out, true);
+  } else tidy(out);
   return out.finish(all(opf, 'title')[0]?.textContent ?? '', all(opf, 'creator')[0]?.textContent ?? '');
 }
 
@@ -240,6 +245,7 @@ function epubContents(
   items: Element[],
   base: string,
   anchors: Map<string, number>,
+  out: Writer,
 ): TocEntry[] {
   const nav = items.find((item) => /\bnav\b/.test(item.getAttribute('properties') ?? ''));
   const ncx =
@@ -254,8 +260,14 @@ function epubContents(
     } catch {
       return;
     }
-    const at = anchors.get(id ? `${path}#${decodeURIComponent(id)}` : path) ?? anchors.get(path);
     const text = title.replace(/\s+/g, ' ').trim();
+    let at = anchors.get(id ? `${path}#${decodeURIComponent(id)}` : path);
+    const file0 = anchors.get(path);
+    if (at === undefined && file0 !== undefined && text) {
+      // The place it points to is not in the chapter: look for its title there.
+      const next = Math.min(...[...anchors].flatMap(([key, value]) => (!key.includes('#') && value > file0 ? [value] : [])), out.chunks.length);
+      at = placeTitle(out, text, file0, next - 1, level + 1);
+    }
     if (at !== undefined && text) found.push([text.slice(0, 200), at, level]);
   };
   try {

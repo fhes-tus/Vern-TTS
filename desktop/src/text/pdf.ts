@@ -1,5 +1,7 @@
 import type { PdfImportSettings } from '../types';
 import { Writer, type TocEntry } from './model';
+import { pictureAddress, type Box } from './pdf-pictures';
+import { numberedLevel, placeTitle, printedContents, promote, tidy, titleLevel, usefulBookmarks } from './outline';
 
 /** A line of a PDF page. Lines read by OCR have no place, only text. */
 export type PdfLine = { text: string; x: number; end: number; y: number; h: number; left: number; right: number };
@@ -285,8 +287,12 @@ const middle = (values: number[]) => values.sort((a, b) => a - b)[values.length 
 const BULLET = /^\s*([•▪■●◦‣∙·*–-]|\(?\d{1,3}[.)]|\(?[a-z][.)])\s+(?=\S)/;
 
 /** Puts lines back into paragraphs by the space between them, their indents and their sizes. */
-export function writePdf(pages: PdfLine[][], outline: [title: string, page: number, level: number][], repair = true) {
+export type PagePictures = { width: number; height: number; boxes: Box[] };
+export function writePdf(pages: PdfLine[][], outline: [title: string, page: number, level: number][], repair = true, pictures: (PagePictures | undefined)[] = []) {
   const out = new Writer();
+  const marked = usefulBookmarks(outline, pages.length);
+  const printed = printedContents(pages);
+  const contents = marked.length ? marked : printed.outline;
   const body = middle(pages.flatMap((page) => page.flatMap((line) => (line.h ? Array(Math.ceil(line.text.length / 20)).fill(line.h) : []))) as number[]);
   const spacing =
     middle(
@@ -297,17 +303,40 @@ export function writePdf(pages: PdfLine[][], outline: [title: string, page: numb
         }),
       ),
     ) || body * 1.25;
-  type Open = { kind: 'p' | 'li' | 'h'; text: string; h: number; level: number; mark?: string; center: boolean; pages: number };
+  /** Heading levels by the size of the letters, by the sentence they begin at. */
+  const sizes = new Map<number, number>();
+  type Open = { kind: 'p' | 'li' | 'h'; text: string; h: number; level: number; size: number; mark?: string; center: boolean; pages: number };
   let open: Open | null = null;
   let waiting = 0; // Pages that begin inside a paragraph which is still open.
+  let shown: (() => void)[] = []; // Pictures wait for the end of the paragraph they stand in.
   const flush = () => {
-    if (!open) return;
+    if (!open) return drawn();
+    if (open.size) sizes.set(out.chunks.length, open.size);
     out.text(open.kind, open.text, {
       ...(open.kind === 'h' ? { l: open.level } : open.kind === 'li' ? { l: 1, m: open.mark } : {}),
       ...(open.center && open.kind === 'h' ? { a: 'c' as const } : {}),
     });
     open = null;
     for (; waiting; waiting--) out.page();
+    drawn();
+  };
+  const drawn = () => {
+    shown.forEach((one) => one());
+    shown = [];
+  };
+  /** Titles in letters as large as the text: they stand alone, with space around them, and do not fill the line. */
+  const titleOf = (page: PdfLine[], at: number) => {
+    const line = page[at];
+    if (!line.h || contents.length || printed.pages.has(pages.indexOf(page))) return 0;
+    const above = page[at - 1];
+    const below = page[at + 1];
+    const alone = !above || line.y < above.y || line.y - above.y > spacing * 1.3;
+    if (!alone || line.end > line.right - (line.right - line.left) * 0.08) return 0;
+    const words = titleLevel(line.text);
+    const depth = words ? 0 : numberedLevel(line.text);
+    // The next item right under it makes it a list, not a section.
+    if (depth && below && numberedLevel(below.text) && below.y - line.y < spacing * 1.3) return 0;
+    return words || (depth && depth + 1);
   };
   const levelOf = (line: PdfLine) => {
     if (!line.h || !body || line.text.length > 140) return 0;
@@ -317,16 +346,29 @@ export function writePdf(pages: PdfLine[][], outline: [title: string, page: numb
     if (ratio >= 1.13) return 3;
     return 0;
   };
-  for (const page of pages) {
-    const before = page[0] && open && levelOf(page[0]) === 0 && !/[.!?:;"”’)\]]\s*$/.test((open as Open).text);
+  for (const [number, page] of pages.entries()) {
+    const before = page[0] && open && levelOf(page[0]) === 0 && titleOf(page, 0) === 0 && !/[.!?:;"”’)\]]\s*$/.test((open as Open).text);
     if (open && before && (open as Open).kind !== 'h') waiting++;
     else {
       flush();
       out.page();
     }
     let previous: PdfLine | null = null;
-    for (const line of page) {
-      const level = levelOf(line);
+    // Each picture stands before the first line under it in its own column.
+    const { width = 1, height = 1, boxes = [] } = pictures[number] ?? {};
+    const under = boxes.map(([left, top, right]) => {
+      const found = page.findIndex((line) => line.h && line.y > top + 4 && line.left < (left + right) / 2 && line.right > (left + right) / 2);
+      return found < 0 ? page.length : found;
+    });
+    const pass = (place: number) => boxes.forEach((box, n) => {
+      const [w, h] = [box[2] - box[0], box[3] - box[1]].map((one) => Math.round((one * 4) / 3)); // Points to pixels.
+      if (under[n] === place) shown.push(() => out.image(pictureAddress(number, box, width, height), '', { w, h }));
+    });
+    for (const [at, line] of page.entries()) {
+      pass(at);
+      const own = titleOf(page, at);
+      const size = levelOf(line);
+      const level = size || own;
       const bullet = !level ? BULLET.exec(line.text) : null;
       const now: Open | null = open;
       let starts = !now;
@@ -343,6 +385,7 @@ export function writePdf(pages: PdfLine[][], outline: [title: string, page: numb
           starts =
             (sameColumn && gap > spacing * 1.45) ||
             level !== (now.kind === 'h' ? now.level : 0) ||
+            own > 0 ||
             (sameColumn && now.kind !== 'li' && indent > line.h * 0.8 && indent < width * 0.25 && previous.x - previous.left < line.h * 0.5) ||
             (ended && previous.end < previous.right - width * 0.12) ||
             (!sameColumn && ended);
@@ -363,6 +406,7 @@ export function writePdf(pages: PdfLine[][], outline: [title: string, page: numb
           kind: level ? 'h' : bullet ? 'li' : 'p',
           level,
           h: line.h,
+          size,
           text: bullet ? text.slice(bullet[0].trimStart().length) : text,
           mark: bullet ? (/[a-z0-9]/i.test(bullet[1]) ? bullet[1] : '•') : undefined,
           center: gapLeft > 12 && Math.abs(gapLeft - gapRight) < (line.right - line.left) * 0.08,
@@ -372,20 +416,30 @@ export function writePdf(pages: PdfLine[][], outline: [title: string, page: numb
         now!.text = now!.text.replace(/[-\u00ad\u2010]$/, '') + text;
       else now!.text += ` ${text}`;
     }
+    pass(page.length);
   }
   flush();
   const count = out.chunks.length;
-  if (outline.length)
-    out.toc = outline
+  if (contents.length) {
+    // A bookmark or a printed list names a page; the title on that page is the exact place.
+    out.toc = contents
       .filter(([, page]) => page < out.pageStarts.length)
       .map(([title, page, level]): TocEntry => {
-        // The bookmark names a page; its heading on that page is the exact place.
         const [from, to] = [out.pageStarts[page], out.pageStarts[page + 1] ?? count];
-        const plain = (text: string) => text.toLowerCase().replace(/[^\p{L}\p{N}]/gu, '');
-        const heading = out.toc.find(([text, at]) => at >= from && at <= to && plain(title).includes(plain(text)) && plain(text));
-        return [title.replace(/\s+/g, ' ').trim().slice(0, 200), Math.min(heading?.[1] ?? from, Math.max(0, count - 1)), level];
-      });
+        return [title, Math.min(placeTitle(out, title, from, to, level), Math.max(0, count - 1)), level];
+      })
+      .sort((a, b) => a[1] - b[1]);
+    tidy(out, true);
+    return out;
+  }
+  promote(out);
+  // Chapters named by words rank above smaller titles inside them, whatever their size is on the page.
+  const chapters = out.toc.filter(([title, at]) => titleLevel(title) === 2 && sizes.has(at));
+  const chapter = Math.min(...chapters.map(([, at]) => sizes.get(at)!));
+  if (chapters.length > 1)
+    for (const entry of out.toc) entry[2] = titleLevel(entry[0]) || (sizes.has(entry[1]) ? Math.max(2, 2 + sizes.get(entry[1])! - chapter) : entry[2]);
   // Size alone finds too much in some files, such as forms; a contents list of hundreds is no help.
-  else if (out.toc.length > Math.max(60, pages.length * 2)) out.toc = out.toc.filter((entry) => entry[2] === 1);
+  if (out.toc.length > Math.max(60, pages.length * 2)) out.toc = out.toc.filter((entry) => entry[2] === 1 || titleLevel(entry[0]));
+  tidy(out);
   return out;
 }

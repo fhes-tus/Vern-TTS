@@ -109,7 +109,7 @@ impl SourceBackup {
             .staged
             .as_ref()
             .ok_or("Choose the full backup archive; its original files are missing.")?
-            .read(32 * 1024 * 1024)?;
+            .read(crate::documents::FILE_LIMIT)?;
         if bytes.len() as u64 != self.size
             || crate::storage::hex_digest(Sha256::digest(&bytes)) != self.sha256
         {

@@ -7,16 +7,17 @@ import { addFiles } from './books';
 import { app, back, forward, go, scrollPlaces, set, useApp, useBook, type Page } from './store';
 import { closePlayer, player, skip, toggle, usePlayer } from './player';
 import { Rhythm } from './rhythm';
+import { Tips } from './tips';
 
 const tabs: { page: Page; name: string; icon: IconName; holds: Page[] }[] = [
   { page: 'home', name: 'Home', icon: 'nav_home', holds: ['insights', 'history'] },
-  { page: 'library', name: 'Library', icon: 'nav_newsstand', holds: ['read', 'listen', 'speed', 'collections'] },
+  { page: 'library', name: 'Library', icon: 'nav_newsstand', holds: ['read', 'listen', 'speed', 'collections', 'site'] },
   { page: 'study', name: 'Study', icon: 'nav_study', holds: ['bookmarks', 'vocabulary', 'cards', 'quizzes', 'studybook', 'make', 'dictionary'] },
   { page: 'notes', name: 'Notes', icon: 'nav_notebook', holds: [] },
 ];
 
-/** Reading fills the window. */
-const alone = (page: Page) => page === 'read' || page === 'listen' || page === 'speed';
+/** Reading and the book sites fill the window. */
+const alone = (page: Page) => page === 'read' || page === 'listen' || page === 'speed' || page === 'site';
 
 function Rail() {
   const page = useApp((s) => s.route.page);
@@ -269,6 +270,7 @@ export function Shell({ children }: { children: ReactNode }) {
       {children}
       <MiniPlayer />
       <Toasts />
+      <Tips />
       <DropZone />
       {adding && <AddSheet onClose={() => set({ adding: false })} />}
     </div>

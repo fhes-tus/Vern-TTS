@@ -3,10 +3,11 @@ import type { PDFDocumentProxy } from 'pdfjs-dist';
 import { api } from '../api';
 import { fail, message, type OpenText } from '../app/store';
 import { Icon } from '../kit/kit';
-import { PdfPage } from '../PdfPage';
+import { PdfPage, patchAt } from '../PdfPage';
 import type { Book, SourceInfo } from '../types';
 import { openChapters, type Chapters } from './chapters';
 import { PageText, pagesFromWords } from './page-text';
+import { lookOfPage, type PageLook } from './dark-page';
 import { indexAt } from './paper';
 import type { Passage } from './passage';
 
@@ -138,6 +139,7 @@ function useSource(book: Book) {
 const PicturePage = memo(function PicturePage({ office, page, width, zoom, dark, ratio, onText, onRatio, onPage }: { office: Office; page: number; width: number; zoom: number; dark: boolean; ratio: number; onText: (page: number, root: HTMLElement) => void; onRatio: (ratio: number) => void; onPage: (page: number) => void }) {
   const [drawn, setDrawn] = useState<Drawn | null>(null);
   const [problem, setProblem] = useState('');
+  const [look, setLook] = useState<PageLook | null>(null);
   const layer = useRef<HTMLDivElement>(null);
   const wide = Math.min(2600, Math.round(width * zoom * Math.min(2, devicePixelRatio)));
   useEffect(() => {
@@ -159,11 +161,12 @@ const PicturePage = memo(function PicturePage({ office, page, width, zoom, dark,
   useLayoutEffect(() => {
     if (drawn) onText(page, layer.current!);
   }, [drawn, page, onText]);
+  const tone = !dark ? '' : !look || look.turned ? 'dimmed' : look.dimmed ? 'photo' : '';
   const [w, h] = [width * zoom, width * zoom * (drawn ? drawn.height / drawn.width : ratio)];
   return (
-    <div className={`picture-page original-paper ${dark ? 'dimmed' : ''}`} style={{ width: w, height: h }} aria-busy={!drawn}>
-      {drawn && <img src={`data:image/jpeg;base64,${drawn.jpeg}`} alt={`Page ${page + 1}`} draggable={false} />}
-      {dark && drawn?.pictures?.map((box, n) => <span key={n} className="patch" style={at(box)} />)}
+    <div className={`picture-page original-paper ${tone}`} style={{ width: w, height: h }} aria-busy={!drawn}>
+      {drawn && <img src={`data:image/jpeg;base64,${drawn.jpeg}`} alt={`Page ${page + 1}`} draggable={false} onLoad={(event) => setLook(lookOfPage(event.currentTarget, drawn.height / drawn.width, drawn.pictures ?? []))} />}
+      {tone === 'dimmed' && look?.pictures.map((box, n) => <span key={n} className="patch" style={at(box)} />)}
       <div ref={layer} className="word-layer" style={{ fontSize: 10 }}>
         {drawn?.words.map(([word, ...box], n) => (
           <Word key={n} word={word} box={box} width={w} height={h} />
@@ -177,7 +180,7 @@ const PicturePage = memo(function PicturePage({ office, page, width, zoom, dark,
     </div>
   );
 });
-const at = ([left, top, right, bottom]: Box) => ({ left: `${left * 100}%`, top: `${top * 100}%`, width: `${(right - left) * 100}%`, height: `${(bottom - top) * 100}%` });
+const at = patchAt;
 /** A word that can be selected, stretched over the drawn one. */
 function Word({ word, box: [left, top, wide, tall], width, height }: { word: string; box: Box; width: number; height: number }) {
   const size = tall * height;
@@ -205,6 +208,7 @@ const ChapterPage = memo(function ChapterPage({ chapters, page, width, zoom, dar
       onRatio(tall / width);
     };
     inside.documentElement.style.zoom = String(zoom);
+    inside.documentElement.toggleAttribute('data-dark', dark);
     measure();
     new ResizeObserver(measure).observe(inside.body);
     inside.addEventListener('mouseup', () => setTimeout(onSelect));
@@ -226,8 +230,10 @@ const ChapterPage = memo(function ChapterPage({ chapters, page, width, zoom, dar
   };
   useEffect(() => {
     const inside = frame.current?.contentDocument;
-    if (inside?.documentElement) inside.documentElement.style.zoom = String(zoom);
-  }, [zoom]);
+    if (!inside?.documentElement) return;
+    inside.documentElement.style.zoom = String(zoom);
+    inside.documentElement.toggleAttribute('data-dark', dark);
+  }, [zoom, dark]);
   // Its scripts cannot run: the frame allows none, and they were taken out before.
   return <iframe ref={frame} title={`Chapter ${page + 1}`} className={`chapter original-paper ${dark ? 'dimmed' : ''}`} sandbox="allow-same-origin" srcDoc={html} onLoad={loaded} style={{ width, height }} />;
 });
@@ -479,6 +485,5 @@ function PdfHolder({ pdf, page, width, zoom, dark, onText, setRatio }: { pdf: PD
     const box = root.parentElement!;
     if (box.offsetWidth) setRatio(page, box.offsetHeight / box.offsetWidth);
   }, [page, onText, setRatio]);
-  // shortcut: a dark page turns its photographs round as well, needs the picture places of the PDF to leave them alone.
-  return <div className={dark ? 'dimmed' : ''}><PdfPage document={pdf} page={page} width={width} zoom={zoom} onError={fail} onText={text} /></div>;
+  return <div><PdfPage document={pdf} page={page} width={width} zoom={zoom} dark={dark} onError={fail} onText={text} /></div>;
 }

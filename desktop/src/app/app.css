@@ -50,6 +50,13 @@
 .play-key:active { box-shadow: var(--sunk); }
 .mini-line { position: absolute; left: 0; bottom: 0; height: 3px; background: var(--primary); transition: width var(--move); }
 
+/* First-visit tips */
+.tip { position: fixed; z-index: 30; display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 4px 12px; width: 320px; padding: 14px 10px 8px 16px; border-radius: 18px; background: color-mix(in srgb, var(--card-solid), var(--primary) 7%); color: var(--on-surface); box-shadow: 0 10px 36px rgb(0 0 0 / .26), 0 0 0 1px var(--outline-variant); font-size: 14px; line-height: 1.45; animation: tip var(--move) var(--spring); }
+.tip strong { font-weight: 600; } .tip p { color: var(--on-surface-variant); } .tip .btn { grid-column: 2; justify-self: end; }
+.tip.corner { right: 22px; bottom: 96px; }
+.tip::before { content: ''; position: absolute; left: var(--point); width: 14px; height: 14px; margin-left: -7px; rotate: 45deg; background: inherit; } .tip.below::before { top: -6px; box-shadow: -1px -1px 0 var(--outline-variant); } .tip.above::before { bottom: -6px; box-shadow: 1px 1px 0 var(--outline-variant); } .tip.corner::before { content: none; }
+@keyframes tip { from { opacity: 0; transform: translateY(6px); } }
+
 /* Messages */
 .toasts { position: fixed; z-index: 100; left: 50%; bottom: 100px; transform: translateX(-50%); display: grid; gap: 10px; justify-items: center; pointer-events: none; }
 .toast { pointer-events: auto; display: flex; align-items: center; gap: 12px; max-width: min(640px, 80vw); padding: 11px 18px; border-radius: 16px; background: var(--on-surface); color: var(--page); box-shadow: 0 8px 30px rgb(0 0 0 / .3); animation: rise var(--move) var(--spring); font-size: 14.5px; overflow-wrap: anywhere; }
@@ -130,6 +137,20 @@ article.chosen .cover, article.open .cover { outline: 3px solid var(--primary); 
 .queue-row { cursor: grab; }
 .classic { display: grid; grid-template-columns: 150px 1fr; gap: 24px; } .classic > div { display: grid; gap: 10px; align-content: start; }
 .edit-details { display: grid; grid-template-columns: 150px 1fr; gap: 24px; }
+
+.sites { display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 18px; }
+.site-card { display: flex; align-items: center; gap: 14px; padding: 16px; text-align: left; }
+.site-card > :last-child { display: grid; gap: 2px; }
+.site { display: flex; flex-direction: column; height: 100vh; min-width: 0; }
+.site-bar { display: flex; align-items: center; gap: 6px; padding: 10px 16px 10px 10px; }
+.site-bar form { width: clamp(200px, 26vw, 360px); margin: 0 10px; }
+.site-name { flex: 1; min-width: 0; display: grid; margin-left: 8px; }
+.site-name h1 { font-size: 17px; }
+.site-name > * { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.site-name svg { display: inline-block; vertical-align: -2px; }
+.site-note { display: flex; align-items: center; gap: 12px; min-height: 52px; padding: 6px 16px; background: color-mix(in srgb, var(--primary) 14%, var(--card-solid)); }
+.site-note.failed { background: var(--error-container); color: var(--on-error-container); }
+.site-hole { flex: 1; min-height: 0; display: grid; place-items: center; }
 
 /* Book details */
 .book-pane { display: grid; gap: 18px; padding: 14px 28px 110px; align-content: start; }

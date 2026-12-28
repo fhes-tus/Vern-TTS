@@ -21,19 +21,19 @@ function audio() {
 }
 const watch = () => ({ onSentence: vi.fn(), onOutput: vi.fn(), onPreparing: vi.fn() });
 
-it('plays in order, prepares one ahead and says when it is done', async () => {
+it('plays in order, prepares a few ahead and says when it is done', async () => {
   const made = audio();
   const player = new Playback(async () => {});
   const seen = watch();
   const speak = vi.fn(async () => sound);
-  const run = player.start(speak, 0, 3, seen);
-  for (let n = 0; n < 3; n++) {
+  const run = player.start(speak, 0, 6, seen);
+  for (let n = 0; n < 6; n++) {
     await vi.waitFor(() => expect(made).toHaveLength(n + 1));
-    expect(speak).toHaveBeenCalledTimes(Math.min(3, n + 2));
+    await vi.waitFor(() => expect(speak).toHaveBeenCalledTimes(Math.min(6, n + 4)));
     made[n].onended!();
   }
   expect(await run).toBe(true);
-  expect(seen.onSentence.mock.calls.flat()).toEqual([0, 1, 2]);
+  expect(seen.onSentence.mock.calls.flat()).toEqual([0, 1, 2, 3, 4, 5]);
 });
 it('drops a sentence that was still being made when the reader moved on', async () => {
   const made = audio();

@@ -18,14 +18,20 @@ export type Block =
       /** A new line of the same paragraph, as in a verse. */
       j?: 1;
     }
-  | { t: 'img'; src: string; alt?: string; s: number }
+  /** `w` and `h`: its size on the page where the file tells it, so its room is kept before it is drawn. */
+  | { t: 'img'; src: string; alt?: string; s: number; w?: number; h?: number }
   /** `lines`: sentences that begin a new line inside their cell. */
   | { t: 'table'; s: number; e: number; rows: Range[][]; lines?: number[] }
   | { t: 'hr'; s: number };
 export type TextKind = Exclude<Block, { t: 'img' | 'table' | 'hr' }>['t'];
 export type TocEntry = [title: string, sentence: number, level: number];
+/** How the contents list was made. Books whose list is older than this are read again once for a better one. */
+export const OUTLINE = 2;
 export type Layout = {
   v: 1;
+  o?: number;
+  /** The pictures of a PDF were looked for. */
+  p?: 1;
   blocks: Block[];
   marks: [sentence: number, from: number, to: number, marks: string][];
   toc: TocEntry[];
@@ -122,8 +128,8 @@ export class Writer {
     if (t === 'h' && !more.j) this.toc.push([this.chunks.slice(s, e).join(' ').slice(0, 200), s, more.l ?? 2]);
     return true;
   }
-  image(src: string, alt = '') {
-    this.blocks.push({ t: 'img', src, s: this.chunks.length, ...(alt ? { alt: alt.slice(0, 300) } : {}) });
+  image(src: string, alt = '', size: { w?: number; h?: number } = {}) {
+    this.blocks.push({ t: 'img', src, s: this.chunks.length, ...(alt ? { alt: alt.slice(0, 300) } : {}), ...size });
   }
   rule() {
     if (this.blocks.length && this.blocks.at(-1)!.t !== 'hr') this.blocks.push({ t: 'hr', s: this.chunks.length });
@@ -152,7 +158,7 @@ export class Writer {
       author: clean(author).trim(),
       chunks: this.chunks,
       pageStarts: this.pageStarts.map((at) => Math.min(at, Math.max(0, this.chunks.length - 1))),
-      layout: { v: 1, blocks: this.blocks, marks: this.marks, toc: this.toc },
+      layout: { v: 1, o: OUTLINE, blocks: this.blocks, marks: this.marks, toc: this.toc },
     };
   }
 }
@@ -180,7 +186,18 @@ export function plainLayout(chunks: string[]): Layout {
       length += chunk.length;
     }
   }
-  return { v: 1, blocks, marks: [], toc };
+  return { v: 1, o: OUTLINE, blocks, marks: [], toc };
+}
+
+/** The blocks with these pictures between them; one that stands inside a paragraph comes after it. */
+export function withPictures(blocks: Block[], pictures: Block[]): Block[] {
+  const out: Block[] = [];
+  let next = 0;
+  for (const block of blocks) {
+    while (next < pictures.length && pictures[next].s <= block.s) out.push(pictures[next++]);
+    out.push(block);
+  }
+  return [...out, ...pictures.slice(next)];
 }
 
 /**
@@ -242,6 +259,7 @@ export function align(saved: string[], fresh: Pick<Draft, 'chunks' | 'layout'>):
   const last = Math.max(0, saved.length - 1);
   return {
     v: 1,
+    o: OUTLINE,
     blocks,
     marks: [],
     toc: fresh.layout.toc.map(([title, at, level]) => [title, Math.min(first(at), last), level]),

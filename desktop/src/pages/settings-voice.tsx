@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { api } from '../api';
 import { count } from '../app/format';
-import { speakText, stop, usePlayer } from '../app/player';
+import { record, speakText, stop, usePlayer } from '../app/player';
 import { app, change, fail, refreshVoices, say, useApp } from '../app/store';
 import { useLoaded } from '../app/use-loaded';
 import { Button, Chips, Confirm, Empty, Field, Group, Icon, IconButton, Progress, Row, SearchField, Section, Select, Sheet, Slider, Switch, SwitchRow } from '../kit/kit';
@@ -10,6 +10,7 @@ import type { CatalogVoice, CloudVoiceConfig, CloudVoiceProvider, Voice } from '
 const SAMPLE = 'A quiet page, a familiar voice. Take your time. The next chapter is waiting.';
 const working = (voice: Voice) => ['downloading', 'queued', 'validating', 'cancelling'].includes(voice.state);
 const accent = (language?: string) => (language === 'en-GB' ? 'British English' : !language || language === 'en-US' ? 'American English' : (new Intl.DisplayNames(undefined, { type: 'language' }).of(language) ?? language));
+const shared = (voice: Voice) => voice.family !== 'Lite';
 const act = async (work: Promise<unknown>, text?: string) => { try { await work; await refreshVoices(); if (text) say(text); } catch (reason) { fail(reason); } };
 const presets: [string, string, number, number][] = [
   ['Balanced', 'The voice’s standard speed and pitch.', 1, 1], ['Study focus', 'Slower, with the original pitch.', 0.9, 1], ['Quick scan', 'Faster, with the original pitch.', 1.35, 1],
@@ -26,25 +27,26 @@ export function VoiceSettings() {
   const now = voices.find((voice) => voice.id === settings.voice);
   const match = (voice: Voice) => `${voice.name} ${accent(voice.language)} ${voice.gender ?? ''} ${voice.family}`.toLowerCase().includes(query.toLowerCase());
   const hear = (id: string) => void (preview === id ? stop() : speakText(sample.trim() || SAMPLE, id));
-  const row = (voice: Voice, shared = false) => {
+  const row = (voice: Voice, packed = false) => {
     const here = voice.state === 'installed';
     return (
       <div key={voice.id} className={`row voice ${voice.id === settings.voice ? 'chosen' : ''}`}>
         <button type="button" className="row-text" disabled={!here} aria-pressed={voice.id === settings.voice} onClick={() => void change({ voice: voice.id })}>
           <span className="row-title">{voice.name}{voice.id === settings.voice && <Icon name="check" size={18} className="accent" />}</span>
-          <span className="row-detail">{accent(voice.language)}{voice.gender ? ` · ${voice.gender}` : ''}{!shared && voice.size && !here ? ` · ${voice.size}` : ''}</span>
-          {!shared && <Download voice={voice} />}
+          <span className="row-detail">{accent(voice.language)}{voice.gender ? ` · ${voice.gender}` : ''}{!packed && voice.size && !here ? ` · ${voice.size}` : ''}</span>
+          {!packed && <Download voice={voice} />}
           {voice.state === 'unavailable' && voice.error && <span className="small problem">{voice.error}</span>}
         </button>
         {here && <IconButton icon={preview === voice.id ? 'stop_fill' : 'volume_up'} label={preview === voice.id ? 'Stop' : `Hear ${voice.name}`} onClick={() => hear(voice.id)} />}
-        {!shared && !here && voice.family !== 'Windows' && (working(voice) ? <Button kind="text" onClick={() => void act(api.cancelVoiceDownload(voice.id))}>Cancel</Button> : <Button kind="text" icon="download" onClick={() => void act(api.downloadVoice(voice.id))}>{voice.state === 'failed' ? 'Retry' : 'Get'}</Button>)}
-        {!shared && here && voice.family === 'Lite' && <IconButton icon="delete" label={`Delete ${voice.name}`} onClick={() => setDeleting(voice)} />}
+        {!packed && !here && voice.family !== 'Windows' && (working(voice) ? <Button kind="text" onClick={() => void act(api.cancelVoiceDownload(voice.id))}>Cancel</Button> : <Button kind="text" icon="download" onClick={() => void act(api.downloadVoice(voice.id))}>{voice.state === 'failed' ? 'Retry' : 'Get'}</Button>)}
+        {voice.better && <Button kind="text" icon="download" title={`A clearer ${voice.name}, ${voice.size}`} onClick={() => void act(api.downloadVoice(voice.id))}>Better sound</Button>}
+        {!packed && here && voice.family === 'Lite' && <IconButton icon="delete" label={`Delete ${voice.name}`} onClick={() => setDeleting(voice)} />}
       </div>
     );
   };
   const family = (name: string) => voices.filter((voice) => voice.family === name && match(voice));
-  const [windows, studio, lite] = [family('Windows'), family('Studio'), family('Lite')];
-  const first = studio[0];
+  const [windows, lite] = [family('Windows'), family('Lite')];
+  const packs = ([['Studio', 'The most natural voices. They work without internet, and all of them come in one download.'], ['Kitten', 'Small, lively voices that work without internet. All eight come in one download.']] as const).map(([name, note]) => ({ name, note, voices: family(name) })).filter((pack) => pack.voices.length);
   return (
     <>
       <div className="card voice-now">
@@ -60,26 +62,26 @@ export function VoiceSettings() {
       </Group>
       <div className="presets">{presets.map(([name, detail, rate, pitch]) => <button type="button" key={name} className={`card press ${settings.rate === rate && settings.pitch === pitch ? 'on' : ''}`} aria-pressed={settings.rate === rate && settings.pitch === pitch} onClick={() => void change({ rate, pitch })}><strong>{name}</strong><span className="small quiet">{detail}</span></button>)}</div>
       <SearchField placeholder="Name or accent" value={query} onChange={setQuery} />
-      {!windows.length && !studio.length && !lite.length && <Empty title="No voice found" text="Try another name or accent." />}
-      {windows.length > 0 && <Section title="On this PC" action="Get more from Windows" onAction={() => void api.openVoiceSettings().catch(fail)} note="These come with Windows and work at once."><Group>{windows.map((voice) => row(voice))}</Group></Section>}
-      {first && (
-        <Section title="Studio" note="The most natural voices. They work without internet, and all of them come in one download.">
+      {!windows.length && !packs.length && !lite.length && <Empty title="No voice found" text="Try another name or accent." />}
+      {windows.length > 0 && <Section title="On this PC" action="Get more from Windows" onAction={() => void api.openVoiceSettings().catch(fail)} note="These come with Windows and work at once."><Group>{windows.map((voice) => row(voice))}<SwitchRow title="Clear voice" detail="Makes the words of the Windows voices easier to follow, and evens out the Studio voices" checked={settings.kokoroShaping} onChange={(kokoroShaping) => void change({ kokoroShaping })} /></Group></Section>}
+      {packs.map(({ name, note, voices: [first, ...others] }) => (
+        <Section key={name} title={name} note={note}>
           <Group className="two">
-            {first.state !== 'installed' && <div className="row"><span className="row-text"><span className="row-title">{count(studio.length, 'voice')} in one download</span><span className="row-detail">{first.size}</span><Download voice={first} /></span>{working(first) ? <Button onClick={() => void act(api.cancelVoiceDownload(first.id))}>Cancel</Button> : <Button kind="main" icon="download" onClick={() => void act(api.downloadVoice(first.id))}>{first.state === 'failed' ? 'Retry' : 'Download'}</Button>}</div>}
-            {studio.map((voice) => row(voice, true))}
-            {first.state === 'installed' && <SwitchRow title="Warm tone" detail="Evens out the sound of the Studio voices" checked={settings.kokoroShaping} onChange={(kokoroShaping) => void change({ kokoroShaping })} />}
-            {first.state === 'installed' && <Row icon="delete" title="Delete the Studio voices" end={null} onClick={() => setDeleting(first)} />}
+            {first.state !== 'installed' && <div className="row"><span className="row-text"><span className="row-title">{count(others.length + 1, 'voice')} in one download</span><span className="row-detail">{first.size}</span><Download voice={first} /></span>{working(first) ? <Button onClick={() => void act(api.cancelVoiceDownload(first.id))}>Cancel</Button> : <Button kind="main" icon="download" onClick={() => void act(api.downloadVoice(first.id))}>{first.state === 'failed' ? 'Retry' : 'Download'}</Button>}</div>}
+            {[first, ...others].map((voice) => row(voice, true))}
+            {name === 'Studio' && !windows.length && first.state === 'installed' && <SwitchRow title="Clear voice" detail="Evens out the sound of the Studio voices" checked={settings.kokoroShaping} onChange={(kokoroShaping) => void change({ kokoroShaping })} />}
+            {first.state === 'installed' && <Row icon="delete" title={`Delete the ${name} voices`} end={null} onClick={() => setDeleting(first)} />}
           </Group>
         </Section>
-      )}
-      {lite.length > 0 && <Section title="Lite" note="Small voices for older computers. Each is a download of its own."><Group className="two">{lite.map((voice) => row(voice))}</Group></Section>}
+      ))}
+      {lite.length > 0 && <Section title="Lite" note="Clear voices for any computer. Each is a download of its own."><Group className="two">{lite.map((voice) => row(voice))}</Group></Section>}
       <Cloud sample={sample} />
       <Section title="While listening">
         <Group>
           <SwitchRow title="Pause when headphones come off" detail="Stops the voice when a sound device is disconnected" checked={settings.pauseOnDeviceDisconnect} onChange={(pauseOnDeviceDisconnect) => void change({ pauseOnDeviceDisconnect })} />
         </Group>
       </Section>
-      {deleting && <Confirm title={`Delete ${deleting.family === 'Studio' ? 'the Studio voices' : deleting.name}?`} text={deleting.family === 'Studio' ? 'All Studio voices share one package, so all of them go. You can download them again later.' : 'You can download this voice again later.'} action="Delete" onClose={() => setDeleting(null)} onConfirm={() => void stop().then(() => act(api.deleteVoice(deleting.id), 'Voice deleted'))} />}
+      {deleting && <Confirm title={`Delete ${shared(deleting) ? `the ${deleting.family} voices` : deleting.name}?`} text={shared(deleting) ? `All ${deleting.family} voices share one package, so all of them go. You can download them again later.` : 'You can download this voice again later.'} action="Delete" onClose={() => setDeleting(null)} onConfirm={() => void stop().then(() => act(api.deleteVoice(deleting.id), 'Voice deleted'))} />}
     </>
   );
 }
@@ -209,8 +211,8 @@ export function SoundFile() {
       <div className="card stack">
         <Select label="Book" value={picked} onChange={setPicked} options={books.map((book) => [book.id, book.title] as [string, string])} />
         <Chips label="From" value={from} onChange={setFrom} options={[['start', 'From the start'], ['here', 'From where I am']]} />
-        <div className="inline wrap"><Button kind="main" icon="graphic_eq" disabled={busy} onClick={() => void save(() => api.exportBookAudio(picked, settings.voice, settings.rate, from === 'here'))}>{busy ? 'Speaking the book' : 'Save as a sound file'}</Button>
-          {settings.queue.length > 0 && <Button icon="queue_music" disabled={busy} onClick={() => void save(() => api.exportQueueAudio(settings.voice, settings.rate))}>Save the queue ({settings.queue.length})</Button>}</div>
+        <div className="inline wrap"><Button kind="main" icon="graphic_eq" disabled={busy} onClick={() => void save(() => { const book = books.find((one) => one.id === picked); return book ? record(book.title, [[book, from === 'here' ? book.position : 0]]) : Promise.resolve(false); })}>{busy ? 'Speaking the book' : 'Save as a sound file'}</Button>
+          {settings.queue.length > 0 && <Button icon="queue_music" disabled={busy} onClick={() => void save(() => record('Vern queue', settings.queue.flatMap((id) => { const book = books.find((one) => one.id === id); return book ? [[book, book.position]] : []; })))}>Save the queue ({settings.queue.length})</Button>}</div>
         {busy && <p className="line quiet" role="status"><span className="spinner" /> A long book takes a while. You can go on using Vern.</p>}
       </div>
     </>

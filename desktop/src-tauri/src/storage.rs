@@ -457,7 +457,9 @@ impl Storage {
         book.id = if let Some(id) = exact {
             // The text of a book can be corrected later while its identity stays, so the two may differ.
             if id != content_id
-                && !(book.text_available && id.len() == 64 && id.bytes().all(|b| b.is_ascii_hexdigit()))
+                && !(book.text_available
+                    && id.len() == 64
+                    && id.bytes().all(|b| b.is_ascii_hexdigit()))
                 && (book.text_available || original.is_none() || id != original_id)
             {
                 return Err(
@@ -524,30 +526,12 @@ impl Storage {
             Ok(Book { id: row.get(0)?, title: row.get(1)?, author: row.get(2)?, format: row.get(3)?, chunks, position: read_unsigned(row,5)?, favorite: row.get(6)?, updated_at: read_unsigned(row,7)?, collection: row.get(8)?, text_available: row.get(9)?, cover: row.get(10)? })
         }).map_err(error)
     }
-    pub fn pronunciation_rules(&self) -> Result<Vec<crate::reading_tools::PronunciationRule>> {
-        use rusqlite::OptionalExtension;
-        let value: Option<Option<String>> = self
-            .connection
-            .query_row(
-                "SELECT json_extract(value,'$.pronunciationRules') FROM settings WHERE id=1",
-                [],
-                |row| row.get(0),
-            )
-            .optional()
-            .map_err(error)?;
-        value
-            .flatten()
-            .map(|v| serde_json::from_str(&v).map_err(error))
-            .unwrap_or_else(|| Ok(Vec::new()))
-    }
     pub fn progress(&mut self, id: &str, position: usize) -> Result<()> {
         let count: usize = self
             .connection
-            .query_row(
-                "SELECT sentences FROM books WHERE id=?1",
-                [id],
-                |r| read_unsigned(r, 0),
-            )
+            .query_row("SELECT sentences FROM books WHERE id=?1", [id], |r| {
+                read_unsigned(r, 0)
+            })
             .map_err(error)?;
         if position >= count {
             return Err("Reading position is outside this book.".into());
@@ -752,7 +736,8 @@ impl Storage {
             || settings.daily_goal_minutes > 180
             || !(30..=900).contains(&settings.reading_idle_seconds)
             || !(1.0..=3.0).contains(&settings.line_spacing)
-            || !["theme", "white", "sepia", "dark", "slate", "bone", "aged"].contains(&settings.paper_tone.as_str())
+            || !["theme", "white", "sepia", "dark", "slate", "bone", "aged"]
+                .contains(&settings.paper_tone.as_str())
             || !(0.85..=1.5).contains(&settings.notes.font_scale)
             || !(1.0..=2.0).contains(&settings.notes.line_spacing)
             || settings.notes.preview_lines > 12
@@ -878,11 +863,9 @@ impl Storage {
                 (Some(id), Some(position)) => {
                     let count: i64 = self
                         .connection
-                        .query_row(
-                            "SELECT sentences FROM books WHERE id=?1",
-                            [id],
-                            |row| row.get(0),
-                        )
+                        .query_row("SELECT sentences FROM books WHERE id=?1", [id], |row| {
+                            row.get(0)
+                        })
                         .map_err(error)?;
                     if position >= usize::try_from(count).map_err(error)? {
                         return Err("A vocabulary source passage is outside its book.".into());

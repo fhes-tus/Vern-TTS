@@ -7,6 +7,8 @@
     return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
   };
   const uuid = () => crypto.randomUUID();
+  /** What a check wants to start with, over a reload. */
+  const kept = (name) => JSON.parse(sessionStorage.getItem(name) ?? '{}');
   const passage = [
     'It is a truth universally acknowledged, that a single man in possession of a good fortune, must be in want of a wife.',
     'However little known the feelings or views of such a man may be on his first entering a neighbourhood, this truth is so well fixed in the minds of the surrounding families, that he is considered as the rightful property of some one or other of their daughters.',
@@ -51,7 +53,7 @@
     add('b6', 'The Time Machine', 'H. G. Wells', 'EPUB', 9, 332);
   }
   const state = {
-    settings: { ui: { welcomed: true, name: 'Ama', tips: { all: 1 }, ...(window.__ui ?? {}) }, lastBook: 'b1', queue: ['b4', 'b5'], dailyGoalMinutes: 0, vocabulary: [{ id: uuid(), word: 'acknowledged', definition: 'recognized as true', bookId: 'b1', position: 1 }], pronunciationRules: [], voice: 'windows_a', ...(window.__settings ?? {}) },
+    settings: { ui: { welcomed: true, name: 'Ama', tips: { all: 1 }, ...(window.__ui ?? kept('ui')) }, lastBook: 'b1', queue: ['b4', 'b5'], dailyGoalMinutes: 0, vocabulary: [{ id: uuid(), word: 'acknowledged', definition: 'recognized as true', bookId: 'b1', position: 1 }], pronunciationRules: [], voice: 'windows_a', ...(window.__settings ?? kept('settings')) },
     annotations: [
       { id: uuid(), bookId: 'b1', position: 1, text: passage[0], kind: 'bookmark' },
       { id: uuid(), bookId: 'b1', position: 3, text: 'The irony starts with the very first line.', kind: 'note' },
@@ -159,7 +161,10 @@
       new DataView(buffer).setInt32(0, 24000, true);
       return buffer;
     },
-    save_book_with_source: (body) => {
+    save_book_with_source: async (piece, { headers }) => {
+      pieces.push(piece);
+      if (headers['x-rest'] !== '0') return null;
+      const body = new Uint8Array(await new Blob(pieces.splice(0)).arrayBuffer());
       const length = new DataView(body.buffer, body.byteOffset).getUint32(0, true);
       const { book, name, pageStarts, layout } = JSON.parse(new TextDecoder().decode(body.subarray(4, 4 + length)));
       const id = `n${books.length}`;
@@ -169,16 +174,18 @@
       return id;
     },
   };
+  const pieces = [];
   window.__mock = { state, books, texts, calls: [] };
   window.isTauri = true;
+  window.__TAURI_EVENT_PLUGIN_INTERNALS__ = { unregisterListener: () => {} };
   window.__TAURI_INTERNALS__ = {
     metadata: { currentWindow: { label: 'main' }, currentWebview: { label: 'main', windowLabel: 'main' } },
     transformCallback: () => 0,
-    invoke: async (command, args = {}) => {
+    invoke: async (command, args = {}, options) => {
       window.__mock.calls.push(command);
       const answer = commands[command];
       if (!answer) return null;
-      const value = await answer(args);
+      const value = await answer(args, options);
       return value instanceof ArrayBuffer ? value : value === undefined ? null : structuredClone(value);
     },
   };

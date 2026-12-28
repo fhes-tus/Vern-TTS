@@ -64,3 +64,86 @@ test('a note is saved while it is written', async ({ page }) => {
   await page.getByPlaceholder('Start writing').fill('Tea and bread');
   await expect(page.locator('.note-card', { hasText: 'Groceries' })).toBeVisible();
 });
+test('a search in Discover goes on to a book site, which stays inside Vern', async ({ page }) => {
+  await rail(page, 'Library');
+  await page.getByRole('tab', { name: 'Discover' }).click();
+  await page.getByRole('button', { name: 'Search', exact: true }).click();
+  await page.getByPlaceholder('Search classics and book sites').fill('Emma');
+  await page.getByRole('button', { name: /Standard Ebooks/ }).click();
+  await expect(page.getByRole('heading', { name: 'Standard Ebooks' })).toBeVisible();
+  await expect(page.getByPlaceholder('Search Standard Ebooks')).toHaveValue('Emma');
+  const calls = () => page.evaluate(() => (window as never as { __mock: { calls: string[] } }).__mock.calls);
+  await expect.poll(calls).toContain('open_book_site');
+  await page.getByRole('button', { name: 'Close' }).click();
+  await expect.poll(calls).toContain('close_book_site');
+});
+/** One page with a coloured picture between two paragraphs. */
+function pdfWithPicture() {
+  const pixels = Buffer.alloc(100 * 100 * 3);
+  for (let n = 0; n < 10_000; n++) pixels.set([240, (n % 100) * 2, 40], n * 3);
+  const words = 'BT /F 14 Tf 50 740 Td (The first paragraph ends above the picture.) Tj ET BT /F 14 Tf 50 380 Td (The second paragraph begins under the picture.) Tj ET q 300 0 0 300 150 410 cm /P Do Q';
+  const objects = [
+    '<< /Type /Catalog /Pages 2 0 R >>',
+    '<< /Type /Pages /Kids [3 0 R] /Count 1 >>',
+    '<< /Type /Page /Parent 2 0 R /MediaBox [0 0 600 800] /Contents 4 0 R /Resources << /Font << /F 5 0 R >> /XObject << /P 6 0 R >> >> >>',
+    `<< /Length ${words.length} >>\nstream\n${words}\nendstream`,
+    '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>',
+    `<< /Type /XObject /Subtype /Image /Width 100 /Height 100 /ColorSpace /DeviceRGB /BitsPerComponent 8 /Length ${pixels.length} >>\nstream\n${pixels.toString('latin1')}\nendstream`,
+  ];
+  let file = '%PDF-1.4\n';
+  const places = objects.map((object, n) => {
+    const at = file.length;
+    file += `${n + 1} 0 obj\n${object}\nendobj\n`;
+    return at;
+  });
+  const table = file.length;
+  file += `xref\n0 7\n0000000000 65535 f \n${places.map((at) => `${String(at).padStart(10, '0')} 00000 n \n`).join('')}trailer\n<< /Size 7 /Root 1 0 R >>\nstartxref\n${table}\n%%EOF`;
+  return Buffer.from(file, 'latin1');
+}
+test('the pictures of a PDF stand in its text, and keep their colours on dark pages', async ({ page }) => {
+  await page.evaluate(() => sessionStorage.setItem('settings', JSON.stringify({ theme: 'dark' })));
+  await page.reload();
+  await expect(page.getByRole('button', { name: 'Home' })).toBeVisible();
+  await page.keyboard.press('Control+o');
+  await page.locator('dialog input[type=file]').setInputFiles({ name: 'Rocks.pdf', mimeType: 'application/pdf', buffer: pdfWithPicture() });
+  await page.locator('.pane-actions').getByRole('button', { name: 'Read' }).click();
+  await expect(page.locator('figure img[data-picture]')).toHaveAttribute('src', /^blob:/, { timeout: 15_000 });
+  const order = await page.locator('.text').evaluate((text) => text.textContent.split(/\n+/).length && [...text.querySelectorAll('[data-s], figure')].map((one) => one.tagName));
+  expect(order).toEqual(['SPAN', 'FIGURE', 'SPAN']);
+  await page.screenshot({ path: 'test-results/pdf-text.png' });
+  await page.getByRole('button', { name: 'Original', exact: true }).click();
+  await expect(page.locator('.pdf-page.dimmed .patch')).toHaveCount(1);
+  await page.screenshot({ path: 'test-results/pdf-dark.png' });
+});
+test('the speed reader reads aloud and its words follow the voice', async ({ page }) => {
+  await read(page);
+  await page.getByRole('button', { name: 'More', exact: true }).click();
+  await page.getByRole('menuitem', { name: 'Speed read' }).click();
+  await page.getByRole('button', { name: 'Read aloud' }).click();
+  await expect(page.getByRole('slider', { name: 'Voice speed' })).toBeVisible();
+  const word = page.locator('.speed .listen-times span').first();
+  const before = await word.innerText();
+  await page.getByRole('button', { name: 'Start (Space)' }).click();
+  await expect(page.getByRole('button', { name: 'Pause (Space)' })).toBeVisible();
+  await expect(word).not.toHaveText(before);
+  await page.screenshot({ path: 'test-results/speed.png' });
+  await page.getByRole('button', { name: 'Pause (Space)' }).click();
+  await expect(page.getByRole('button', { name: 'Start (Space)' })).toBeVisible();
+});
+test('tips show one at a time and stay away once they were read', async ({ page }) => {
+  await page.evaluate(() => sessionStorage.setItem('ui', JSON.stringify({ tips: {} })));
+  await page.reload();
+  await expect(page.getByRole('button', { name: 'Home' })).toBeVisible();
+  const tip = page.locator('.tip');
+  await expect(tip).toContainText('Daily goal');
+  await page.screenshot({ path: 'test-results/tip.png' });
+  await tip.getByRole('button', { name: 'Got it' }).click();
+  await expect(tip).toContainText('Add a book');
+  await rail(page, 'Library');
+  await expect(tip).toContainText('Your library');
+  await tip.getByRole('button', { name: 'Got it' }).click();
+  await expect(tip).toContainText('Sort');
+  await page.getByRole('button', { name: 'Sort' }).click(); // Using the thing is as good as reading about it.
+  await page.keyboard.press('Escape');
+  await expect(tip).toContainText('Covers or a list');
+});

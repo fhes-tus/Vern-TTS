@@ -1,5 +1,6 @@
-import { all, archiveXml, attribute, child, children, decode, resolve, xml, type Element } from './archive';
+import { all, archiveNames, archiveXml, attribute, child, children, decode, resolve, xml, type Element } from './archive';
 import { Writer, type Run } from './model';
+import { promote, tidy } from './outline';
 
 type Files = Record<string, Uint8Array>;
 const reader = (files: Files) => (path: string) => {
@@ -45,7 +46,8 @@ const numeral = (n: number, format: string) =>
   : String(n);
 
 export function readDocx(bytes: Uint8Array) {
-  const files = archiveXml(bytes, true);
+  const files = archiveXml(bytes);
+  const names = archiveNames(bytes);
   const read = reader(files);
   const main = 'word/document.xml';
   const links = relations(files, main);
@@ -131,7 +133,7 @@ export function readDocx(bytes: Uint8Array) {
       else if (name === 'txbxContent') found.push({ box: one });
       else if (name === 'blip' || name === 'imagedata') {
         const image = links.get(attribute(one, 'embed') || attribute(one, 'id'));
-        if (image && files[image]) found.push({ image, alt: '' });
+        if (image && names.has(image)) found.push({ image, alt: '' });
       } else pieces(one, found, marks);
     }
     return found;
@@ -200,12 +202,16 @@ export function readDocx(bytes: Uint8Array) {
     }
   };
   body(all(read(main), 'body')[0]);
+  // Many documents make their headings bold by hand instead of with Word's heading styles.
+  if (out.toc.length < 2) promote(out, true);
+  tidy(out);
   const about = properties(files);
   return out.finish(about.title, about.author);
 }
 
 export function readPptx(bytes: Uint8Array) {
-  const files = archiveXml(bytes, true);
+  const files = archiveXml(bytes);
+  const names = archiveNames(bytes);
   const read = reader(files);
   const links = relations(files, 'ppt/presentation.xml');
   const slides = all(read('ppt/presentation.xml'), 'sldId');
@@ -231,7 +237,7 @@ export function readPptx(bytes: Uint8Array) {
         if (one.localName === 'grpSp') shapes(one);
         else if (one.localName === 'pic') {
           const image = pictures.get(attribute(all(one, 'blip')[0], 'embed'));
-          if (image && files[image]) out.image(image, attribute(all(one, 'cNvPr')[0], 'descr'));
+          if (image && names.has(image)) out.image(image, attribute(all(one, 'cNvPr')[0], 'descr'));
         } else if (one.localName === 'graphicFrame') {
           const table = all(one, 'tbl')[0];
           if (table)

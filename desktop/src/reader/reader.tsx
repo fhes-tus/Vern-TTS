@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { api } from '../api';
 import { setFullscreen, toggleFullscreen, useFullscreen } from '../app/fullscreen';
 import { play, player, toggle, usePlayer } from '../app/player';
-import { app, back, change, go, message, openText, place, say, useApp, useBook, type OpenText } from '../app/store';
+import { addPictures, app, back, change, go, message, openText, place, say, useApp, useBook, type OpenText } from '../app/store';
 import { useSystemDark } from '../app/theme';
 import { Empty, Icon, IconButton, MenuButton, MenuItem, Segments } from '../kit/kit';
 import { AddToCollection } from '../pages/collections';
@@ -15,6 +15,7 @@ import { Original, type OriginalHandle } from './original';
 import { Contents, Look, Search } from './panels';
 import { chapterAt, indexAt, inkStyle, pageStarts, paper, toneOf } from './paper';
 import { PassageBar, PassageSheets, TranslateSheet, type Passage, type PassageSheet } from './passage';
+import { closePictures } from './pdf-picture';
 import { SleepSheet, sleepText } from './sleep';
 import { TextEditor } from './text-editor';
 import { TextView, type TextHandle, type TextLook } from './text-view';
@@ -39,7 +40,7 @@ export function useOpenBook(id: string) {
 /** Pictures of the book, taken out of its file when the text first shows one. */
 function usePictures(book: Book, text: OpenText, wanted: boolean) {
   const [files, setFiles] = useState<Record<string, Uint8Array> | null>(null);
-  const needed = wanted && book.hasSource && text.layout.blocks.some((block) => block.t === 'img');
+  const needed = wanted && book.hasSource && book.format !== 'PDF' && text.layout.blocks.some((block) => block.t === 'img');
   useEffect(() => {
     if (!needed) return;
     let live = true;
@@ -116,6 +117,12 @@ function Reader({ book, text, info: source }: { book: Book; text: OpenText; info
   const dark = settings.theme === 'dark' || (settings.theme === 'system' && system);
   const sheetPaper = paper(tone, dark);
   const picture = usePictures(book, text, ui.pictures && !original);
+  useEffect(() => {
+    if (!ui.pictures || original) return;
+    const timer = setTimeout(() => void addPictures(book.id).catch(() => {}), 2000); // First the pages, then the pictures.
+    return () => clearTimeout(timer);
+  }, [book.id, ui.pictures, original]);
+  useEffect(() => closePictures, [book.id]);
   const look: TextLook = useMemo(
     () => ({
       mode: settings.readerLayout === 'scroll' ? 'scroll' : 'pages',
@@ -124,9 +131,10 @@ function Reader({ book, text, info: source }: { book: Book; text: OpenText; info
       bionic: settings.bionicReading,
       pictures: ui.pictures,
       picture,
+      book: book.id,
       stamp: [settings.readerFont, settings.fontSize, settings.lineSpacing, ui.width, ui.align, settings.showSectionNumbers].join(),
     }),
-    [settings.readerLayout, settings.bionicReading, settings.readerFont, settings.fontSize, settings.lineSpacing, settings.showSectionNumbers, ui.pageTurn, ui.pictures, ui.width, ui.align, wide, picture],
+    [settings.readerLayout, settings.bionicReading, settings.readerFont, settings.fontSize, settings.lineSpacing, settings.showSectionNumbers, ui.pageTurn, ui.pictures, ui.width, ui.align, wide, picture, book.id],
   );
   const pages = useMemo(() => pageStarts(text, info), [text, info]);
   const at = spoken ?? view.first;

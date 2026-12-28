@@ -1,31 +1,40 @@
 use crate::storage::{error, hex_digest, Result};
-use rusqlite::{params, Connection};
+use rusqlite::{params, Connection, Transaction};
 use serde::{Deserialize, Serialize};
+use serde_json::{Map, Value};
 use sha2::{Digest, Sha256};
 use std::{
+    collections::HashMap,
     fs::{self, File},
-    io::{BufRead, BufReader, Read},
+    io::{BufReader, Read},
     path::{Path, PathBuf},
     sync::{
         atomic::{AtomicBool, Ordering},
-        Arc, Mutex,
+        Arc, LazyLock, Mutex,
     },
     time::Duration,
 };
 use unicode_normalization::UnicodeNormalization;
 use zip::ZipArchive;
 
-pub const PACK_ID: &str = "oewn-2025";
-pub const PACK_TITLE: &str = "English · Open English WordNet 2025";
-pub const PACK_URL: &str = "https://en-word.net/static/english-wordnet-2025.zip";
-pub const PACK_SHA256: &str = "38b16326159f51853626b7d24a44c453fa88ab33f06fce5ec8fc5996d1c2be93";
-pub const DOWNLOAD_BYTES: u64 = 9_616_299;
+pub const PACK_ID: &str = "oewn-2026";
+pub const PACK_TITLE: &str = "English · Open English WordNet 2026";
+/// The same file as Vern Android uses.
+pub const PACK_URL: &str = "https://github.com/globalwordnet/english-wordnet/releases/download/2026-edition/english-wordnet-2026-json.zip";
+pub const PACK_SHA256: &str = "126d271824ccfb57a991bbdfdf4d73b2662bda54b461a010b1aed83eb2a04597";
+pub const DOWNLOAD_BYTES: u64 = 9_392_609;
 pub const SOURCE_URL: &str = "https://en-word.net/";
 pub const LICENSE_URL: &str = "https://creativecommons.org/licenses/by/4.0/";
 pub const CREDIT: &str =
     "Open English WordNet Community, derived from Princeton WordNet. CC BY 4.0. Data converted and indexed for Vern.";
 
-const MAX_RECORD_LENGTH: usize = 65_536;
+const PACK_VERSION: i32 = 2;
+/// The rank of a meaning starts with the number of its homograph: "lead" the metal, "lead" the leash.
+const RANKS: i64 = 1_000;
+const MOST_MEANINGS: usize = 24;
+const MAX_FILE: u64 = 4 * 1024 * 1024;
+/// The small words of grammar ("the", "whom"), which WordNet leaves out on purpose.
+const GRAMMAR_WORDS: &str = include_str!("../../../app/src/main/assets/grammar_words.json");
 
 #[derive(Clone, Debug, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
@@ -34,6 +43,7 @@ pub struct DictionarySense {
     pub definition: String,
     pub examples: Vec<String>,
     pub synonyms: Vec<String>,
+    pub pronunciation: Option<String>,
 }
 
 #[derive(Clone, Debug, Serialize, Deserialize)]
@@ -42,6 +52,8 @@ pub struct DictionaryEntry {
     pub query: String,
     pub headword: String,
     pub senses: Vec<DictionarySense>,
+    /// When all meanings are said alike; otherwise the meanings have their own.
+    pub pronunciation: Option<String>,
 }
 
 #[derive(Clone, Debug, Serialize, Deserialize)]
@@ -69,19 +81,6 @@ pub struct DictionaryDownloadState {
     pub is_downloading: bool,
     pub progress: u32,
     pub error: Option<String>,
-}
-
-pub struct Synset {
-    pub offset: i64,
-    pub pos: String,
-    pub words: Vec<String>,
-    pub gloss: String,
-}
-
-pub struct WordNetIndex {
-    pub lemma: String,
-    pub pos: String,
-    pub offsets: Vec<i64>,
 }
 
 pub fn normalize_query(value: &str) -> Option<String> {
@@ -120,177 +119,98 @@ pub fn normalize_query(value: &str) -> Option<String> {
             last_was_space = false;
         }
     }
-    if (1..=80).contains(&clean.len()) {
+    if (1..=80).contains(&clean.chars().count()) {
         Some(clean)
     } else {
         None
     }
 }
 
-pub fn parse_synset(line: &str, expected_pos: &str) -> Option<Synset> {
-    if line.is_empty() || line.starts_with(|c: char| c.is_whitespace()) {
-        return None;
-    }
-    if line.len() > MAX_RECORD_LENGTH {
-        return None;
-    }
-    let separator = line.find('|')?;
-    if separator == 0 {
-        return None;
-    }
-    let header = line[..separator].trim();
-    let fields: Vec<&str> = header.split_whitespace().collect();
-    if fields.len() < 6 {
-        return None;
-    }
-    let pos = if fields[2] == "s" { "a" } else { fields[2] };
-    if pos != expected_pos {
-        return None;
-    }
-    let offset: i64 = fields[0].parse().ok()?;
-    if offset < 0 {
-        return None;
-    }
-    let count = usize::from_str_radix(fields[3], 16).ok()?;
-    if !(1..=256).contains(&count) || fields.len() < 4 + count * 2 {
-        return None;
-    }
-    let mut words = Vec::with_capacity(count);
-    for i in 0..count {
-        let raw = fields[4 + i * 2];
-        let stripped = raw
-            .trim_end_matches("(a)")
-            .trim_end_matches("(p)")
-            .trim_end_matches("(ip)");
-        let clean = stripped.replace('_', " ");
-        if clean.is_empty() || clean.len() > 256 {
-            return None;
-        }
-        words.push(clean);
-    }
-    let gloss = line[separator + 1..].trim();
-    if gloss.is_empty() {
-        return None;
-    }
-    Some(Synset {
-        offset,
-        pos: pos.to_string(),
-        words,
-        gloss: gloss.to_string(),
-    })
-}
-
-pub fn parse_index(line: &str, expected_pos: &str) -> Option<WordNetIndex> {
-    if line.is_empty() || line.starts_with(|c: char| c.is_whitespace()) {
-        return None;
-    }
-    if line.len() > MAX_RECORD_LENGTH {
-        return None;
-    }
-    let fields: Vec<&str> = line.split_whitespace().collect();
-    if fields.len() < 7 || fields[1] != expected_pos {
-        return None;
-    }
-    let synset_count: usize = fields[2].parse().ok()?;
-    let pointer_count: usize = fields[3].parse().ok()?;
-    if !(1..=256).contains(&synset_count)
-        || pointer_count > 64
-        || fields.len() != 6 + pointer_count + synset_count
-    {
-        return None;
-    }
-    let lemma = normalize_query(fields[0])?;
-    let mut offsets = Vec::with_capacity(synset_count);
-    for raw in &fields[6 + pointer_count..] {
-        let offset: i64 = raw.parse().ok()?;
-        if offset < 0 {
-            return None;
-        }
-        offsets.push(offset);
-    }
-    Some(WordNetIndex {
-        lemma,
-        pos: expected_pos.to_string(),
-        offsets,
-    })
-}
-
-pub fn build_sense(pos: &str, gloss: &str, words: &[String], headword: &str) -> DictionarySense {
-    let part_of_speech = match pos {
+fn part_of_speech(letter: &str) -> &str {
+    match letter {
         "n" => "noun",
         "v" => "verb",
         "a" => "adjective",
         "r" => "adverb",
         other => other,
     }
-    .to_string();
+}
 
-    let mut examples = Vec::new();
-    let mut clean_gloss = gloss.to_string();
-
-    // Match ; "example" or ; “example”
-    let bytes = gloss.as_bytes();
-    let mut i = 0;
-    while i < bytes.len() {
-        if bytes[i] == b';' {
-            let mut j = i + 1;
-            while j < bytes.len() && bytes[j].is_ascii_whitespace() {
-                j += 1;
-            }
-            if j < bytes.len() {
-                let _quote_start = j;
-                let is_ascii_quote = bytes[j] == b'"';
-                let is_curly_quote = j + 2 < bytes.len() && &bytes[j..j + 3] == "“".as_bytes();
-                if is_ascii_quote || is_curly_quote {
-                    let content_start = if is_ascii_quote { j + 1 } else { j + 3 };
-                    let mut k = content_start;
-                    let mut found_end = None;
-                    while k < bytes.len() {
-                        if bytes[k] == b'"' {
-                            found_end = Some((k, k + 1));
-                            break;
-                        } else if k + 2 < bytes.len() && &bytes[k..k + 3] == "”".as_bytes() {
-                            found_end = Some((k, k + 3));
-                            break;
-                        }
-                        k += 1;
-                    }
-                    if let Some((content_end, quote_end)) = found_end {
-                        if let Ok(ex) = std::str::from_utf8(&bytes[content_start..content_end]) {
-                            if !ex.trim().is_empty() && examples.len() < 4 {
-                                examples.push(ex.trim().to_string());
-                            }
-                        }
-                        if let Ok(prefix) = std::str::from_utf8(&bytes[..i]) {
-                            if let Ok(suffix) = std::str::from_utf8(&bytes[quote_end..]) {
-                                clean_gloss = format!("{}{}", prefix, suffix);
-                            }
-                        }
-                    }
-                }
-            }
-        }
-        i += 1;
+/// "s" is an adjective that belongs to another one.
+fn kind(letter: &str) -> Result<&str> {
+    match letter {
+        "s" => Ok("a"),
+        "n" | "v" | "a" | "r" => Ok(letter),
+        _ => Err("The dictionary has an unknown kind of word.".into()),
     }
+}
 
-    let definition = clean_gloss.trim().trim_end_matches(';').trim().to_string();
+fn synset_number(id: &str) -> Result<i64> {
+    id.split('-')
+        .next()
+        .and_then(|number| number.parse().ok())
+        .ok_or_else(|| "The dictionary has an unknown meaning number.".into())
+}
 
-    let mut synonyms = Vec::new();
-    for word in words {
-        if normalize_query(word).as_deref() != Some(headword) && !synonyms.contains(word) {
-            synonyms.push(word.clone());
-            if synonyms.len() >= 12 {
-                break;
-            }
-        }
-    }
+/// Text, or an object that has its text beside its source.
+fn strings(value: &Value, name: &str) -> Vec<String> {
+    value[name]
+        .as_array()
+        .into_iter()
+        .flatten()
+        .filter_map(|one| one.as_str().or_else(|| one["text"].as_str()))
+        .map(|text| text.trim().replace('\n', " "))
+        .filter(|text| !text.is_empty())
+        .collect()
+}
 
-    DictionarySense {
-        part_of_speech,
-        definition,
-        examples,
-        synonyms,
-    }
+/// The British way, else one for everywhere, else the first.
+fn pick_pronunciation(said: &[(String, Option<String>)]) -> Option<String> {
+    let ipa = [Some("GB"), None]
+        .iter()
+        .find_map(|wanted| {
+            said.iter()
+                .find(|(_, variety)| variety.as_deref() == *wanted)
+        })
+        .or(said.first())?
+        .0
+        .trim_matches(|c: char| c.is_whitespace() || "/[]".contains(c));
+    (!ipa.is_empty()).then(|| format!("/{ipa}/"))
+}
+
+fn grammar_word(word: &str) -> Option<DictionaryEntry> {
+    static WORDS: LazyLock<Vec<Value>> =
+        LazyLock::new(|| serde_json::from_str(GRAMMAR_WORDS).unwrap_or_default());
+    let bare = word.trim_matches(|c: char| !c.is_alphanumeric());
+    let found = [Some(bare), without_contraction(bare)]
+        .into_iter()
+        .flatten()
+        .find_map(|form| WORDS.iter().find(|one| one["word"] == form))?;
+    let text = |value: &Value| value.as_str().unwrap_or_default().to_string();
+    Some(DictionaryEntry {
+        query: word.to_string(),
+        headword: text(&found["word"]),
+        senses: found["meanings"]
+            .as_array()?
+            .iter()
+            .map(|one| DictionarySense {
+                part_of_speech: text(one.get("kind").unwrap_or(&found["kind"])),
+                definition: text(&one["text"]),
+                examples: vec![text(&one["example"])],
+                synonyms: Vec::new(),
+                pronunciation: None,
+            })
+            .collect(),
+        pronunciation: None,
+    })
+}
+
+/// "who's" and "they're" are looked up as "who" and "they".
+fn without_contraction(word: &str) -> Option<&str> {
+    ["'s", "'re", "'ll", "'ve", "'d", "'m"]
+        .iter()
+        .find_map(|ending| word.strip_suffix(ending))
+        .filter(|base| base.ends_with(char::is_alphanumeric))
 }
 
 pub fn candidate_forms(word: &str) -> Vec<String> {
@@ -314,7 +234,10 @@ pub fn candidate_forms(word: &str) -> Vec<String> {
         ("est", ""),
         ("est", "e"),
     ];
-    let mut result = Vec::new();
+    let mut result: Vec<String> = without_contraction(word)
+        .map(String::from)
+        .into_iter()
+        .collect();
     for (ending, replacement) in RULES {
         if word.len() > ending.len() + 1 && word.ends_with(ending) {
             let base = &word[..word.len() - ending.len()];
@@ -356,7 +279,7 @@ pub fn info(app_data_dir: &Path) -> Result<Option<DictionaryPackInfo>> {
     let user_version: i32 = conn
         .pragma_query_value(None, "user_version", |row| row.get(0))
         .map_err(error)?;
-    if user_version != 1 {
+    if user_version != PACK_VERSION {
         return Ok(None);
     }
 
@@ -395,11 +318,26 @@ pub fn info(app_data_dir: &Path) -> Result<Option<DictionaryPackInfo>> {
     }))
 }
 
+/// The dictionary's meanings together with Vern's own list of grammar words, which come first:
+/// WordNet has only the element helium for "he".
 pub fn lookup(app_data_dir: &Path, input: &str) -> Result<Option<DictionaryEntry>> {
-    let word = match normalize_query(input) {
-        Some(w) => w,
-        None => return Ok(None),
+    let Some(word) = normalize_query(input) else {
+        return Ok(None);
     };
+    let pack = lookup_pack(app_data_dir, &word)?;
+    let Some(mut own) = grammar_word(&word) else {
+        return Ok(pack);
+    };
+    if let Some(pack) = pack.filter(|pack| pack.headword == own.headword) {
+        own.senses.extend(pack.senses.into_iter().map(|mut sense| {
+            sense.pronunciation = sense.pronunciation.or_else(|| pack.pronunciation.clone());
+            sense
+        }));
+    }
+    Ok(Some(own))
+}
+
+fn lookup_pack(app_data_dir: &Path, word: &str) -> Result<Option<DictionaryEntry>> {
     let path = db_path(app_data_dir);
     if !path.is_file() {
         return Ok(None);
@@ -410,83 +348,109 @@ pub fn lookup(app_data_dir: &Path, input: &str) -> Result<Option<DictionaryEntry
     )
     .map_err(error)?;
 
-    let find_lemma = |lemma: &str| -> Result<Option<DictionaryEntry>> {
-        let mut stmt = conn
-            .prepare(
-                "SELECT s.pos, s.gloss, s.words FROM entries e \
-                 JOIN synsets s ON e.pos = s.pos AND e.offset = s.offset \
-                 WHERE e.lemma = ?1 \
-                 ORDER BY CASE e.pos WHEN 'n' THEN 0 WHEN 'v' THEN 1 WHEN 'a' THEN 2 ELSE 3 END, e.rank \
-                 LIMIT 16",
-            )
-            .map_err(error)?;
-
-        let rows = stmt
-            .query_map(params![lemma], |row| {
-                let pos: String = row.get(0)?;
-                let gloss: String = row.get(1)?;
-                let words_str: String = row.get(2)?;
-                let words: Vec<String> = words_str.lines().map(|s| s.to_string()).collect();
-                Ok((pos, gloss, words))
-            })
-            .map_err(error)?;
-
-        let mut senses = Vec::new();
-        for row in rows {
-            let (pos, gloss, words) = row.map_err(error)?;
-            senses.push(build_sense(&pos, &gloss, &words, lemma));
-        }
-
-        if senses.is_empty() {
-            Ok(None)
-        } else {
-            Ok(Some(DictionaryEntry {
-                query: word.clone(),
-                headword: lemma.to_string(),
-                senses,
-            }))
-        }
-    };
-
-    let mut forms_to_try = vec![word.clone()];
-    let alphanumeric_trim: String = word
-        .trim_matches(|c: char| !c.is_alphanumeric())
-        .to_string();
-    if !alphanumeric_trim.is_empty() && alphanumeric_trim != word {
-        forms_to_try.push(alphanumeric_trim);
+    let bare = word.trim_matches(|c: char| !c.is_alphanumeric());
+    let mut forms = vec![word];
+    if !bare.is_empty() && bare != word {
+        forms.push(bare);
     }
-
-    for form in forms_to_try {
-        if let Some(entry) = find_lemma(&form)? {
+    for form in forms {
+        if let Some(entry) = find_lemma(&conn, word, form)? {
             return Ok(Some(entry));
         }
-
-        let mut exceptions = Vec::new();
-        let mut exc_stmt = conn
+        let mut candidates = conn
             .prepare("SELECT lemma FROM exceptions WHERE form = ?1 ORDER BY rowid LIMIT 16")
+            .and_then(|mut stmt| {
+                stmt.query_map(params![form], |row| row.get::<_, String>(0))?
+                    .collect::<rusqlite::Result<Vec<_>>>()
+            })
             .map_err(error)?;
-        let exc_rows = exc_stmt
-            .query_map(params![form], |row| row.get::<_, String>(0))
-            .map_err(error)?;
-        for exc in exc_rows {
-            exceptions.push(exc.map_err(error)?);
-        }
-
-        let mut candidates = exceptions;
-        for c in candidate_forms(&form) {
-            if !candidates.contains(&c) {
-                candidates.push(c);
-            }
-        }
-
+        candidates.extend(candidate_forms(form));
         for candidate in candidates {
-            if let Some(entry) = find_lemma(&candidate)? {
+            if let Some(entry) = find_lemma(&conn, word, &candidate)? {
                 return Ok(Some(entry));
             }
         }
     }
-
     Ok(None)
+}
+
+fn find_lemma(conn: &Connection, word: &str, lemma: &str) -> Result<Option<DictionaryEntry>> {
+    let mut said: HashMap<(String, i64), Vec<(String, Option<String>)>> = HashMap::new();
+    let mut stmt = conn
+        .prepare("SELECT pos, homograph, ipa, variety FROM pronunciations WHERE lemma = ?1 ORDER BY rowid")
+        .map_err(error)?;
+    let mut rows = stmt.query(params![lemma]).map_err(error)?;
+    while let Some(row) = rows.next().map_err(error)? {
+        said.entry((row.get(0).map_err(error)?, row.get(1).map_err(error)?))
+            .or_default()
+            .push((row.get(2).map_err(error)?, row.get(3).map_err(error)?));
+    }
+    let mut stmt = conn
+        .prepare(
+            "SELECT s.pos, s.gloss, s.words, s.examples, e.rank FROM entries e \
+             JOIN synsets s ON e.pos = s.pos AND e.offset = s.offset \
+             WHERE e.lemma = ?1 \
+             ORDER BY CASE e.pos WHEN 'n' THEN 0 WHEN 'v' THEN 1 WHEN 'a' THEN 2 ELSE 3 END, e.rank \
+             LIMIT 200",
+        )
+        .map_err(error)?;
+    let mut rows = stmt.query(params![lemma]).map_err(error)?;
+    let mut found = Vec::new();
+    let mut seen: HashMap<(String, i64), usize> = HashMap::new();
+    while let Some(row) = rows.next().map_err(error)? {
+        let pos: String = row.get(0).map_err(error)?;
+        let words: String = row.get(2).map_err(error)?;
+        let examples: String = row.get(3).map_err(error)?;
+        let way = (pos, row.get::<_, i64>(4).map_err(error)? / RANKS);
+        let mut synonyms: Vec<String> = Vec::new();
+        for one in words.lines() {
+            if synonyms.len() < 12
+                && normalize_query(one).as_deref() != Some(lemma)
+                && !synonyms.iter().any(|there| there == one)
+            {
+                synonyms.push(one.to_string());
+            }
+        }
+        let sense = DictionarySense {
+            part_of_speech: part_of_speech(&way.0).to_string(),
+            definition: row.get(1).map_err(error)?,
+            examples: examples.lines().take(4).map(String::from).collect(),
+            synonyms,
+            pronunciation: said.get(&way).and_then(|ways| pick_pronunciation(ways)),
+        };
+        let place = seen.entry(way).or_insert(0);
+        *place += 1;
+        found.push((*place, sense));
+    }
+    if found.is_empty() {
+        return Ok(None);
+    }
+    // The first meanings of every kind, so that "to lead" is not lost behind a long row of nouns.
+    if found.len() > MOST_MEANINGS {
+        let mut places: Vec<usize> = found.iter().map(|(place, _)| *place).collect();
+        places.sort_unstable();
+        let last = places[MOST_MEANINGS - 1];
+        found.retain(|(place, _)| *place <= last);
+        found.truncate(MOST_MEANINGS);
+    }
+    let mut senses: Vec<DictionarySense> = found.into_iter().map(|(_, sense)| sense).collect();
+    let mut pronunciation = senses[0].pronunciation.clone();
+    if senses
+        .iter()
+        .all(|sense| sense.pronunciation == pronunciation)
+    {
+        senses
+            .iter_mut()
+            .for_each(|sense| sense.pronunciation = None);
+    } else {
+        pronunciation = None;
+    }
+    Ok(Some(DictionaryEntry {
+        query: word.to_string(),
+        headword: lemma.to_string(),
+        senses,
+        pronunciation,
+    }))
 }
 
 pub fn suggestions(app_data_dir: &Path, input: &str) -> Result<Vec<String>> {
@@ -684,6 +648,183 @@ pub fn clear_interrupted(app_data_dir: &Path) -> Result<()> {
     Ok(())
 }
 
+/// Makes the database from the archive and closes it.
+fn build(
+    target: &Path,
+    archive_file: &Path,
+    check_cancelled: &impl Fn() -> Result<()>,
+    on_progress: &impl Fn(u32),
+) -> Result<()> {
+    let mut conn = Connection::open(target).map_err(error)?;
+    conn.execute_batch(
+        "PRAGMA synchronous = OFF; \
+         PRAGMA journal_mode = MEMORY; \
+         CREATE TABLE synsets(pos TEXT NOT NULL, offset INTEGER NOT NULL, gloss TEXT NOT NULL, words TEXT NOT NULL, examples TEXT NOT NULL, PRIMARY KEY(pos, offset)); \
+         CREATE TABLE entries(lemma TEXT COLLATE NOCASE NOT NULL, pos TEXT NOT NULL, rank INTEGER NOT NULL, offset INTEGER NOT NULL); \
+         CREATE TABLE exceptions(form TEXT NOT NULL, lemma TEXT NOT NULL); \
+         CREATE TABLE pronunciations(lemma TEXT COLLATE NOCASE NOT NULL, pos TEXT NOT NULL, homograph INTEGER NOT NULL, ipa TEXT NOT NULL, variety TEXT); \
+         CREATE TABLE metadata(key TEXT PRIMARY KEY, value TEXT NOT NULL);",
+    )
+    .map_err(error)?;
+
+    let mut zip = ZipArchive::new(File::open(archive_file).map_err(error)?).map_err(error)?;
+    let mut total = 0;
+    if zip.len() > 120 {
+        return Err("The dictionary package is not as expected.".into());
+    }
+    for at in 0..zip.len() {
+        let size = zip.by_index(at).map_err(error)?.size();
+        total += size;
+        if size > MAX_FILE || total > 60 * 1024 * 1024 {
+            return Err("The dictionary package is too large.".into());
+        }
+    }
+    let tx = conn.transaction().map_err(error)?;
+    let mut done = 0;
+    // One file at a time, so that the whole dictionary is never in memory.
+    for at in 0..zip.len() {
+        check_cancelled()?;
+        let file = zip.by_index(at).map_err(error)?;
+        let name = file
+            .name()
+            .map_err(error)?
+            .rsplit('/')
+            .next()
+            .unwrap_or_default()
+            .to_string();
+        done += file.size();
+        if !name.ends_with(".json") || name == "frames.json" {
+            continue;
+        }
+        let root: Map<String, Value> =
+            serde_json::from_reader(BufReader::new(file.take(MAX_FILE))).map_err(error)?;
+        if name.starts_with("entries-") {
+            add_entries(&tx, &root)?;
+        } else {
+            add_synsets(&tx, &root)?;
+        }
+        on_progress((done * 95 / total.max(1)) as u32);
+    }
+    tx.execute_batch(
+        "CREATE INDEX entry_lemma ON entries(lemma); \
+         CREATE INDEX exception_form ON exceptions(form); \
+         CREATE INDEX pronunciation_lemma ON pronunciations(lemma);",
+    )
+    .map_err(error)?;
+    let missing: bool = tx
+        .query_row(
+            "SELECT EXISTS(SELECT 1 FROM entries e LEFT JOIN synsets s ON e.pos = s.pos AND e.offset = s.offset WHERE s.offset IS NULL)",
+            [],
+            |row| row.get(0),
+        )
+        .map_err(error)?;
+    let words: u32 = tx
+        .query_row("SELECT COUNT(DISTINCT lemma) FROM entries", [], |row| {
+            row.get(0)
+        })
+        .map_err(error)?;
+    if missing || !(100_000..=250_000).contains(&words) {
+        return Err("The dictionary is not complete.".into());
+    }
+    for (key, value) in [
+        ("sha256", PACK_SHA256),
+        ("words", &words.to_string()),
+        ("source", SOURCE_URL),
+        ("credit", CREDIT),
+        ("license", LICENSE_URL),
+    ] {
+        tx.execute("INSERT INTO metadata VALUES(?1, ?2)", params![key, value])
+            .map_err(error)?;
+    }
+    tx.pragma_update(None, "user_version", PACK_VERSION)
+        .map_err(error)?;
+    tx.commit().map_err(error)?;
+    conn.close().map_err(|(_, reason)| error(reason))
+}
+
+fn add_synsets(tx: &Transaction, root: &Map<String, Value>) -> Result<()> {
+    let mut insert = tx
+        .prepare_cached("INSERT INTO synsets VALUES(?1, ?2, ?3, ?4, ?5)")
+        .map_err(error)?;
+    for (id, synset) in root {
+        let definition = strings(synset, "definition").join("; ");
+        let words = strings(synset, "members");
+        if definition.is_empty() || words.is_empty() {
+            return Err("A dictionary meaning is empty.".into());
+        }
+        let pos = kind(id.rsplit('-').next().unwrap_or_default())?;
+        insert
+            .execute(params![
+                pos,
+                synset_number(id)?,
+                definition,
+                words.join("\n"),
+                strings(synset, "example").join("\n")
+            ])
+            .map_err(error)?;
+    }
+    Ok(())
+}
+
+fn add_entries(tx: &Transaction, root: &Map<String, Value>) -> Result<()> {
+    let mut entry = tx
+        .prepare_cached("INSERT INTO entries VALUES(?1, ?2, ?3, ?4)")
+        .map_err(error)?;
+    let mut exception = tx
+        .prepare_cached("INSERT INTO exceptions VALUES(?1, ?2)")
+        .map_err(error)?;
+    let mut said = tx
+        .prepare_cached("INSERT INTO pronunciations VALUES(?1, ?2, ?3, ?4, ?5)")
+        .map_err(error)?;
+    // "He" the element and "he" the letter are one word here: the small one first.
+    let mut spellings: Vec<&String> = root.keys().collect();
+    spellings.sort_by_key(|word| (word.chars().any(char::is_uppercase), *word));
+    let mut seen: HashMap<String, i64> = HashMap::new();
+    for spelling in spellings {
+        let lemma = normalize_query(spelling).ok_or("The dictionary has an invalid word.")?;
+        let nth = seen
+            .entry(lemma.clone())
+            .and_modify(|n| *n += 1)
+            .or_insert(0);
+        for (key, one) in root[spelling].as_object().into_iter().flatten() {
+            let synsets: Vec<&str> = one["sense"]
+                .as_array()
+                .into_iter()
+                .flatten()
+                .filter_map(|sense| sense["synset"].as_str())
+                .collect();
+            if synsets.is_empty() {
+                continue;
+            }
+            let (letter, number) = key.split_once('-').unwrap_or((key, "0"));
+            let pos = kind(letter)?;
+            let homograph = *nth * 10 + number.parse::<i64>().map_err(error)?;
+            for (rank, id) in synsets.iter().enumerate() {
+                entry
+                    .execute(params![
+                        lemma,
+                        pos,
+                        homograph * RANKS + rank as i64,
+                        synset_number(id)?
+                    ])
+                    .map_err(error)?;
+            }
+            for form in strings(one, "form") {
+                if let Some(form) = normalize_query(&form) {
+                    exception.execute(params![form, lemma]).map_err(error)?;
+                }
+            }
+            for way in one["pronunciation"].as_array().into_iter().flatten() {
+                if let Some(ipa) = way["value"].as_str() {
+                    said.execute(params![lemma, pos, homograph, ipa, way["variety"].as_str()])
+                        .map_err(error)?;
+                }
+            }
+        }
+    }
+    Ok(())
+}
+
 pub fn install_from_zip(
     app_data_dir: &Path,
     archive_file: &Path,
@@ -712,186 +853,19 @@ pub fn install_from_zip(
     }
 
     let root = dict_dir(app_data_dir);
+    // Leftovers are cleared before the download starts: here that would delete the archive itself.
     fs::create_dir_all(&root).map_err(error)?;
-    clear_interrupted(app_data_dir)?;
 
     let staging_dir = root.join(format!("staging-{}", uuid::Uuid::new_v4()));
     fs::create_dir_all(&staging_dir).map_err(error)?;
     let built_db_path = staging_dir.join("dictionary.sqlite");
 
     let install_res = (|| -> Result<DictionaryPackInfo> {
-        let mut conn = Connection::open(&built_db_path).map_err(error)?;
-        conn.execute_batch(
-            "PRAGMA synchronous = OFF; \
-             PRAGMA journal_mode = MEMORY; \
-             CREATE TABLE synsets(pos TEXT NOT NULL, offset INTEGER NOT NULL, gloss TEXT NOT NULL, words TEXT NOT NULL, PRIMARY KEY(pos, offset)); \
-             CREATE TABLE entries(lemma TEXT COLLATE NOCASE NOT NULL, pos TEXT NOT NULL, rank INTEGER NOT NULL, offset INTEGER NOT NULL); \
-             CREATE TABLE exceptions(form TEXT NOT NULL, lemma TEXT NOT NULL); \
-             CREATE TABLE metadata(key TEXT PRIMARY KEY, value TEXT NOT NULL);",
-        )
-        .map_err(error)?;
-
-        let zip_file = File::open(archive_file).map_err(error)?;
-        let mut zip = ZipArchive::new(zip_file).map_err(error)?;
-
-        let mut notices = Vec::new();
-        let parts = [("noun", "n"), ("verb", "v"), ("adj", "a"), ("adv", "r")];
-
-        let tx = conn.transaction().map_err(error)?;
-        {
-            let mut insert_synset = tx
-                .prepare("INSERT INTO synsets VALUES(?1, ?2, ?3, ?4)")
-                .map_err(error)?;
-
-            for (part_idx, (part, pos)) in parts.iter().enumerate() {
-                check_cancelled()?;
-                let entry_name = format!("oewn2025/data.{}", part);
-                let entry = zip.by_name(&entry_name).map_err(|_| {
-                    format!("Dictionary package missing required file {}", entry_name)
-                })?;
-                let reader = BufReader::new(entry);
-                for line_res in reader.lines() {
-                    let line = line_res.map_err(error)?;
-                    if line.starts_with(' ') {
-                        if notices.len() < 160 {
-                            notices.push(line.trim().to_string());
-                        }
-                    } else if let Some(record) = parse_synset(&line, pos) {
-                        insert_synset
-                            .execute(params![
-                                record.pos,
-                                record.offset,
-                                record.gloss,
-                                record.words.join("\n")
-                            ])
-                            .map_err(error)?;
-                    }
-                }
-                on_progress(10 + (part_idx as u32) * 10);
-            }
-        }
-
-        {
-            let mut insert_entry = tx
-                .prepare("INSERT INTO entries VALUES(?1, ?2, ?3, ?4)")
-                .map_err(error)?;
-
-            for (part_idx, (part, pos)) in parts.iter().enumerate() {
-                check_cancelled()?;
-                let entry_name = format!("oewn2025/index.{}", part);
-                let entry = zip.by_name(&entry_name).map_err(|_| {
-                    format!("Dictionary package missing required file {}", entry_name)
-                })?;
-                let reader = BufReader::new(entry);
-                for line_res in reader.lines() {
-                    let line = line_res.map_err(error)?;
-                    if !line.starts_with(' ') {
-                        if let Some(record) = parse_index(&line, pos) {
-                            for (rank, offset) in record.offsets.iter().enumerate() {
-                                insert_entry
-                                    .execute(params![record.lemma, pos, rank as i64, offset])
-                                    .map_err(error)?;
-                            }
-                        }
-                    }
-                }
-                on_progress(50 + (part_idx as u32) * 10);
-            }
-        }
-
-        {
-            let mut insert_exc = tx
-                .prepare("INSERT INTO exceptions VALUES(?1, ?2)")
-                .map_err(error)?;
-
-            for (part, _) in parts.iter() {
-                check_cancelled()?;
-                let entry_name = format!("oewn2025/{}.exc", part);
-                let entry = zip.by_name(&entry_name).map_err(|_| {
-                    format!("Dictionary package missing required file {}", entry_name)
-                })?;
-                let reader = BufReader::new(entry);
-                for line_res in reader.lines() {
-                    let line = line_res.map_err(error)?;
-                    let fields: Vec<&str> = line.split_whitespace().collect();
-                    if fields.len() >= 2 {
-                        let form = match normalize_query(fields[0]) {
-                            Some(f) => f,
-                            None => continue,
-                        };
-                        for lemma_raw in &fields[1..] {
-                            if let Some(lemma) = normalize_query(lemma_raw) {
-                                insert_exc.execute(params![form, lemma]).map_err(error)?;
-                            }
-                        }
-                    }
-                }
-            }
-        }
-
-        on_progress(90);
+        build(&built_db_path, archive_file, &check_cancelled, &on_progress)?;
         check_cancelled()?;
-
-        tx.execute_batch(
-            "CREATE INDEX entry_lemma ON entries(lemma); \
-             CREATE INDEX exception_form ON exceptions(form);",
-        )
-        .map_err(error)?;
-
-        let words_count: u32 = tx
-            .query_row("SELECT COUNT(DISTINCT lemma) FROM entries", [], |row| {
-                row.get(0)
-            })
-            .map_err(error)?;
-
-        if !(100_000..=250_000).contains(&words_count) {
-            return Err("Unexpected dictionary lemma count.".into());
-        }
-
-        tx.execute(
-            "INSERT INTO metadata VALUES(?1, ?2)",
-            params!["sha256", PACK_SHA256],
-        )
-        .map_err(error)?;
-        tx.execute(
-            "INSERT INTO metadata VALUES(?1, ?2)",
-            params!["words", words_count.to_string()],
-        )
-        .map_err(error)?;
-        tx.execute(
-            "INSERT INTO metadata VALUES(?1, ?2)",
-            params!["source", SOURCE_URL],
-        )
-        .map_err(error)?;
-        tx.execute(
-            "INSERT INTO metadata VALUES(?1, ?2)",
-            params!["credit", CREDIT],
-        )
-        .map_err(error)?;
-        tx.execute(
-            "INSERT INTO metadata VALUES(?1, ?2)",
-            params!["license", LICENSE_URL],
-        )
-        .map_err(error)?;
-        tx.execute(
-            "INSERT INTO metadata VALUES(?1, ?2)",
-            params!["notices", notices.join("\n")],
-        )
-        .map_err(error)?;
-        tx.pragma_update(None, "user_version", 1).map_err(error)?;
-
-        tx.commit().map_err(error)?;
-
-        on_progress(98);
-        check_cancelled()?;
-
-        let final_path = db_path(app_data_dir);
-        if final_path.exists() {
-            let _ = fs::remove_file(&final_path);
-        }
-        fs::rename(&built_db_path, &final_path).map_err(error)?;
+        // Windows does not move a file that is still open, so `build` has closed the database.
+        fs::rename(&built_db_path, db_path(app_data_dir)).map_err(error)?;
         on_progress(100);
-
         info(app_data_dir)?.ok_or_else(|| "Dictionary verification failed after install.".into())
     })();
 
@@ -1011,7 +985,7 @@ impl DictionaryManager {
             let client = reqwest::blocking::Client::builder()
                 .connect_timeout(Duration::from_secs(15))
                 .timeout(Duration::from_secs(180))
-                .user_agent("Vern-Desktop/0.1 (WordNet Dictionary Pack)")
+                .user_agent("Vern-Desktop/0.2 (dictionary)")
                 .build()
                 .map_err(error)?;
 
@@ -1094,19 +1068,33 @@ mod tests {
     }
 
     #[test]
-    fn synset_and_index_parsing_works() {
-        let synset_line = "00001740 03 n 01 entity 0 003 | that which is perceived or known or inferred to have its own distinct existence (living or nonliving)";
-        let parsed = parse_synset(synset_line, "n").expect("parse synset");
-        assert_eq!(parsed.offset, 1740);
-        assert_eq!(parsed.pos, "n");
-        assert_eq!(parsed.words, vec!["entity"]);
-        assert!(parsed.gloss.starts_with("that which is perceived"));
-
-        let index_line = "entity n 1 3 @ ~ + 1 0 00001740";
-        let idx = parse_index(index_line, "n").expect("parse index");
-        assert_eq!(idx.lemma, "entity");
-        assert_eq!(idx.pos, "n");
-        assert_eq!(idx.offsets, vec![1740]);
+    fn json_files_become_words_with_their_meanings() {
+        let dir = std::env::temp_dir().join(format!("vern-dictionary-{}", uuid::Uuid::new_v4()));
+        fs::create_dir_all(dict_dir(&dir)).unwrap();
+        let mut conn = Connection::open(db_path(&dir)).unwrap();
+        conn.execute_batch(
+            "CREATE TABLE synsets(pos, offset, gloss, words, examples); CREATE TABLE entries(lemma TEXT COLLATE NOCASE, pos, rank, offset); \
+             CREATE TABLE exceptions(form, lemma); CREATE TABLE pronunciations(lemma TEXT COLLATE NOCASE, pos, homograph, ipa, variety);",
+        )
+        .unwrap();
+        let tx = conn.transaction().unwrap();
+        let read = |text: &str| serde_json::from_str::<Map<String, Value>>(text).unwrap();
+        add_synsets(&tx, &read(r#"{"00000001-n":{"definition":["a town of size"],"example":[{"text":"a big city"}],"members":["city","metropolis"]}}"#)).unwrap();
+        add_entries(&tx, &read(r#"{"city":{"n":{"form":["citys"],"pronunciation":[{"value":"ˈsɪti"}],"sense":[{"synset":"00000001-n"}]}}}"#)).unwrap();
+        tx.commit().unwrap();
+        drop(conn);
+        for word in ["City", "cities", "citys", "city's"] {
+            let entry = lookup(&dir, word).unwrap().expect(word);
+            assert_eq!(entry.headword, "city");
+            assert_eq!(entry.pronunciation.as_deref(), Some("/ˈsɪti/"));
+            assert_eq!(entry.senses[0].examples, ["a big city"]);
+            assert_eq!(entry.senses[0].synonyms, ["metropolis"]);
+        }
+        assert_eq!(
+            lookup(&dir, "the").unwrap().unwrap().senses[0].part_of_speech,
+            "determiner"
+        );
+        fs::remove_dir_all(&dir).unwrap();
     }
 
     #[test]

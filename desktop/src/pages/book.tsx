@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { api } from '../api';
 import { classics, read, toggleFavorite } from '../app/books';
 import { ago, minutesOf, progressOf, span, through } from '../app/format';
-import { play, stop, toggle, usePlayer } from '../app/player';
+import { play, record, stop, toggle, usePlayer } from '../app/player';
 import { app, fail, go, openText, place, refreshBooks, say, savesDone, useApp, useBook } from '../app/store';
 import { Cover } from '../kit/cover';
 import { Button, Empty, Field, Group, IconButton, MenuButton, MenuItem, Progress, Row, Sheet } from '../kit/kit';
@@ -93,7 +93,7 @@ export function BookPane({ id }: { id: string }) {
       await stop();
       await savesDone();
       say('Recording. This can take a while; keep Vern open.');
-      if (await api.exportBookAudio(id, app().settings.voice, app().settings.rate, fromHere)) say('Sound file saved');
+      if (await record(book.title, [[book, fromHere ? book.position : 0]])) say('Sound file saved');
     } catch (reason) {
       fail(reason);
     }

@@ -104,7 +104,33 @@ impl Storage {
     }
 }
 
-/// An import arrives as one body: the length of the description (4 bytes), the description, the file.
+/// The one import that is on its way. A new one takes the place of an import that never ended.
+#[derive(Default)]
+pub struct Pieces {
+    id: String,
+    body: Vec<u8>,
+}
+/// The file, and room for its text and layout.
+const IMPORT_LIMIT: usize = crate::documents::FILE_LIMIT + 192 * 1024 * 1024;
+impl Pieces {
+    /// `rest` is how many bytes follow this piece. Gives the whole import after the last one.
+    pub fn add(&mut self, id: &str, piece: &[u8], rest: usize) -> Result<Option<Vec<u8>>> {
+        if self.id != id {
+            *self = Self {
+                id: id.to_string(),
+                body: Vec::new(),
+            };
+        }
+        if rest > IMPORT_LIMIT || self.body.len() + piece.len() > IMPORT_LIMIT - rest {
+            *self = Self::default();
+            return Err("This book is too large to add.".into());
+        }
+        self.body.extend_from_slice(piece);
+        Ok((rest == 0).then(|| std::mem::take(self).body))
+    }
+}
+
+/// The pieces of an import together are one body: the length of the description (4 bytes), the description, the file.
 /// JSON number arrays would make a large file several times its size on the way.
 pub fn split_import(body: &[u8]) -> Result<(&[u8], &[u8])> {
     let length = body
@@ -146,7 +172,9 @@ fn public(address: IpAddr) -> bool {
             None => {
                 let first = v6.segments()[0];
                 // Only global unicast, without the ranges that carry an IPv4 address inside.
-                (first & 0xe000) == 0x2000 && first != 0x2002 && !(first == 0x2001 && v6.segments()[1] == 0)
+                (first & 0xe000) == 0x2000
+                    && first != 0x2002
+                    && !(first == 0x2001 && v6.segments()[1] == 0)
             }
         },
     }
@@ -197,7 +225,10 @@ pub fn fetch_page(address: &str) -> Result<WebPage> {
             continue;
         }
         if !response.status().is_success() {
-            return Err(format!("The site answered with an error ({}).", response.status().as_u16()));
+            return Err(format!(
+                "The site answered with an error ({}).",
+                response.status().as_u16()
+            ));
         }
         let kind = response
             .headers()
@@ -206,7 +237,9 @@ pub fn fetch_page(address: &str) -> Result<WebPage> {
             .unwrap_or("text/html")
             .to_ascii_lowercase();
         if !(kind.contains("html") || kind.starts_with("text/")) {
-            return Err("This address is a file, not a page. Download it, then add it as a file.".into());
+            return Err(
+                "This address is a file, not a page. Download it, then add it as a file.".into(),
+            );
         }
         let mut bytes = Vec::new();
         response
@@ -217,12 +250,17 @@ pub fn fetch_page(address: &str) -> Result<WebPage> {
             return Err("This page is larger than 8 MB.".into());
         }
         let head = String::from_utf8_lossy(&bytes[..bytes.len().min(2048)]).to_ascii_lowercase();
-        let latin = [&kind, &head]
-            .iter()
-            .any(|text| text.contains("charset=iso-8859-1") || text.contains("charset=windows-1252"));
+        let latin = [&kind, &head].iter().any(|text| {
+            text.contains("charset=iso-8859-1") || text.contains("charset=windows-1252")
+        });
         return Ok(WebPage {
             url: url.to_string(),
-            kind: if kind.contains("html") { "html" } else { "text" }.into(),
+            kind: if kind.contains("html") {
+                "html"
+            } else {
+                "text"
+            }
+            .into(),
             text: if latin && std::str::from_utf8(&bytes).is_err() {
                 bytes.iter().map(|byte| *byte as char).collect()
             } else {
@@ -240,9 +278,17 @@ mod tests {
     #[test]
     fn web_pages_never_come_from_the_readers_own_network() {
         for address in [
-            "http://127.0.0.1/", "http://192.168.1.1/", "http://10.0.0.2/", "http://169.254.169.254/latest",
-            "http://[::1]/", "http://[::ffff:127.0.0.1]/", "http://[fd00::1]/", "http://100.64.0.1/", "http://0.0.0.0/",
-            "file:///c:/windows/win.ini", "http://user@8.8.8.8/",
+            "http://127.0.0.1/",
+            "http://192.168.1.1/",
+            "http://10.0.0.2/",
+            "http://169.254.169.254/latest",
+            "http://[::1]/",
+            "http://[::ffff:127.0.0.1]/",
+            "http://[fd00::1]/",
+            "http://100.64.0.1/",
+            "http://0.0.0.0/",
+            "file:///c:/windows/win.ini",
+            "http://user@8.8.8.8/",
         ] {
             assert!(fetch_page(address).is_err(), "{address}");
         }
@@ -255,6 +301,14 @@ mod tests {
         body.extend(b"{}file");
         assert_eq!(split_import(&body).unwrap(), (&b"{}"[..], &b"file"[..]));
         assert!(split_import(&[1, 0]).is_err());
+        let mut pieces = Pieces::default();
+        assert_eq!(pieces.add("left", b"half", 9).unwrap(), None);
+        assert_eq!(pieces.add("a", b"one", 3).unwrap(), None);
+        assert_eq!(
+            pieces.add("a", b"two", 0).unwrap(),
+            Some(b"onetwo".to_vec())
+        );
+        assert!(pieces.add("b", b"x", usize::MAX).is_err());
         assert!(split_import(&[9, 0, 0, 0, 1]).is_err());
     }
     #[test]
@@ -275,7 +329,10 @@ mod tests {
         assert_eq!((shelf[0].sentences, shelf[0].has_source), (2, false));
         assert!(shelf[0].characters > 20);
         db.delete_book(&id).unwrap();
-        assert_eq!(db.restore_book_exact(edited, None).unwrap().chunks[0], "One, longer.");
+        assert_eq!(
+            db.restore_book_exact(edited, None).unwrap().chunks[0],
+            "One, longer."
+        );
         drop(db);
         std::fs::remove_file(path).unwrap();
     }

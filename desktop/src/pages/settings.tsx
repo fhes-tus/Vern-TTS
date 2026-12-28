@@ -4,6 +4,7 @@ import { assistants } from '../app/ai';
 import { count } from '../app/format';
 import { player, usePlayer } from '../app/player';
 import { Screen } from '../app/shell';
+import { showTipsAgain } from '../app/tips';
 import { change, changeUi, fail, go, say, useApp } from '../app/store';
 import { lookOf, uiFonts, useSystemDark } from '../app/theme';
 import { useLoaded } from '../app/use-loaded';
@@ -53,6 +54,7 @@ export function Settings() {
     ['Help', [
       { tab: 'keys', name: 'Keyboard', icon: 'keyboard', hue: 'green', page: Keys },
       { tab: 'welcome', name: 'Welcome pages', icon: 'school', hue: 'violet', act: () => void changeUi({ welcomed: false }) },
+      { tab: 'tips', name: 'Show tips again', icon: 'lightbulb', hue: 'orange', act: () => { showTipsAgain(); void changeUi({ tips: {} }); say('Tips are back on'); } },
       { tab: 'about', name: 'About', icon: 'info', hue: 'blue', page: About },
     ]],
   ];
@@ -66,7 +68,7 @@ export function Settings() {
         {groups.map(([name, entries]) => (
           <section key={name}><h2>{name}</h2><div className="card group">
             {entries.map((one) => (
-              <button type="button" key={one.tab} className={`row ${one === here ? 'here' : ''}`} aria-current={one === here ? 'page' : undefined} onClick={() => (one.act ? one.act() : go('settings', { tab: one.tab, replace: innerWidth > 980 }))}>
+              <button type="button" key={one.tab} data-tab={one.tab} className={`row ${one === here ? 'here' : ''}`} aria-current={one === here ? 'page' : undefined} onClick={() => (one.act ? one.act() : go('settings', { tab: one.tab, replace: innerWidth > 980 }))}>
                 <span className={`row-icon ${one.hue}`}><Icon name={one.icon} /></span><span className="row-text row-title">{one.name}</span>{one.act && <Icon name="open_in_new" size={18} className="quiet" />}
               </button>
             ))}
@@ -247,7 +249,9 @@ function Storage() {
 }
 const keys: [string, [string, string][]][] = [
   ['Everywhere', [['Ctrl 1 to 4', 'Home, Library, Study, Notes'], ['Ctrl O', 'Add a book'], ['Ctrl F', 'Search'], ['Ctrl ,', 'Settings'], ['Alt ← and Alt →', 'Back and forward'], ['Space', 'Play or pause']]],
-  ['Reading', [['← →, Page up and down', 'Turn the page'], ['Home and End', 'Start and end of the book'], ['Space', 'Play or pause'], ['Ctrl + and Ctrl −', 'Text size'], ['F11', 'Full screen'], ['Esc', 'Close a panel, then the book']]],
+  ['Reading', [['← →, Page up and down', 'Turn the page'], ['Home and End', 'Start and end of the book'], ['Space', 'Play or pause'], ['C', 'Contents, bookmarks and notes'], ['B', 'Bookmark this page'], ['T', 'Look of the text'], ['Ctrl F', 'Search in this book'], ['Ctrl + and Ctrl −, or Ctrl and the wheel', 'Text size, or zoom in Original'], ['Ctrl 0', 'Full width in Original'], ['F or F11', 'Full screen'], ['Esc', 'Close a panel, then the book']]],
+  ['Listening', [['Space', 'Play or pause'], ['← →', 'One sentence back or on'], ['Page up and down', 'One section back or on'], ['Esc', 'Back']]],
+  ['Speed reading', [['Space', 'Start or stop'], ['← →', '20 words back or on'], ['↑ ↓', 'Faster or slower'], ['Esc', 'Back']]],
   ['Notes', [['Ctrl B, I, U, H', 'Bold, italic, underline, highlight'], ['Ctrl S', 'Save now'], ['Enter in a checklist', 'New item'], ['Esc', 'Close the note']]],
 ];
 function Keys() {
@@ -264,7 +268,7 @@ function About() {
       <Group>{link('contact', 'Contact the developer', 'A question, an idea, or just hello', 'edit', 'blue')}{link('support', 'Support Vern', 'Help this little reading space grow', 'favorite', 'pink')}{link('issues', 'Report an issue', 'Tell us what could work better', 'flag', 'orange')}</Group>
       <Group>{link('website', 'Website', 'Vern for Android and PC', 'language', 'teal')}{link('github', 'GitHub', 'The source code', 'article', 'violet')}{link('telegram', 'Telegram', 'News and new versions', 'share', 'blue')}</Group>
       <p className="note">Your library stays on this PC. Downloads, cloud voices, web pages and AI help use the internet only when you ask for them.</p>
-      <Section title="Licences" note="Vern also uses Tauri, React, SQLite, PDF.js, sherpa-onnx, Piper and Kokoro."><div className="chips">{licences.map((one) => <Button key={one} kind="text" onClick={() => setLicence(licence === one ? '' : one)}>{one.replace(/^OFL-|-LICENSE|-NOTICES|\.txt$/g, '').replace(/^./, (letter) => letter.toUpperCase())}</Button>)}</div>{licence && <pre className="card licence">{text}</pre>}</Section>
+      <Section title="Licences" note="Vern also uses Tauri, React, SQLite, PDF.js, sherpa-onnx, Piper, Kokoro and KittenTTS."><div className="chips">{licences.map((one) => <Button key={one} kind="text" onClick={() => setLicence(licence === one ? '' : one)}>{one.replace(/^OFL-|-LICENSE|-NOTICES|\.txt$/g, '').replace(/^./, (letter) => letter.toUpperCase())}</Button>)}</div>{licence && <pre className="card licence">{text}</pre>}</Section>
     </>
   );
 }
