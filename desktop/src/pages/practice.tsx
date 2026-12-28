@@ -337,10 +337,11 @@ export function TakeQuiz({ quiz }: { quiz: Quiz }) {
           </div>
         </div>
       )}
+      {/* The keys keep the focus of "Next question" from landing on "Skip", where Enter would skip. */}
       <div className="line quiz-foot">
         {answered === undefined ? (
-          <><Button kind="text" onClick={() => step({ ...go, skipped: [...go.skipped.filter((n) => n !== at), at] })}>Skip</Button><Button kind="main" className="grow" disabled={chosen === null} onClick={check}>Check answer</Button></>
-        ) : <Button kind="main" className="grow" onClick={() => step(go)}>{go.at === go.order.length - 1 ? 'See the result' : 'Next question'}</Button>}
+          <><Button key="skip" kind="text" onClick={() => step({ ...go, skipped: [...go.skipped.filter((n) => n !== at), at] })}>Skip</Button><Button kind="main" className="grow" disabled={chosen === null} onClick={check}>Check answer</Button></>
+        ) : <Button key="next" kind="main" className="grow" onClick={() => step(go)}>{go.at === go.order.length - 1 ? 'See the result' : 'Next question'}</Button>}
       </div>
       {list && (
         <Sheet title="All questions" onClose={() => setList(false)}>

@@ -147,3 +147,16 @@ test('tips show one at a time and stay away once they were read', async ({ page 
   await page.keyboard.press('Escape');
   await expect(tip).toContainText('Covers or a list');
 });
+test('a quiz is answered with mouse and keyboard together, and nothing is skipped', async ({ page }) => {
+  await rail(page, 'Study');
+  await page.locator('.tile', { hasText: 'Quizzes' }).click();
+  await page.getByRole('button', { name: 'Try again' }).click();
+  await page.keyboard.press('a');
+  await page.getByRole('button', { name: 'Check answer' }).click();
+  await page.getByRole('button', { name: 'Next question' }).click();
+  await page.keyboard.press('a');
+  await page.keyboard.press('Enter');
+  await expect(page.locator('.why')).toBeVisible();
+  await page.getByRole('button', { name: 'See the result' }).click();
+  await expect(page.getByText('2 of 2 right')).toBeVisible();
+});

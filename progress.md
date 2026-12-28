@@ -2434,8 +2434,11 @@ From `UI reworks/` screenshots and the owner's notes. Library voice-picker style
 - Pasting cards and quizzes: Vern shows what it understood and which lines it could not read before it adds anything.
 - Study PDF through Windows' print window: like the book, plain, or cards to cut. Lines from Listen: up to five, words can be left out, three picture shapes.
 - Run on Windows 11, 28 December:
-  - Rust: `sync` tests 5 passed, `quizzes` 1 passed. The whole Rust suite: see the build below.
+  - `cargo test --release --lib`: at first 85 passed, 2 failed: two upgrade tests rebuilt an old database without knowing the new tables. After they were corrected 87 passed, 1 left out (the hand test below).
   - `npx vitest run --dir src`: 68 passed. `npx tsc --noEmit` and `npx eslint src`: no errors. Playwright with Edge and the pretend backend: 8 of 8.
   - The phone's real code against this real Rust code over 127.0.0.1 (`docs/vern-sync.md`, last part): wrong code, pairing, the look before the first sync, joining, a second sync without changes, a change, a deletion, a book brought over, a book deleted on the phone, ending it: passed. The first tries failed in the test set-up only: no TLS provider in the test program, a storage check that Robolectric does not know, and a file replacement that Android's code cannot do on Windows.
 - Looked at as browser pictures (Neumorphic light, Liquid Glass dark): cards, quiz, paste, study PDF, lines, sync page, phone shelf. The printed PDF was made by Edge; the cover came out white at first and is right now.
+- `./scripts/native.ps1 tauri build --bundles nsis`: `Vern_0.3.0_x64-setup.exe`, 23,190,363 bytes, SHA-256 841d8affc26dd541075eeb049de02323697dd551f68432a2415312497a914b1f. Same version number as before, at the owner's wish. Not signed, not installed.
+- In the real window, with a library of its own: a file became a book; cards and a quiz were pasted, reviewed, taken back, answered; the study PDF opened Windows' print window; the pairing page showed its code, answered a greeting and a search on port 47823, and turned an unknown phone away. Nothing was printed.
+- Faults only the real window showed, fixed and looked at again in the final build: after a click on "Next question" Enter skipped the next one; the print window put the date and title on every page; a book with only a quiz was missing under "Study a book". New browser test for the first: passed.
 - Not checked: a real phone, a real network, the Windows firewall question, the camera scan.

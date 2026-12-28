@@ -37,7 +37,7 @@ export function Study() {
   const books = useApp((s) => s.books);
   const [making, setMaking] = useState<Task | 'any' | null>(null);
   const due = cards?.filter(isDue).length ?? 0;
-  const studied = books.filter((book) => book.textAvailable && (book.position > 0 || cards?.some((card) => card.bookId === book.id))).slice(0, 12);
+  const studied = books.filter((book) => book.textAvailable && (book.position > 0 || [...(cards ?? []), ...(quizzes ?? [])].some((one) => one.bookId === book.id))).slice(0, 12);
   const tiles: [Parameters<typeof Icon>[0]['name'], string, string, string, () => void][] = [
     ['note_stack', 'violet', 'Flashcards', cards ? (cards.length ? `${count(cards.length, 'card')}` : 'None yet') : '', () => go('cards')],
     ['quiz', 'orange', 'Quizzes', quizzes ? (quizzes.length ? count(quizzes.length, 'quiz', 'quizzes') : 'None yet') : '', () => go('quizzes')],

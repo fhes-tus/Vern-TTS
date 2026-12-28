@@ -261,7 +261,7 @@ mod tests {
         assert!(db.opened_books().unwrap().is_empty());
         assert_eq!(db.books().unwrap().len(), 41);
         db.connection
-            .execute_batch("DROP TABLE reading_history; DROP TABLE legacy_book_times; DROP TABLE legacy_activity_days; DROP TRIGGER book_counts; DROP TRIGGER book_counts_new; ALTER TABLE books DROP COLUMN layout; ALTER TABLE books DROP COLUMN sentences; ALTER TABLE books DROP COLUMN characters; PRAGMA user_version=14;")
+            .execute_batch("DROP TABLE reading_history; DROP TABLE legacy_book_times; DROP TABLE legacy_activity_days; DROP TABLE sync_state; DROP TABLE sync_devices; DROP TABLE sync_covers; DROP TABLE sync_gone; DROP TABLE sync_arrived; DROP TRIGGER book_counts; DROP TRIGGER book_counts_new; ALTER TABLE books DROP COLUMN layout; ALTER TABLE books DROP COLUMN sentences; ALTER TABLE books DROP COLUMN characters; PRAGMA user_version=14;")
             .unwrap();
         drop(db);
         let db = Storage::open(lease.path()).unwrap();
@@ -271,7 +271,7 @@ mod tests {
             db.connection
                 .pragma_query_value(None, "user_version", |r| r.get::<_, u32>(0))
                 .unwrap(),
-            18
+            19
         );
     }
 }

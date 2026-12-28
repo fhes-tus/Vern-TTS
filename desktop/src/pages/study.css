@@ -46,9 +46,10 @@
 .pdf-preview { height: min(64vh, 680px); overflow-y: auto; padding: 4px 14px 14px 4px; font-size: 11.5px; } .pdf-preview .pdf-page { background: #fffdf8; padding: 4.6em 4.4em; margin-bottom: 18px; border-radius: 3px; box-shadow: 0 3px 16px rgb(0 0 0 / .22); } .pdf-preview .pdf-cover, .pdf-preview .cut { aspect-ratio: 210 / 297; } .pdf-preview.plain .pdf-page { background: #fff; padding-block: 2.6em; } .pdf-preview.plain .pdf-cover { aspect-ratio: auto; } .pdf-preview .cut { padding: 2em; }
 .print-root { display: none; }
 @media print {
-  @page { margin: 22mm 21mm; @bottom-right { content: counter(page); font: 8.5pt Outfit, sans-serif; color: #5f5b55; } }
-  @page bare { margin: 22mm 21mm; @bottom-right { content: none; } }
-  @page cards { margin: 11mm; @bottom-right { content: none; } }
+  /* A box of our own at the top keeps the web view's date and title off the paper. */
+  @page { margin: 22mm 21mm; @top-left { content: ''; } @bottom-right { content: counter(page); font: 8.5pt Outfit, sans-serif; color: #5f5b55; } }
+  @page bare { margin: 22mm 21mm; @bottom-right { content: ''; } }
+  @page cards { margin: 11mm; @bottom-right { content: ''; } }
   html, body { height: auto; overflow: visible; background: #fff !important; }
   body > *:not(.print-root) { display: none !important; }
   .print-root { display: block; font-size: 11.5pt; } .print-root .pdf-page { break-before: page; } .print-root .pdf-page:first-child { break-before: auto; }
