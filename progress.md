@@ -2467,3 +2467,13 @@ From `UI reworks/` screenshots and the owner's notes. Library voice-picker style
 - Windows, Android Studio1 JBR: `:app:compileDebugAndroidTestKotlin` passes; unit tests on study, quotes, playback, flash cards and quizzes: 77 run, 0 failed; `VernKitTest`, `AppLocalizationResourcesTest`, `AiRequestsTest`, `AiResultParserTest` pass. The full unit suite was not run.
 - Seen as pictures made on the PC (Robolectric): every new page in Liquid Glass dark and Neumorphic light. The pages of the study PDF were drawn there too, but Android's PDF writer does not run there, so the file itself is untried.
 - Not checked: device tests (compiled only), an emulator or a phone; the freeze itself was not reproduced.
+
+### 28 December, later still: sync with Vern on a PC (branch `data-loss-fixes`)
+
+- Asked by the owner after a plan they approved. Phone and PC join their libraries over one Wi-Fi or the phone's hotspot: places, marks, notes, cards, quizzes, lists, words, reading time, streak days. Rules, items and the line: `docs/vern-sync.md`. Settings, Backup & sync, "Vern on your PC".
+- Pairing by scanning the PC's code (Google code scanner, no camera permission) or typing it. Before the first sync both sides make a backup and the reader sees what will be joined. What a sync takes away can be put back for 30 days. My books shows an "On your PC" shelf; a book comes over when it is tapped.
+- New dependency: `play-services-code-scanner` 16.1.0.
+- Windows, Android Studio1 JBR: `SyncJoinTest`, `VernKitTest`, `AppLocalizationResourcesTest` pass. The full unit suite was not run.
+- The phone's real code against the PC's real Rust code over 127.0.0.1 (Robolectric, kept outside the repository): wrong code, pairing, the look before the first sync, joining, a second sync that changes nothing, a change, a deletion, a book brought over at the place of the PC, a book deleted here, ending it: passed. Earlier tries failed in the test set-up only (Robolectric's storage check, and `AtomicFile` that cannot replace a file on Windows).
+- Seen as pictures made on the PC (Robolectric): the sync page, the look before the first sync, a PC that is not found, and the shelf, in Liquid Glass dark and Neumorphic light.
+- Not checked: a phone, a real network, the code scanner, hotspot, large libraries.

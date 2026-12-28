@@ -193,6 +193,8 @@ fun LibraryScreen(
     onRemoveFromQueue: (SavedDocument) -> Unit,
     onClearQueue: () -> Unit,
     onReorderDocuments: (List<SavedDocument>) -> Unit = {},
+    onOpenPcBook: (SavedDocument) -> Unit = {},
+    onHidePcBook: (SavedDocument) -> Unit = {},
     onOpenSyncCenter: () -> Unit,
     onOpenSettingsHub: () -> Unit,
     onRefreshMainPage: () -> Unit,
@@ -1072,6 +1074,8 @@ fun LibraryScreen(
                                     onRefreshMainPage = onRefreshMainPage,
                                     isQueued = isQueued,
                                     onReorderDocuments = onReorderDocuments,
+                                    onOpenPcBook = onOpenPcBook,
+                                    onHidePcBook = onHidePcBook,
                                     sharedTransitionScope = sharedTransitionScope,
                                     animatedVisibilityScope = animatedVisibilityScope
                                 )

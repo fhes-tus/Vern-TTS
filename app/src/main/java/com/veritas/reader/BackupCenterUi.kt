@@ -148,6 +148,7 @@ internal fun SyncAndBackupCenterDialog(
     val overview = rememberBackupOverview(refresh)
     val files = overview?.files.orEmpty()
     var sheet by rememberSaveable { mutableStateOf<BackupSheet?>(null) }
+    var pcPage by rememberSaveable { mutableStateOf(false) }
     var requesting by remember { mutableStateOf(false) }
     var requestFailed by remember { mutableStateOf(false) }
     val working = inProgress || requesting || overview?.running == true || overview?.manualPending == true && !overview.retryPending
@@ -200,12 +201,14 @@ internal fun SyncAndBackupCenterDialog(
 
         SettingsSection(menuString(R.string.bk_two)) {
             SheetGroup {
+                SheetItem(menuString(R.string.sync_pc_title), menuString(R.string.sync_pc_row), Modifier.testTag("sync-pc"), onClick = { pcPage = true })
                 SheetItem(menuString(R.string.shared_sync_title), menuString(R.string.bk_folder_detail), enabled = !inProgress, onClick = { sheet = BackupSheet.FOLDER })
                 SheetItem(menuString(R.string.bk_settings_only), enabled = !inProgress, onClick = { sheet = BackupSheet.SETTINGS })
             }
         }
     }
 
+    if (pcPage) com.veritas.reader.ui.screens.SyncPage { pcPage = false }
     when (sheet) {
         BackupSheet.NOW -> BackUpNowSheet(fullBackupEstimateBytes,
             onQuick = { sheet = null; backUpNow() }, onFull = { sheet = null; onExportFull() }, onDismiss = { sheet = null })

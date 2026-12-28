@@ -130,6 +130,7 @@ class ReaderViewModel(application: Application) : AndroidViewModel(application) 
 
     init {
         val sessionTracker = com.veritas.reader.ReadingSessionTracker.get(application)
+        followSync()
         viewModelScope.launch {
             uiState.combine(snapshotFlow { playbackReadingVisibility() }, ::mainReadingTarget)
                 .distinctUntilChanged().collect { target ->
@@ -465,6 +466,7 @@ class ReaderViewModel(application: Application) : AndroidViewModel(application) 
                 }
                 updateVeritasWidgets(getApplication())
             }
+            com.veritas.reader.SyncCenter.opened(getApplication())
         }
     }
 
@@ -917,6 +919,7 @@ class ReaderViewModel(application: Application) : AndroidViewModel(application) 
                 refreshAnnotationCatalog()
                 PlaybackStateStore.queueCount = queue.size
             }
+            if (docId != null) com.veritas.reader.SyncCenter.syncQuietly(getApplication())
         }
     }
 

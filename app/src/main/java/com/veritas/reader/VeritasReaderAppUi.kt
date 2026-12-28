@@ -1,6 +1,7 @@
 package com.veritas.reader
 import androidx.compose.runtime.SideEffect
 import com.veritas.reader.ui.restoreFlashcard
+import com.veritas.reader.ui.openPcBook
 import com.veritas.reader.ui.openBookPage
 import com.veritas.reader.ui.givesWayToPages
 import androidx.compose.ui.graphics.graphicsLayer
@@ -492,6 +493,8 @@ internal fun VeritasReaderApp(
                     onRemoveFromQueue = { viewModel.toggleQueue(it) },
                     onClearQueue = { viewModel.clearQueue() },
                     onReorderDocuments = { viewModel.reorderDocuments(it) },
+                    onOpenPcBook = { viewModel.openPcBook(it) },
+                    onHidePcBook = { SyncCenter.hide(context.applicationContext, it) },
                     onOpenSyncCenter = { viewModel.updateState { it.copy(showSyncCenter = true) } },
                     onOpenSettingsHub = { viewModel.updateState { it.copy(showSettingsHub = true) } },
                     onRefreshMainPage = { viewModel.refreshAll() },

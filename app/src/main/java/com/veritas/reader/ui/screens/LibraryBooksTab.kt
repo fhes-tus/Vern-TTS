@@ -37,6 +37,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableLongStateOf
@@ -122,6 +123,8 @@ internal fun LibraryBooksTab(
     sharedTransitionScope: androidx.compose.animation.SharedTransitionScope? = null,
     animatedVisibilityScope: androidx.compose.animation.AnimatedVisibilityScope? = null,
     filters: @Composable () -> Unit = {},
+    onOpenPcBook: (SavedDocument) -> Unit = {},
+    onHidePcBook: (SavedDocument) -> Unit = {},
     modifier: Modifier = Modifier
 ) {
     val floatingBottomPadding = LocalHomeBottomPadding.current
@@ -132,6 +135,10 @@ internal fun LibraryBooksTab(
     val context = LocalContext.current
     val libraryPrefs = remember { context.getSharedPreferences("veritas_library_settings", Context.MODE_PRIVATE) }
     val selectionMode = selectedDocumentIds.isNotEmpty()
+    val syncState by com.veritas.reader.SyncCenter.state.collectAsState()
+    val pcBooks = syncState.books
+    var askedPc by remember { mutableStateOf(false) }
+    PcBookProblem(syncState, askedPc) { askedPc = false }
     val hasActiveFilters = libraryQuery.isNotBlank() || statusFilter != "All" || sourceFilter != "All" ||
         collectionFilter != "All" || readingListFilter != "All"
     LaunchedEffect(libraryQuery, statusFilter, sourceFilter, collectionFilter, readingListFilter, sortMode) {
@@ -381,6 +388,18 @@ internal fun LibraryBooksTab(
                         animatedVisibilityScope = animatedVisibilityScope
                     )
                 }
+            }
+        }
+
+        if (!selectionMode && !hasActiveFilters && pcBooks.isNotEmpty()) {
+            item("pc-shelf") { PcShelfHead() }
+            if (libraryViewMode == LibraryViewMode.TILES) itemsIndexed(pcBooks.chunked(columnCount), key = { _, row -> row.first().id }) { _, row ->
+                Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(16.dp)) {
+                    row.forEach { book -> PcBook(book, book.id in syncState.arriving, true, { askedPc = true; onOpenPcBook(book) }, { onHidePcBook(book) }, Modifier.weight(1f)) }
+                    repeat(columnCount - row.size) { Spacer(Modifier.weight(1f)) }
+                }
+            } else itemsIndexed(pcBooks, key = { _, book -> book.id }) { _, book ->
+                PcBook(book, book.id in syncState.arriving, false, { askedPc = true; onOpenPcBook(book) }, { onHidePcBook(book) })
             }
         }
 

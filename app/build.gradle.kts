@@ -158,6 +158,8 @@ dependencies {
     implementation("com.tom-roush:pdfbox-android:2.0.27.0")
     implementation("com.google.android.gms:play-services-mlkit-text-recognition:19.0.0")
     implementation("com.google.android.gms:play-services-mlkit-language-id:17.0.0")
+    // Reads the pairing code of Vern on a PC with Google's own camera screen, so Vern asks for no camera permission.
+    implementation("com.google.android.gms:play-services-code-scanner:16.1.0")
     implementation("com.google.android.play:feature-delivery:2.1.0")
     implementation("com.google.android.play:app-update:2.1.0")
     // Shared classes are supplied by base even after a feature is installed.
