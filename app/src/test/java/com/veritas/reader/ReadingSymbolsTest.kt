@@ -92,6 +92,14 @@ class ReadingSymbolsTest {
         assertEquals("hydrogen 2 oxygen and sodium chlorine", ReadingSymbols.prepare("H₂O and NaCl").text)
         assertEquals("The element iron is present.", ReadingSymbols.prepare("The element Fe is present.").text)
         assertEquals("carbon oxygen 2", ReadingSymbols.prepare("CO2").text)
+        for (words in listOf("Take vitamin B12 daily.", "Two PCs and a PS5.", "He saw UFOs.")) assertEquals(words, ReadingSymbols.prepare(words).text)
+    }
+    @Test fun ordinaryWordsBeforeNumbersAreNotBibleBooks() {
+        for (words in listOf("The value is 3.5 today.", "I am 5:30 ready.", "Then he 4:12 left.", "a mark 3:16 here", "In Gen 3.5 it changed.")) {
+            assertFalse(words, ReadingSymbols.prepare(words).text.contains("verse"))
+        }
+        assertEquals("Isaiah 53 verse 5", ReadingSymbols.prepare("Isa. 53:5").text)
+        assertEquals("cats versus dogs", ReadingSymbols.prepare("cats vs. dogs").text)
     }
     @Test fun foreignProseIsNotExpandedIntoEnglishNames() {
         assertEquals("α ≤ 3", ReadingSymbols.prepare("α ≤ 3", english = false).text)

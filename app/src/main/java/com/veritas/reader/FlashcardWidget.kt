@@ -1,8 +1,7 @@
 package com.veritas.reader
 
 import android.content.Context
-import android.content.Intent
-import androidx.compose.ui.graphics.Color
+import androidx.compose.runtime.Composable
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.glance.GlanceId
@@ -14,33 +13,50 @@ import androidx.glance.appwidget.GlanceAppWidget
 import androidx.glance.appwidget.GlanceAppWidgetReceiver
 import androidx.glance.appwidget.SizeMode
 import androidx.glance.appwidget.action.ActionCallback
-import androidx.glance.appwidget.action.actionStartActivity
 import androidx.glance.appwidget.action.actionRunCallback
-import androidx.glance.appwidget.cornerRadius
-import androidx.glance.appwidget.provideContent
-import androidx.glance.appwidget.updateAll
-import androidx.glance.background
+import androidx.glance.appwidget.action.actionStartActivity
+import androidx.glance.appwidget.lazy.LazyColumn
+import androidx.glance.appwidget.lazy.items
 import androidx.glance.layout.Alignment
 import androidx.glance.layout.Box
 import androidx.glance.layout.Column
+import androidx.glance.layout.ColumnScope
 import androidx.glance.layout.Row
-import androidx.glance.layout.Spacer
+import androidx.glance.layout.fillMaxHeight
 import androidx.glance.layout.fillMaxSize
 import androidx.glance.layout.fillMaxWidth
-import androidx.glance.layout.height
 import androidx.glance.layout.padding
-import androidx.glance.layout.width
-import androidx.glance.text.FontWeight
-import androidx.glance.text.Text
-import androidx.glance.text.TextStyle
-import androidx.glance.unit.ColorProvider
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 
-data class FlashcardWidgetDeck(
-    val id: String,
-    val title: String,
-    val totalCount: Int,
-    val dueCount: Int
+private const val ALL_DECKS = "__ALL__"
+
+private data class FlashcardWidgetDeck(val id: String, val title: String, val totalCount: Int, val dueCount: Int)
+
+/** [deck] is null while the reader chooses one. */
+private data class CardsNow(
+    val decks: List<FlashcardWidgetDeck>, val deck: FlashcardWidgetDeck?, val card: FlashcardProgress?,
+    val place: Int, val count: Int, val showAnswer: Boolean
 )
+
+private fun cardsNow(context: Context, id: GlanceId): CardsNow {
+    val all = DocumentRepository(context).loadAllFlashcards()
+    val prefs = flashcardWidgetPreferences(context, id)
+    val stored = prefs.getString("selected_deck_id", "").orEmpty()
+    // Adopt a legacy deck name only when it identifies exactly one set.
+    val selected = if (stored.isBlank() || stored == ALL_DECKS || all.any { it.setId == stored }) stored
+        else all.filter { it.setName == stored }.map { it.setId }.distinct().singleOrNull().orEmpty()
+    if (selected != stored) prefs.edit().putString("selected_deck_id", selected).putBoolean("show_answer", false).commit()
+    fun deck(id: String, title: String, cards: List<FlashcardProgress>) = FlashcardWidgetDeck(id, title, cards.size, cards.count { it.isDue() })
+    val sets = all.groupBy { it.setId }.map { (set, cards) -> deck(set, cards.first().setName, cards) }.sortedByDescending { it.dueCount }
+    val decks = if (sets.size > 1) listOf(deck(ALL_DECKS, "", all)) + sets else sets
+    val cards = all.filter { selected == ALL_DECKS || it.setId == selected }.let { if (prefs.getBoolean("practice_mode", false)) it else it.filter { card -> card.isDue() } }
+    val at = if (cards.isEmpty()) 0 else Math.floorMod(prefs.getInt("card_index", 0), cards.size)
+    val card = cards.getOrNull(at)
+    val chosen = if (selected == ALL_DECKS) deck(ALL_DECKS, "", all) else sets.firstOrNull { it.id == selected }
+    return CardsNow(decks, chosen.takeIf { all.isNotEmpty() }, card, at + 1, cards.size,
+        prefs.getBoolean("show_answer", false) && prefs.getString("answer_card_id", "") == card?.id)
+}
 
 class FlashcardWidgetReceiver : GlanceAppWidgetReceiver() {
     override val glanceAppWidget: GlanceAppWidget = FlashcardWidget()
@@ -50,577 +66,128 @@ class FlashcardWidgetReceiver : GlanceAppWidgetReceiver() {
     }
 }
 
+/** Choose a deck, then turn and rate its cards without opening Vern. */
 class FlashcardWidget : GlanceAppWidget() {
     override val sizeMode: SizeMode = SizeMode.Exact
 
-    override suspend fun provideGlance(context: Context, id: GlanceId) {
-        val repository = DocumentRepository(context)
-        val allCards = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { repository.loadAllFlashcards() }
-        val prefs = flashcardWidgetPreferences(context, id)
-        val storedDeckId = prefs.getString("selected_deck_id", "").orEmpty()
-        // Adopt a legacy deck name only when it identifies exactly one set.
-        val selectedDeckId = when {
-            storedDeckId.isBlank() || storedDeckId == "__ALL__" || allCards.any { it.setId == storedDeckId } -> storedDeckId
-            else -> allCards.filter { it.setName == storedDeckId }.map { it.setId }.distinct().singleOrNull().orEmpty()
-        }
-        if (selectedDeckId != storedDeckId) prefs.edit().putString("selected_deck_id", selectedDeckId).putBoolean("show_answer", false).commit()
-
-        val decks = mutableListOf<FlashcardWidgetDeck>()
-        if (allCards.isNotEmpty()) {
-            val totalDue = allCards.count { it.isDue() }
-            decks.add(
-                FlashcardWidgetDeck(
-                    id = "__ALL__",
-                    title = "All Flashcards",
-                    totalCount = allCards.size,
-                    dueCount = totalDue
-                )
-            )
-            val grouped = allCards.groupBy { it.setId }
-            grouped.forEach { (setId, cards) ->
-                val name = cards.firstOrNull()?.setName?.ifBlank { "General Deck" } ?: "General Deck"
-                val due = cards.count { it.isDue() }
-                decks.add(
-                    FlashcardWidgetDeck(
-                        id = setId,
-                        title = name,
-                        totalCount = cards.size,
-                        dueCount = due
-                    )
-                )
+    override suspend fun provideGlance(context: Context, id: GlanceId) = showWidget(context, { cardsNow(context, id) }) { now, colors ->
+        val open = actionStartActivity(widgetActivityIntent(context, MainActivity.ACTION_SHOW_FLASHCARDS))
+        val small = widgetSize().height < 156.dp
+        WidgetPage(colors, open, padding = if (small) 10.dp else 14.dp) {
+            when {
+                now.decks.isEmpty() -> Message(widgetString(R.string.l10n_widget_1), widgetString(R.string.l10n_widget_2), colors)
+                now.deck == null -> Decks(now.decks, colors)
+                small -> SmallCard(now, colors)
+                else -> BigCard(now, now.deck, colors)
             }
         }
+    }
+}
 
-        val deckCards = if (selectedDeckId.isBlank()) {
-            emptyList()
-        } else if (selectedDeckId == "__ALL__") {
-            allCards
-        } else {
-            allCards.filter { it.setId == selectedDeckId }
-        }
+@Composable
+private fun FlashcardWidgetDeck.name(): String = if (id == ALL_DECKS) widgetString(R.string.ui_flashcards) else title.ifBlank { widgetString(R.string.ui_flashcards) }
 
-        val isReviewMode = selectedDeckId.isNotBlank() && deckCards.isNotEmpty()
+@Composable
+private fun Message(title: String, detail: String, colors: WidgetColors) =
+    Column(GlanceModifier.fillMaxSize(), Alignment.CenterVertically, Alignment.CenterHorizontally) {
+        WidgetText(title, colors.ink, 16.sp, book = true)
+        GapTall(4.dp)
+        WidgetText(detail, colors.quiet, 12.sp, lines = 2, align = androidx.glance.text.TextAlign.Center)
+    }
 
-        val dueCards = if (isReviewMode) {
-            deckCards.filter { it.isDue() }
-        } else emptyList()
-
-        val activeDeck = if (prefs.getBoolean("practice_mode", false)) deckCards else dueCards
-
-        val rawIndex = prefs.getInt("card_index", 0)
-        val currentIndex = if (activeDeck.isNotEmpty()) {
-            ((rawIndex % activeDeck.size) + activeDeck.size) % activeDeck.size
-        } else 0
-        val currentCard = activeDeck.getOrNull(currentIndex)
-        val showAnswer = prefs.getBoolean("show_answer", false) && prefs.getString("answer_card_id", "") == currentCard?.id
-
-        val selectedDeckTitle = if (selectedDeckId == "__ALL__") {
-            "All Decks"
-        } else {
-            decks.firstOrNull { it.id == selectedDeckId }?.title ?: "Flashcards"
-        }
-
-        provideContent {
-            val size = androidx.glance.LocalSize.current
-            val isCompact = size.height < 120.dp
-            val isWide = size.width >= 240.dp
-            val isTall = size.height >= 200.dp
-            val isMedium = size.height >= 140.dp
-
-            val cardFontSize = when {
-                isTall && isWide -> 18.sp
-                isTall || isWide -> 15.sp
-                isCompact -> 11.sp
-                else -> 13.sp
-            }
-            val cardMaxLines = when {
-                isTall -> 8
-                isMedium -> 5
-                isCompact -> 2
-                else -> 4
-            }
-            val buttonPaddingV = when {
-                isTall -> 12.dp
-                isCompact -> 6.dp
-                else -> 8.dp
-            }
-            val buttonFontSize = when {
-                isTall -> 14.sp
-                isWide -> 13.sp
-                else -> 11.sp
-            }
-
-            Column(
-                modifier = GlanceModifier
-                    .fillMaxSize()
-                    .cornerRadius(32.dp)
-                    .background(VeritasWidgetColors.widgetBackground)
-                    .padding(if (isCompact) 10.dp else 12.dp)
-            ) {
-                if (allCards.isEmpty()) {
-                    // Empty state when no cards exist
-                    Row(
-                        modifier = GlanceModifier.fillMaxWidth(),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Text(
-                            text = widgetString(R.string.l10n_widget_0),
-                            style = TextStyle(
-                                fontSize = if (isWide) 15.sp else 13.sp,
-                                fontWeight = FontWeight.Bold,
-                                color = VeritasWidgetColors.textPrimary
-                            ),
-                            modifier = GlanceModifier.defaultWeight()
-                        )
+@Composable
+private fun ColumnScope.Decks(decks: List<FlashcardWidgetDeck>, colors: WidgetColors) {
+    WidgetText(widgetString(R.string.ui_your_decks), colors.ink, 18.sp, GlanceModifier.padding(horizontal = 4.dp), book = true)
+    GapTall(8.dp)
+    LazyColumn(GlanceModifier.fillMaxWidth().defaultWeight()) {
+        items(decks, { it.id.hashCode().toLong() }) { deck ->
+            val choose = actionRunCallback<FlashcardSelectDeckCallback>(actionParametersOf(FlashcardSelectDeckCallback.DeckIdKey to deck.id))
+            Box(GlanceModifier.fillMaxWidth().padding(bottom = 6.dp)) {
+                Row(GlanceModifier.fillMaxWidth().face(colors.tile, 18.dp).clickable(choose).padding(horizontal = 14.dp, vertical = 9.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Column(GlanceModifier.defaultWeight()) {
+                        WidgetText(deck.name(), colors.ink, 14.sp, strong = true)
+                        WidgetText(widgetString(R.string.l10n_widget_dynamic_1, widgetValue(deck.totalCount), widgetValue(deck.dueCount)),
+                            if (deck.dueCount > 0) colors.accentInk else colors.quiet, 12.sp)
                     }
-                    Spacer(modifier = GlanceModifier.height(8.dp))
-                    Box(
-                        modifier = GlanceModifier
-                            .defaultWeight()
-                            .fillMaxWidth()
-                            .cornerRadius(18.dp)
-                            .background(VeritasWidgetColors.cardBackground)
-                            .padding(14.dp)
-                            .clickable(actionStartActivity(widgetActivityIntent(context, MainActivity.ACTION_SHOW_FLASHCARDS))),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                            Text(
-                                text = widgetString(R.string.l10n_widget_1),
-                                style = TextStyle(
-                                    fontSize = if (isWide) 15.sp else 13.sp,
-                                    fontWeight = FontWeight.Bold,
-                                    color = VeritasWidgetColors.textPrimary
-                                )
-                            )
-                            Spacer(modifier = GlanceModifier.height(4.dp))
-                            Text(
-                                text = widgetString(R.string.l10n_widget_2),
-                                style = TextStyle(
-                                    fontSize = if (isWide) 12.sp else 10.sp,
-                                    color = VeritasWidgetColors.textMuted
-                                )
-                            )
-                        }
-                    }
-                } else if (!isReviewMode) {
-                    // ── MODE 1: DECK SELECTION LIST ───────────────────────────
-                    Row(
-                        modifier = GlanceModifier.fillMaxWidth(),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Text(
-                            text = widgetString(R.string.l10n_widget_3),
-                            style = TextStyle(
-                                fontSize = if (isWide) 15.sp else 13.sp,
-                                fontWeight = FontWeight.Bold,
-                                color = VeritasWidgetColors.textPrimary
-                            ),
-                            maxLines = 1,
-                            modifier = GlanceModifier.defaultWeight()
-                        )
-                        Box(
-                            modifier = GlanceModifier
-                                .cornerRadius(12.dp)
-                                .background(VeritasWidgetColors.cardBackground)
-                                .padding(horizontal = 8.dp, vertical = 4.dp),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Text(
-                                text = widgetString(R.string.l10n_widget_dynamic_0, widgetValue(decks.size)),
-                                style = TextStyle(
-                                    fontSize = if (isWide) 12.sp else 10.sp,
-                                    fontWeight = FontWeight.Bold,
-                                    color = VeritasWidgetColors.primaryAccent
-                                )
-                            )
-                        }
-                    }
-
-                    Spacer(modifier = GlanceModifier.height(if (isCompact) 6.dp else 8.dp))
-
-                    val maxDecksToShow = when {
-                        isTall -> 5
-                        isMedium -> 3
-                        isCompact -> 2
-                        else -> 3
-                    }
-                    val visibleDecks = decks.take(maxDecksToShow)
-
-                    Column(
-                        modifier = GlanceModifier.fillMaxSize()
-                    ) {
-                        for (deck in visibleDecks) {
-                            val selectParams = actionParametersOf(
-                                FlashcardSelectDeckCallback.DeckIdKey to deck.id
-                            )
-                            Box(
-                                modifier = GlanceModifier
-                                    .fillMaxWidth()
-                                    .padding(vertical = 2.dp)
-                            ) {
-                                Row(
-                                    modifier = GlanceModifier
-                                        .fillMaxWidth()
-                                        .cornerRadius(12.dp)
-                                        .background(VeritasWidgetColors.cardBackground)
-                                        .clickable(actionRunCallback<FlashcardSelectDeckCallback>(selectParams))
-                                        .padding(horizontal = 10.dp, vertical = if (isCompact) 4.dp else 6.dp),
-                                    verticalAlignment = Alignment.CenterVertically
-                                ) {
-                                    Column(
-                                        modifier = GlanceModifier.defaultWeight()
-                                    ) {
-                                        Text(
-                                            text = deck.title,
-                                            style = TextStyle(
-                                                fontSize = if (isWide) 13.sp else 11.sp,
-                                                fontWeight = FontWeight.Bold,
-                                                color = VeritasWidgetColors.textPrimary
-                                            ),
-                                            maxLines = 1
-                                        )
-                                        Spacer(modifier = GlanceModifier.height(1.dp))
-                                        Text(
-                                            text = widgetString(R.string.l10n_widget_dynamic_1, widgetValue(deck.totalCount), widgetValue(deck.dueCount)),
-                                            style = TextStyle(
-                                                fontSize = if (isWide) 10.sp else 9.sp,
-                                                color = if (deck.dueCount > 0) VeritasWidgetColors.streakAccent else VeritasWidgetColors.textMuted
-                                            )
-                                        )
-                                    }
-
-                                    Box(
-                                        modifier = GlanceModifier
-                                            .cornerRadius(8.dp)
-                                            .background(VeritasWidgetColors.playButtonAccent)
-                                            .clickable(actionRunCallback<FlashcardSelectDeckCallback>(selectParams))
-                                            .padding(horizontal = 8.dp, vertical = 4.dp),
-                                        contentAlignment = Alignment.Center
-                                    ) {
-                                        Text(
-                                            text = widgetString(R.string.l10n_widget_4),
-                                            style = TextStyle(
-                                                fontSize = 10.sp,
-                                                fontWeight = FontWeight.Bold,
-                                                color = VeritasWidgetColors.playIconColor
-                                            )
-                                        )
-                                    }
-                                }
-                            }
-                        }
-
-                        if (decks.size > maxDecksToShow) {
-                            Spacer(modifier = GlanceModifier.height(2.dp))
-                            Box(
-                                modifier = GlanceModifier
-                                    .fillMaxWidth()
-                                    .cornerRadius(8.dp)
-                                    .background(VeritasWidgetColors.cardElevated)
-                                    .clickable(actionStartActivity(widgetActivityIntent(context, MainActivity.ACTION_SHOW_FLASHCARDS)))
-                                    .padding(vertical = 4.dp),
-                                contentAlignment = Alignment.Center
-                            ) {
-                                Text(
-                                    text = widgetString(R.string.l10n_widget_dynamic_2, widgetValue(decks.size - maxDecksToShow)),
-                                    style = TextStyle(
-                                        fontSize = 10.sp,
-                                        fontWeight = FontWeight.Medium,
-                                        color = VeritasWidgetColors.textMuted
-                                    )
-                                )
-                            }
-                        }
-                    }
-                } else {
-                    // ── MODE 2: IN-WIDGET CARD REVIEW ─────────────────────────
-                    Row(
-                        modifier = GlanceModifier.fillMaxWidth(),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        // Switch Set Button
-                        Box(
-                            modifier = GlanceModifier
-                                .cornerRadius(10.dp)
-                                .background(VeritasWidgetColors.cardElevated)
-                                .clickable(actionRunCallback<FlashcardClearDeckCallback>())
-                                .padding(horizontal = 8.dp, vertical = 4.dp),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Text(
-                                text = widgetString(R.string.l10n_widget_5),
-                                style = TextStyle(
-                                    fontSize = 11.sp,
-                                    fontWeight = FontWeight.Bold,
-                                    color = VeritasWidgetColors.primaryAccent
-                                )
-                            )
-                        }
-
-                        Spacer(modifier = GlanceModifier.width(6.dp))
-
-                        Text(
-                            text = selectedDeckTitle,
-                            style = TextStyle(
-                                fontSize = if (isWide) 14.sp else 12.sp,
-                                fontWeight = FontWeight.Bold,
-                                color = VeritasWidgetColors.textPrimary
-                            ),
-                            maxLines = 1,
-                            modifier = GlanceModifier.defaultWeight()
-                        )
-
-                        if (activeDeck.isNotEmpty()) {
-                            Box(
-                                modifier = GlanceModifier
-                                    .cornerRadius(12.dp)
-                                    .background(VeritasWidgetColors.cardBackground)
-                                    .padding(horizontal = 8.dp, vertical = 4.dp),
-                                contentAlignment = Alignment.Center
-                            ) {
-                                Text(
-                                    text = if (activeDeck.isEmpty()) widgetString(R.string.l10n_widget_6) else "${currentIndex + 1}/${activeDeck.size}${if (dueCards.isNotEmpty()) " due" else " · practice"}",
-                                    style = TextStyle(
-                                        fontSize = if (isWide) 12.sp else 10.sp,
-                                        fontWeight = FontWeight.Bold,
-                                        color = if (dueCards.isNotEmpty()) VeritasWidgetColors.streakAccent else VeritasWidgetColors.successAccent
-                                    )
-                                )
-                            }
-                        }
-                    }
-
-                    Spacer(modifier = GlanceModifier.height(if (isCompact) 6.dp else 8.dp))
-
-                    if (currentCard == null) {
-                        Box(
-                            modifier = GlanceModifier
-                                .defaultWeight()
-                                .fillMaxWidth()
-                                .cornerRadius(18.dp)
-                                .background(VeritasWidgetColors.cardBackground)
-                                .padding(14.dp)
-                                .clickable(actionRunCallback<FlashcardPracticeCallback>()),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Text(
-                                text = widgetString(R.string.l10n_widget_7),
-                                style = TextStyle(
-                                    fontSize = 12.sp,
-                                    color = VeritasWidgetColors.textPrimary
-                                )
-                            )
-                        }
-                    } else {
-                        // Flashcard container (tap card to flip)
-                        Box(
-                            modifier = GlanceModifier
-                                .fillMaxWidth()
-                                .defaultWeight()
-                                .cornerRadius(18.dp)
-                                .background(VeritasWidgetColors.cardBackground)
-                                .padding(if (isCompact) 10.dp else 12.dp)
-                                .clickable(actionRunCallback<FlashcardFlipCallback>(actionParametersOf(FlashcardRateCallback.CardIdKey to currentCard.id))),
-                            contentAlignment = Alignment.TopStart
-                        ) {
-                            Column(modifier = GlanceModifier.fillMaxSize()) {
-                                Row(
-                                    modifier = GlanceModifier.fillMaxWidth(),
-                                    verticalAlignment = Alignment.CenterVertically
-                                ) {
-                                    Box(
-                                        modifier = GlanceModifier
-                                            .cornerRadius(6.dp)
-                                            .background(
-                                                if (showAnswer) VeritasWidgetColors.successAccent else VeritasWidgetColors.primaryAccent
-                                            )
-                                            .padding(horizontal = 7.dp, vertical = 2.dp)
-                                    ) {
-                                        Text(
-                                            text = if (showAnswer) widgetString(R.string.l10n_widget_8) else widgetString(R.string.l10n_widget_9),
-                                            style = TextStyle(
-                                                fontSize = 9.sp,
-                                                fontWeight = FontWeight.Bold,
-                                                color = ColorProvider(Color.White)
-                                            )
-                                        )
-                                    }
-                                    Spacer(modifier = GlanceModifier.defaultWeight())
-                                    Text(
-                                        text = if (showAnswer) widgetString(R.string.l10n_widget_10) else widgetString(R.string.ui_tap_card_to_flip),
-                                        style = TextStyle(
-                                            fontSize = 10.sp,
-                                            color = VeritasWidgetColors.textMuted
-                                        )
-                                    )
-                                }
-
-                                Spacer(modifier = GlanceModifier.height(6.dp))
-
-                                Box(
-                                    modifier = GlanceModifier
-                                        .fillMaxWidth()
-                                        .defaultWeight(),
-                                    contentAlignment = Alignment.Center
-                                ) {
-                                    Text(
-                                        text = if (showAnswer) currentCard.back else currentCard.front,
-                                        style = TextStyle(
-                                            fontSize = cardFontSize,
-                                            fontWeight = FontWeight.Medium,
-                                            color = VeritasWidgetColors.textPrimary
-                                        ),
-                                        maxLines = cardMaxLines
-                                    )
-                                }
-                            }
-                        }
-
-                        Spacer(modifier = GlanceModifier.height(8.dp))
-
-                        // Controls Row
-                        Row(
-                            modifier = GlanceModifier.fillMaxWidth(),
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            if (!showAnswer) {
-                                // Question controls: Prev, Flip, Next
-                                Box(
-                                    modifier = GlanceModifier
-                                        .cornerRadius(16.dp)
-                                        .background(VeritasWidgetColors.cardElevated)
-                                        .clickable(actionRunCallback<FlashcardPrevCallback>())
-                                        .padding(horizontal = 12.dp, vertical = buttonPaddingV),
-                                    contentAlignment = Alignment.Center
-                                ) {
-                                    Text(
-                                        text = widgetString(R.string.l10n_widget_11),
-                                        style = TextStyle(
-                                            fontSize = buttonFontSize,
-                                            fontWeight = FontWeight.Bold,
-                                            color = VeritasWidgetColors.textPrimary
-                                        )
-                                    )
-                                }
-
-                                Spacer(modifier = GlanceModifier.width(8.dp))
-
-                                Box(
-                                    modifier = GlanceModifier
-                                        .defaultWeight()
-                                        .cornerRadius(16.dp)
-                                        .background(VeritasWidgetColors.playButtonAccent)
-                                        .clickable(actionRunCallback<FlashcardFlipCallback>(actionParametersOf(FlashcardRateCallback.CardIdKey to currentCard.id)))
-                                        .padding(vertical = buttonPaddingV),
-                                    contentAlignment = Alignment.Center
-                                ) {
-                                    Text(
-                                        text = widgetString(R.string.l10n_widget_12),
-                                        style = TextStyle(
-                                            fontSize = buttonFontSize,
-                                            fontWeight = FontWeight.Bold,
-                                            color = VeritasWidgetColors.playIconColor
-                                        )
-                                    )
-                                }
-
-                                Spacer(modifier = GlanceModifier.width(8.dp))
-
-                                Box(
-                                    modifier = GlanceModifier
-                                        .cornerRadius(16.dp)
-                                        .background(VeritasWidgetColors.cardElevated)
-                                        .clickable(actionRunCallback<FlashcardNextCallback>())
-                                        .padding(horizontal = 14.dp, vertical = buttonPaddingV),
-                                    contentAlignment = Alignment.Center
-                                ) {
-                                    Text(
-                                        text = widgetString(R.string.l10n_widget_13),
-                                        style = TextStyle(
-                                            fontSize = buttonFontSize,
-                                            fontWeight = FontWeight.Bold,
-                                            color = VeritasWidgetColors.textPrimary
-                                        )
-                                    )
-                                }
-                            } else {
-                                // Answer controls: Again, Good, Skip
-                                val againParams = actionParametersOf(
-                                    FlashcardRateCallback.RatingKey to "again",
-                                    FlashcardRateCallback.CardIdKey to currentCard.id
-                                )
-                                val goodParams = actionParametersOf(
-                                    FlashcardRateCallback.RatingKey to "good",
-                                    FlashcardRateCallback.CardIdKey to currentCard.id
-                                )
-
-                                Box(
-                                    modifier = GlanceModifier
-                                        .defaultWeight()
-                                        .cornerRadius(16.dp)
-                                        .background(VeritasWidgetColors.cardElevated)
-                                        .clickable(actionRunCallback<FlashcardRateCallback>(againParams))
-                                        .padding(vertical = buttonPaddingV),
-                                    contentAlignment = Alignment.Center
-                                ) {
-                                    Text(
-                                        text = widgetString(R.string.ui_again),
-                                        style = TextStyle(
-                                            fontSize = buttonFontSize,
-                                            fontWeight = FontWeight.Bold,
-                                            color = VeritasWidgetColors.streakAccent
-                                        )
-                                    )
-                                }
-
-                                Spacer(modifier = GlanceModifier.width(8.dp))
-
-                                Box(
-                                    modifier = GlanceModifier
-                                        .defaultWeight()
-                                        .cornerRadius(16.dp)
-                                        .background(VeritasWidgetColors.playButtonAccent)
-                                        .clickable(actionRunCallback<FlashcardRateCallback>(goodParams))
-                                        .padding(vertical = buttonPaddingV),
-                                    contentAlignment = Alignment.Center
-                                ) {
-                                    Text(
-                                        text = widgetString(R.string.l10n_widget_14),
-                                        style = TextStyle(
-                                            fontSize = buttonFontSize,
-                                            fontWeight = FontWeight.Bold,
-                                            color = VeritasWidgetColors.playIconColor
-                                        )
-                                    )
-                                }
-
-                                Spacer(modifier = GlanceModifier.width(8.dp))
-
-                                Box(
-                                    modifier = GlanceModifier
-                                        .cornerRadius(16.dp)
-                                        .background(VeritasWidgetColors.cardElevated)
-                                        .clickable(actionRunCallback<FlashcardNextCallback>())
-                                        .padding(horizontal = 12.dp, vertical = buttonPaddingV),
-                                    contentAlignment = Alignment.Center
-                                ) {
-                                    Text(
-                                        text = widgetString(R.string.l10n_widget_15),
-                                        style = TextStyle(
-                                            fontSize = buttonFontSize,
-                                            fontWeight = FontWeight.Bold,
-                                            color = VeritasWidgetColors.textMuted
-                                        )
-                                    )
-                                }
-                            }
-                        }
-                    }
+                    WidgetIcon(R.drawable.ic_m3_chevron_right, null, colors.quiet, 20.dp)
                 }
             }
         }
     }
+}
+
+@Composable
+private fun CardFace(now: CardsNow, colors: WidgetColors, modifier: GlanceModifier, label: Boolean, lines: Int) {
+    val card = now.card
+    val turn = if (card == null) actionRunCallback<FlashcardPracticeCallback>()
+        else actionRunCallback<FlashcardFlipCallback>(actionParametersOf(FlashcardRateCallback.CardIdKey to card.id))
+    Column(modifier.face(if (now.showAnswer) colors.soft else colors.tile, 20.dp).clickable(turn).padding(horizontal = 14.dp, vertical = 10.dp),
+        Alignment.CenterVertically, Alignment.CenterHorizontally) {
+        if (card == null) WidgetText(widgetString(R.string.l10n_widget_7), colors.ink, 14.sp, lines = 3, align = androidx.glance.text.TextAlign.Center)
+        else {
+            if (label) {
+                WidgetText(widgetString(if (now.showAnswer) R.string.ui_answer else R.string.ui_question), colors.accentInk, 11.sp, strong = true)
+                GapTall(4.dp)
+            }
+            val text = if (now.showAnswer) card.back else card.front
+            WidgetText(text, colors.ink, if (text.length > 90 || !label) 14.sp else 17.sp, book = true, lines = lines, align = androidx.glance.text.TextAlign.Center)
+        }
+    }
+}
+
+private fun rate(card: FlashcardProgress, rating: String) = actionRunCallback<FlashcardRateCallback>(
+    actionParametersOf(FlashcardRateCallback.RatingKey to rating, FlashcardRateCallback.CardIdKey to card.id))
+
+@Composable
+private fun SmallCard(now: CardsNow, colors: WidgetColors) = Row(GlanceModifier.fillMaxSize(), verticalAlignment = Alignment.CenterVertically) {
+    CardFace(now, colors, GlanceModifier.defaultWeight().fillMaxHeight(), label = false, lines = 4)
+    GapWide(8.dp)
+    Column(GlanceModifier.fillMaxHeight(), Alignment.CenterVertically) {
+        if (now.card != null && now.showAnswer) {
+            WidgetKey(colors, R.drawable.ic_widget_again, widgetString(R.string.ui_again), rate(now.card, "again"), size = 40.dp)
+            GapTall(6.dp)
+            WidgetKey(colors, R.drawable.ic_widget_check, widgetString(R.string.ui_good), rate(now.card, "good"), main = true, size = 40.dp)
+        } else {
+            WidgetKey(colors, R.drawable.ic_widget_checklist, widgetString(R.string.ui_your_decks), actionRunCallback<FlashcardClearDeckCallback>(), size = 40.dp)
+            if (now.count > 1) {
+                GapTall(6.dp)
+                WidgetKey(colors, R.drawable.ic_m3_chevron_right, widgetString(R.string.ui_next), actionRunCallback<FlashcardNextCallback>(), size = 40.dp)
+            }
+        }
+    }
+}
+
+@Composable
+private fun ColumnScope.BigCard(now: CardsNow, deck: FlashcardWidgetDeck, colors: WidgetColors) {
+    val size = widgetSize()
+    Row(GlanceModifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+        WidgetKey(colors, R.drawable.ic_m3_chevron_left, widgetString(R.string.ui_your_decks), actionRunCallback<FlashcardClearDeckCallback>(), size = 36.dp)
+        GapWide(10.dp)
+        WidgetText(deck.name(), colors.ink, 15.sp, GlanceModifier.defaultWeight(), book = true)
+        if (now.count > 0) { GapWide(8.dp); WidgetText("${widgetValue(now.place)}/${widgetValue(now.count)}", colors.quiet, 12.sp) }
+    }
+    GapTall(8.dp)
+    CardFace(now, colors, GlanceModifier.fillMaxWidth().defaultWeight(), label = size.height >= 200.dp, lines = ((size.height.value - 140f) / 22f).toInt().coerceIn(2, 9))
+    if (now.card != null) {
+        GapTall(8.dp)
+        Row(GlanceModifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            if (now.showAnswer) {
+                WidgetButton(colors, widgetString(R.string.ui_again), rate(now.card, "again"), GlanceModifier.defaultWeight(), main = false)
+                GapWide(8.dp)
+                WidgetButton(colors, widgetString(R.string.ui_good), rate(now.card, "good"), GlanceModifier.defaultWeight())
+            } else {
+                if (now.count > 1) { WidgetKey(colors, R.drawable.ic_m3_chevron_left, widgetString(R.string.ui_previous), actionRunCallback<FlashcardPrevCallback>(), size = 40.dp); GapWide(8.dp) }
+                WidgetButton(colors, widgetString(R.string.ui_show_answer), actionRunCallback<FlashcardFlipCallback>(actionParametersOf(FlashcardRateCallback.CardIdKey to now.card.id)), GlanceModifier.defaultWeight())
+                if (now.count > 1) { GapWide(8.dp); WidgetKey(colors, R.drawable.ic_m3_chevron_right, widgetString(R.string.ui_next), actionRunCallback<FlashcardNextCallback>(), size = 40.dp) }
+            }
+        }
+    }
+}
+
+/** A running session reads the choice again at once; a finished one is started. */
+private suspend fun showCards(context: Context, id: GlanceId) {
+    WidgetData.changed()
+    FlashcardWidget().update(context, id)
 }
 
 class FlashcardSelectDeckCallback : ActionCallback {
@@ -633,8 +200,7 @@ class FlashcardSelectDeckCallback : ActionCallback {
             .putBoolean("practice_mode", false)
             .putBoolean("show_answer", false)
             .commit()
-        FlashcardWidget().update(context, glanceId)
-
+        showCards(context, glanceId)
     }
 
     companion object {
@@ -649,37 +215,34 @@ class FlashcardClearDeckCallback : ActionCallback {
             .putString("selected_deck_id", "")
             .putBoolean("show_answer", false)
             .commit()
-        FlashcardWidget().update(context, glanceId)
-
+        showCards(context, glanceId)
     }
 }
 
 class FlashcardPrevCallback : ActionCallback {
     override suspend fun onAction(context: Context, glanceId: GlanceId, parameters: ActionParameters) {
         val prefs = flashcardWidgetPreferences(context, glanceId)
-        val count = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { flashcardWidgetDeck(DocumentRepository(context), prefs).size }
+        val count = withContext(Dispatchers.IO) { flashcardWidgetDeck(DocumentRepository(context), prefs).size }
         val currentIdx = prefs.getInt("card_index", 0)
         prefs.edit()
             .putInt("card_index", if (count > 0) Math.floorMod(currentIdx - 1, count) else 0)
             .putBoolean("show_answer", false)
             .commit()
-        FlashcardWidget().update(context, glanceId)
-
+        showCards(context, glanceId)
     }
 }
 
 class FlashcardFlipCallback : ActionCallback {
     override suspend fun onAction(context: Context, glanceId: GlanceId, parameters: ActionParameters) {
         val prefs = flashcardWidgetPreferences(context, glanceId)
-        val card = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+        val card = withContext(Dispatchers.IO) {
             val deck = flashcardWidgetDeck(DocumentRepository(context), prefs)
             deck.getOrNull(if (deck.isEmpty()) 0 else Math.floorMod(prefs.getInt("card_index", 0), deck.size))
         } ?: return
         if (parameters[FlashcardRateCallback.CardIdKey]?.let { it != card.id } == true) return
         val current = prefs.getBoolean("show_answer", false) && prefs.getString("answer_card_id", "") == card.id
         prefs.edit().putBoolean("show_answer", !current).putString("answer_card_id", card.id).commit()
-        FlashcardWidget().update(context, glanceId)
-
+        showCards(context, glanceId)
     }
 }
 
@@ -691,8 +254,7 @@ class FlashcardNextCallback : ActionCallback {
             .putInt("card_index", currentIdx + 1)
             .putBoolean("show_answer", false)
             .commit()
-        FlashcardWidget().update(context, glanceId)
-
+        showCards(context, glanceId)
     }
 }
 
@@ -702,7 +264,7 @@ class FlashcardRateCallback : ActionCallback {
         val cardId = parameters[CardIdKey] ?: return
         if (rating !in setOf("again", "good")) return
         val prefs = flashcardWidgetPreferences(context, glanceId)
-        kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+        withContext(Dispatchers.IO) {
             synchronized(DocumentRepository.LIBRARY_WRITE_LOCK) {
                 if (!prefs.getBoolean("show_answer", false) || prefs.getString("answer_card_id", "") != cardId) return@synchronized
                 DocumentRepository(context).mutateStudyFlashcards { cards ->
@@ -714,9 +276,7 @@ class FlashcardRateCallback : ActionCallback {
                     .putBoolean("show_answer", false).putString("answer_card_id", "").commit()
             }
         }
-        FlashcardWidget().update(context, glanceId)
-
-        runCatching { StudyDashboardWidget().updateAll(context) }
+        showCards(context, glanceId)
     }
 
     companion object {
@@ -725,21 +285,9 @@ class FlashcardRateCallback : ActionCallback {
     }
 }
 
-class FlashcardOpenStudyHubCallback : ActionCallback {
-    override suspend fun onAction(context: Context, glanceId: GlanceId, parameters: ActionParameters) {
-        val intent = Intent(context, MainActivity::class.java).apply {
-            action = Intent.ACTION_MAIN
-            addCategory(Intent.CATEGORY_LAUNCHER)
-            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP)
-            putExtra(MainActivity.EXTRA_WIDGET_ACTION, MainActivity.ACTION_SHOW_FLASHCARDS)
-        }
-        context.startActivity(intent)
-    }
-}
-
 class FlashcardPracticeCallback : ActionCallback {
     override suspend fun onAction(context: Context, glanceId: GlanceId, parameters: ActionParameters) {
         flashcardWidgetPreferences(context, glanceId).edit().putBoolean("practice_mode", true).putInt("card_index", 0).putBoolean("show_answer", false).commit()
-        FlashcardWidget().update(context, glanceId)
+        showCards(context, glanceId)
     }
 }

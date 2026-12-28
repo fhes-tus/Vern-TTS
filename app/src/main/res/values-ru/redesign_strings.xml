@@ -9,12 +9,14 @@
     <string name="bk_old">"Последняя копия устарела"</string>
     <string name="bk_failed">"Последняя копия не удалась"</string>
     <string name="bk_weekly">"Каждую неделю автоматически"</string>
-    <string name="bk_weekly_detail">"Хранит последние 4 на телефоне"</string>
+    <string name="bk_weekly_detail">"Хранит последние 4 на телефоне, без исходных файлов"</string>
     <string name="bk_earlier">"Прежние копии"</string>
     <string name="bk_moving">"Сохранить или восстановить"</string>
-    <string name="bk_save_detail">"Создать файл копии"</string>
+    <string name="bk_save_file">"Сохранить всё в файл"</string>
+    <string name="bk_save_detail">"Книги, исходные файлы, заметки, карточки, прогресс и настройки"</string>
     <string name="bk_bring">"Восстановить"</string>
-    <string name="bk_bring_detail">"Импортировать файл копии"</string>
+    <string name="bk_restore_file">"Восстановить файл копии"</string>
+    <string name="bk_bring_detail">"С этого телефона или из Vern на ПК"</string>
     <string name="bk_moving_note">"Если удалить Vern, копии выше пропадут. Сохранённая отдельно копия останется."</string>
     <string name="bk_two">"Синхронизировать два устройства"</string>
     <string name="bk_folder_detail">"Папка, доступная обоим устройствам"</string>

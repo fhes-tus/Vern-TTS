@@ -17,8 +17,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Warning
-import androidx.compose.material.icons.outlined.FileDownload
-import androidx.compose.material.icons.outlined.Restore
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
@@ -35,10 +33,10 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.work.WorkInfo
@@ -195,8 +193,8 @@ internal fun SyncAndBackupCenterDialog(
 
         SettingsSection(menuString(R.string.bk_moving), menuString(R.string.bk_moving_note)) {
             Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min), Arrangement.spacedBy(12.dp)) {
-                MoveTile(Icons.Outlined.FileDownload, R.string.auto_backup_save_copy, R.string.bk_save_detail, !inProgress, "backup-save") { sheet = BackupSheet.SAVE }
-                MoveTile(Icons.Outlined.Restore, R.string.bk_bring, R.string.bk_bring_detail, !inProgress, "backup-restore", onImportSyncPack)
+                MoveTile(R.drawable.ic_cloud_upload, R.string.bk_save_file, R.string.bk_save_detail, !inProgress, "backup-save") { sheet = BackupSheet.SAVE }
+                MoveTile(R.drawable.ic_cloud_download, R.string.bk_restore_file, R.string.bk_bring_detail, !inProgress, "backup-restore", onImportSyncPack)
             }
         }
 
@@ -267,10 +265,10 @@ private fun BackupPanel(health: BackupHealth, latest: String?, problem: String, 
 }
 
 @Composable
-private fun androidx.compose.foundation.layout.RowScope.MoveTile(icon: ImageVector, title: Int, detail: Int, enabled: Boolean, tag: String, onClick: () -> Unit) {
+private fun androidx.compose.foundation.layout.RowScope.MoveTile(icon: Int, title: Int, detail: Int, enabled: Boolean, tag: String, onClick: () -> Unit) {
     Card(onClick = onClick, modifier = Modifier.weight(1f).fillMaxHeight().testTag(tag), enabled = enabled, shape = VeritasPackStyle.compactShape()) {
         Column(Modifier.fillMaxWidth().padding(16.dp), Arrangement.spacedBy(4.dp)) {
-            Icon(icon, null, Modifier.padding(bottom = 4.dp).size(26.dp), tint = VernMaterial.ink())
+            Icon(painterResource(icon), null, Modifier.padding(bottom = 4.dp).size(26.dp), tint = VernMaterial.ink())
             Text(menuString(title), style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.SemiBold)
             Text(menuString(detail), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
@@ -286,7 +284,7 @@ private fun SaveCopySheet(books: Int, notes: Int, fullBytes: Long, onSave: (Bool
             Button({ onSave(everything) }, Modifier.weight(1f).heightIn(min = 52.dp)) { Text(menuString(R.string.bk_save_phone)) }
         }
     }) {
-        SheetHeader(menuString(R.string.auto_backup_save_copy))
+        SheetHeader(menuString(R.string.bk_save_file))
         SheetGroup {
             ChoiceItem(menuString(R.string.bk_all), listOfNotNull(menuString(R.string.bk_all_detail),
                 fullBytes.takeIf { it > 0 }?.let(::formatVeritasBytes)).joinToString(" · "), everything, Modifier.testTag("backup-everything")) { everything = true }

@@ -9,12 +9,14 @@
     <string name="bk_old">"Deine letzte Sicherung ist alt"</string>
     <string name="bk_failed">"Die letzte Sicherung hat nicht geklappt"</string>
     <string name="bk_weekly">"Jede Woche automatisch"</string>
-    <string name="bk_weekly_detail">"Behält die letzten 4 auf diesem Handy"</string>
+    <string name="bk_weekly_detail">"Behält die letzten 4 auf diesem Handy, ohne die Originaldateien"</string>
     <string name="bk_earlier">"Frühere Sicherungen"</string>
     <string name="bk_moving">"Speichern oder wiederherstellen"</string>
-    <string name="bk_save_detail">"Sicherungsdatei erstellen"</string>
+    <string name="bk_save_file">"Alles in einer Datei sichern"</string>
+    <string name="bk_save_detail">"Bücher, Originaldateien, Notizen, Karten, Fortschritt und Einstellungen"</string>
     <string name="bk_bring">"Wiederherstellen"</string>
-    <string name="bk_bring_detail">"Sicherungsdatei importieren"</string>
+    <string name="bk_restore_file">"Sicherungsdatei wiederherstellen"</string>
+    <string name="bk_bring_detail">"Von diesem Handy oder von Vern am PC"</string>
     <string name="bk_moving_note">"Entfernst du Vern, gehen die Sicherungen oben verloren. Eine gespeicherte Kopie bleibt."</string>
     <string name="bk_two">"Zwei Geräte synchronisieren"</string>
     <string name="bk_folder_detail">"Ein Ordner, den beide Geräte öffnen können"</string>

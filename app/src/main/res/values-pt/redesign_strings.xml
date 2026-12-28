@@ -9,12 +9,14 @@
     <string name="bk_old">"Seu último backup é antigo"</string>
     <string name="bk_failed">"O último backup não funcionou"</string>
     <string name="bk_weekly">"Toda semana, sozinho"</string>
-    <string name="bk_weekly_detail">"Guarda os últimos 4 neste celular"</string>
+    <string name="bk_weekly_detail">"Guarda os últimos 4 neste celular, sem os arquivos originais"</string>
     <string name="bk_earlier">"Backups anteriores"</string>
     <string name="bk_moving">"Salvar ou restaurar"</string>
-    <string name="bk_save_detail">"Criar um arquivo de backup"</string>
+    <string name="bk_save_file">"Salvar tudo em um arquivo"</string>
+    <string name="bk_save_detail">"Livros, arquivos originais, notas, cartões, progresso e ajustes"</string>
     <string name="bk_bring">"Restaurar"</string>
-    <string name="bk_bring_detail">"Importar um arquivo de backup"</string>
+    <string name="bk_restore_file">"Restaurar um arquivo de backup"</string>
+    <string name="bk_bring_detail">"Deste celular ou do Vern no PC"</string>
     <string name="bk_moving_note">"Se você remover o Vern, os backups acima somem. Uma cópia salva fica."</string>
     <string name="bk_two">"Sincronizar dois aparelhos"</string>
     <string name="bk_folder_detail">"Uma pasta que os dois aparelhos abrem"</string>

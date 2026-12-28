@@ -5,9 +5,15 @@ import android.graphics.Bitmap
 import android.net.Uri
 import android.webkit.CookieManager
 import android.webkit.DownloadListener
+import android.webkit.JsPromptResult
+import android.webkit.JsResult
+import android.webkit.PermissionRequest
+import android.webkit.RenderProcessGoneDetail
 import android.webkit.WebChromeClient
 import android.webkit.WebResourceRequest
+import android.webkit.WebResourceResponse
 import android.webkit.WebSettings
+import android.webkit.WebStorage
 import android.webkit.WebView
 import android.webkit.WebViewClient
 import androidx.activity.compose.BackHandler
@@ -63,6 +69,31 @@ import com.veritas.reader.ui.kit.Surface
  * Open Library, ManyBooks, Ocean of PDF, etc.) with automatic download interception
  * and enterprise-grade privacy and security shielding.
  */
+private val bookSiteHosts = listOf(
+    listOf("oceanofpdf.com"), listOf("gutenberg.org"), listOf("standardebooks.org"),
+    listOf("openlibrary.org", "archive.org"), listOf("manybooks.net")
+)
+
+private fun isUnder(host: String?, own: String) = host != null && (host == own || host.endsWith(".$own"))
+
+/** The page itself may only be on the site that was opened. A link, an advert or a redirect to anywhere else is refused. */
+internal fun bookSiteAllows(startUrl: String, target: String): Boolean {
+    val start = runCatching { java.net.URI(startUrl).host?.lowercase(java.util.Locale.ROOT) }.getOrNull() ?: return false
+    // Browsers accept addresses that java.net.URI does not, such as an unescaped space in the query.
+    val address = runCatching { java.net.URI(target.substringBefore('?').substringBefore('#').replace(" ", "%20")) }.getOrNull() ?: return false
+    if (address.scheme?.lowercase(java.util.Locale.ROOT) != "https" || address.rawUserInfo != null || address.port != -1) return false
+    val host = address.host?.lowercase(java.util.Locale.ROOT) ?: return false
+    val own = bookSiteHosts.firstOrNull { hosts -> hosts.any { isUnder(start, it) } } ?: listOf(start)
+    return own.any { isUnder(host, it) }
+}
+
+/** Text is the only book without a signature, so a page, a program or an archive must not pass as one. */
+internal fun looksLikePlainText(start: ByteArray): Boolean {
+    val head = String(start, 0, minOf(start.size, 2048), Charsets.ISO_8859_1).lowercase(java.util.Locale.ROOT)
+    if (listOf("<!doctype html", "<html", "<script").any { it in head } || head.startsWith("mz")) return false
+    return start.isNotEmpty() && start.none { it in 0..31 && it.toInt() !in setOf(9, 10, 12, 13, 26) }
+}
+
 private data class BookDownloadRequest(val url: String, val userAgent: String?, val disposition: String?, val mimeType: String?)
 
 @SuppressLint("SetJavaScriptEnabled")
@@ -88,7 +119,7 @@ fun BookCatalogBrowserDialog(
                 initialUrl.contains("openlibrary.org", ignoreCase = true) ->
                     "https://openlibrary.org/search?q=$encoded"
                 initialUrl.contains("manybooks.net", ignoreCase = true) ->
-                    "https://manybooks.net/search-books?search=$encoded"
+                    "https://manybooks.net/search-book?search=$encoded"
                 initialUrl.contains("oceanofpdf.com", ignoreCase = true) ->
                     "https://oceanofpdf.com/?s=$encoded"
                 else -> {
@@ -163,6 +194,9 @@ fun BookCatalogBrowserDialog(
                     java.util.zip.ZipFile(target).use { archive ->
                         require(archive.getEntry("META-INF/container.xml") != null) { "The website did not return an EPUB book." }
                     }
+                } else {
+                    val start = target.inputStream().use { input -> ByteArray(65_536).let { it.copyOf(input.read(it).coerceAtLeast(0)) } }
+                    require(looksLikePlainText(start)) { "The website did not return a text book." }
                 }
                 val title = filename?.substringBeforeLast('.')?.let(::sanitizeBookTitle)?.takeIf { it.isNotBlank() } ?: titleAtRequest
                 val importFile = File(directory, target.nameWithoutExtension + extension)
@@ -338,8 +372,10 @@ fun BookCatalogBrowserDialog(
                                     useWideViewPort = true
                                     loadWithOverviewMode = true
                                     safeBrowsingEnabled = true
+                                    setGeolocationEnabled(false)
                                     mixedContentMode = WebSettings.MIXED_CONTENT_NEVER_ALLOW
-                                    userAgentString = "Mozilla/5.0 (Linux; Android 14; Mobile) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/128.0.0.0 Mobile Safari/537.36"
+                                    // The real browser version, without the marks of an app: a made-up one fails the sites' own checks.
+                                    userAgentString = userAgentString.replace("; wv)", ")").replace(Regex("""Version/\S+ """), "")
                                 }
 
                                 val cookieManager = CookieManager.getInstance()
@@ -352,6 +388,13 @@ fun BookCatalogBrowserDialog(
                                 })
 
                                 webChromeClient = object : WebChromeClient() {
+                                    // A site cannot use camera, microphone or files, or hold the reader in a dialog.
+                                    override fun onPermissionRequest(request: PermissionRequest?) { request?.deny() }
+                                    override fun onJsAlert(view: WebView?, url: String?, message: String?, result: JsResult?): Boolean { result?.cancel(); return true }
+                                    override fun onJsConfirm(view: WebView?, url: String?, message: String?, result: JsResult?): Boolean { result?.cancel(); return true }
+                                    override fun onJsPrompt(view: WebView?, url: String?, message: String?, defaultValue: String?, result: JsPromptResult?): Boolean { result?.cancel(); return true }
+                                    override fun onJsBeforeUnload(view: WebView?, url: String?, message: String?, result: JsResult?): Boolean { result?.confirm(); return true }
+
                                     override fun onProgressChanged(view: WebView?, newProgress: Int) {
                                         pageProgress = newProgress / 100f
                                         isLoading = newProgress < 100
@@ -373,6 +416,19 @@ fun BookCatalogBrowserDialog(
                                 }
 
                                 webViewClient = object : WebViewClient() {
+                                    // Also catches what shouldOverrideUrlLoading is never asked about, such as a form that is sent.
+                                    override fun shouldInterceptRequest(view: WebView?, request: WebResourceRequest?): WebResourceResponse? {
+                                        val address = request?.takeIf { it.isForMainFrame }?.url?.toString() ?: return null
+                                        return if (bookSiteAllows(resolvedInitialUrl, address)) null
+                                        else WebResourceResponse("text/plain", "utf-8", 403, "Blocked", emptyMap(), java.io.ByteArrayInputStream(ByteArray(0)))
+                                    }
+
+                                    override fun onRenderProcessGone(view: WebView?, detail: RenderProcessGoneDetail?): Boolean {
+                                        // A page that crashes its own process must not take Vern with it.
+                                        onDismiss()
+                                        return true
+                                    }
+
                                     override fun onPageStarted(view: WebView?, url: String?, favicon: Bitmap?) {
                                         currentUrl = url ?: ""
                                         isLoading = true
@@ -402,7 +458,7 @@ fun BookCatalogBrowserDialog(
                                             if (!isDownloading && pendingDownload == null) pendingDownload = BookDownloadRequest(url, settings.userAgentString, null, null)
                                             return true
                                         }
-                                        return false
+                                        return !bookSiteAllows(resolvedInitialUrl, url)
                                     }
                                 }
 
@@ -415,7 +471,11 @@ fun BookCatalogBrowserDialog(
                             view.webViewClient = WebViewClient()
                             view.webChromeClient = null
                             view.removeAllViews()
+                            view.clearCache(true)
                             view.destroy()
+                            // Nothing a site stored stays on the phone. No other part of Vern keeps cookies.
+                            CookieManager.getInstance().removeAllCookies(null)
+                            WebStorage.getInstance().deleteAllData()
                             if (webViewInstance === view) webViewInstance = null
                         },
                         modifier = Modifier.fillMaxSize()

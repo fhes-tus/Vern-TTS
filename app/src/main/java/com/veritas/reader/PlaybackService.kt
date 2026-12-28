@@ -73,7 +73,7 @@ class PlaybackService : MediaSessionService() {
     /** A book read and split off the main thread, waiting for [loadDocument] to take it. */
     private class PreparedText(val id: String, val fileName: String, val charCount: Int, val text: String)
     @Volatile private var preparedText: PreparedText? = null
-    private var documentLoadJob: Job? = null
+    internal var documentLoadJob: Job? = null
 
     /**
      * Runs [then] once [documentId] can be loaded without touching the disk on the main thread.
@@ -267,6 +267,7 @@ class PlaybackService : MediaSessionService() {
 
     internal val shakeEventListener by lazy { createShakeEventListener() }
     internal val sleepTimerTicker by lazy { createSleepTimerTicker() }
+    internal val noisyReceiver by lazy { createNoisyReceiver() }
 
     override fun onCreate() {
         super.onCreate()
@@ -276,6 +277,7 @@ class PlaybackService : MediaSessionService() {
         PlaybackStateStore.queueCount = repository.loadQueueDocuments().size
         createNotificationChannel()
         setupMediaSession()
+        registerNoisyReceiver()
         // If the process died while a sleep timer was running, restore it from prefs
         // so the timer survives instead of silently disappearing.
         if (PlaybackStateStore.activeSleepTimerSnapshot() == null) {
@@ -1431,6 +1433,7 @@ class PlaybackService : MediaSessionService() {
     }
 
     override fun onDestroy() {
+        runCatching { unregisterReceiver(noisyReceiver) }
         releasePlaybackWakeLock()
         speechMeter.clear()
         ReadingSessionTracker.get(applicationContext).playbackRequested(false)

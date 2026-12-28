@@ -2414,3 +2414,18 @@ From `UI reworks/` screenshots and the owner's notes. Library voice-picker style
   - `PageCurlInputInstrumentedTest`, "Fast turn settles on page 4": 3 of 3 failed with the library updates, 6 of 6 without, so not caused by them. Its pass in today's first suite was luck. Cause, from the code: `cornerCurlGestures` drops a swipe that starts while the last page is still landing. Not fixed: for the owner to decide.
 - `DeviceImportFlowTest` was cut off by its 300 s limit in the suite; with more time 19/19.
 - A first round of these repeats does not count: the PC was at 100% CPU with 367 MB of disk left, and Android stopped the test app before it had started.
+
+### 27 December: widgets, book contents, headphones, backup wording (branch `data-loss-fixes`, not committed)
+
+- Asked by the owner, next to Vern PC 0.3.0 (its own notes are on `vern-pc`).
+- Widgets: all six made again on shared parts (`WidgetKit.kt`) and in the colours of the app's theme. They follow the reading state and settings of the app. The preview pictures in the widget list are new.
+- Contents of a book: one set of title rules (`OutlineTitles.kt`) for PDF, EPUB and plain text. Chapters stand under their parts, a bare "Chapter 4" is joined with its name, lists of names and useless PDF bookmarks are dropped. EPUB chapters that share one file get their own heading, only in books imported from now on.
+- Reading aloud stops when Bluetooth or wired headphones go away (`ACTION_AUDIO_BECOMING_NOISY`). A book paused by a call does not start again on the speaker. Voice memos are not covered.
+- Book sites: a page can only be on the site that was opened; permissions, dialogs and links to elsewhere are refused; a "text book" that is a web page or a program is refused; ManyBooks search address corrected.
+- Backup and restore: the icons and wording of Vern PC, in ten languages.
+- Neumorphic: buttons sink smoothly, switched-off parts stay clay, no white glow on strongly coloured cards. Liquid Glass was looked at and needed no change.
+- Classics: a third Gutenberg address (EPUB without pictures). Spoken text: Bible short forms, "vs.", names such as B12 and PCs.
+- Windows, Android Studio1 JBR: `:app:testDebugUnitTest` for the classes on speech, reading, contents, EPUB, widgets, documents, kit, languages, backup, classics and book sites: 542 tests, 0 failed. `:app:compileDebugAndroidTestKotlin` passes. The full unit suite was not run.
+- Seen as pictures made on the PC (Robolectric, not a phone): widgets in Neumorphic light and dark, Liquid Glass dark and Material You; Home, Library, Study, Settings, Display and Backup in Neumorphic light and dark and Liquid Glass dark.
+- Not checked: device tests, an emulator or a phone. So the headphone stop, the widgets on a real home screen and the book sites on Android are untried in the running app.
+- Eighth mock release: `:app:assembleRelease -x :app:lintVitalRelease` 19 min 53 s: 73.8 MB, 3.2.0 (58), same key as the sixth, without the library updates. Sent to the owner at 10:10. The release file was not started anywhere.

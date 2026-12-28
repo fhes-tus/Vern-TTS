@@ -1,6 +1,9 @@
 package com.veritas.reader
 
+import android.content.BroadcastReceiver
 import android.content.Context
+import android.content.Intent
+import android.content.IntentFilter
 import android.hardware.Sensor
 import android.hardware.SensorEvent
 import android.hardware.SensorEventListener
@@ -10,6 +13,7 @@ import android.os.Build
 import android.os.VibrationEffect
 import android.os.Vibrator
 import android.os.VibratorManager
+import androidx.core.content.ContextCompat
 
 internal fun readerPlaybackAudioAttributes(): AudioAttributes =
     AudioAttributes.Builder()
@@ -59,6 +63,21 @@ internal fun PlaybackService.abandonAudioFocus() {
     val previous = audioFocusRequest
     audioFocusRequest = null
     previous?.let { audioManager.abandonAudioFocusRequest(it) }
+}
+
+/** Bluetooth or wired headphones went away: stop instead of reading on through the phone's speaker. */
+internal fun PlaybackService.createNoisyReceiver(): BroadcastReceiver = object : BroadcastReceiver() {
+    override fun onReceive(context: Context, intent: Intent) {
+        if (intent.action != android.media.AudioManager.ACTION_AUDIO_BECOMING_NOISY) return
+        // A book paused for a call must not start again on the speaker either, and pauseSpeech clears that.
+        if (PlaybackStateStore.isPlaying || pausedDueToTransientFocusLoss || pendingSpeak ||
+            speechParts != null || pendingSelectionText != null || documentLoadJob?.isActive == true) pauseSpeech()
+    }
+}
+
+internal fun PlaybackService.registerNoisyReceiver() {
+    ContextCompat.registerReceiver(this, noisyReceiver,
+        IntentFilter(android.media.AudioManager.ACTION_AUDIO_BECOMING_NOISY), ContextCompat.RECEIVER_NOT_EXPORTED)
 }
 
 internal fun PlaybackService.createShakeEventListener(): SensorEventListener = object : SensorEventListener {

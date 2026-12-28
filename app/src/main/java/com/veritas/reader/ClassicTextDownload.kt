@@ -110,7 +110,8 @@ internal fun classicEpubSources(primaryUrl: String): List<String> {
     return listOf(
         "https://www.gutenberg.org/ebooks/$id.epub3.images",
         "https://www.gutenberg.org/ebooks/$id.epub.images",
-        "https://www.gutenberg.org/cache/epub/$id/pg$id-images-3.epub"
+        // Smaller, for books whose pictures make them too large.
+        "https://www.gutenberg.org/ebooks/$id.epub.noimages"
     )
 }
 

@@ -3,6 +3,7 @@ package com.veritas.reader
 import java.util.Locale
 import org.jsoup.Jsoup
 import org.jsoup.nodes.Document
+import org.jsoup.nodes.Element
 import org.jsoup.parser.Parser
 
 data class EpubChapter internal constructor(
@@ -29,6 +30,8 @@ data class EpubBook(
 )
 
 object EpubDocumentParser {
+    private val HEADINGS = setOf("h1", "h2", "h3", "h4", "h5", "h6")
+    private val CONTAINERS = setOf("html", "body", "div", "section", "article", "main", "header", "blockquote")
     private val PICTURES = setOf("jpg", "jpeg", "png", "webp", "gif", "bmp", "svg")
 
     fun parse(file: java.io.File, defaultTitle: String): EpubBook {
@@ -37,8 +40,11 @@ object EpubDocumentParser {
         return book(entries, archive.imageMap { it.substringAfterLast('.').lowercase(Locale.ROOT) in PICTURES }, defaultTitle)
     }
 
-    /** [spine]: the files in reading order. [aside]: files the book keeps out of it, often its notes. [names]: what the contents list calls each file. */
-    private class Contents(val title: String?, val spine: List<String>, val aside: Set<String>, val names: Map<String, String>)
+    /** [spine]: the files in reading order. [aside]: files the book keeps out of it, often its notes. [names]: what the contents list calls each file and the places in it. */
+    private class Contents(val title: String?, val spine: List<String>, val aside: Set<String>, val names: Map<String, List<ContentsName>>)
+
+    /** One line of the contents list. An empty [id] is the top of the file, [level] 0 is the outermost. */
+    private class ContentsName(val id: String, val text: String, val level: Int)
 
     private fun book(entries: Map<String, String>, pictures: Map<String, ByteArray>, defaultTitle: String): EpubBook {
         // One damaged part leaves the others readable.
@@ -60,9 +66,11 @@ object EpubDocumentParser {
         val chapters = mutableListOf<EpubChapter>()
         for (path in paths) {
             val document = source(path)?.let(EpubChapterReader::parse) ?: continue
+            val listed = contents?.names?.get(path).orEmpty()
+            if (listed.size > 1) listed.forEach { giveHeading(document, it, listed.map { other -> other.id } - it.id) }
             val blocks = EpubChapterReader.read(document, path, ::note).mapNotNull { if (it is DocBlock.Image) picture(it) else it }
             if (blocks.isEmpty()) continue
-            val name = contents?.names?.get(path)
+            val name = listed.firstOrNull()?.text
             val named = if (name == null) blocks else withName(name, blocks)
             val number = chapters.size + 1
             val title = named.filterIsInstance<DocBlock.Heading>().firstOrNull()?.text ?: name
@@ -95,6 +103,27 @@ object EpubDocumentParser {
         return listOf(DocBlock.Heading(1, name)) + blocks
     }
 
+    /** Several chapters can share one file, with nothing in the page but bold words to show where each begins. */
+    private fun giveHeading(document: Document, name: ContentsName, others: List<String>) {
+        val body = document.select("body").firstOrNull() ?: return
+        val start = if (name.id.isEmpty()) body.children().firstOrNull() else document.getElementById(name.id)
+        if (start == null || start.closest("h1, h2, h3, h4, h5, h6, table, ul, ol, dl, aside, pre") != null) return
+        if (document.select("h1, h2, h3, h4, h5, h6").any { EpubHeadings.same(it.text(), name.text) }) return
+        val tag = "h${(name.level + 1).coerceAtMost(4)}"
+        var place: Element = start
+        while (place.normalName() !in CONTAINERS && place.parent()?.normalName()?.let { it !in CONTAINERS } == true) place = place.parent()!!
+        val all = document.getAllElements()
+        var words = 0
+        for (element in all.drop(all.indexOf(place))) {
+            if (element.normalName() in HEADINGS) return
+            if (element.id().isNotEmpty() && element.id() in others) break
+            if (EpubHeadings.same(element.text(), name.text)) { element.tagName(tag); return }
+            words += element.ownText().length
+            if (words > 120) break
+        }
+        if (place !== body) place.before(Element(tag).text(name.text))
+    }
+
     private fun contents(path: String, opf: Document, source: (String) -> String?): Contents {
         class Item(val path: String, val kind: String, val properties: List<String>)
         val items = opf.select("manifest > item").filter { it.attr("href").isNotBlank() }
@@ -104,16 +133,20 @@ object EpubDocumentParser {
         val order = opf.select("spine > itemref").mapNotNull { ref -> items[ref.attr("idref")]?.takeIf(::readable)?.let { it.path to (ref.attr("linear") != "no") } }
             .ifEmpty { items.values.filter(::readable).map { it.path to true } }.filter { it.first != nav?.path }
         val shown = order.filter { it.second }.ifEmpty { order }.map { it.first }.distinct()
-        val names = linkedMapOf<String, String>()
+        val names = linkedMapOf<String, MutableList<ContentsName>>()
         // "0~@~Title page": the mark of a converter that numbers its entries.
-        fun name(file: String, href: String, text: String) { if (text.isNotBlank()) names.getOrPut(EpubChapterReader.path(file, href)) { text.substringAfterLast("~@~").trim() } }
+        fun name(file: String, href: String, text: String, level: Int) {
+            val said = text.substringAfterLast("~@~").trim()
+            if (said.isNotEmpty()) names.getOrPut(EpubChapterReader.path(file, href)) { mutableListOf() } += ContentsName(href.substringAfter('#', ""), said, level)
+        }
         nav?.let { item -> source(item.path)?.let(EpubChapterReader::parse)?.let { document ->
             val lists = document.select("nav")
-            (lists.firstOrNull { "toc" in it.attr("epub:type") } ?: lists.firstOrNull())?.select("a[href]")?.forEach { name(item.path, it.attr("href"), it.text()) }
+            (lists.firstOrNull { "toc" in it.attr("epub:type") } ?: lists.firstOrNull())?.select("a[href]")?.forEach { name(item.path, it.attr("href"), it.text(), it.parents().count { list -> list.normalName() == "ol" } - 1) }
         } }
         if (names.isEmpty()) items.values.firstOrNull { "dtbncx" in it.kind || it.path.endsWith(".ncx", true) }?.let { item ->
             source(item.path)?.let(::xml)?.select("navPoint")?.forEach { point ->
-                name(item.path, point.children().firstOrNull { it.normalName() == "content" }?.attr("src").orEmpty(), point.children().firstOrNull { it.normalName() == "navlabel" }?.text().orEmpty())
+                name(item.path, point.children().firstOrNull { it.normalName() == "content" }?.attr("src").orEmpty(), point.children().firstOrNull { it.normalName() == "navlabel" }?.text().orEmpty(),
+                    point.parents().count { it.normalName() == "navpoint" })
             }
         }
         val title = opf.select("metadata > *").firstOrNull { it.normalName().substringAfterLast(':') == "title" }?.text()?.trim()?.ifEmpty { null }

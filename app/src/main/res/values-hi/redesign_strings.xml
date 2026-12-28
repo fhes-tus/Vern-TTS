@@ -9,12 +9,14 @@
     <string name="bk_old">"आपका पिछला बैकअप पुराना है"</string>
     <string name="bk_failed">"पिछला बैकअप नहीं हो पाया"</string>
     <string name="bk_weekly">"हर हफ़्ते अपने आप"</string>
-    <string name="bk_weekly_detail">"इस फ़ोन पर पिछले 4 रखता है"</string>
+    <string name="bk_weekly_detail">"इस फ़ोन पर पिछले 4 रखता है, मूल फ़ाइलों के बिना"</string>
     <string name="bk_earlier">"पुराने बैकअप"</string>
     <string name="bk_moving">"सहेजें या रीस्टोर करें"</string>
-    <string name="bk_save_detail">"बैकअप फ़ाइल बनाएँ"</string>
+    <string name="bk_save_file">"सब कुछ एक फ़ाइल में सेव करें"</string>
+    <string name="bk_save_detail">"किताबें, मूल फ़ाइलें, नोट्स, कार्ड, प्रगति और सेटिंग"</string>
     <string name="bk_bring">"रीस्टोर करें"</string>
-    <string name="bk_bring_detail">"बैकअप फ़ाइल इंपोर्ट करें"</string>
+    <string name="bk_restore_file">"बैकअप फ़ाइल रीस्टोर करें"</string>
+    <string name="bk_bring_detail">"इस फ़ोन से या PC पर Vern से"</string>
     <string name="bk_moving_note">"Vern हटाने पर ऊपर के बैकअप भी हट जाते हैं। सहेजी गई कॉपी बनी रहती है।"</string>
     <string name="bk_two">"दो डिवाइस सिंक करें"</string>
     <string name="bk_folder_detail">"ऐसा फ़ोल्डर जिसे दोनों डिवाइस खोल सकें"</string>

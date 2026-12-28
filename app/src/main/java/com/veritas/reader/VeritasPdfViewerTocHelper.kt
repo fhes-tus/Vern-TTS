@@ -225,15 +225,9 @@ internal fun VeritasPdfViewerActivity.loadPdfMetadataAndLinks(uri: Uri) {
         if (pageCount > 1) {
             val step = maxOf(1, pageCount / 5)
             val list = mutableListOf<PdfTocItem>()
-            for (p in 1..pageCount step step) {
-                val name = when (p) {
-                    1 -> "Document Start (Page 1)"
-                    else -> "Page $p"
-                }
-                list.add(PdfTocItem(name, p, p - 1, 0))
-            }
+            for (p in 1..pageCount step step) list.add(PdfTocItem("Page $p", p, p - 1, 0))
             if (list.none { it.pageNumber == pageCount }) {
-                list.add(PdfTocItem("Document End (Page $pageCount)", pageCount, pageCount - 1, 0))
+                list.add(PdfTocItem("Page $pageCount", pageCount, pageCount - 1, 0))
             }
             return list
         }
@@ -287,13 +281,13 @@ internal fun VeritasPdfViewerActivity.loadPdfMetadataAndLinks(uri: Uri) {
         showChrome(keepVisible = true)
         val pageCount = runCatching { pdfView?.pdfDocument?.pageCount }.getOrNull() ?: 1
         val currentPage = (pdfView?.firstVisiblePage ?: 0) + 1
-        val tocItems = (if (pdfTocItems.isNotEmpty()) pdfTocItems else buildFallbackToc(pageCount))
+        val tocItems = OutlineTitles.usefulBookmarks(pdfTocItems, pageCount, { it.title }, { it.pageNumber }).ifEmpty { buildFallbackToc(pageCount) }
             .filterNot { com.veritas.reader.ui.screens.isSelfReferentialTocHeading(it.title) }
         val documentLinks = allDocumentLinks
         val entries = tocItems.map { item ->
             com.veritas.reader.ui.screens.SmartOutlineEntry(
                 index = item.pageIndex, title = item.title, preview = "", isHeading = true,
-                level = item.level, pageNumber = item.pageNumber, source = "PDF bookmarks"
+                level = item.level, pageNumber = item.pageNumber
             )
         }
         val origin = androidx.compose.ui.geometry.Offset.Unspecified
@@ -315,7 +309,7 @@ internal fun VeritasPdfViewerActivity.loadPdfMetadataAndLinks(uri: Uri) {
                 shapes = veritasPackShapes(pdfChromeSettings.themePackId)
             ) {
                 com.veritas.reader.ui.screens.ReaderOutlineScreen(
-                    title = "Table of contents",
+                    title = AppText.get(activity, R.string.ui_table_of_contents_1a42898),
                     documentTitle = com.veritas.reader.ui.screens.resolveHumanDocumentTitle(document?.title.orEmpty(), "PDF"),
                     entries = entries,
                     currentIndex = currentPage - 1,

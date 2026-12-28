@@ -1,8 +1,6 @@
 package com.veritas.reader
 
 import android.content.Context
-import android.content.Intent
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.glance.GlanceId
@@ -14,229 +12,90 @@ import androidx.glance.appwidget.GlanceAppWidget
 import androidx.glance.appwidget.GlanceAppWidgetReceiver
 import androidx.glance.appwidget.SizeMode
 import androidx.glance.appwidget.action.ActionCallback
-import androidx.glance.appwidget.action.actionStartActivity
 import androidx.glance.appwidget.action.actionRunCallback
-import androidx.glance.appwidget.cornerRadius
+import androidx.glance.appwidget.action.actionStartActivity
 import androidx.glance.appwidget.lazy.LazyColumn
 import androidx.glance.appwidget.lazy.items
-import androidx.glance.appwidget.provideContent
-import androidx.glance.background
 import androidx.glance.layout.Alignment
 import androidx.glance.layout.Box
 import androidx.glance.layout.Column
 import androidx.glance.layout.Row
-import androidx.glance.layout.Spacer
 import androidx.glance.layout.fillMaxSize
 import androidx.glance.layout.fillMaxWidth
-import androidx.glance.layout.height
 import androidx.glance.layout.padding
 import androidx.glance.layout.size
-import androidx.glance.layout.width
-import androidx.glance.text.FontWeight
-import androidx.glance.text.Text
-import androidx.glance.text.TextStyle
-import androidx.glance.unit.ColorProvider
+import com.veritas.reader.ui.screens.renderMarkdown
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 
 class QuickNoteWidgetReceiver : GlanceAppWidgetReceiver() {
     override val glanceAppWidget: GlanceAppWidget = QuickNoteWidget()
 }
 
+private data class NoteLine(val id: String, val title: String, val text: String, val pinned: Boolean, val checklist: Boolean, val sound: Boolean, val picture: Boolean)
+
+private val DONE = Regex("""^\s*(?:[-*]\s+)?\[[xX]]""")
+private val OPEN = Regex("""^\s*(?:[-*]\s+)?\[ ]\s*""")
+private fun noteLines(context: Context): List<NoteLine> = DocumentRepository(context).loadGeneralNotes()
+    .sortedWith(compareByDescending<GeneralNote> { it.pinned }.thenByDescending { it.updatedAt }).take(12).map { note ->
+        // Of a checklist, what is still to be done.
+        val words = note.content.take(600).let { if (note.isChecklist) it.lineSequence().filterNot { line -> DONE.containsMatchIn(line) }.joinToString(", ") { line -> line.replace(OPEN, "").trim() } else it }
+        NoteLine(note.id, note.title.trim(), renderMarkdown(words).text.replace(Regex("\\s+"), " ").trim(),
+            note.pinned, note.isChecklist, note.allAudioUrls.isNotEmpty(), note.allImageUrls.isNotEmpty())
+    }
+
+/** The latest notes, pinned ones first. */
 class QuickNoteWidget : GlanceAppWidget() {
     override val sizeMode: SizeMode = SizeMode.Exact
 
-    override suspend fun provideGlance(context: Context, id: GlanceId) {
-        val repository = DocumentRepository(context)
-        val notes = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
-            repository.loadGeneralNotes().sortedWith(compareByDescending<GeneralNote> { it.pinned }.thenByDescending { it.updatedAt }).take(10)
-        }
-
-        provideContent {
-            val size = androidx.glance.LocalSize.current
-            Column(
-                modifier = GlanceModifier
-                    .fillMaxSize()
-                    .cornerRadius(24.dp)
-                    .background(VeritasWidgetColors.widgetBackground)
-                    .padding(12.dp)
-            ) {
-                    // Header
-                    Row(
-                        modifier = GlanceModifier.fillMaxWidth(),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Text(
-                            text = widgetString(R.string.l10n_widget_21),
-                            style = TextStyle(
-                                fontSize = if (size.width >= 240.dp) 16.sp else 14.sp,
-                                fontWeight = FontWeight.Bold,
-                                color = VeritasWidgetColors.textPrimary
-                            ),
-                            modifier = GlanceModifier.defaultWeight()
-                        )
-
-                        Box(
-                            modifier = GlanceModifier
-                                .cornerRadius(12.dp)
-                                .background(VeritasWidgetColors.playButtonAccent)
-                                .clickable(actionStartActivity(widgetActivityIntent(context, MainActivity.ACTION_NEW_NOTE)))
-                                .padding(horizontal = 10.dp, vertical = 4.dp),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Text(
-                                text = widgetString(R.string.l10n_widget_22),
-                                style = TextStyle(
-                                    fontSize = if (size.width >= 240.dp) 12.sp else 10.sp,
-                                    fontWeight = FontWeight.Bold,
-                                    color = VeritasWidgetColors.playIconColor
-                                )
-                            )
-                        }
-                    }
-
-                    Spacer(modifier = GlanceModifier.height(8.dp))
-
-                    if (notes.isEmpty()) {
-                        Box(
-                            modifier = GlanceModifier.fillMaxSize().clickable(actionStartActivity(widgetActivityIntent(context, MainActivity.ACTION_NEW_NOTE))),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Text(
-                                text = widgetString(R.string.l10n_widget_23),
-                                style = TextStyle(
-                                    fontSize = if (size.width >= 240.dp) 14.sp else 12.sp,
-                                    color = VeritasWidgetColors.textMuted
-                                )
-                            )
-                        }
-                    } else {
-                        LazyColumn(
-                            modifier = GlanceModifier.fillMaxSize()
-                        ) {
-                            items(notes) { note ->
-                                val title = note.title.ifBlank { "Untitled Note" }
-                                val preview = com.veritas.reader.ui.screens.renderMarkdown(note.content).text.ifBlank { if (note.allAudioUrls.isNotEmpty()) "Voice memo" else if (note.allImageUrls.isNotEmpty()) "Image attached" else "Empty note" }
-
-                                val clickParams = actionParametersOf(NoteClickCallback.NoteIdKey to note.id)
-                                val pinParams = actionParametersOf(TogglePinActionCallback.NoteIdKey to note.id)
-
-                                Box(
-                                    modifier = GlanceModifier
-                                        .fillMaxWidth()
-                                        .padding(vertical = 3.dp)
-                                ) {
-                                    Row(
-                                        modifier = GlanceModifier
-                                            .fillMaxWidth()
-                                            .cornerRadius(14.dp)
-                                            .background(VeritasWidgetColors.cardBackground)
-                                            .padding(8.dp),
-                                        verticalAlignment = Alignment.CenterVertically
-                                    ) {
-                                        Column(
-                                            modifier = GlanceModifier
-                                                .defaultWeight()
-                                                .clickable(actionStartActivity(widgetActivityIntent(context, MainActivity.ACTION_EDIT_NOTE, noteId = note.id)))
-                                        ) {
-                                            Row(verticalAlignment = Alignment.CenterVertically) {
-                                                if (note.isChecklist) {
-                                                    Text(
-                                                        text = "☑ ",
-                                                        style = TextStyle(
-                                                            fontSize = 11.sp,
-                                                            color = VeritasWidgetColors.primaryAccent
-                                                        )
-                                                    )
-                                                }
-                                                Text(
-                                                    text = title,
-                                                    style = TextStyle(
-                                                        fontSize = if (size.width >= 240.dp) 14.sp else 12.sp,
-                                                        fontWeight = FontWeight.Bold,
-                                                        color = VeritasWidgetColors.textPrimary
-                                                    ),
-                                                    maxLines = 1
-                                                )
-                                            }
-                                            Spacer(modifier = GlanceModifier.height(2.dp))
-                                            Text(
-                                                text = preview,
-                                                style = TextStyle(
-                                                    fontSize = if (size.width >= 240.dp) 12.sp else 10.sp,
-                                                    color = VeritasWidgetColors.textMuted
-                                                ),
-                                                maxLines = 1
-                                            )
-                                        }
-
-                                        Spacer(modifier = GlanceModifier.width(6.dp))
-
-                                        Box(
-                                            modifier = GlanceModifier
-                                                .size(48.dp)
-                                                .cornerRadius(24.dp)
-                                                .background(
-                                                    if (note.pinned) VeritasWidgetColors.cardElevated else ColorProvider(Color.Transparent)
-                                                )
-                                                .clickable(actionRunCallback<TogglePinActionCallback>(pinParams)),
-                                            contentAlignment = Alignment.Center
-                                        ) {
-                                            Text(
-                                                text = if (note.pinned) "📌" else "·",
-                                                style = TextStyle(
-                                                    fontSize = if (note.pinned) 12.sp else 18.sp,
-                                                    color = VeritasWidgetColors.textMuted
-                                                )
-                                            )
-                                        }
-                                    }
+    override suspend fun provideGlance(context: Context, id: GlanceId) = showWidget(context, { noteLines(context) }) { notes, colors ->
+        val write = actionStartActivity(widgetActivityIntent(context, MainActivity.ACTION_NEW_NOTE))
+        val all = actionStartActivity(widgetActivityIntent(context, MainActivity.ACTION_SHOW_NOTES))
+        WidgetPage(colors, if (notes.isEmpty()) write else all, padding = 12.dp) {
+            Row(GlanceModifier.fillMaxWidth().padding(start = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+                WidgetText(widgetString(R.string.ui_notes), colors.ink, 18.sp, GlanceModifier.defaultWeight(), book = true)
+                WidgetKey(colors, R.drawable.ic_widget_add, widgetString(R.string.ui_new_note), write, main = true, size = 40.dp)
+            }
+            GapTall(8.dp)
+            if (notes.isEmpty()) Box(GlanceModifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                WidgetText(widgetString(R.string.notes_empty_title), colors.quiet, 14.sp)
+            } else LazyColumn(GlanceModifier.fillMaxSize()) {
+                items(notes, { it.id.hashCode().toLong() }) { note ->
+                    val open = actionStartActivity(widgetActivityIntent(context, MainActivity.ACTION_EDIT_NOTE, noteId = note.id))
+                    val pin = actionRunCallback<TogglePinActionCallback>(actionParametersOf(TogglePinActionCallback.NoteIdKey to note.id))
+                    Box(GlanceModifier.fillMaxWidth().padding(bottom = 6.dp)) {
+                        Row(GlanceModifier.fillMaxWidth().face(colors.tile, 18.dp).clickable(open).padding(start = 14.dp, top = 6.dp, bottom = 6.dp, end = 4.dp),
+                            verticalAlignment = Alignment.CenterVertically) {
+                            if (note.checklist) { WidgetIcon(R.drawable.ic_widget_checklist, widgetString(R.string.ui_checklist), colors.accentInk, 18.dp); GapWide(10.dp) }
+                            Column(GlanceModifier.defaultWeight()) {
+                                WidgetText(note.title.ifBlank { note.text }.ifBlank { widgetString(R.string.ui_untitled_note) }, colors.ink, 14.sp, strong = true)
+                                val more = if (note.title.isNotBlank() && note.text.isNotBlank()) note.text else when {
+                                    note.text.isNotBlank() -> ""
+                                    note.sound -> widgetString(R.string.filter_voice_memos)
+                                    note.picture -> widgetString(R.string.ui_image)
+                                    else -> ""
                                 }
+                                if (more.isNotEmpty()) WidgetText(more, colors.quiet, 12.sp)
+                            }
+                            Box(GlanceModifier.size(40.dp).clickable(pin), contentAlignment = Alignment.Center) {
+                                WidgetIcon(if (note.pinned) R.drawable.ic_widget_pin else R.drawable.ic_widget_pin_off,
+                                    widgetString(if (note.pinned) R.string.ui_unpin else R.string.ui_pin), if (note.pinned) colors.accentInk else colors.quiet, 18.dp)
                             }
                         }
                     }
                 }
+            }
         }
-    }
-}
-
-class NoteClickCallback : ActionCallback {
-    override suspend fun onAction(context: Context, glanceId: GlanceId, parameters: ActionParameters) {
-        val noteId = parameters[NoteIdKey] ?: return
-        val intent = Intent(context, MainActivity::class.java).apply {
-            action = Intent.ACTION_MAIN
-            addCategory(Intent.CATEGORY_LAUNCHER)
-            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP)
-            putExtra(MainActivity.EXTRA_WIDGET_ACTION, MainActivity.ACTION_EDIT_NOTE)
-            putExtra(MainActivity.EXTRA_NOTE_ID, noteId)
-        }
-        context.startActivity(intent)
-    }
-
-    companion object {
-        val NoteIdKey = ActionParameters.Key<String>("note_id")
-    }
-}
-
-class NewNoteActionCallback : ActionCallback {
-    override suspend fun onAction(context: Context, glanceId: GlanceId, parameters: ActionParameters) {
-        val intent = Intent(context, MainActivity::class.java).apply {
-            action = Intent.ACTION_MAIN
-            addCategory(Intent.CATEGORY_LAUNCHER)
-            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP)
-            putExtra(MainActivity.EXTRA_WIDGET_ACTION, MainActivity.ACTION_NEW_NOTE)
-        }
-        context.startActivity(intent)
     }
 }
 
 class TogglePinActionCallback : ActionCallback {
     override suspend fun onAction(context: Context, glanceId: GlanceId, parameters: ActionParameters) {
         val noteId = parameters[NoteIdKey] ?: return
-        val repository = DocumentRepository(context)
-        kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
-            repository.mutateGeneralNotes { notes -> notes.map { if (it.id == noteId) it.copy(pinned = !it.pinned) else it } }
+        withContext(Dispatchers.IO) {
+            DocumentRepository(context).mutateGeneralNotes { notes -> notes.map { if (it.id == noteId) it.copy(pinned = !it.pinned) else it } }
         }
-
-        updateVeritasWidgets(context)
+        refreshWidgetsNow(context)
     }
 
     companion object {

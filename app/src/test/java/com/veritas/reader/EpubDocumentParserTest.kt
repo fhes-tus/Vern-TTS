@@ -176,6 +176,14 @@ class EpubDocumentParserTest {
     }
 
     @Test
+    fun chaptersThatShareAFileEachGetTheirHeading() {
+        val book = book(item("nav", """properties="nav"""") + item("a"), """<itemref idref="a"/>""",
+            "nav.xhtml" to """<nav epub:type="toc"><ol><li><a href="a.xhtml">Part One</a><ol><li><a href="a.xhtml#c1">1. The House</a></li><li><a href="a.xhtml#c2">2. The Shadow</a></li><li><a href="a.xhtml#c3">3. Come Away</a></li></ol></li></ol></nav>""",
+            "a.xhtml" to """<body><p>Part One</p><div><p id="c1"><b>1. The House</b></p><p>All children grow up.</p><p><a id="c2"></a>She started up.</p></div><a id="c3"/><h2>Come Away!</h2><p>They flew.</p></body>""")
+        assertEquals(listOf("# Part One\n\n## 1. The House\n\nAll children grow up.\n\n## 2. The Shadow\n\nShe started up.\n\n## Come Away!\n\nThey flew."), stored(book))
+    }
+
+    @Test
     fun theOlderKindOfContentsNamesChaptersToo() {
         val book = book(item("a") + """<item id="ncx" href="toc.ncx" media-type="application/x-dtbncx+xml"/>""", """<itemref idref="a"/>""", "a.xhtml" to "<p>Text</p>",
             "toc.ncx" to """<ncx><navMap><navPoint><navLabel><text>Chapter One</text></navLabel><content src="a.xhtml"/></navPoint></navMap></ncx>""")
