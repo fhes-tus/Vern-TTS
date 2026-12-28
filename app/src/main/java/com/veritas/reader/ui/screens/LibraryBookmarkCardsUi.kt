@@ -30,7 +30,7 @@ import androidx.compose.ui.platform.LocalContext
 import com.veritas.reader.R
 import com.veritas.reader.ReaderAnnotation
 import com.veritas.reader.SavedDocument
-import com.veritas.reader.StudyGuidePdfExporter
+import com.veritas.reader.StudyPdfPart
 import com.veritas.reader.VernAlertDialog as AlertDialog
 import com.veritas.reader.copyTextToClipboard
 import com.veritas.reader.getBookAndAuthor
@@ -166,10 +166,7 @@ internal fun BookmarkDocumentCard(
                             text = { Text(menuString(R.string.ui_share_as_pdf)) },
                             onClick = {
                                 showMenu = false
-                                StudyGuidePdfExporter.generateBookmarksBatchPdf(
-                                    context = context, documentTitle = document.title,
-                                    bookmarks = groups.flatMap { it.annotations }, sentenceTextLookup = sentenceTextLookup
-                                )?.let { StudyGuidePdfExporter.sharePdfFile(context, it, "Share Bookmarks PDF") }
+                                StudyPdf.open(document.id, document.title, StudyPdfPart.BOOKMARKS)
                             },
                             leadingIcon = { Icon(Icons.Outlined.PictureAsPdf, null) }
                         )

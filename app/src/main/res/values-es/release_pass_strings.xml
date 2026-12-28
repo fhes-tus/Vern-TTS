@@ -112,21 +112,6 @@
     <string name="notif_dictionary_title">Diccionario de inglés</string>
     <string name="notif_dictionary_text">Descargando y preparando definiciones sin conexión</string>
     <string name="notif_channel_reminders">Recordatorios de lectura</string>
-    <string name="pdf_study_guide">Guía de estudio de Vern</string>
-    <string name="pdf_vocabulary_guide">Guía de vocabulario de Vern</string>
-    <string name="pdf_bookmarks">Marcadores de Vern</string>
-    <string name="pdf_study_notes">Notas de estudio de Vern</string>
-    <string name="pdf_footer">%1$s • Página %2$s</string>
-    <string name="pdf_generated_on">Creado el %1$s</string>
-    <string name="pdf_section_document_note">Nota del libro</string>
-    <string name="pdf_section_sentence_notes">Notas de frases</string>
-    <string name="pdf_section_highlights">Destacados clave</string>
-    <string name="pdf_section_bookmarks">Marcadores y notas de voz</string>
-    <string name="pdf_sentence_page">Frase %1$s • Página %2$s</string>
-    <string name="pdf_bookmark_sentence_page">Marcador en la frase %1$s • Página %2$s</string>
-    <string name="pdf_sentence">Frase %1$s</string>
-    <string name="pdf_note">Nota: %1$s</string>
-    <string name="pdf_voice_memo">Nota de voz (%1$s s)</string>
     <string name="pdf_share_title">Compartir PDF</string>
     <string name="share_card_branding">Compartido desde Vern</string>
     <string name="share_card_vocabulary">Vocabulario de Vern</string>
@@ -192,25 +177,5 @@
         <item quantity="one">Lee o escucha hoy para mantenerla. Te falta %d minuto para tu meta diaria.</item>
         <item quantity="many">Lee o escucha hoy para mantenerla. Te faltan %d minutos para tu meta diaria.</item>
         <item quantity="other">Lee o escucha hoy para mantenerla. Te faltan %d minutos para tu meta diaria.</item>
-    </plurals>
-    <plurals name="pdf_count_marks">
-        <item quantity="one">%d destacado o marcador</item>
-        <item quantity="many">%d destacados y marcadores</item>
-        <item quantity="other">%d destacados y marcadores</item>
-    </plurals>
-    <plurals name="pdf_count_words">
-        <item quantity="one">%d palabra</item>
-        <item quantity="many">%d palabras</item>
-        <item quantity="other">%d palabras</item>
-    </plurals>
-    <plurals name="pdf_count_bookmarks">
-        <item quantity="one">%d marcador</item>
-        <item quantity="many">%d marcadores</item>
-        <item quantity="other">%d marcadores</item>
-    </plurals>
-    <plurals name="pdf_count_notes">
-        <item quantity="one">%d nota</item>
-        <item quantity="many">%d notas</item>
-        <item quantity="other">%d notas</item>
     </plurals>
 </resources>

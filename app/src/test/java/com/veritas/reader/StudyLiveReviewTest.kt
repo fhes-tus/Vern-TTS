@@ -9,18 +9,29 @@ import org.junit.Test
 
 class StudyLiveReviewTest {
     @Test
-    fun againSchedulesOnceAndKeepsRetriesInSessionOrder() {
-        val initial = FlashcardReviewQueue()
-        assertTrue(initial.shouldSchedule("a"))
-        val failed = initial.rate("a", "again", false).rate("b", "again", false)
-        assertFalse(failed.shouldSchedule("a"))
-        assertEquals(listOf("a", "b"), failed.retryIds)
-        val triedAgain = failed.rate("a", "again", true)
-        assertEquals(listOf("b", "a"), triedAgain.retryIds)
-        val passed = triedAgain.rate("a", "easy", true)
-        assertFalse(passed.shouldSchedule("a"))
-        assertEquals(listOf("b"), passed.retryIds)
-        assertTrue(passed.remove("b").retryIds.isEmpty())
+    fun aSittingKeepsItsPlaceAndGoesOverOnlyWhatWasNotRemembered() {
+        val left = CardSession(listOf("a", "b", "c")).rate("a", "good").rate("b", "again")
+        assertEquals(left, CardSession.open(listOf("b", "c"), left.toJson()))
+        assertEquals(0, CardSession.open(listOf("b", "new"), left.toJson()).index)
+        val done = left.rate("c", "easy")
+        assertTrue(done.finished)
+        assertEquals(listOf("b"), done.toGoOver)
+        val second = done.again()
+        assertEquals("b", second.current)
+        assertTrue("b" in second.scheduled)
+        assertTrue(second.rate("b", "good").toGoOver.isEmpty())
+        assertEquals(0, CardSession.open(listOf("a", "b", "c"), done.toJson()).index)
+        assertEquals("c", left.without("b").copy(index = 1).current)
+    }
+
+    @Test
+    fun aQuizGoesOnWhereItStoppedAndCountsMissedQuestions() {
+        val questions = List(3) { QuizQuestion("Q$it", "a", listOf("a", "b")) }
+        val left = QuizRun(listOf(0, 1, 2), 2, mapOf(0 to "a", 1 to "b"), setOf(1), emptySet())
+        assertEquals(left, QuizRun.open(3, left.toJson()))
+        assertEquals(QuizRun(listOf(0, 1)), QuizRun.open(2, left.toJson()))
+        assertEquals(1, left.right(questions))
+        assertEquals(listOf(1, 2), left.missed(questions))
     }
 
     @Test

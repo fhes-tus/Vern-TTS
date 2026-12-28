@@ -112,21 +112,6 @@
     <string name="notif_dictionary_title">Английский словарь</string>
     <string name="notif_dictionary_text">Загрузка и подготовка офлайн‑определений</string>
     <string name="notif_channel_reminders">Напоминания о чтении</string>
-    <string name="pdf_study_guide">Учебный конспект Vern</string>
-    <string name="pdf_vocabulary_guide">Словарь Vern</string>
-    <string name="pdf_bookmarks">Закладки Vern</string>
-    <string name="pdf_study_notes">Учебные заметки Vern</string>
-    <string name="pdf_footer">%1$s • Стр. %2$s</string>
-    <string name="pdf_generated_on">Создано %1$s</string>
-    <string name="pdf_section_document_note">Заметка о книге</string>
-    <string name="pdf_section_sentence_notes">Заметки к предложениям</string>
-    <string name="pdf_section_highlights">Главные выделения</string>
-    <string name="pdf_section_bookmarks">Закладки и голосовые заметки</string>
-    <string name="pdf_sentence_page">Предложение %1$s • Стр. %2$s</string>
-    <string name="pdf_bookmark_sentence_page">Закладка на предложении %1$s • Стр. %2$s</string>
-    <string name="pdf_sentence">Предложение %1$s</string>
-    <string name="pdf_note">Заметка: %1$s</string>
-    <string name="pdf_voice_memo">Голосовая заметка (%1$s с)</string>
     <string name="pdf_share_title">Отправить PDF</string>
     <string name="share_card_branding">Отправлено из Vern</string>
     <string name="share_card_vocabulary">Словарь Vern</string>
@@ -194,29 +179,5 @@
         <item quantity="few">Читайте или слушайте сегодня, чтобы не прервать её. До дневной цели осталось %d минуты.</item>
         <item quantity="many">Читайте или слушайте сегодня, чтобы не прервать её. До дневной цели осталось %d минут.</item>
         <item quantity="other">Читайте или слушайте сегодня, чтобы не прервать её. До дневной цели осталось %d минуты.</item>
-    </plurals>
-    <plurals name="pdf_count_marks">
-        <item quantity="one">%d выделение или закладка</item>
-        <item quantity="few">%d выделения и закладки</item>
-        <item quantity="many">%d выделений и закладок</item>
-        <item quantity="other">%d выделения и закладки</item>
-    </plurals>
-    <plurals name="pdf_count_words">
-        <item quantity="one">%d слово</item>
-        <item quantity="few">%d слова</item>
-        <item quantity="many">%d слов</item>
-        <item quantity="other">%d слова</item>
-    </plurals>
-    <plurals name="pdf_count_bookmarks">
-        <item quantity="one">%d закладка</item>
-        <item quantity="few">%d закладки</item>
-        <item quantity="many">%d закладок</item>
-        <item quantity="other">%d закладки</item>
-    </plurals>
-    <plurals name="pdf_count_notes">
-        <item quantity="one">%d заметка</item>
-        <item quantity="few">%d заметки</item>
-        <item quantity="many">%d заметок</item>
-        <item quantity="other">%d заметки</item>
     </plurals>
 </resources>

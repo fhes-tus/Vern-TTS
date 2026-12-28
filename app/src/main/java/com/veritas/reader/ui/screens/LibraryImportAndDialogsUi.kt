@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import com.veritas.reader.CardImport
 import com.veritas.reader.VernAlertDialog as AlertDialog
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
@@ -44,11 +45,8 @@ import com.veritas.reader.Flashcard
 import com.veritas.reader.FlashcardProgress
 import com.veritas.reader.FlashcardSet
 import com.veritas.reader.GeneralNote
-import com.veritas.reader.PasteFlashcardsDialog
 import com.veritas.reader.restoreStreak
 import kotlinx.coroutines.launch
-import com.veritas.reader.PasteQuizDialog
-import com.veritas.reader.QuizPlayerDialog
 import com.veritas.reader.QuizSet
 import com.veritas.reader.ReaderSettings
 import com.veritas.reader.ReaderTrackerSnapshot
@@ -92,7 +90,10 @@ internal fun LibraryDialogsAndSheetsHost(
     onDismissContentSearchResults: () -> Unit,
     showPasteFlashcards: Boolean,
     onDismissPasteFlashcards: () -> Unit,
-    onImportFlashcards: (String, List<Flashcard>) -> Unit,
+    onImportFlashcards: (CardImport) -> Unit,
+    onRestoreFlashcard: (FlashcardProgress) -> Unit,
+    onOpenBookPage: (String, Int) -> Unit,
+    flashcardSets: List<FlashcardSet>,
     onOpenDocumentAt: (SavedDocument, Int) -> Unit,
     // Bottom dialogs & sheets
     showImportSheet: Boolean,
@@ -176,6 +177,10 @@ internal fun LibraryDialogsAndSheetsHost(
             questions = playingQuiz.questions,
             quizTitle = playingQuiz.title,
             quizId = playingQuiz.id,
+            book = documents.firstOrNull { it.id == playingQuiz.documentId },
+            lastTry = uiState.quizzes.firstOrNull { it.id == playingQuiz.id }?.tries?.lastOrNull(),
+            onOpenPage = onOpenBookPage,
+            onMakeCards = { cards -> onImportFlashcards(CardImport(playingQuiz.title, cards, playingQuiz.documentId.ifBlank { "pasted" }, "quiz:${playingQuiz.id}")) },
             onQuestionsChange = { questions -> onSaveQuiz(playingQuiz.copy(questions = questions)) },
             onSaveScore = { score -> onRecordQuizScore(playingQuiz.id, score) },
             onDismiss = { onDismissActivePlayingQuiz() }
@@ -215,8 +220,9 @@ internal fun LibraryDialogsAndSheetsHost(
         )
     }
 
-    if (showPasteQuiz) {
-        PasteQuizDialog(onSaveQuiz = onSaveQuiz, onDismiss = { onDismissPasteQuiz() })
+    if (showPasteQuiz || showPasteFlashcards) {
+        val close = { onDismissPasteQuiz(); onDismissPasteFlashcards() }
+        PasteStudySheet(showPasteQuiz, flashcardSets, documents, onImportFlashcards, onStartQuiz = { onSaveQuiz(it); close(); onPlayQuiz(it) }, onDismiss = close)
     }
     if (showContentSearchResults) {
         AlertDialog(
@@ -260,12 +266,6 @@ internal fun LibraryDialogsAndSheetsHost(
                     }
                 }
             }
-        )
-    }
-    if (showPasteFlashcards) {
-        PasteFlashcardsDialog(
-            onImport = { name, parsed -> onImportFlashcards(name, parsed); onDismissPasteFlashcards() },
-            onDismiss = { onDismissPasteFlashcards() }
         )
     }
 
@@ -503,6 +503,10 @@ internal fun LibraryDialogsAndSheetsHost(
             cards = deck,
             onRate = onRateFlashcardRecall,
             onDeleteCard = onDeleteFlashcard,
+            library = uiState.flashcards,
+            documents = documents,
+            onRestoreCard = onRestoreFlashcard,
+            onOpenPage = onOpenBookPage,
             onDismiss = { onDismissViewerCards() }
         )
     }

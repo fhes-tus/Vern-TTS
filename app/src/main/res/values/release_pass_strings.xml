@@ -112,21 +112,6 @@
     <string name="notif_dictionary_title">English dictionary</string>
     <string name="notif_dictionary_text">Downloading and preparing offline definitions</string>
     <string name="notif_channel_reminders">Reading reminders</string>
-    <string name="pdf_study_guide">Vern study guide</string>
-    <string name="pdf_vocabulary_guide">Vern vocabulary guide</string>
-    <string name="pdf_bookmarks">Vern bookmarks</string>
-    <string name="pdf_study_notes">Vern study notes</string>
-    <string name="pdf_footer">%1$s • Page %2$s</string>
-    <string name="pdf_generated_on">Created %1$s</string>
-    <string name="pdf_section_document_note">Book note</string>
-    <string name="pdf_section_sentence_notes">Sentence notes</string>
-    <string name="pdf_section_highlights">Key highlights</string>
-    <string name="pdf_section_bookmarks">Bookmarks and voice memos</string>
-    <string name="pdf_sentence_page">Sentence %1$s • Page %2$s</string>
-    <string name="pdf_bookmark_sentence_page">Bookmark at sentence %1$s • Page %2$s</string>
-    <string name="pdf_sentence">Sentence %1$s</string>
-    <string name="pdf_note">Note: %1$s</string>
-    <string name="pdf_voice_memo">Voice memo (%1$s s)</string>
     <string name="pdf_share_title">Share PDF</string>
     <string name="share_card_branding">Shared from Vern</string>
     <string name="share_card_vocabulary">Vern vocabulary</string>
@@ -190,21 +175,5 @@
     <plurals name="notif_streak_text">
         <item quantity="one">Read or listen today to keep it going. %d minute left toward your daily goal.</item>
         <item quantity="other">Read or listen today to keep it going. %d minutes left toward your daily goal.</item>
-    </plurals>
-    <plurals name="pdf_count_marks">
-        <item quantity="one">%d highlight or bookmark</item>
-        <item quantity="other">%d highlights and bookmarks</item>
-    </plurals>
-    <plurals name="pdf_count_words">
-        <item quantity="one">%d word</item>
-        <item quantity="other">%d words</item>
-    </plurals>
-    <plurals name="pdf_count_bookmarks">
-        <item quantity="one">%d bookmark</item>
-        <item quantity="other">%d bookmarks</item>
-    </plurals>
-    <plurals name="pdf_count_notes">
-        <item quantity="one">%d note</item>
-        <item quantity="other">%d notes</item>
     </plurals>
 </resources>

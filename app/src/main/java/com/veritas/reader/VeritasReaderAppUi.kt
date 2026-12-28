@@ -1,5 +1,7 @@
 package com.veritas.reader
 import androidx.compose.runtime.SideEffect
+import com.veritas.reader.ui.restoreFlashcard
+import com.veritas.reader.ui.openBookPage
 import com.veritas.reader.ui.givesWayToPages
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.animation.core.animateFloat
@@ -523,7 +525,9 @@ internal fun VeritasReaderApp(
                     onDeleteGeneralNote = viewModel::deleteGeneralNote,
                     onRateFlashcardRecall = { id, recall, complete -> viewModel.rateFlashcardRecall(id, recall, complete) },
                     onDeleteFlashcard = viewModel::deleteFlashcard,
-                    onImportFlashcards = { name, cards -> viewModel.importFlashcards("pasted", name, cards) },
+                    onImportFlashcards = { viewModel.importFlashcards(it.documentId, it.name, it.cards, it.setId) },
+                    onRestoreFlashcard = viewModel::restoreFlashcard,
+                    onOpenBookPage = { id, page -> afterNote { viewModel.openBookPage(id, page) } },
                     onRenameFlashcardSet = viewModel::renameFlashcardSet,
                     onDeleteFlashcardSet = viewModel::deleteFlashcardSet,
                     onSaveReaderSettings = { viewModel.saveReaderSettings(it) },
@@ -1128,6 +1132,7 @@ internal fun VeritasReaderApp(
             onOpenFilePicker = { importFileLauncher.launch(readableImportMimeTypes()) }
         )
 
+        com.veritas.reader.ui.screens.StudyPdfHost()
         MainOnboardingAndTourHost(
             viewModel = viewModel,
             uiState = uiState

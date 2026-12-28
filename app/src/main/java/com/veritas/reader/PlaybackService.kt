@@ -71,7 +71,8 @@ class PlaybackService : MediaSessionService() {
     private var pictureWordsJob: kotlinx.coroutines.Job? = null
 
     /** A book read and split off the main thread, waiting for [loadDocument] to take it. */
-    private class PreparedText(val id: String, val fileName: String, val charCount: Int, val text: String)
+    private class PreparedText(val id: String, val fileName: String, val charCount: Int, val text: String,
+        val model: ReaderTextModel, val chunks: List<String>, val revision: String, val cues: List<NarrationCue>)
     @Volatile private var preparedText: PreparedText? = null
     internal var documentLoadJob: Job? = null
 
@@ -83,15 +84,18 @@ class PlaybackService : MediaSessionService() {
     internal fun whenDocumentReady(documentId: String, then: () -> Unit) {
         documentLoadJob?.cancel()
         documentLoadJob = null
-        if (activeDocument?.id == documentId && chunks.isNotEmpty()) { then(); return }
+        if (isLoaded(documentId, repository.findDocument(documentId))) { then(); return }
         documentLoadJob = serviceScope.launch {
             // A failure here only means loadDocument reads the book itself and reports what went wrong.
             withContext(Dispatchers.IO) {
                 runCatchingCancellable {
                     val doc = repository.findDocument(documentId) ?: return@runCatchingCancellable
                     val text = repository.readText(doc)
-                    ReaderTextModelCache.get(doc.id, text, doc.pageCount)
-                    preparedText = PreparedText(doc.id, doc.fileName, doc.charCount, text)
+                    val model = ReaderTextModelCache.get(doc.id, text, doc.pageCount)
+                    // Finding who speaks reads every sentence of the book. On the main thread a long book froze Vern
+                    // until Android offered to close it (a reader's report from Google Play, 28 December 2026).
+                    val sentences = model.sentences.map { it.text }
+                    preparedText = PreparedText(doc.id, doc.fileName, doc.charCount, text, model, sentences, SpeechPlan.revision(sentences), LiteraryDialogue.cues(model.sentences))
                 }.onFailure { Log.w(TAG_TTS, "Could not prepare the book off the main thread", it) }
             }
             documentLoadJob = null
@@ -510,13 +514,25 @@ class PlaybackService : MediaSessionService() {
         refreshForegroundNotification()
     }
 
+    /** False also for a book that grew while it was being read, as an import adds its pages. */
+    private fun isLoaded(documentId: String, doc: SavedDocument?): Boolean = activeDocument?.let { loaded ->
+        loaded.id == documentId && chunks.isNotEmpty() && doc != null &&
+            loaded.fileName == doc.fileName && loaded.charCount == doc.charCount &&
+            loaded.chunkCount == doc.chunkCount && loaded.partial == doc.partial
+    } == true
+
+    /** True when the book is loaded as it is now. Otherwise it is read in the background, and [again] runs after it. */
+    private fun loadedOrLater(documentId: String, again: () -> Unit): Boolean {
+        if (isLoaded(documentId, repository.findDocument(documentId))) return true
+        whenDocumentReady(documentId) {
+            if (loadDocument(documentId, PlaybackStateStore.currentIndex)) again() else finishPlayback(PlaybackStateStore.statusMessage)
+        }
+        return false
+    }
+
     internal fun loadDocument(documentId: String, requestedIndex: Int): Boolean {
         val doc = repository.findDocument(documentId)
-        val existingLoaded = activeDocument?.let { loaded ->
-            loaded.id == documentId && chunks.isNotEmpty() && doc != null &&
-                loaded.fileName == doc.fileName && loaded.charCount == doc.charCount &&
-                loaded.chunkCount == doc.chunkCount && loaded.partial == doc.partial
-        } == true
+        val existingLoaded = isLoaded(documentId, doc)
         if (doc == null) {
             PlaybackStateStore.showStatus(pbText(R.string.pb_reading_missing), PlaybackStatusKind.PROBLEM)
             return false
@@ -526,17 +542,17 @@ class PlaybackService : MediaSessionService() {
             // PCM cache keys are sentence indexes, not document IDs. Do not allow a cached
             // sentence from a previous reading to be reused after switching documents.
             veritasAudioBuffer?.flush()
-            val rawText = preparedText?.takeIf { it.id == doc.id && it.fileName == doc.fileName && it.charCount == doc.charCount }
-                ?.text ?: repository.readText(doc)
+            val prepared = preparedText?.takeIf { it.id == doc.id && it.fileName == doc.fileName && it.charCount == doc.charCount }
+            val rawText = prepared?.text ?: repository.readText(doc)
             preparedText = null
             // The reader's own model: without the page count, a scan or an edited book is split at
             // different places and the voice runs ahead of, or behind, the highlighted sentence.
-            val readingModel = ReaderTextModelCache.get(doc.id, rawText, doc.pageCount)
+            val readingModel = prepared?.model ?: ReaderTextModelCache.get(doc.id, rawText, doc.pageCount)
             activeReadingModel = readingModel
             pictureWordsJob?.cancel(); pictureSpeech.clear(); picturePages.clear()
-            chunks = readingModel.sentences.map { it.text }
-            speechContentRevision = SpeechPlan.revision(chunks)
-            narrationCues = LiteraryDialogue.cues(readingModel.sentences)
+            chunks = prepared?.chunks ?: readingModel.sentences.map { it.text }
+            speechContentRevision = prepared?.revision ?: SpeechPlan.revision(chunks)
+            narrationCues = prepared?.cues ?: LiteraryDialogue.cues(readingModel.sentences)
             curatedSpeakerLabels = doc.catalogId.substringBefore(':') == "classic_pilgrims_progress" ||
                 (doc.sourceLabel.contains("classic", ignoreCase = true) && doc.title.contains("Pilgrim", ignoreCase = true))
             // Restore this document's remembered narration pace (if any).
@@ -898,9 +914,7 @@ class PlaybackService : MediaSessionService() {
         cancelSpeechParts()
         // Progressive imports may have published more pages since the previous
         // sentence. Recheck content metadata before using the cached chunk list.
-        activeDocument?.let {
-            if (!loadDocument(it.id, PlaybackStateStore.currentIndex)) { finishPlayback(PlaybackStateStore.statusMessage); return }
-        }
+        activeDocument?.let { if (!loadedOrLater(it.id, ::speakCurrent)) return }
         if (chunks.isEmpty()) {
             PlaybackStateStore.finishPreparing()
             updateMediaSessionState()
@@ -1261,9 +1275,7 @@ class PlaybackService : MediaSessionService() {
     }
 
     private fun advanceAfterSection() {
-        activeDocument?.let {
-            if (!loadDocument(it.id, PlaybackStateStore.currentIndex)) { finishPlayback(PlaybackStateStore.statusMessage); return }
-        }
+        activeDocument?.let { if (!loadedOrLater(it.id, ::advanceAfterSection)) return }
         if (!PlaybackStateStore.isPlaying || chunks.isEmpty()) return
 
         // Fallback check: Did the sleep timer expire during deep sleep?

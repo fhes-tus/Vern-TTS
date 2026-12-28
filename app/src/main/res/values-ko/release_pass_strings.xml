@@ -112,21 +112,6 @@
     <string name="notif_dictionary_title">영어 사전</string>
     <string name="notif_dictionary_text">오프라인 정의를 다운로드하고 준비하는 중</string>
     <string name="notif_channel_reminders">독서 알림</string>
-    <string name="pdf_study_guide">Vern 학습 가이드</string>
-    <string name="pdf_vocabulary_guide">Vern 어휘 가이드</string>
-    <string name="pdf_bookmarks">Vern 북마크</string>
-    <string name="pdf_study_notes">Vern 학습 노트</string>
-    <string name="pdf_footer">%1$s • %2$s페이지</string>
-    <string name="pdf_generated_on">%1$s에 만듦</string>
-    <string name="pdf_section_document_note">책 노트</string>
-    <string name="pdf_section_sentence_notes">문장 노트</string>
-    <string name="pdf_section_highlights">주요 하이라이트</string>
-    <string name="pdf_section_bookmarks">북마크와 음성 메모</string>
-    <string name="pdf_sentence_page">%1$s번째 문장 • %2$s페이지</string>
-    <string name="pdf_bookmark_sentence_page">%1$s번째 문장의 북마크 • %2$s페이지</string>
-    <string name="pdf_sentence">%1$s번째 문장</string>
-    <string name="pdf_note">노트: %1$s</string>
-    <string name="pdf_voice_memo">음성 메모(%1$s초)</string>
     <string name="pdf_share_title">PDF 공유</string>
     <string name="share_card_branding">Vern에서 공유함</string>
     <string name="share_card_vocabulary">Vern 어휘</string>
@@ -188,17 +173,5 @@
     </plurals>
     <plurals name="notif_streak_text">
         <item quantity="other">기록을 이어가려면 오늘 읽거나 들어 보세요. 하루 목표까지 %d분 남았습니다.</item>
-    </plurals>
-    <plurals name="pdf_count_marks">
-        <item quantity="other">하이라이트와 북마크 %d개</item>
-    </plurals>
-    <plurals name="pdf_count_words">
-        <item quantity="other">단어 %d개</item>
-    </plurals>
-    <plurals name="pdf_count_bookmarks">
-        <item quantity="other">북마크 %d개</item>
-    </plurals>
-    <plurals name="pdf_count_notes">
-        <item quantity="other">노트 %d개</item>
     </plurals>
 </resources>

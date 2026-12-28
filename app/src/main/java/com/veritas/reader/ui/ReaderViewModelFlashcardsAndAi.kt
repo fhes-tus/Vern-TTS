@@ -14,7 +14,9 @@ import com.veritas.reader.aiProblemMessage
 import com.veritas.reader.GeneralNote
 import com.veritas.reader.mutateGeneralNotes
 import com.veritas.reader.QuizSet
+import com.veritas.reader.QuizTry
 import com.veritas.reader.ReaderDocument
+import com.veritas.reader.ReaderTextIndex
 import com.veritas.reader.SavedDocument
 import com.veritas.reader.SpacedRepetitionScheduler
 import com.veritas.reader.TextChunker
@@ -34,20 +36,21 @@ import kotlinx.coroutines.withContext
 import kotlinx.coroutines.sync.withLock
 import java.util.UUID
 
-fun ReaderViewModel.importFlashcards(documentId: String, setName: String, cards: List<Flashcard>) {
+fun ReaderViewModel.importFlashcards(documentId: String, setName: String, cards: List<Flashcard>, setId: String? = null) {
     if (cards.isEmpty()) return
-    launchStudyMutation { persistFlashcards(documentId, setName, cards) }
+    launchStudyMutation { persistFlashcards(documentId, setName, cards, setId) }
 }
 
-private suspend fun ReaderViewModel.persistFlashcards(documentId: String, setName: String, cards: List<Flashcard>) {
-    val cleanCards = cards.map { Flashcard(it.front.trim(), it.back.trim()) }
+private suspend fun ReaderViewModel.persistFlashcards(documentId: String, setName: String, cards: List<Flashcard>, intoSet: String?) {
+    val cleanCards = cards.map { Flashcard(it.front.trim(), it.back.trim(), it.page) }
         .filter { it.front.isNotBlank() && it.back.isNotBlank() }
     if (cleanCards.isEmpty()) return
-    val setId = UUID.randomUUID().toString()
+    val setId = intoSet ?: UUID.randomUUID().toString()
     val cleanName = setName.trim().ifBlank { "Untitled set" }
     val allCards = repository.mutateStudyFlashcards { current ->
         val existing = current.toMutableList()
-        cleanCards.forEach { card ->
+        val known = current.filter { it.setId == setId }.map { it.front.lowercase() to it.back.lowercase() }.toSet()
+        cleanCards.filter { (it.front.lowercase() to it.back.lowercase()) !in known }.forEach { card ->
             existing.add(
                 FlashcardProgress(
                     id = UUID.randomUUID().toString(),
@@ -55,7 +58,8 @@ private suspend fun ReaderViewModel.persistFlashcards(documentId: String, setNam
                     front = card.front,
                     back = card.back,
                     setId = setId,
-                    setName = cleanName
+                    setName = cleanName,
+                    page = card.page ?: 0
                 )
             )
         }
@@ -91,6 +95,25 @@ fun ReaderViewModel.rateFlashcardRecall(cardId: String, recall: String, onComple
     }
 }
 
+/** Takes a rating back: the card gets the dates it had before. */
+fun ReaderViewModel.restoreFlashcard(card: FlashcardProgress) {
+    launchStudyMutation {
+        val updated = repository.mutateStudyFlashcards { cards -> cards.map { if (it.id == card.id) card else it } }
+        withContext(Dispatchers.Main) { _uiState.update { it.copy(flashcards = updated) } }
+    }
+}
+
+/** Opens a book at a page a card or a question was taken from. */
+internal fun ReaderViewModel.openBookPage(documentId: String, page: Int) {
+    val book = _uiState.value.documents.firstOrNull { it.id == documentId } ?: return
+    viewModelScope.launch {
+        val sentence = withContext(Dispatchers.IO) {
+            runCatching { ReaderTextIndex.build(repository.readText(book), book.pageCount).sentences.firstOrNull { it.pageNumber >= page }?.index }.getOrNull()
+        }
+        openSavedDocument(book, sentence)
+    }
+}
+
 fun ReaderViewModel.saveQuiz(quiz: QuizSet) {
     launchStudyMutation { persistQuiz(quiz) }
 }
@@ -115,7 +138,10 @@ fun ReaderViewModel.deleteQuiz(quizId: String) {
 fun ReaderViewModel.recordQuizScore(quizId: String, score: Int) {
     launchStudyMutation {
         val all = repository.mutateStudyQuizzes { quizzes -> quizzes.map {
-            if (it.id == quizId) it.copy(bestScore = maxOf(it.calibratedBestScore, score.coerceIn(0, it.questions.size))) else it
+            if (it.id == quizId) score.coerceIn(0, it.questions.size).let { right -> it.copy(
+                bestScore = maxOf(it.calibratedBestScore, right),
+                tries = (it.tries + QuizTry(right, it.questions.size, System.currentTimeMillis())).takeLast(50)
+            ) } else it
         } }
         withContext(Dispatchers.Main) {
             _uiState.update { it.copy(quizzes = all) }
@@ -131,7 +157,6 @@ internal fun ReaderViewModel.generateInAppFlashcards(
     onCards: (List<Flashcard>) -> Unit
 ) = launchAiStudy(R.string.ui_flashcards, onFailure) { profile ->
     val cards = GeminiStudyService.generateFlashcards(profile, document.title, source, count)
-        .map { card -> card.withPage { getApplication<Application>().getString(R.string.study_with_page, it.toString()) } }
     withContext(Dispatchers.Main) { onCards(cards) }
 }
 
@@ -144,7 +169,6 @@ internal fun ReaderViewModel.generateInAppQuiz(
     onQuiz: (QuizSet) -> Unit
 ) = launchAiStudy(R.string.study_with_quiz, onFailure) { profile ->
     val questions = GeminiStudyService.generateQuiz(profile, document.title, source, count)
-        .map { question -> question.withPage { getApplication<Application>().getString(R.string.study_with_page, it.toString()) } }
     withContext(Dispatchers.Main) { onQuiz(QuizSet(title = title, documentId = document.id.orEmpty(), questions = questions)) }
 }
 

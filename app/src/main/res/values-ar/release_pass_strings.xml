@@ -112,21 +112,6 @@
     <string name="notif_dictionary_title">القاموس الإنجليزي</string>
     <string name="notif_dictionary_text">جارٍ تنزيل التعريفات وتجهيزها للاستخدام دون اتصال</string>
     <string name="notif_channel_reminders">تذكيرات القراءة</string>
-    <string name="pdf_study_guide">دليل الدراسة من Vern</string>
-    <string name="pdf_vocabulary_guide">دليل المفردات من Vern</string>
-    <string name="pdf_bookmarks">إشارات Vern المرجعية</string>
-    <string name="pdf_study_notes">ملاحظات الدراسة من Vern</string>
-    <string name="pdf_footer">%1$s • صفحة %2$s</string>
-    <string name="pdf_generated_on">أُنشئ في %1$s</string>
-    <string name="pdf_section_document_note">ملاحظة الكتاب</string>
-    <string name="pdf_section_sentence_notes">ملاحظات الجمل</string>
-    <string name="pdf_section_highlights">أبرز المقاطع</string>
-    <string name="pdf_section_bookmarks">الإشارات المرجعية والمذكرات الصوتية</string>
-    <string name="pdf_sentence_page">الجملة %1$s • صفحة %2$s</string>
-    <string name="pdf_bookmark_sentence_page">إشارة عند الجملة %1$s • صفحة %2$s</string>
-    <string name="pdf_sentence">الجملة %1$s</string>
-    <string name="pdf_note">ملاحظة: %1$s</string>
-    <string name="pdf_voice_memo">مذكرة صوتية (%1$s ث)</string>
     <string name="pdf_share_title">مشاركة PDF</string>
     <string name="share_card_branding">تمت المشاركة من Vern</string>
     <string name="share_card_vocabulary">مفردات Vern</string>
@@ -198,37 +183,5 @@
         <item quantity="few">اقرأ أو استمع اليوم لتحافظ عليها. بقيت %d دقائق لهدفك اليومي.</item>
         <item quantity="many">اقرأ أو استمع اليوم لتحافظ عليها. بقيت %d دقيقة لهدفك اليومي.</item>
         <item quantity="other">اقرأ أو استمع اليوم لتحافظ عليها. بقيت %d دقيقة لهدفك اليومي.</item>
-    </plurals>
-    <plurals name="pdf_count_marks">
-        <item quantity="zero">%d تمييز وإشارة</item>
-        <item quantity="one">تمييز أو إشارة واحدة</item>
-        <item quantity="two">تمييزان أو إشارتان</item>
-        <item quantity="few">%d تمييزات وإشارات</item>
-        <item quantity="many">%d تمييزًا وإشارة</item>
-        <item quantity="other">%d تمييز وإشارة</item>
-    </plurals>
-    <plurals name="pdf_count_words">
-        <item quantity="zero">%d كلمة</item>
-        <item quantity="one">كلمة واحدة</item>
-        <item quantity="two">كلمتان</item>
-        <item quantity="few">%d كلمات</item>
-        <item quantity="many">%d كلمة</item>
-        <item quantity="other">%d كلمة</item>
-    </plurals>
-    <plurals name="pdf_count_bookmarks">
-        <item quantity="zero">%d إشارة</item>
-        <item quantity="one">إشارة واحدة</item>
-        <item quantity="two">إشارتان</item>
-        <item quantity="few">%d إشارات</item>
-        <item quantity="many">%d إشارة</item>
-        <item quantity="other">%d إشارة</item>
-    </plurals>
-    <plurals name="pdf_count_notes">
-        <item quantity="zero">%d ملاحظة</item>
-        <item quantity="one">ملاحظة واحدة</item>
-        <item quantity="two">ملاحظتان</item>
-        <item quantity="few">%d ملاحظات</item>
-        <item quantity="many">%d ملاحظة</item>
-        <item quantity="other">%d ملاحظة</item>
     </plurals>
 </resources>

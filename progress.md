@@ -2454,3 +2454,16 @@ From `UI reworks/` screenshots and the owner's notes. Library voice-picker style
 - Windows, Android Studio1 JBR: `:app:compileDebugKotlin` and `:app:compileDebugAndroidTestKotlin` pass. Unit tests: `SilkTonesTest`, `VernKitTest`, `AppLocalizationResourcesTest`, `VeritasWidgetLogicTest`: 16 passed. The full unit suite was not run.
 - Seen as pictures made on the PC (Robolectric with the hardware renderer, not a phone): Listen in Liquid Glass dark with the fluid, blurred and theme backgrounds, the fluid one also after ten seconds of playing; the widget in five sizes. In the same run a library search was opened, typed in, finished with Done and closed with Back, with the right books each time.
 - Not checked: an emulator or a phone. So the clock on the new background, smoothness, battery and the widget on a real home screen are untried.
+
+### 28 December, evening: study pages, lines from Listen, and a freeze on play (branch `data-loss-fixes`, no release made)
+
+- Built from sketches the owner approved. They asked for a natural look: house parts only, one accent, no gradient outside Liquid Glass.
+- Flash cards: a full page with a deck of cards. A swipe only moves; the answer buttons rate. The look of the cards (paper, theme or book colours, letters, size) can be chosen.
+- Quizzes: choose, then "Check answer". Every try is kept. Pictures and recordings are added from the clip button.
+- Study PDF: chosen parts, a page preview, print or share. Lines from Listen: up to five, words can be left out (gaps are marked, words cannot be changed), three picture shapes, save or share.
+- Pasting cards and quizzes: Vern shows what it understood before it adds anything, and names the lines it could not read.
+- Freeze reported by a Play user ("Input dispatching timed out" in `LiteraryDialogue.label`): the service prepared the whole book on the main thread when play was pressed with the book not loaded. It now prepares it on another thread and starts when that is done. Not in 3.2.0 (58) on Play nor in the ninth mock release.
+- Study database version 5: a card remembers its page.
+- Windows, Android Studio1 JBR: `:app:compileDebugAndroidTestKotlin` passes; unit tests on study, quotes, playback, flash cards and quizzes: 77 run, 0 failed; `VernKitTest`, `AppLocalizationResourcesTest`, `AiRequestsTest`, `AiResultParserTest` pass. The full unit suite was not run.
+- Seen as pictures made on the PC (Robolectric): every new page in Liquid Glass dark and Neumorphic light. The pages of the study PDF were drawn there too, but Android's PDF writer does not run there, so the file itself is untried.
+- Not checked: device tests (compiled only), an emulator or a phone; the freeze itself was not reproduced.

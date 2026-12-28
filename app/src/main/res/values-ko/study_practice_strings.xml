@@ -1,0 +1,117 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="practice_open_page">"%1$s페이지 열기"</string>
+    <string name="practice_hear">"듣기"</string>
+    <string name="practice_no_voice">"이 휴대폰에는 아직 해당 언어의 음성이 없습니다."</string>
+    <string name="practice_now">"지금"</string>
+    <string name="practice_remembered">"%2$s장 중 %1$s장 기억함"</string>
+    <string name="practice_due_tomorrow">"다음 카드는 내일 볼 차례입니다."</string>
+    <string name="practice_due_on">"다음 카드는 %1$s에 볼 차례입니다."</string>
+    <string name="practice_to_go_over">"다시 볼 것"</string>
+    <string name="practice_look">"카드 모양"</string>
+    <string name="practice_look_card">"카드"</string>
+    <string name="practice_card_theme">"테마"</string>
+    <string name="practice_card_lined">"줄 카드"</string>
+    <string name="practice_size_medium">"보통"</string>
+    <string name="practice_look_side">"글자"</string>
+    <string name="practice_side_start">"옆에서"</string>
+    <string name="practice_side_centre">"가운데"</string>
+    <string name="quiz_question_of">"%2$s개 중 %1$s번 문제"</string>
+    <string name="quiz_check">"답 확인"</string>
+    <string name="quiz_next">"다음 문제"</string>
+    <string name="quiz_see_result">"결과 보기"</string>
+    <string name="quiz_right">"맞았습니다."</string>
+    <string name="quiz_not_quite">"아쉽습니다. 답: %1$s"</string>
+    <string name="quiz_make_card">"이것으로 카드 만들기"</string>
+    <string name="quiz_card_made">"카드를 만들었습니다"</string>
+    <string name="quiz_make_cards">"카드 만들기"</string>
+    <string name="quiz_result">"%2$s개 중 %1$s개 정답"</string>
+    <string name="quiz_last_time">"지난번: %2$s개 중 %1$s개"</string>
+    <string name="quiz_all_questions">"모든 문제"</string>
+    <string name="quiz_skipped">"건너뜀"</string>
+    <string name="quiz_share">"“%3$s”에서 %2$s개 중 %1$s개를 맞혔습니다."</string>
+    <string name="paste_title">"카드나 퀴즈 추가"</string>
+    <string name="paste_about">"Vern은 AI 앱이 쓴 글, Anki와 Quizlet 목록, 스프레드시트 표를 읽습니다."</string>
+    <string name="paste_paste">"붙여넣기"</string>
+    <string name="paste_field">"또는 여기에 입력"</string>
+    <string name="paste_check">"Vern이 찾은 것 보기"</string>
+    <string name="paste_open_file">"파일 열기"</string>
+    <string name="paste_open_file_detail">"텍스트 또는 CSV"</string>
+    <string name="paste_write">"카드 직접 쓰기"</string>
+    <string name="paste_edit_card">"카드 수정"</string>
+    <string name="paste_ask_ai">"AI 앱에 맡기기"</string>
+    <string name="paste_copy_request">"요청 복사: %1$s"</string>
+    <string name="paste_request_copied">"복사했습니다. 글과 함께 앱에 보낸 뒤 답을 여기에 붙여넣으세요."</string>
+    <string name="paste_nothing_found">"여기에서 카드나 문제를 찾지 못했습니다. 카드마다 “Q: …”와 “A: …”처럼 질문과 답이 필요합니다."</string>
+    <string name="paste_too_long">"한 번에 읽기에는 너무 깁니다. 나누어 붙여넣으세요."</string>
+    <string name="paste_file_failed">"Vern이 이 파일을 열지 못했습니다."</string>
+    <string name="paste_clipboard_empty">"아직 붙여넣을 것이 없습니다. 먼저 카드를 복사하세요."</string>
+    <string name="paste_unread_line">"%1$s번째 줄: %2$s"</string>
+    <string name="paste_fix">"고치기"</string>
+    <string name="paste_is_quiz">"퀴즈입니다"</string>
+    <string name="paste_add_to">"추가할 곳"</string>
+    <string name="paste_new_deck">"새 묶음"</string>
+    <string name="paste_book">"책"</string>
+    <string name="paste_no_book">"책 없음"</string>
+    <string name="paste_quiz_name">"퀴즈 이름"</string>
+    <string name="paste_save_quiz">"저장하고 시작"</string>
+    <string name="paste_leave_out">"빼기"</string>
+    <string name="paste_left_out">"뺐습니다"</string>
+    <string name="paste_put_back">"되돌리기"</string>
+    <string name="study_pdf_title">"학습 PDF"</string>
+    <string name="study_pdf_notes">"내 메모"</string>
+    <string name="study_pdf_words">"단어"</string>
+    <string name="study_pdf_quiz">"퀴즈, 답은 끝에"</string>
+    <string name="study_pdf_book">"책처럼"</string>
+    <string name="study_pdf_plain">"인쇄용으로 간단하게"</string>
+    <string name="study_pdf_cut">"오려 쓰는 카드"</string>
+    <string name="study_pdf_answers">"답"</string>
+    <string name="study_pdf_saved">"PDF를 저장했습니다"</string>
+    <string name="study_pdf_save_failed">"그곳에 PDF를 저장하지 못했습니다. 다른 폴더를 선택하세요."</string>
+    <string name="study_pdf_no_cards">"이 책에는 아직 플래시 카드가 없습니다."</string>
+    <string name="study_pdf_nothing">"PDF에 넣을 것을 선택하세요."</string>
+    <string name="study_pdf_failed">"PDF를 만들지 못했습니다. 저장 공간을 비우고 다시 시도하세요."</string>
+    <string name="lines_choose">"%1$s줄까지 선택"</string>
+    <string name="lines_copied">"복사했습니다"</string>
+    <string name="lines_share">"구절 공유"</string>
+    <string name="lines_share_picture">"그림 공유"</string>
+    <string name="lines_story">"스토리"</string>
+    <string name="lines_square">"정사각형"</string>
+    <string name="lines_wide">"가로형"</string>
+    <string name="lines_cover_colours">"표지 색"</string>
+    <string name="lines_edit">"글 줄이기"</string>
+    <string name="lines_words">"구절"</string>
+    <string name="lines_words_hint">"단어를 빼서 줄일 수 있습니다. 빠진 곳에는 …가 표시됩니다."</string>
+    <string name="lines_words_changed">"더 이상 책의 글이 아닙니다. 단어를 뺄 수는 있지만 더할 수는 없습니다."</string>
+    <string name="lines_by">"쓰거나 말한 사람"</string>
+    <string name="lines_saved">"사진에 저장했습니다"</string>
+    <string name="lines_save_failed">"그림을 저장하지 못했습니다. 저장 공간을 비우고 다시 시도하세요."</string>
+    <string name="quiz_attach">"그림이나 녹음 추가"</string>
+    <plurals name="practice_days">
+        <item quantity="other">"%1$s일"</item>
+    </plurals>
+    <plurals name="practice_go_over_again">
+        <item quantity="other">"이 %1$s장 다시 보기"</item>
+    </plurals>
+    <plurals name="quiz_try_missed">
+        <item quantity="other">"틀린 %1$s개 다시 풀기"</item>
+    </plurals>
+    <plurals name="paste_add_cards">
+        <item quantity="other">"카드 %1$s장 추가"</item>
+    </plurals>
+    <plurals name="paste_found_cards">
+        <item quantity="other">"카드 %1$s장을 찾았습니다"</item>
+    </plurals>
+    <plurals name="paste_found_questions">
+        <item quantity="other">"문제 %1$s개를 찾았습니다"</item>
+    </plurals>
+    <plurals name="paste_unread">
+        <item quantity="other">"%1$s줄을 읽지 못했습니다"</item>
+    </plurals>
+    <plurals name="paste_repeated">
+        <item quantity="other">"겹치는 %1$s개를 뺐습니다."</item>
+    </plurals>
+    <plurals name="lines_chosen">
+        <item quantity="other">"%1$s줄"</item>
+    </plurals>
+</resources>

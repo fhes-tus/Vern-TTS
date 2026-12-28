@@ -83,7 +83,6 @@ import com.veritas.reader.DocumentRepository
 import com.veritas.reader.Flashcard
 import com.veritas.reader.FlashcardProgress
 import com.veritas.reader.GeminiStudyService
-import com.veritas.reader.QuizPlayerDialog
 import com.veritas.reader.QuizQuestion
 import com.veritas.reader.QuizSet
 import com.veritas.reader.R
@@ -608,7 +607,8 @@ internal fun StudyWithAiScreen(
                             documentId = document.id.orEmpty(),
                             front = card.front,
                             back = card.back,
-                            setName = title
+                            setName = title,
+                            page = card.page ?: 0
                         )
                     }
                 },
@@ -629,6 +629,7 @@ internal fun StudyWithAiScreen(
                         ?.let { onSaveQuiz(it.copy(questions = updated)) }
                 },
                 onSaveScore = { score -> onRecordQuizScore(quiz.id, score) },
+                onMakeCards = { cards -> onImportFlashcards(quiz.title, cards) },
                 onDismiss = { practiceQuiz = null }
             )
         }

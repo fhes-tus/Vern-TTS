@@ -50,6 +50,7 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -71,7 +72,6 @@ import androidx.compose.material.icons.filled.FullscreenExit
 import androidx.compose.material.icons.filled.Pause
 import androidx.compose.material.icons.outlined.Palette
 import androidx.compose.material.icons.filled.PlayArrow
-import androidx.compose.material.icons.filled.Share
 import androidx.compose.material.icons.filled.SkipNext
 import androidx.compose.material.icons.filled.SkipPrevious
 import androidx.compose.material.icons.outlined.BookmarkAdd
@@ -80,7 +80,7 @@ import androidx.compose.material.icons.outlined.Bookmarks
 import androidx.compose.material.icons.outlined.FormatQuote
 import androidx.compose.material.icons.outlined.Pending
 import androidx.compose.material.icons.outlined.Image
-import androidx.compose.material.icons.outlined.Lightbulb
+import androidx.compose.material.icons.outlined.ContentCopy
 import androidx.compose.material.icons.outlined.RecordVoiceOver
 import androidx.compose.material.icons.outlined.Speed
 import androidx.compose.material.icons.outlined.TheaterComedy
@@ -102,6 +102,8 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawWithContent
@@ -188,164 +190,25 @@ internal object AudioCoverCache {
     fun clear() = memoryCache.evictAll()
 }
 
+/** What to do with the chosen lines: they stay in sight above it. */
 @Composable
-internal fun ListenSelectionActionCard(
-    selectedCount: Int,
-    quoteText: String,
-    onPreviewQuote: () -> Unit,
-    onReadFromHere: () -> Unit,
-    onCancel: () -> Unit,
-    modifier: Modifier = Modifier
-) {
+internal fun ListenLinesBar(count: Int, quoteText: String, onNext: () -> Unit, onReadFromHere: () -> Unit, onCancel: (() -> Unit)?) {
     val context = LocalContext.current
-    val resources = LocalResources.current
-    val clipboardManager = LocalClipboardManager.current
+    val clipboard = LocalClipboardManager.current
     val scheme = MaterialTheme.colorScheme
-
-    Card(
-        modifier = modifier
-            .fillMaxWidth()
-            .padding(horizontal = 4.dp, vertical = 4.dp),
-        shape = RoundedCornerShape(18.dp),
-        colors = CardDefaults.cardColors(
-            containerColor = VernCard.color(scheme.background),
-            contentColor = scheme.onSurfaceVariant
-        )) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(14.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp)
-        ) {
-            // Header Row: Lightbulb in rounded square + Title + Close X
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.SpaceBetween
-            ) {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    Surface(
-                        shape = RoundedCornerShape(8.dp),
-                        color = scheme.primaryContainer,
-                        modifier = Modifier.size(28.dp)
-                    ) {
-                        Icon(
-                            imageVector = Icons.Outlined.Lightbulb,
-                            contentDescription = null,
-                            tint = scheme.onPrimaryContainer,
-                            modifier = Modifier
-                                .padding(5.dp)
-                                .size(18.dp)
-                        )
-                    }
-                    Text(
-                        text = if (selectedCount <= 1) "Sentence Selected" else "$selectedCount Sentences Selected",
-                        style = MaterialTheme.typography.titleSmall,
-                        fontWeight = FontWeight.SemiBold,
-                        color = scheme.onSurface
-                    )
-                }
-
-                IconButton(
-                    onClick = onCancel,
-                    modifier = Modifier.size(24.dp)
-                ) {
-                    Icon(
-                        imageVector = Icons.Filled.Close,
-                        contentDescription = com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.ui_cancel),
-                        tint = scheme.onSurfaceVariant.copy(alpha = 0.7f),
-                        modifier = Modifier.size(18.dp)
-                    )
-                }
-            }
-
-            // Quick Actions / Capabilities
-            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Icon(
-                        imageVector = Icons.Filled.Share,
-                        contentDescription = null,
-                        tint = scheme.primary,
-                        modifier = Modifier.size(16.dp)
-                    )
-                    Spacer(Modifier.width(8.dp))
-                    Text(
-                        text = com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.ui_create_quote_card),
-                        style = MaterialTheme.typography.bodySmall,
-                        fontWeight = FontWeight.Medium,
-                        color = scheme.onSurface
-                    )
-                    Text(
-                        text = " — Edit text, omit words with ellipses, share image",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = scheme.onSurfaceVariant
-                    )
-                }
-
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Icon(
-                        imageVector = Icons.Filled.PlayArrow,
-                        contentDescription = null,
-                        tint = scheme.primary,
-                        modifier = Modifier.size(16.dp)
-                    )
-                    Spacer(Modifier.width(8.dp))
-                    Text(
-                        text = com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.ui_read_from_here),
-                        style = MaterialTheme.typography.bodySmall,
-                        fontWeight = FontWeight.Medium,
-                        color = scheme.onSurface
-                    )
-                    Text(
-                        text = " — Start voice narration from this line",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = scheme.onSurfaceVariant
-                    )
-                }
-            }
-
-            // Action Buttons Row
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.End,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                TextButton(
-                    onClick = {
-                        clipboardManager.setText(AnnotatedString(quoteText))
-                        android.widget.Toast.makeText(
-                            context,
-                            resources.getString(com.veritas.reader.R.string.ui_sentence_copied),
-                            android.widget.Toast.LENGTH_SHORT
-                        ).show()
-                    }
-                ) {
-                    Text(
-                        text = com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.ui_copy),
-                        style = MaterialTheme.typography.labelMedium,
-                        color = scheme.onSurfaceVariant
-                    )
-                }
-                Spacer(Modifier.width(4.dp))
-                TextButton(onClick = onReadFromHere) {
-                    Text(
-                        text = com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.ui_read_from_here),
-                        style = MaterialTheme.typography.labelMedium,
-                        color = VernMaterial.ink()
-                    )
-                }
-                Spacer(Modifier.width(4.dp))
-                Button(
-                    onClick = onPreviewQuote) {
-                    Text(
-                        text = com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.ui_create_quote_card),
-                        style = MaterialTheme.typography.labelMedium
-                    )
-                }
-            }
+    val onArtwork = LocalListenOnArtwork.current
+    Surface(Modifier.fillMaxWidth().testTag("listen-lines-bar"), shape = if (VeritasPackStyle.glassChromeEnabled()) RoundedCornerShape(50) else VeritasPackStyle.cardShape(),
+        color = if (onArtwork) Color.White.copy(alpha = .14f) else VernCard.color(scheme.background), contentColor = scheme.onSurface) {
+        Row(Modifier.padding(start = if (onCancel == null) 20.dp else 4.dp, top = 6.dp, end = 6.dp, bottom = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+            if (onCancel != null) IconButton(onCancel) { Icon(Icons.Filled.Close, menuString(R.string.ui_cancel)) }
+            Text(menuPlural(R.plurals.lines_chosen, count, localizedUiValue(count)), Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
+            IconButton({
+                clipboard.setText(AnnotatedString(quoteText))
+                android.widget.Toast.makeText(context, com.veritas.reader.AppText.get(context, R.string.lines_copied), android.widget.Toast.LENGTH_SHORT).show()
+            }) { Icon(Icons.Outlined.ContentCopy, menuString(R.string.ui_copy)) }
+            IconButton(onReadFromHere) { Icon(Icons.Filled.PlayArrow, menuString(R.string.ui_read_from_here)) }
+            Spacer(Modifier.width(4.dp))
+            com.veritas.reader.ui.kit.Button(onNext, Modifier.heightIn(min = 48.dp)) { Text(menuString(R.string.ui_next)) }
         }
     }
 }
@@ -485,6 +348,7 @@ fun AudioModeScreen(
             title,
             documentId,
             coverFile,
+            look.backdrop,
             onDismiss = { showQuotePreview = false },
             onShareReady = onShareQuoteReady
         )
@@ -565,7 +429,13 @@ fun AudioModeScreen(
                 verticalArrangement = Arrangement.spacedBy(if (isLandscapeSplit) 8.dp else 12.dp)
             ) {
                 // Top toolbar (hidden when in immersive fullScreenRead; Player/Read toggle pills removed per Stage 4 spec)
-                if (!fullScreenRead) {
+                if (!fullScreenRead && quoteSelection.isNotEmpty()) {
+                    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                        ListenControl(Icons.Filled.Close, menuString(R.string.ui_cancel), glass, Modifier.size(48.dp),
+                            onClick = { quoteSelection = emptyList(); showQuotePreview = false })
+                        Text(menuString(R.string.lines_choose, localizedUiValue(QuoteSelection.MAX_SENTENCES)), style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onBackground)
+                    }
+                } else if (!fullScreenRead) {
                     Row(
                         Modifier.fillMaxWidth(),
                         verticalAlignment = Alignment.CenterVertically,
@@ -594,7 +464,7 @@ fun AudioModeScreen(
                             }
                             DropdownMenu(toolsExpanded, { toolsExpanded = false }) {
                                 DropdownMenuItem(
-                                    text = { Text(com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.ui_share_quote)) },
+                                    text = { Text(menuString(R.string.lines_share)) },
                                     leadingIcon = { Icon(Icons.Outlined.FormatQuote, null) },
                                     enabled = quoteChunks.getOrNull(index)?.isNotBlank() == true,
                                     onClick = {
@@ -672,15 +542,16 @@ fun AudioModeScreen(
                                 )
                             }
                             if (quoteSelection.isNotEmpty()) {
-                                ListenSelectionActionCard(
-                                    selectedCount = quoteSelection.size,
+                                ListenLinesBar(
+                                    count = quoteSelection.size,
                                     quoteText = quoteText,
-                                    onPreviewQuote = { showQuotePreview = true },
+                                    onNext = { showQuotePreview = true },
                                     onReadFromHere = {
                                         quoteSelection.firstOrNull()?.let { onSentenceClick(it) }
                                         quoteSelection = emptyList()
                                     },
-                                    onCancel = { quoteSelection = emptyList(); showQuotePreview = false }
+                                    // The full-screen page has no bar at the top to close it from.
+                                    onCancel = if (fullScreenRead) { { quoteSelection = emptyList(); showQuotePreview = false } } else null
                                 )
                             }
                         }
@@ -888,15 +759,16 @@ fun AudioModeScreen(
                     }
 
                     if (quoteSelection.isNotEmpty()) {
-                        ListenSelectionActionCard(
-                            selectedCount = quoteSelection.size,
+                        ListenLinesBar(
+                            count = quoteSelection.size,
                             quoteText = quoteText,
-                            onPreviewQuote = { showQuotePreview = true },
+                            onNext = { showQuotePreview = true },
                             onReadFromHere = {
                                 quoteSelection.firstOrNull()?.let { onSentenceClick(it) }
                                 quoteSelection = emptyList()
                             },
-                            onCancel = { quoteSelection = emptyList(); showQuotePreview = false }
+                            // The full-screen page has no bar at the top to close it from.
+                            onCancel = if (fullScreenRead) { { quoteSelection = emptyList(); showQuotePreview = false } } else null
                         )
                     }
 
@@ -1511,7 +1383,11 @@ private fun ListenSentenceList(
                                 scaleY = scale
                                 translationY = with(density) { lift.dp.toPx() }
                             }
-                            .background(if (quoteSelected) scheme.primaryContainer else Color.Transparent, RoundedCornerShape(12.dp))
+                            // Drawn past the words' own edges, so choosing a line moves nothing on the page.
+                            .drawBehind {
+                                if (quoteSelected) drawRoundRect(scheme.onBackground, Offset(-12.dp.toPx(), -9.dp.toPx()),
+                                    androidx.compose.ui.geometry.Size(size.width + 24.dp.toPx(), size.height + 18.dp.toPx()), CornerRadius(12.dp.toPx()))
+                            }
                             .testTag("listen-sentence-$index")
                             .semantics { selected = if (quoteSelection.isNotEmpty()) quoteSelected else active }
                             .combinedClickable(
@@ -1531,7 +1407,7 @@ private fun ListenSentenceList(
                                 onLongClick = { onSentenceLongClick(index) }
                             ),
                         style = MaterialTheme.typography.bodyLarge.copy(fontSize = fontSizeSp.sp, lineHeight = (fontSizeSp * 1.5f).sp, fontFamily = LocalListenFontFamily.current),
-                        color = scheme.onBackground
+                        color = if (quoteSelected) scheme.background else scheme.onBackground
                     )
                 }
                 inPicture?.let { PictureWordsHeard(it, fontSizeSp) }

@@ -13,7 +13,7 @@ class VeritasDatabaseHelper(context: Context) :
 
     companion object {
         const val DATABASE_NAME = "veritas_reader.db"
-        const val DATABASE_VERSION = 4
+        const val DATABASE_VERSION = 5
 
         private const val TABLE_DOCUMENTS = "documents"
         private const val TABLE_ANNOTATIONS = "annotations"
@@ -86,13 +86,15 @@ class VeritasDatabaseHelper(context: Context) :
                 next_review_due_timestamp INTEGER NOT NULL DEFAULT 0,
                 interval_days INTEGER NOT NULL DEFAULT 0,
                 repetition_count INTEGER NOT NULL DEFAULT 0,
-                ease_factor REAL NOT NULL DEFAULT 2.5
+                ease_factor REAL NOT NULL DEFAULT 2.5,
+                page INTEGER NOT NULL DEFAULT 0
             )
         """.trimIndent())
         db.execSQL("CREATE INDEX IF NOT EXISTS idx_flashcards_set ON $TABLE_FLASHCARDS (set_id)")
     }
 
     override fun onUpgrade(db: SQLiteDatabase, oldVersion: Int, newVersion: Int) {
+        if (oldVersion < 5) db.execSQL("ALTER TABLE $TABLE_FLASHCARDS ADD COLUMN page INTEGER NOT NULL DEFAULT 0")
         if (oldVersion < 4) db.execSQL("ALTER TABLE $TABLE_ANNOTATIONS ADD COLUMN audio_attachment TEXT")
         if (oldVersion < 2) {
             db.execSQL("ALTER TABLE $TABLE_DOCUMENTS ADD COLUMN catalog_id TEXT NOT NULL DEFAULT ''")
@@ -424,6 +426,7 @@ class VeritasDatabaseHelper(context: Context) :
             put("interval_days", card.intervalDays)
             put("repetition_count", card.repetitionCount)
             put("ease_factor", card.easeFactor)
+            put("page", card.page)
         }
         check(db.insertWithOnConflict(TABLE_FLASHCARDS, null, values, SQLiteDatabase.CONFLICT_REPLACE) != -1L) { "Could not save flashcard." }
     }
@@ -440,7 +443,8 @@ class VeritasDatabaseHelper(context: Context) :
             nextReviewDueTimestamp = c.getLong(c.getColumnIndexOrThrow("next_review_due_timestamp")),
             intervalDays = c.getInt(c.getColumnIndexOrThrow("interval_days")),
             repetitionCount = c.getInt(c.getColumnIndexOrThrow("repetition_count")),
-            easeFactor = c.getFloat(c.getColumnIndexOrThrow("ease_factor"))
+            easeFactor = c.getFloat(c.getColumnIndexOrThrow("ease_factor")),
+            page = c.getInt(c.getColumnIndexOrThrow("page"))
         )
     }
 }

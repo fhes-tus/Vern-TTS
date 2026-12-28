@@ -112,21 +112,6 @@
     <string name="notif_dictionary_title">Englisches Wörterbuch</string>
     <string name="notif_dictionary_text">Offline-Definitionen werden geladen und vorbereitet</string>
     <string name="notif_channel_reminders">Lese-Erinnerungen</string>
-    <string name="pdf_study_guide">Vern-Lernleitfaden</string>
-    <string name="pdf_vocabulary_guide">Vern-Vokabelliste</string>
-    <string name="pdf_bookmarks">Vern-Lesezeichen</string>
-    <string name="pdf_study_notes">Vern-Lernnotizen</string>
-    <string name="pdf_footer">%1$s • Seite %2$s</string>
-    <string name="pdf_generated_on">Erstellt am %1$s</string>
-    <string name="pdf_section_document_note">Buchnotiz</string>
-    <string name="pdf_section_sentence_notes">Satznotizen</string>
-    <string name="pdf_section_highlights">Wichtige Markierungen</string>
-    <string name="pdf_section_bookmarks">Lesezeichen und Sprachnotizen</string>
-    <string name="pdf_sentence_page">Satz %1$s • Seite %2$s</string>
-    <string name="pdf_bookmark_sentence_page">Lesezeichen bei Satz %1$s • Seite %2$s</string>
-    <string name="pdf_sentence">Satz %1$s</string>
-    <string name="pdf_note">Notiz: %1$s</string>
-    <string name="pdf_voice_memo">Sprachnotiz (%1$s s)</string>
     <string name="pdf_share_title">PDF teilen</string>
     <string name="share_card_branding">Geteilt aus Vern</string>
     <string name="share_card_vocabulary">Vern-Vokabel</string>
@@ -190,21 +175,5 @@
     <plurals name="notif_streak_text">
         <item quantity="one">Lies oder höre heute, um sie zu halten. Noch %d Minute bis zu deinem Tagesziel.</item>
         <item quantity="other">Lies oder höre heute, um sie zu halten. Noch %d Minuten bis zu deinem Tagesziel.</item>
-    </plurals>
-    <plurals name="pdf_count_marks">
-        <item quantity="one">%d Markierung oder Lesezeichen</item>
-        <item quantity="other">%d Markierungen und Lesezeichen</item>
-    </plurals>
-    <plurals name="pdf_count_words">
-        <item quantity="one">%d Wort</item>
-        <item quantity="other">%d Wörter</item>
-    </plurals>
-    <plurals name="pdf_count_bookmarks">
-        <item quantity="one">%d Lesezeichen</item>
-        <item quantity="other">%d Lesezeichen</item>
-    </plurals>
-    <plurals name="pdf_count_notes">
-        <item quantity="one">%d Notiz</item>
-        <item quantity="other">%d Notizen</item>
     </plurals>
 </resources>

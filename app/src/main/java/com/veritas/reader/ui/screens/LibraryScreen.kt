@@ -18,6 +18,7 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
 import androidx.compose.animation.togetherWith
+import com.veritas.reader.CardImport
 import com.veritas.reader.ui.LocalScreenCovered
 import com.veritas.reader.ui.VeritasMotion
 import com.veritas.reader.veritasGlassBackdrop
@@ -215,7 +216,9 @@ fun LibraryScreen(
     onDeleteGeneralNote: (String) -> Unit = {},
     onRateFlashcardRecall: (String, String, (Boolean) -> Unit) -> Unit = { _, _, finish -> finish(false) },
     onDeleteFlashcard: (String) -> Unit = {},
-    onImportFlashcards: (String, List<Flashcard>) -> Unit = { _, _ -> },
+    onImportFlashcards: (CardImport) -> Unit = {},
+    onRestoreFlashcard: (FlashcardProgress) -> Unit = {},
+    onOpenBookPage: (String, Int) -> Unit = { _, _ -> },
     onRenameFlashcardSet: (String, String) -> Unit = { _, _ -> },
     onDeleteFlashcardSet: (String) -> Unit = {},
     onSaveReaderSettings: (ReaderSettings) -> Unit = {},
@@ -290,6 +293,8 @@ fun LibraryScreen(
     var quizToDelete by remember { mutableStateOf<QuizSet?>(null) }
 
     var activePlayingQuiz by remember { mutableStateOf<QuizSet?>(null) }
+    // The deck or quiz closes first; it goes on at the same place when it is opened again.
+    val openBookPage = { id: String, page: Int -> viewerCards = null; activePlayingQuiz = null; onOpenBookPage(id, page) }
     var showGeminiApiKeyDialog by remember { mutableStateOf(false) }
     var detectedClipboardFlashcards by remember { mutableStateOf<List<Flashcard>>(emptyList()) }
     var detectedClipboardQuiz by remember { mutableStateOf<List<QuizQuestion>>(emptyList()) }
@@ -581,6 +586,9 @@ fun LibraryScreen(
         showPasteFlashcards = showPasteFlashcards,
         onDismissPasteFlashcards = { showPasteFlashcards = false },
         onImportFlashcards = onImportFlashcards,
+        onRestoreFlashcard = onRestoreFlashcard,
+        onOpenBookPage = openBookPage,
+        flashcardSets = flashcardSets,
         onOpenDocumentAt = onOpenDocumentAt,
         showImportSheet = showImportSheet,
         onDismissImportSheet = { showImportSheet = false; importSheetMode = ImportSheetMode.MENU },
@@ -1136,8 +1144,6 @@ fun LibraryScreen(
                                     onPlayQuiz = { activePlayingQuiz = it },
                                     onDeleteQuiz = { quizToDelete = it },
                                     onCancelAiStudyGeneration = onCancelAiStudyGeneration,
-                                    onImportFlashcards = onImportFlashcards,
-                                    onSaveQuiz = onSaveQuiz,
                                     onDeleteAnnotations = onDeleteAnnotations,
                                     onRemoveVocabularyWord = onRemoveVocabularyWord,
                                     onRefreshVocabularyMeaning = onRefreshVocabularyMeaning,

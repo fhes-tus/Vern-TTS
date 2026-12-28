@@ -10,7 +10,7 @@ class QuoteSelectionTest {
         var selected = listOf(4)
         for (index in listOf(2, 0, 3, 1)) selected = QuoteSelection.toggle(chunks, selected, index)
         assertEquals(listOf(0, 1, 2, 3, 4), selected)
-        assertEquals(chunks.take(5).joinToString("\n\n"), QuoteSelection.text(chunks, selected))
+        assertEquals(chunks.take(5).joinToString(" "), QuoteSelection.text(chunks, selected))
         assertThrows(IllegalArgumentException::class.java) { QuoteSelection.toggle(chunks, selected, 5) }
         assertEquals(listOf(0, 1, 3, 4), QuoteSelection.toggle(chunks, selected, 2))
     }

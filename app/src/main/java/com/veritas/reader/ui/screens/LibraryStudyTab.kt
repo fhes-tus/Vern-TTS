@@ -61,7 +61,7 @@ import com.veritas.reader.FlashcardProgress
 import com.veritas.reader.FlashcardSet
 import com.veritas.reader.QuizSet
 import com.veritas.reader.SavedDocument
-import com.veritas.reader.StudyGuidePdfExporter
+import com.veritas.reader.StudyPdfPart
 import com.veritas.reader.StudyReviewSummary
 import com.veritas.reader.TextChunker
 import com.veritas.reader.VocabularyEntry
@@ -100,8 +100,6 @@ internal fun LibraryStudyTab(
     onPlayQuiz: (QuizSet) -> Unit,
     onDeleteQuiz: (QuizSet) -> Unit,
     onCancelAiStudyGeneration: () -> Unit,
-    onImportFlashcards: (String, List<Flashcard>) -> Unit,
-    onSaveQuiz: (QuizSet) -> Unit,
     onDeleteAnnotations: (Set<String>) -> Unit,
     onRemoveVocabularyWord: (String, String) -> Unit,
     onRefreshVocabularyMeaning: (String, VocabularyEntry) -> Unit,
@@ -512,10 +510,7 @@ internal fun LibraryStudyTab(
                                                 text = { Text(menuString(R.string.ui_share_as_pdf)) },
                                                 onClick = {
                                                     showBatchMenu = false
-                                                    val pdf = StudyGuidePdfExporter.generateVocabularyBatchPdf(context, doc.title, entries)
-                                                    if (pdf != null) {
-                                                        StudyGuidePdfExporter.sharePdfFile(context, pdf, "Share Vocabulary PDF")
-                                                    }
+                                                    StudyPdf.open(doc.id, doc.title, StudyPdfPart.WORDS)
                                                 },
                                                 leadingIcon = { Icon(Icons.Outlined.Book, contentDescription = null) }
                                             )

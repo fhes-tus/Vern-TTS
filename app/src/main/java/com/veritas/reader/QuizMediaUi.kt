@@ -27,7 +27,7 @@ import com.veritas.reader.ui.kit.OutlinedButton
 import com.veritas.reader.ui.kit.TextButton
 
 @Composable
-internal fun QuizQuestionMedia(question: QuizQuestion, ownerId: String, onChange: ((List<ManagedAttachment>) -> Unit)?) {
+internal fun QuizQuestionMedia(question: QuizQuestion, ownerId: String, adding: Boolean = true, onChange: ((List<ManagedAttachment>) -> Unit)?) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     var error by remember { mutableStateOf<String?>(null) }
@@ -95,7 +95,7 @@ internal fun QuizQuestionMedia(question: QuizQuestion, ownerId: String, onChange
                 }
             }
         }
-        if (onChange != null) {
+        if (onChange != null && (adding || media.isRecording)) {
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 OutlinedButton(onClick = media.onPickImage, enabled = !media.isImporting && !importing && !media.isRecording) { Text(com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.ui_add_image)) }
                 OutlinedButton(onClick = { importAudio.launch(arrayOf("audio/*")) }, enabled = !importing && !media.isRecording) { Text(com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.ui_add_recording)) }

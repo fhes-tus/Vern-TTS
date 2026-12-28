@@ -570,9 +570,7 @@ internal fun rememberListenCover(cacheKey: String, wanted: Boolean): ListenCover
                     val scale = 256f / longest
                     val texture = Bitmap.createScaledBitmap(bitmap, (bitmap.width * scale).roundToInt().coerceAtLeast(1), (bitmap.height * scale).roundToInt().coerceAtLeast(1), true)
                     val small = softCover(Bitmap.createScaledBitmap(bitmap, 48, (48f * bitmap.height / bitmap.width.coerceAtLeast(1)).roundToInt().coerceAtLeast(1), true), 6)
-                    val colours = listOfNotNull(palette?.vibrantSwatch, palette?.darkVibrantSwatch, palette?.mutedSwatch, palette?.dominantSwatch, palette?.darkMutedSwatch)
-                        .map { Color(it.rgb) }.distinct()
-                    ListenCover(texture.asImageBitmap(), small.asImageBitmap(), colours)
+                    ListenCover(texture.asImageBitmap(), small.asImageBitmap(), coverColours(palette))
                 }
                 return@produceState
             }
@@ -580,6 +578,31 @@ internal fun rememberListenCover(cacheKey: String, wanted: Boolean): ListenCover
         }
     }
     return cover
+}
+
+private fun coverColours(palette: androidx.palette.graphics.Palette?): List<Color> =
+    listOfNotNull(palette?.vibrantSwatch, palette?.darkVibrantSwatch, palette?.mutedSwatch, palette?.dominantSwatch, palette?.darkMutedSwatch)
+        .map { Color(it.rgb) }.distinct()
+
+/** The Listen background standing still, [aspect] wide for its height: the silk, or the cover itself out of focus. For pictures made of lines. */
+internal fun listenPicture(cover: Bitmap, style: ListenBackdropStyle, seed: Int, aspect: Float): Bitmap {
+    val w = if (aspect < 1f) (320 * aspect).roundToInt() else 320
+    val h = (w / aspect).roundToInt()
+    val picture = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
+    val size = Size(w.toFloat(), h.toFloat())
+    val image = softCover(Bitmap.createScaledBitmap(cover, 48, (48f * cover.height / cover.width.coerceAtLeast(1)).roundToInt().coerceAtLeast(1), true), 6).asImageBitmap()
+    androidx.compose.ui.graphics.drawscope.CanvasDrawScope().draw(androidx.compose.ui.unit.Density(1f), androidx.compose.ui.unit.LayoutDirection.Ltr,
+        androidx.compose.ui.graphics.Canvas(picture.asImageBitmap()), size) {
+        if (style == ListenBackdropStyle.BLURRED) {
+            val side = maxOf(w, h)
+            drawImage(image, IntOffset.Zero, IntSize(image.width, image.height), IntOffset((w - side) / 2, (h - side) / 2), IntSize(side, side), colorFilter = artworkGrade)
+        } else {
+            drawSilk(silkTones(coverColours(androidx.palette.graphics.Palette.from(cover).generate())), 0f, seed, Path(), Path())
+        }
+        // A little darker than the page, so that a fold's bright edge never runs through a word.
+        drawRect(Color.Black.copy(alpha = .16f))
+    }
+    return softCover(picture, 2)
 }
 
 /** Saturation 1.9, brightness 0.52 and contrast 0.3 on the cover, as LastWave's artwork backdrop grades it. */
