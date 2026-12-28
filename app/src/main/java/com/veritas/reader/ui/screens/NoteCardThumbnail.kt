@@ -2,7 +2,7 @@ package com.veritas.reader.ui.screens
 
 import android.content.Context
 import android.graphics.Bitmap
-import android.graphics.BitmapFactory
+import android.graphics.ImageDecoder
 import android.media.MediaMetadataRetriever
 import android.net.Uri
 import androidx.compose.foundation.Image
@@ -80,15 +80,13 @@ internal fun loadNoteThumbnail(context: Context, path: String, video: Boolean): 
 
 /** The picture at [path], never wider or higher than [maxSide]: Android closes the app when it draws one above about 100 MB. */
 internal fun loadNoteBitmap(context: Context, path: String, maxSide: Int): Bitmap? = runCatching {
-    fun stream() = File(path).takeIf { it.isFile }?.inputStream() ?: context.contentResolver.openInputStream(Uri.parse(path))
-    val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
-    stream()?.use { BitmapFactory.decodeStream(it, null, bounds) }
-    if (bounds.outWidth <= 0 || bounds.outHeight <= 0) return@runCatching null
-    val options = BitmapFactory.Options().apply {
-        inSampleSize = 1
-        while (bounds.outWidth / inSampleSize > maxSide || bounds.outHeight / inSampleSize > maxSide) inSampleSize *= 2
+    val file = File(path)
+    // ImageDecoder also turns a photo the way the camera was held; BitmapFactory leaves it on its side.
+    ImageDecoder.decodeBitmap(if (file.isFile) ImageDecoder.createSource(file) else ImageDecoder.createSource(context.contentResolver, Uri.parse(path))) { decoder, info, _ ->
+        val scale = minOf(1f, maxSide.toFloat() / maxOf(info.size.width, info.size.height))
+        decoder.allocator = ImageDecoder.ALLOCATOR_SOFTWARE
+        decoder.setTargetSize((info.size.width * scale).toInt().coerceAtLeast(1), (info.size.height * scale).toInt().coerceAtLeast(1))
     }
-    stream()?.use { BitmapFactory.decodeStream(it, null, options) }
 }.getOrNull()
 
 /** Null while the picture loads; a failed result when it cannot be read. */

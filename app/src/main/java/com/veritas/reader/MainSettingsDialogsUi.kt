@@ -25,6 +25,7 @@ import com.veritas.reader.ui.checkForUpdates
 import com.veritas.reader.ui.cleanupOriginals
 import com.veritas.reader.ui.clearAppCache
 import com.veritas.reader.ui.computeStorage
+import com.veritas.reader.ui.saveUserName
 import com.veritas.reader.ui.createWelcomeDocumentSilently
 import com.veritas.reader.ui.loadVoicesForEngine
 import com.veritas.reader.ui.openCurrentPageTextEditor
@@ -237,6 +238,8 @@ internal fun MainSettingsDialogsHost(
 
             ReaderSettingsDialog(
                 settings = uiState.readerSettings,
+                userName = uiState.userName,
+                onUserNameChange = viewModel::saveUserName,
                 onReadingSettingsChange = { viewModel.saveReaderSettings(it) },
                 onToggleGlassFloatingControls = {
                     viewModel.saveReaderSettings(uiState.readerSettings.copy(glassFloatingControls = !uiState.readerSettings.glassFloatingControls))

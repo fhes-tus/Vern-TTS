@@ -164,6 +164,8 @@ internal fun RsvpSpeedReaderContent(document: ReaderDocument, initialSentenceInd
     }
     val currentToken = tokens.getOrNull(currentWordIndex)
     val activeSentenceIndex = currentToken?.sentenceIndex ?: initialSentenceIndex
+    // The phone's Back keeps the place, as the arrow does.
+    androidx.activity.compose.BackHandler { onClose(activeSentenceIndex) }
     val timingLabel = when (speechPosition?.takeIf { it.documentId == document.id }?.timing) {
         SpeechPositionTiming.WORD_RANGE -> "Audio · word timing"
         SpeechPositionTiming.ESTIMATED_PCM -> "Audio · estimated word timing"

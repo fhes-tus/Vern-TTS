@@ -2429,3 +2429,16 @@ From `UI reworks/` screenshots and the owner's notes. Library voice-picker style
 - Seen as pictures made on the PC (Robolectric, not a phone): widgets in Neumorphic light and dark, Liquid Glass dark and Material You; Home, Library, Study, Settings, Display and Backup in Neumorphic light and dark and Liquid Glass dark.
 - Not checked: device tests, an emulator or a phone. So the headphone stop, the widgets on a real home screen and the book sites on Android are untried in the running app.
 - Eighth mock release: `:app:assembleRelease -x :app:lintVitalRelease` 19 min 53 s: 73.8 MB, 3.2.0 (58), same key as the sixth, without the library updates. Sent to the owner at 10:10. The release file was not started anywhere.
+
+### 28 December: 25 small fixes and battery (branch `data-loss-fixes`)
+
+- Battery while listening: a new sentence still saves the place and sends it to Android, but the notification, its cover and words are rebuilt only when something changes, or every 15 s; widgets once a minute unless play, pause or the book changes. Covers float once and rest. The moving parts of Listen run slower and stop when covered. The screen's refresh rate is unchanged and nothing was measured.
+- Listening: the sleep timer "End of section" also stops when the next sentence was already queued. "$5 million", "GHS 2.5k", "2-3 tablets", "The book I read" and "5 may apply" are read right.
+- Reading: single `_` and `*` inside words stay. The variable default font gets its weight. A selection dragged to the end of a page in the Scrolling layout brings the next page into view. The speed reader keeps the place on Back.
+- PDF view: a selection is found by its letters on the page, so part words, hyphens, Vern's own marks and repeats work; "Read from here" falls back to the nearest sentence.
+- Notes: a note or bookmark over several sentences is one group. The widget's checklist, reminder and picture buttons do what they say. Enter on the on-screen keyboard starts a new item. Photos stand upright. Setting a reminder asks for the notification permission. Reminders are set again after a restore.
+- Web articles: all HTML codes are decoded, short menu labels only are dropped, `http` addresses are tried as `https`.
+- Setup and settings: card shadows are no longer cut while a page moves; "Faith and reflection" and "A bit of everything"; "Your name, shown on Home" in Display. Text editor: Underline writes `<u>`. Highlight colours have names for screen readers.
+- Windows, Android Studio1 JBR: 17 related test classes, 170 tests; one new test failed (it expected a full stop that a date at the end of a sentence already lost before this work). The test was changed, and its class passed when run again. `:app:compileDebugAndroidTestKotlin` passes. The full unit suite was not run.
+- Not checked: device tests, an emulator or a phone, so nothing here was seen running.
+- Ninth mock release: `:app:assembleRelease -x :app:lintVitalRelease`, together with the two tasks above 15 min 21 s: 73.9 MB, 3.2.0 (58), same key as the eighth, without the library updates. Sent to the owner.

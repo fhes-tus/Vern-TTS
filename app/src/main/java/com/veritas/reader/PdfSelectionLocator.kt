@@ -7,68 +7,138 @@ internal data class PdfSelectionMatch(
 
 internal data class PdfSelectionRange(val start: PdfSelectionMatch, val endChunkIndex: Int)
 
+/** The letters printed before and after a selection on its page: they tell two places with the same words apart. */
+internal data class PdfSelectionContext(val before: String, val after: String)
+
 internal object PdfSelectionLocator {
-    /** Resolve the complete selection as one contiguous occurrence. A repeated match on
-     * the selection page cannot be disambiguated using the unrelated reader cursor. */
+    /** Enough of the surroundings to tell repeated words apart. */
+    private const val AROUND = 60
+    /** The most letters looked for at each end of a selection that has a page number or a note in its middle. */
+    private const val ENDS = 24
+
+    /**
+     * The selection as one contiguous place in the reading text. Only letters and digits are compared, so line ends,
+     * hyphens and quotes cannot stop a match, and part of a word stands for the whole word. When the words are there more
+     * than once [around] is asked for what is printed beside them; without an answer the place stays unknown.
+     */
     fun findExactRange(
         selectedText: String,
         model: ReaderTextModel,
         currentPage: Int?,
-        allowAdjacentPages: Boolean = true
+        allowAdjacentPages: Boolean = true,
+        around: () -> PdfSelectionContext? = { null }
     ): PdfSelectionRange? {
-        val query = normalize(selectedText)
-        if (query.isBlank()) return null
+        val query = letters(selectedText)
+        if (query.isEmpty()) return null
         val page = currentPage?.takeIf { it >= 1 }
-        val candidates = when {
+        val pages = when {
             page == null -> 1..Int.MAX_VALUE
-            allowAdjacentPages -> (page - 1).coerceAtLeast(1)..(page + 1L).coerceAtMost(Int.MAX_VALUE.toLong()).toInt()
+            allowAdjacentPages -> (page - 1).coerceAtLeast(1)..page + 1
             else -> page..page
         }
-        val sentences = model.sentences
-        val firstCandidate = sentences.indexOfFirst { it.pageNumber in candidates }
-        if (firstCandidate < 0) return null
-        val lastCandidate = sentences.indexOfLast { it.pageNumber in candidates }
-        val text = StringBuilder()
-        val ranges = mutableListOf<RangeSentence>()
-        var candidateEnd = Int.MAX_VALUE
-        for (index in firstCandidate until sentences.size) {
-            val sentence = sentences[index]
-            val normalized = normalizeWithOffsets(sentence.text)
-            if (normalized.text.isNotEmpty()) {
-                if (text.isNotEmpty()) text.append(' ')
-                ranges += RangeSentence(sentence.index, sentence.pageNumber, text.length, normalized.offsets)
-                text.append(normalized.text)
-            }
-            if (index == lastCandidate) candidateEnd = text.length
-            // A match may start on the selection page and end on a later page.
-            if (index > lastCandidate && text.length - candidateEnd >= query.length) break
-        }
-
-        var match: PdfSelectionRange? = null
-        var offset = text.indexOf(query)
-        while (offset >= 0 && offset < candidateEnd) {
-            val end = offset + query.length
-            val before = text.getOrNull(offset - 1)
-            val after = text.getOrNull(end)
-            if ((before == null || before == ' ') && (after == null || after == ' ')) {
-                val first = ranges.at(offset)
-                if (first.pageNumber in candidates) {
-                    if (match != null) return null
-                    val last = ranges.at(end - 1)
-                    match = PdfSelectionRange(PdfSelectionMatch(first.index, first.offsets[offset - first.start]), last.index)
-                }
-            }
-            offset = text.indexOf(query, offset + 1)
-        }
-        return match
+        // A match may start on the selection page and end on a later one.
+        val text = pageLetters(model, pages, query.length)
+        val whole = text.placesOf(query)
+        if (whole.isNotEmpty()) return choose(whole, text, around)?.let { text.range(it, it + query.length - 1) }
+        val ends = minOf(ENDS, query.length / 2)
+        if (ends < 8) return null
+        val head = choose(text.placesOf(query.take(ends)), text, around) ?: return null
+        val tail = text.letters.indexOf(query.takeLast(ends), head + ends).takeIf { it >= 0 } ?: return null
+        val span = tail + ends - head
+        return if (span > query.length * 1.4f || span < query.length * .7f) null else text.range(head, tail + ends - 1)
     }
 
-    private data class RangeSentence(val index: Int, val pageNumber: Int, val start: Int, val offsets: IntArray)
-
-    private fun List<RangeSentence>.at(offset: Int): RangeSentence {
-        val index = binarySearchBy(offset) { it.start }
-        return this[if (index >= 0) index else -index - 2]
+    /** Where to start reading for a selection: its own place, else the nearest place on its page that the reading text has. */
+    fun findNearest(selectedText: String, model: ReaderTextModel, page: Int, around: () -> PdfSelectionContext?): PdfSelectionMatch? {
+        val context by lazy(LazyThreadSafetyMode.NONE, around)
+        findExactRange(selectedText, model, page, allowAdjacentPages = false) { context }?.let { return it.start }
+        val text = pageLetters(model, page..page, 0)
+        context?.let { beside ->
+            val printed = beside.before + beside.after
+            val at = beside.before.length
+            for (step in 0..40) for (from in listOf(at + step * 8, at - step * 8).distinct()) {
+                if (from < 0 || from + 16 > printed.length) continue
+                val found = text.letters.indexOf(printed.substring(from, from + 16))
+                if (found >= 0) return text.start(found)
+            }
+        }
+        return findMatch(selectedText, model, page) ?: model.sentences.firstOrNull { it.pageNumber == page }?.let { PdfSelectionMatch(it.index, 0) }
     }
+
+    /** What is printed beside a selection that begins at [left], [top] on a page with these letters. */
+    fun contextOf(chars: List<PdfPageChar>, selectedText: String, left: Float, top: Float): PdfSelectionContext? {
+        val (printed, from) = PdfSentenceLocator.fold(chars.map { letters(it.text) })
+        if (printed.isEmpty()) return null
+        fun away(place: Int) = chars[from[place]].let { char ->
+            val line = (char.top + char.bottom) / 2
+            // The line counts far more than the place in it.
+            kotlin.math.abs(line - top - (char.bottom - char.top) / 2) * 20 + kotlin.math.abs(char.left - left)
+        }
+        val head = letters(selectedText).take(AROUND)
+        var best = -1
+        var next = printed.indexOf(head)
+        while (next >= 0) {
+            if (best < 0 || away(next) < away(best)) best = next
+            next = printed.indexOf(head, next + 1)
+        }
+        if (best < 0) best = printed.indices.minByOrNull(::away) ?: return null
+        return PdfSelectionContext(printed.take(best), printed.drop(best))
+    }
+
+    private fun choose(places: List<Int>, text: PageLetters, around: () -> PdfSelectionContext?): Int? {
+        if (places.size < 2) return places.firstOrNull()
+        around()?.let { context ->
+            val scores = places.map { place ->
+                text.letters.substring(maxOf(0, place - AROUND), place).commonSuffixWith(context.before).length +
+                    text.letters.substring(place, minOf(text.letters.length, place + AROUND * 2)).commonPrefixWith(context.after).length
+            }
+            val best = scores.max()
+            if (scores.count { it == best } == 1) return places[scores.indexOf(best)]
+        }
+        // No surroundings to go by: the one place where these are whole words.
+        return places.filter { text.wholeWords(it, text.askedLength) }.singleOrNull()
+    }
+
+    private fun letters(text: String): String = buildString { text.forEach { if (it.isLetterOrDigit()) append(foldChar(it)) } }
+
+    /** Pages of the reading text as letters only, each knowing its sentence and its place in it. */
+    private class PageLetters(val letters: String, private val sentence: IntArray, private val offset: IntArray, private val wordStart: IntArray, private val last: Int) {
+        var askedLength = 0
+        fun placesOf(query: String): List<Int> {
+            askedLength = query.length
+            return generateSequence(letters.indexOf(query)) { letters.indexOf(query, it + 1) }.takeWhile { it in 0 until last }.toList()
+        }
+        fun wholeWords(from: Int, length: Int) = wordStart[from] == from && (from + length >= letters.length || wordStart[from + length] == from + length)
+        fun start(at: Int) = wordStart[at].let { PdfSelectionMatch(sentence[it], offset[it]) }
+        fun range(first: Int, last: Int) = PdfSelectionRange(start(first), sentence[last])
+    }
+
+    /** Letters of [pages], and [more] letters of the pages after them for a selection that runs on. */
+    private fun pageLetters(model: ReaderTextModel, pages: IntRange, more: Int): PageLetters {
+        val letters = StringBuilder()
+        val sentence = ArrayList<Int>(); val offset = ArrayList<Int>(); val wordStart = ArrayList<Int>()
+        var last = 0
+        for (own in model.sentences) {
+            if (own.pageNumber < pages.first) continue
+            if (own.pageNumber > pages.last && letters.length - last >= more) break
+            var start = -1
+            val marks = mark.findAll(own.text).map { it.range }.toList()
+            own.text.forEachIndexed { index, char ->
+                if (marks.any { index in it }) Unit
+                else if (char.isLetterOrDigit()) foldChar(char).forEach { folded ->
+                    if (start < 0) start = letters.length
+                    letters.append(folded); sentence.add(own.index); offset.add(index); wordStart.add(start)
+                } else if (isWordEnd(char)) start = -1
+            }
+            if (own.pageNumber <= pages.last) last = letters.length
+        }
+        return PageLetters(letters.toString(), sentence.toIntArray(), offset.toIntArray(), wordStart.toIntArray(), last)
+    }
+
+    /** Vern's own marks in the reading text. */
+    private val mark = Regex("</?u>|\\[\\[VERITAS_[A-Z]+:[^\\]]*]]")
+
+    private fun isWordEnd(char: Char) = char.isWhitespace() || char == '/' || char == '\\' || char == '_' || char == '|' || char == '—' || char == '–'
 
     fun findMatch(
         selectedText: String,

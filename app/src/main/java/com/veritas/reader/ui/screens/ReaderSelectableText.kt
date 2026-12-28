@@ -9,15 +9,27 @@ import androidx.compose.foundation.MutatePriority
 import androidx.compose.foundation.gestures.ScrollableState
 
 internal object SelectionEdge {
-    /** Pixels to scroll (negative is up) when the end being moved is on a line within 1.5 lines of an edge; 0 otherwise. */
+    /**
+     * Pixels to scroll (negative is up) when the end being moved is on a line within 1.5 lines of the top or 2.5 of the bottom,
+     * where the handle hangs below its line; 0 otherwise.
+     */
     fun scrollBy(lineTop: Float, lineBottom: Float, viewTop: Float, viewBottom: Float): Float {
         val line = lineBottom - lineTop
         return when {
             line <= 0f || viewBottom - viewTop < line * 6 -> 0f
-            lineBottom > viewBottom - line * 1.5f -> line * 3
+            lineBottom > viewBottom - line * 2.5f -> line * 3
             lineTop < viewTop + line * 1.5f -> -line * 3
             else -> 0f
         }
+    }
+
+    /**
+     * Pixels that bring what comes after a page (or before it) into view once an end of the selection stands at its last
+     * (first) line: Android's handle stops there, in the middle of the screen, however far the finger goes on.
+     */
+    fun scrollPast(lineTop: Float, lineBottom: Float, viewTop: Float, viewBottom: Float, onwards: Boolean): Float {
+        val third = (viewBottom - viewTop) / 3
+        return if (onwards) (lineBottom - viewTop - third).coerceAtLeast(0f) else (lineTop - viewBottom + third).coerceAtMost(0f)
     }
 
     /**

@@ -20,8 +20,10 @@ internal object SpeechAmounts {
     private const val SPACE = """[ \t\u00A0\u2007\u202F]"""
     private const val NUMBER = """[+\-−]?(?:\d{1,3}(?:(?:[.,]|$SPACE)\d{3})+|\d+)(?:[.,]\d+)?"""
     private const val MARK = """(?:US\$|GH$SPACE*[₵¢]|USD|GBP|EUR|GHS|F$SPACE*CFA|CFA|XOF|XAF|[$£€₵])"""
+    /** "5 million", "2.5k", "3bn": a short form only right behind its number. */
+    private const val SCALE = """(?:(?:$SPACE|-)*(?:thousand|million|billion|trillion)|[kmb]|bn|mn|tn)"""
     private val currencyAmount = Regex(
-        """(?<![\p{L}\p{N}_])(?:($MARK)$SPACE*($NUMBER)|($NUMBER)$SPACE*($MARK))(?![\p{L}\p{N}_])""",
+        """(?<![\p{L}\p{N}_])(?:($MARK)$SPACE*($NUMBER)($SCALE)?|($NUMBER)($SCALE)?$SPACE*($MARK))(?![\p{L}\p{N}_])""",
         RegexOption.IGNORE_CASE
     )
     private val currencySymbol = Regex("""(?<![\p{L}\p{N}_])[$£€₵](?![\p{L}\p{N}_])""")
@@ -32,9 +34,11 @@ internal object SpeechAmounts {
 
     fun expand(input: SpokenText): SpokenText {
         val withAmounts = input.replace(currencyAmount) { match ->
-            val mark = match.groupValues[1].ifEmpty { match.groupValues[4] }
-            val number = match.groupValues[2].ifEmpty { match.groupValues[3] }
-            describe(number, currencyFor(mark))
+            val mark = match.groupValues[1].ifEmpty { match.groupValues[6] }
+            val number = match.groupValues[2].ifEmpty { match.groupValues[4] }
+            val scale = match.groupValues[3].ifEmpty { match.groupValues[5] }
+            if (scale.isEmpty()) describe(number, currencyFor(mark))
+            else number.replace(horizontalSpace, "") + " " + scaleWord(scale) + " " + currencyFor(mark).plural
         }.replace(currencySymbol) { currencyFor(it.value).singular }
         return expandWord(expandWord(withAmounts, percent, "percent"), ampersand, "and")
     }
@@ -47,6 +51,11 @@ internal object SpeechAmounts {
             val suffix = if (after != null && (after.isLetterOrDigit() || after in "([\"“‘")) " " else ""
             prefix + word + suffix
         }
+
+    private fun scaleWord(scale: String): String = when (val word = scale.trim { !it.isLetter() }.lowercase(Locale.ROOT)) {
+        "k" -> "thousand"; "m", "mn" -> "million"; "b", "bn" -> "billion"; "tn" -> "trillion"
+        else -> word
+    }
 
     private fun currencyFor(mark: String): Currency = when (mark.replace(horizontalSpace, "").uppercase(Locale.ROOT)) {
         "$", "US$", "USD" -> Currency.DOLLAR

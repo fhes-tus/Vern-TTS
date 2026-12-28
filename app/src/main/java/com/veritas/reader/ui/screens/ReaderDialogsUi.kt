@@ -34,6 +34,9 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -340,11 +343,8 @@ internal fun ReaderDialogsAndSheetsHost(
                     if (isAlreadyBookmarked) {
                         FilledTonalButton(
                             onClick = {
-                                targetIndexes.forEach { idx ->
-                                    if (state.annotations.any { it.chunkIndex == idx && it.type == AnnotationType.BOOKMARK }) {
-                                        onToggleBookmark(idx)
-                                    }
-                                }
+                                // One turn takes a whole group away; a second would put a bookmark back.
+                                existingBookmarks.distinctBy { it.selectionGroupId?.ifBlank { null } ?: it.stableKey }.forEach { onToggleBookmark(it.chunkIndex) }
                                 onDismissColorPalette()
                                 clearNativeTextSelection(selectedTextView)
                             }) {
@@ -371,14 +371,15 @@ internal fun ReaderDialogsAndSheetsHost(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     val colors = listOf(
-                        "#FFE082" to "Yellow",
-                        "#A5D6A7" to "Green",
-                        "#90CAF9" to "Blue",
-                        "#F48FB1" to "Pink",
-                        "#B39DDB" to "Purple",
-                        "#FFCC80" to "Orange"
+                        "#FFE082" to com.veritas.reader.R.string.settings_option_yellow,
+                        "#A5D6A7" to com.veritas.reader.R.string.settings_option_green,
+                        "#90CAF9" to com.veritas.reader.R.string.settings_option_blue,
+                        "#F48FB1" to com.veritas.reader.R.string.colour_pink,
+                        "#B39DDB" to com.veritas.reader.R.string.settings_option_purple,
+                        "#FFCC80" to com.veritas.reader.R.string.settings_option_orange
                     )
-                    colors.forEach { (hex, _) ->
+                    colors.forEach { (hex, nameId) ->
+                        val name = com.veritas.reader.ui.screens.menuString(nameId)
                         val isSelectedColor = isAlreadyBookmarked && (currentHex.equals(hex, ignoreCase = true) || (currentHex.isNullOrBlank() && hex == "#FFE082"))
                         Box(
                             modifier = Modifier
@@ -389,7 +390,8 @@ internal fun ReaderDialogsAndSheetsHost(
                                     color = if (isSelectedColor) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f),
                                     shape = CircleShape
                                 )
-                                .clickable {
+                                .semantics { contentDescription = name; selected = isSelectedColor }
+                                .clickable(role = androidx.compose.ui.semantics.Role.Button) {
                                      onAddBookmarkGroup(targetIndexes, hex)
                                     onDismissColorPalette()
                                     clearNativeTextSelection(selectedTextView)
@@ -399,7 +401,7 @@ internal fun ReaderDialogsAndSheetsHost(
                             if (isSelectedColor) {
                                 Icon(
                                     Icons.Filled.Check,
-                                    contentDescription = com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.ui_selected_color),
+                                    contentDescription = null,
                                     tint = com.veritas.reader.readableInk(Color(android.graphics.Color.parseColor(hex))),
                                     modifier = Modifier.size(24.dp)
                                 )

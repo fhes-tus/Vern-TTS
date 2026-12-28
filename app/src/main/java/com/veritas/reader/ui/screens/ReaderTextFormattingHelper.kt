@@ -471,6 +471,9 @@ internal fun applyMarkdownLine(
     applyInlineMarkdown(spannable, text, lineStart, lineEnd, boldTypeface)
 }
 
+/** A star or underscore between two letters or digits belongs to the word: my_var_name, 2*3*4. Scripts without spaces have no such edge. */
+private fun String.isWordAt(index: Int): Boolean = getOrNull(index)?.let { it.isLetterOrDigit() && it.code < 0x2E80 } == true
+
 internal fun applyInlineMarkdown(
     spannable: SpannableString,
     text: String,
@@ -508,8 +511,9 @@ internal fun applyInlineMarkdown(
                 }
             }
             // __bold__
-            c == '_' && i + 1 < end && text[i + 1] == '_' -> {
-                val close = text.indexOf("__", i + 2)
+            c == '_' && i + 1 < end && text[i + 1] == '_' && !text.isWordAt(i - 1) -> {
+                var close = text.indexOf("__", i + 2)
+                while (close != -1 && text.isWordAt(close + 2)) close = text.indexOf("__", close + 2)
                 if (close != -1 && close + 2 <= end && close > i + 2) {
                     spannable.styleRange(VeritasBoldSpan(boldTypeface), i + 2, close)
                     spannable.hideMarkup(i, i + 2)
@@ -554,7 +558,8 @@ internal fun applyInlineMarkdown(
                     }
                     j++
                 }
-                if (close > i + 1) {
+                // "*un*believable" may start or end inside a word, a sum does both.
+                if (close > i + 1 && !(text.isWordAt(i - 1) && text.isWordAt(close + 1))) {
                     spannable.styleRange(StyleSpan(Typeface.ITALIC), i + 1, close)
                     spannable.hideMarkup(i, i + 1)
                     spannable.hideMarkup(close, close + 1)
@@ -563,13 +568,13 @@ internal fun applyInlineMarkdown(
                 }
             }
             // _italic_
-            c == '_' && i + 1 < end && !text[i + 1].isWhitespace() -> {
+            c == '_' && i + 1 < end && !text[i + 1].isWhitespace() && !text.isWordAt(i - 1) -> {
                 var j = i + 1
                 var close = -1
                 while (j < end) {
                     val cj = text[j]
                     if (cj == '\n') break
-                    if (cj == '_' && !text[j - 1].isWhitespace()) {
+                    if (cj == '_' && !text[j - 1].isWhitespace() && !text.isWordAt(j + 1)) {
                         close = j
                         break
                     }

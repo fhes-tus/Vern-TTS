@@ -78,6 +78,27 @@ class ReadingSymbolsTest {
         assertEquals("Chapter IIII", ReadingSymbols.prepare("Chapter IIII").text)
         assertNull(ReadingSymbols.romanValue("IC"))
     }
+    @Test fun anIAfterAChapterWordIsTheNumeralOnlyWhereItCanBe() {
+        for ((source, expected) in listOf("The book I read was long." to null, "It is the part I liked." to null, "Every chapter I wrote is here." to null,
+            "Book I gave him" to null, "I met George I think." to null, "See Section C of the form." to null, "the book I'd read" to null,
+            "Chapter I" to "Chapter 1", "CHAPTER I." to "CHAPTER 1.", "Part I of the plan" to "Part 1 of the plan", "Chapter I The Beginning" to "Chapter 1 The Beginning",
+            "World War I veterans" to "World War 1 veterans", "chapter iv" to "chapter 4", "Charles I of England" to "Charles the 1st of England",
+            "King George I was old." to "King George the 1st was old.", "Pope Paul VI spoke." to "Pope Paul the 6th spoke."))
+            assertEquals(expected ?: source, ReadingSymbols.prepare(source).text)
+    }
+    @Test fun aCloseRangeIsNoSubtraction() {
+        assertEquals("Take 2 to 3 tablets.", ReadingSymbols.prepare("Take 2-3 tablets.").text)
+        assertEquals("9 minus 4 equals 5", ReadingSymbols.prepare("9-4=5").text.replace(Regex(" +"), " "))
+    }
+    @Test fun moneyInMillionsKeepsItsScale() {
+        for ((source, expected) in listOf("It cost \$5 million." to "It cost 5 million dollars.", "GHS 2.5k" to "2.5 thousand cedis",
+            "€3bn" to "3 billion euros", "2.5 million USD" to "2.5 million dollars", "£5 more" to "5 pounds more"))
+            assertEquals(expected, ReadingSymbols.prepare(source).text)
+    }
+    @Test fun mayAndMarchAreMonthsOnlyWithACapital() {
+        assertEquals("At least 5 may apply, and may 3 of them march 5 miles.", ReadingSymbols.prepare("At least 5 may apply, and may 3 of them march 5 miles.").text)
+        assertEquals("On May 5 and May 5 we met.", ReadingSymbols.prepare("On 5 May and 5th of may we met.").text)
+    }
     @Test fun datesRangesAndArithmeticAreDistinguished() {
         assertTrue(ReadingSymbols.prepare("On 2026-10-01.").text.contains("October 1, 2026"))
         assertEquals("Pages 10 to 12.", ReadingSymbols.prepare("Pages 10-12.").text)

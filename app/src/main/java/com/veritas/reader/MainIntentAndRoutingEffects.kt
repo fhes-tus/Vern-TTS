@@ -57,6 +57,16 @@ internal fun MainIntentAndRoutingEffects(
         }
     }
 
+    /** A new note that starts as a checklist, with the reminder menu or with a picture; a note already open saves itself first. */
+    fun startNote(checklist: Boolean = false, reminder: Boolean = false, image: Boolean = false) {
+        val open = {
+            viewModel.updateState { it.withVisibility(VeritasScreen.GENERAL_NOTES_EDITOR, true).copy(
+                generalNoteEditorTarget = null, generalNoteEditorSession = it.generalNoteEditorSession + 1,
+                noteEditorChecklistOnStart = checklist, noteEditorReminderOnStart = reminder, noteEditorImageOnStart = image
+            ) }
+        }
+        if (uiState.showGeneralNotesEditor) com.veritas.reader.ui.screens.OpenNote.next = open else open()
+    }
     LaunchedEffect(uiState.pendingWidgetAction, uiState.pendingWidgetDocId, uiState.pendingWidgetNoteId) {
         val action = uiState.pendingWidgetAction
         val requestedDocumentId = uiState.pendingWidgetDocId
@@ -72,24 +82,9 @@ internal fun MainIntentAndRoutingEffects(
                 MainActivity.ACTION_SHOW_NOTES -> {
                     viewModel.navigateToHomeTab(VeritasHomeTab.NOTES)
                 }
-                MainActivity.ACTION_NEW_CHECKLIST_NOTE -> {
-                    viewModel.updateState { it.withVisibility(VeritasScreen.GENERAL_NOTES_EDITOR, true).copy(
-                        generalNoteEditorTarget = null,
-                        noteEditorChecklistOnStart = true
-                    ) }
-                }
-                MainActivity.ACTION_NEW_REMINDER_NOTE -> {
-                    viewModel.updateState { it.withVisibility(VeritasScreen.GENERAL_NOTES_EDITOR, true).copy(
-                        generalNoteEditorTarget = null,
-                        noteEditorReminderOnStart = true
-                    ) }
-                }
-                MainActivity.ACTION_NEW_IMAGE_NOTE -> {
-                    viewModel.updateState { it.withVisibility(VeritasScreen.GENERAL_NOTES_EDITOR, true).copy(
-                        generalNoteEditorTarget = null,
-                        noteEditorImageOnStart = true
-                    ) }
-                }
+                MainActivity.ACTION_NEW_CHECKLIST_NOTE -> startNote(checklist = true)
+                MainActivity.ACTION_NEW_REMINDER_NOTE -> startNote(reminder = true)
+                MainActivity.ACTION_NEW_IMAGE_NOTE -> startNote(image = true)
                 MainActivity.ACTION_OPEN_LIBRARY -> {
                     viewModel.navigateToHomeTab(VeritasHomeTab.LIBRARY)
                 }

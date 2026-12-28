@@ -47,6 +47,15 @@ object NoteReminderScheduler {
         }
     }
 
+    /** Sets every reminder still to come: Android forgets them when the phone restarts, and a restored backup never had them here. */
+    fun scheduleAll(context: Context, notes: List<GeneralNote>) {
+        val now = System.currentTimeMillis()
+        notes.forEach { note ->
+            val time = note.reminderAt?.takeIf { it > now } ?: return@forEach
+            schedule(context, note.id, note.title.ifBlank { "Vern note" }, note.content.take(120).ifBlank { "Tap to view note" }, time)
+        }
+    }
+
     fun cancel(context: Context, noteId: String) {
         val alarmManager = context.getSystemService(Context.ALARM_SERVICE) as? AlarmManager ?: return
         runCatching {
@@ -127,7 +136,7 @@ class NoteReminderReceiver : BroadcastReceiver() {
             .build()
 
         val manager = ContextCompat.getSystemService(context, NotificationManager::class.java) ?: return
-        // POST_NOTIFICATIONS is requested elsewhere; notify is a no-op if not granted.
+        // The note editor asks for the permission when a reminder is set; without it this does nothing.
         runCatching { manager.notify(noteId.hashCode(), notification) }
     }
 }
@@ -141,15 +150,7 @@ class NoteReminderBootReceiver : BroadcastReceiver() {
             action == Intent.ACTION_MY_PACKAGE_REPLACED) {
 
             runCatching {
-                val repo = DocumentRepository(context)
-                val notes = repo.loadGeneralNotes()
-                val now = System.currentTimeMillis()
-                notes.filter { it.reminderAt != null && it.reminderAt > now }.forEach { note ->
-                    val title = note.title.ifBlank { "Vern note" }
-                    val body = note.content.take(120).ifBlank { "Tap to view note" }
-                    val reminderTime = note.reminderAt ?: return@forEach
-                    NoteReminderScheduler.schedule(context, note.id, title, body, reminderTime)
-                }
+                NoteReminderScheduler.scheduleAll(context, DocumentRepository(context).loadGeneralNotes())
             }
         }
     }

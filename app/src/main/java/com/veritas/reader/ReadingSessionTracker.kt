@@ -76,7 +76,7 @@ internal class ReadingSessionTracker private constructor(context: Context) {
                 repository.putReadingSession(session)
                 changes.value++
                 val now = SystemClock.elapsedRealtime()
-                if (session.closedReason != null || now - lastWidgetUpdate > 30_000) {
+                if (session.closedReason != null || now - lastWidgetUpdate > 60_000) {
                     lastWidgetUpdate = now
                     scope.launch { updateVeritasWidgets(repository.appContext) }
                 }

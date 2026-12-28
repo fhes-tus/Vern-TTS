@@ -188,7 +188,7 @@ fun updateVeritasWidgets(context: Context) {
     widgetRefreshRequests.trySend(context.applicationContext)
 }
 
-// Coalesce sentence progress into one refresh per five-second window. Library
+// Coalesce sentence progress into one refresh a minute: a widget is seldom looked at while reading. Library
 // edits still call updateVeritasWidgets immediately.
 private val readingWidgetRefreshPending = java.util.concurrent.atomic.AtomicBoolean(false)
 fun scheduleReadingWidgetRefresh(context: Context) {
@@ -196,7 +196,7 @@ fun scheduleReadingWidgetRefresh(context: Context) {
     val appContext = context.applicationContext
     widgetRefreshScope.launch {
         try {
-            kotlinx.coroutines.delay(5_000)
+            kotlinx.coroutines.delay(60_000)
             updateVeritasWidgets(appContext)
         } finally { readingWidgetRefreshPending.set(false) }
     }

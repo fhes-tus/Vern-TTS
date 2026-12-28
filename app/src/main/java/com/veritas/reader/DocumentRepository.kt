@@ -923,6 +923,8 @@ class DocumentRepository(context: Context, internal val dbHelper: VeritasDatabas
         return prefs.getString(KEY_USER_NAME, "")?.trim().orEmpty()
     }
 
+    fun saveUserName(name: String) = prefs.edit { putString(KEY_USER_NAME, name.trim().take(48)) }
+
     fun loadReadingInterest(): String {
         return prefs.getString(KEY_READING_INTEREST, "Books & Novels") ?: "Books & Novels"
     }

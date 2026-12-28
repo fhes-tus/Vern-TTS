@@ -101,6 +101,7 @@ import androidx.compose.ui.unit.dp
 import com.veritas.reader.PlaybackControlIcon
 import com.veritas.reader.R
 import com.veritas.reader.ui.LocalVeritasMotion
+import com.veritas.reader.ui.rememberPageOnTop
 import com.veritas.reader.ui.kit.FilterChip
 import com.veritas.reader.ui.kit.ModalBottomSheet
 import kotlinx.coroutines.Dispatchers
@@ -306,16 +307,17 @@ private fun ThickSeekTrack(fraction: Float, enabled: Boolean, primary: Color, te
     }
 }
 
-/** Seconds since the motion started, stepped at about 30 frames a second; 0 while still, so each start glides from rest. */
+/** Seconds since the motion started, stepped at about 20 frames a second; 0 while still or covered, so each start glides from rest. */
 @Composable
 private fun rememberMotionClock(running: Boolean, wrapSeconds: Float): Float {
     var seconds by remember { mutableFloatStateOf(0f) }
-    LaunchedEffect(running) {
-        if (!running) { seconds = 0f; return@LaunchedEffect }
+    val moving = running && rememberPageOnTop()
+    LaunchedEffect(moving) {
+        if (!moving) { seconds = 0f; return@LaunchedEffect }
         var start = -1L
         while (true) {
             withFrameNanos { now -> if (start < 0) start = now; seconds = ((now - start) / 1_000_000_000.0 % wrapSeconds).toFloat() }
-            delay(33)
+            delay(45)
         }
     }
     return seconds
@@ -645,16 +647,16 @@ internal fun ListenBackdrop(style: ListenBackdropStyle, cover: ListenCover?, pla
             val appear = remember { Animatable(0f) }
             LaunchedEffect(cover != null) { if (cover != null) appear.animateTo(1f, tween(800)) }
             val reduce = LocalVeritasMotion.current.reduceMotion
-            val moving = style == ListenBackdropStyle.FLUID && playing && !reduce
+            val moving = style == ListenBackdropStyle.FLUID && playing && !reduce && rememberPageOnTop()
             var seconds by remember { mutableFloatStateOf(0f) }
             LaunchedEffect(moving) {
                 if (!moving) return@LaunchedEffect
-                // 15 steps a second: under so much blur a step moves the colours less than a pixel can show.
+                // Ten steps a second: under so much blur a step moves the colours less than a pixel can show.
                 var last = withFrameNanos { it }
                 while (true) {
-                    delay(66)
+                    delay(100)
                     val now = withFrameNanos { it }
-                    seconds += ((now - last) / 1_000_000_000f).coerceIn(0f, .1f)
+                    seconds += ((now - last) / 1_000_000_000f).coerceIn(0f, .2f)
                     last = now
                 }
             }

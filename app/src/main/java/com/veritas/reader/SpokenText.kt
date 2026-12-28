@@ -155,6 +155,22 @@ object ReadingSymbols {
         return total
     }
 
+    /**
+     * "Part I" or "the part I liked": the words around an "I" tell the numeral from the pronoun. [heading] is true where
+     * the word before it has a capital, as in "Chapter I The Beginning".
+     */
+    private fun isNumeralOne(text: String, at: IntRange, heading: Boolean): Boolean {
+        val after = text.substring(at.last + 1)
+        if (Regex("^[’'](?:m|d|ll|ve)\\b", RegexOption.IGNORE_CASE).containsMatchIn(after)) return false
+        val next = Regex("^[ \\t]+(\\p{L}+)").find(after)?.groupValues?.get(1) ?: return true
+        if (next in afterNumeral) return true
+        return heading && next !in afterPronoun && !next.endsWith("ed") &&
+            !Regex("\\b(?:the|a|this|that|every|each|only|first|last)\\s+$", RegexOption.IGNORE_CASE).containsMatchIn(text.substring(0, at.first))
+    }
+    private val afterNumeral = setOf("of", "and", "ruled", "reigned", "succeeded", "died", "became")
+    private val afterPronoun = ("read gave wrote have had am like love want saw bought got need know knew think thought found took made did do can could would " +
+        "will should must may might just really never always still ever once also most lost left chose play hate remember use keep kept mean meant").split(' ').toSet()
+
     fun prepare(source: String, english: Boolean = true): SpokenText =
         SpeechDecoration.withoutCodeMarks(expand(SpokenText.identity(source), english).sanitize())
 
@@ -169,11 +185,15 @@ object ReadingSymbols {
         spoken = SpeechDates.expand(spoken)
         spoken = spoken.replace(Regex("\\b(?:chapter|part|book|section|volume|act|world war)\\s+([IVXLCDM]+)\\b", RegexOption.IGNORE_CASE)) { match ->
             val numeral = match.groupValues[1]
-            romanValue(numeral.uppercase(Locale.ROOT))?.let { match.value.dropLast(numeral.length) + it } ?: match.value
+            // "Section C" is a letter and "part mix" a word; longer numerals in small letters stop at xxxix.
+            val numbered = if (numeral.all { it in "ivxIVX" }) !numeral.equals("i", true) || match.value.startsWith("world", true) ||
+                isNumeralOne(spoken.text, match.range, match.value[0].isUpperCase())
+            else numeral.length > 1 && numeral.none(Char::isLowerCase)
+            if (!numbered) match.value else romanValue(numeral.uppercase(Locale.ROOT))?.let { match.value.dropLast(numeral.length) + it } ?: match.value
         }
-        spoken = spoken.replace(Regex("\\b(?:Henry|Edward|Louis|George|Elizabeth|Charles|Pope [A-Z][a-z]+)\\s+([IVXLCDM]+)\\b")) { match ->
-            val numeral = match.groupValues[1]; val number = romanValue(numeral)
-            if (number == null) match.value else match.value.dropLast(numeral.length) + "the " + ordinal(number)
+        spoken = spoken.replace(Regex("\\b((?:King|Queen|Emperor|Pope) )?(?:Henry|Edward|Louis|George|Elizabeth|Charles|(?<=Pope )[A-Z][a-z]+)\\s+([IVXLCDM]+)\\b")) { match ->
+            val numeral = match.groupValues[2]; val number = romanValue(numeral)
+            if (number == null || numeral == "I" && match.groupValues[1].isEmpty() && !isNumeralOne(spoken.text, match.range, false)) match.value else match.value.dropLast(numeral.length) + "the " + ordinal(number)
         }
         val elementIntroducer = Regex("\\b(?:element|(?:chemical |atomic )?symbol|formula)\\s+(?:is\\s+)?$", RegexOption.IGNORE_CASE)
         spoken = spoken.replace(Regex("(?<![\\p{L}\\p{N}_])(?:[A-Z][a-z]?[0-9₀-₉]*)+(?![\\p{L}\\p{N}_])")) { match ->
@@ -214,6 +234,8 @@ object ReadingSymbols {
         spoken = SpeechAmounts.expand(spoken)
 
         val rangeContext = Regex("\\b(pages?|years?|between|from|range|aged?|ages?|through|dates?|chapters?|verses?)\\b", RegexOption.IGNORE_CASE).containsMatchIn(input.text)
+        // "2-3 tablets" is a range; "2-3=-1" and "5 - 2" are sums.
+        val sum = Regex("[=+×÷≤≥≠√∑∏∫]").containsMatchIn(input.text)
         spoken = spoken.replace(Regex("(?<=\\d)\\s*[-–]\\s*(?=\\d)")) { match ->
             val before = spoken.text.substring(0, match.range.first).takeLastWhile(Char::isDigit)
             val after = spoken.text.substring(match.range.last + 1).takeWhile(Char::isDigit)
@@ -221,7 +243,7 @@ object ReadingSymbols {
             val following = spoken.text.getOrNull(match.range.last + 1 + after.length)
             val shortYear = before.length == 4 && before[0] in "12" && after.length == 2 && after.toInt() > before.takeLast(2).toInt()
             if (preceding == '-' || following == '-') match.value
-            else if (match.value.contains('–') || rangeContext || shortYear || (before.length == 4 && after.length == 4 && !match.value.contains(' '))) " to " else " minus "
+            else if (match.value.contains('–') || rangeContext || shortYear || (match.value == "-" && (!sum || before.length == 4 && after.length == 4))) " to " else " minus "
         }
         spoken = spoken.replace(Regex("(?<![\\p{L}\\p{N}])-(?=\\d)")) { "minus " }
         spoken = spoken.replace(Regex("[α-ωΑ-Ωϑϕς]|[−×÷±∓≤≥≠≈≡∞√∑∏∫∂∇∝∈∉∪∩⊂⊆∀∃∠⊥∥°‰⁄µΩℏ]")) { match ->

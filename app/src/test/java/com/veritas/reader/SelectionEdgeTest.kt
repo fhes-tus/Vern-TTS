@@ -19,5 +19,8 @@ class SelectionEdgeTest {
         assertEquals(null, SelectionEdge.furtherFrom(12, 20, 21, piece, 9))
         assertEquals(null, SelectionEdge.furtherFrom(0, 4, 21, listOf(ReaderPartSentenceRange(0, 0, 10), ReaderPartSentenceRange(1, 11, 20)), 30))
     }
+    @Test fun theEndOfAPageComesUpToShowTheNextOne() = assertEquals(440f, SelectionEdge.scrollPast(800f, 840f, 100f, 1000f, onwards = true))
+    @Test fun aPageEndAlreadyHighStaysWhereItIs() = assertEquals(0f, SelectionEdge.scrollPast(200f, 240f, 100f, 1000f, onwards = true))
+    @Test fun theStartOfAPageComesDownToShowTheOneBefore() = assertEquals(-500f, SelectionEdge.scrollPast(200f, 240f, 100f, 1000f, onwards = false))
     @Test fun aScreenTooShortForThreeLinesDoesNotScroll() = assertEquals(0f, SelectionEdge.scrollBy(110f, 150f, 100f, 200f))
 }

@@ -382,7 +382,7 @@ private fun EditorToolbar(
             DropdownMenu(more, { more = false }) {
                 @Composable
                 fun choice(label: Int, action: () -> Unit) = DropdownMenuItem(text = { Text(menuString(label)) }, onClick = { more = false; action() })
-                choice(R.string.l10n_underline) { format { VeritasNoteEditing.toggleInlineMarker(it, "__") } }
+                choice(R.string.l10n_underline) { format(VeritasNoteEditing::toggleUnderline) }
                 choice(R.string.editor_strike) { format { VeritasNoteEditing.toggleInlineMarker(it, "~~") } }
                 choice(R.string.editor_quote) { format { VeritasNoteEditing.toggleLinePrefix(it, "> ") } }
                 choice(R.string.ui_bulleted_list) { format { VeritasNoteEditing.toggleLinePrefix(it, "- ") } }

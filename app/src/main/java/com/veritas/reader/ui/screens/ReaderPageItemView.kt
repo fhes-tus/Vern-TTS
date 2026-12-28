@@ -569,7 +569,11 @@ internal fun ReaderPageItemView(
                                 val line = layout.getLineForOffset(offset.coerceIn(0, view.text.length))
                                 val top = IntArray(2).also(view::getLocationInWindow)[1] + view.totalPaddingTop
                                 val (areaTop, areaBottom) = latestReadingArea()
-                                val step = SelectionEdge.scrollBy(top + layout.getLineTop(line).toFloat(), top + layout.getLineBottom(line).toFloat(), areaTop, areaBottom)
+                                val lineTop = top + layout.getLineTop(line).toFloat()
+                                val lineBottom = top + layout.getLineBottom(line).toFloat()
+                                val atEnd = offset >= view.text.trimEnd().length
+                                val step = if (continuous && (atEnd || offset == 0)) SelectionEdge.scrollPast(lineTop, lineBottom, areaTop, areaBottom, atEnd)
+                                    else SelectionEdge.scrollBy(lineTop, lineBottom, areaTop, areaBottom)
                                 if (step == 0f) return
                                 if (continuous) onScrollPages(step)
                                 else selectionScope.launch { pageScrollState.followSelection(step) }

@@ -444,6 +444,10 @@ class VeritasPdfViewerActivity : AppCompatActivity() {
     @Synchronized
     private fun pageMarks(uri: android.net.Uri): PdfPageChars = pageChars ?: PdfPageChars(applicationContext, uri).also { pageChars = it }
 
+    /** The printed letters of a page and their places. Reads the file: call it away from the main thread. */
+    internal fun pageLetters(page: Int): List<PdfPageChar>? =
+        runCatching { document?.let(repository::originalUri)?.let(::pageMarks)?.chars(page) }.getOrNull()?.takeIf { it.isNotEmpty() }
+
     internal fun applyPaperToneMode() {
         when (paperToneMode) {
             PaperToneMode.ACTIVE_THEME -> {

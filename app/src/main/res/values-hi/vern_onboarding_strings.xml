@@ -49,4 +49,8 @@
     <string name="vern_setup_kind_books">"किताबें और उपन्यास"</string>
     <string name="vern_setup_kind_web">"वेब लेख"</string>
     <string name="vern_setup_kind_study">"पढ़ाई की सामग्री"</string>
+    <string name="vern_setup_kind_faith">"आस्था और चिंतन"</string>
+    <string name="vern_setup_kind_mix">"हर चीज़ थोड़ी-थोड़ी"</string>
+    <string name="settings_your_name">"आपका नाम, होम पर दिखता है"</string>
+    <string name="reminder_needs_notifications">"फ़ोन की सेटिंग में Vern की सूचनाओं की अनुमति दें, नहीं तो यह रिमाइंडर नहीं दिखेगा।"</string>
 </resources>

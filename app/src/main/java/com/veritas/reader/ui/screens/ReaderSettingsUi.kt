@@ -283,7 +283,9 @@ fun ReaderSettingsDialog(
     currentPage: Int = 1,
     totalPages: Int = 1,
     onJumpToPage: ((Int) -> Unit)? = null,
-    onReadingSettingsChange: (ReaderSettings) -> Unit = {}
+    onReadingSettingsChange: (ReaderSettings) -> Unit = {},
+    userName: String = "",
+    onUserNameChange: (String) -> Unit = {}
 ) {
     FullScreenSettingsScaffold(title = menuString(R.string.settings_display_theme), onBack = onDismiss) {
         SettingsSection(menuString(R.string.ui_theme_packs)) {
@@ -311,6 +313,10 @@ fun ReaderSettingsDialog(
             onDismiss()
         }
         SettingsSection(menuString(R.string.ui_display_preferences)) {
+            // "Reader" is what Vern calls someone who gave no name.
+            var name by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(userName.takeIf { it != "Reader" }.orEmpty()) }
+            OutlinedTextField(name, { name = it.replace('\n', ' ').take(48); onUserNameChange(name) }, Modifier.fillMaxWidth().testTag("settings-your-name"),
+                label = { Text(menuString(R.string.settings_your_name)) }, singleLine = true)
             SheetGroup {
                 SheetSwitchItem(menuString(R.string.look_home_card), menuString(R.string.look_home_card_detail), settings.vibrantHero) { onToggleVibrantHero() }
                 SheetSwitchItem(menuString(R.string.look_pure_black), menuString(R.string.look_pure_black_detail), settings.amoledMode) { onToggleAmoledMode() }

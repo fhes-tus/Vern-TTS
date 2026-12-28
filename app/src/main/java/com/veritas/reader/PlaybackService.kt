@@ -173,6 +173,10 @@ class PlaybackService : MediaSessionService() {
     internal var artworkBytes: ByteArray? = null
     internal var artworkBytesDocumentId: String? = null
     internal var defaultAppArtwork: Bitmap? = null
+    internal val notificationTurn = ShowOnChange(15_000)
+    internal val sessionLabelTurn = ShowOnChange(15_000)
+    internal val widgetTurn = ShowOnChange(60_000)
+    internal var sessionLabel = ""
     internal var isCoverLoading = false
     internal var activeTtsRate = Float.NaN
     internal var activeTtsPitch = Float.NaN
@@ -581,7 +585,7 @@ class PlaybackService : MediaSessionService() {
         if (speechParts != null) return // Finish every part of this sentence before queuing another.
         if (!PlaybackStateStore.isPlaying || chunks.isEmpty()) return
         val nextIndex = (activeRunOn?.index ?: currentIndex) + 1
-        if (nextIndex > chunks.lastIndex) return
+        if (nextIndex > chunks.lastIndex || sleepsAfter(nextIndex - 1)) return
         if (leadingSilenceMsFor(nextIndex) > 0L || nextIndex in pictureSpeech) return
 
         val rawNextText = chunks.getOrNull(nextIndex).orEmpty()
@@ -658,7 +662,6 @@ class PlaybackService : MediaSessionService() {
         activeDocument?.let { if (utterance != null) ReadingSessionTracker.get(applicationContext).audioStarted(it.id, next.index, utterance) }
         PlaybackStateStore.currentIndex = next.index
         persistProgress(next.index)
-        updateMediaSessionMetadata()
         updateMediaSessionState()
         refreshForegroundNotification()
     }
@@ -717,6 +720,8 @@ class PlaybackService : MediaSessionService() {
                         // clearQueuedChunk(), so every value this decision depends on has to
                         // be captured before it runs.
                         val finishedWasActive = utteranceId == activeChunkUtteranceId
+                        // The timer can be set after the next sentence was queued.
+                        val sleepNow = finishedWasActive && sleepsAfter(activeChunkIndex)
                         val promotedIndex = queuedChunkIndex
                         val promotedUtteranceId = queuedChunkUtteranceId
                         val promotedSpeechText = queuedChunkSpeechText
@@ -726,7 +731,9 @@ class PlaybackService : MediaSessionService() {
 
                         clearResumePoint()
 
-                        if (promotedUtteranceId != null && finishedWasActive) {
+                        if (sleepNow) {
+                            fireSleepTimer()
+                        } else if (promotedUtteranceId != null && finishedWasActive) {
                             // The next sentence was pre-queued and is ALREADY playing.
                             retireUtterance(utteranceId)
                             activeChunkUtteranceId = promotedUtteranceId
@@ -741,7 +748,6 @@ class PlaybackService : MediaSessionService() {
 
                             PlaybackStateStore.currentIndex = promotedIndex
                             persistProgress(promotedIndex)
-                            updateMediaSessionMetadata()
                             updateMediaSessionState()
                             refreshForegroundNotification()
 
@@ -785,7 +791,6 @@ class PlaybackService : MediaSessionService() {
                         PlaybackStateStore.currentIndex = promotedIndex
                         PlaybackStateStore.activeTableColumnIndex = if (SpeechSanitizer.isTableRow(promotedSpeechText)) 0 else -1
                         persistProgress(promotedIndex)
-                        updateMediaSessionMetadata()
                         updateMediaSessionState()
                         refreshForegroundNotification()
 
@@ -952,7 +957,6 @@ class PlaybackService : MediaSessionService() {
         val utteranceId = speechParts?.utteranceId ?: "$CHUNK_UTTERANCE_PREFIX${UUID.randomUUID()}"
         PlaybackStateStore.queueCount = repository.loadQueueDocuments().size
         persistProgress(index)
-        updateMediaSessionMetadata()
         updateMediaSessionState()
         refreshForegroundNotification()
         startNarrationPart(parts.first(), utteranceId)
@@ -1248,6 +1252,14 @@ class PlaybackService : MediaSessionService() {
         mainHandler.post(next)
     }
 
+    /** True when the sleep timer waits for the end of the section and sentence [index] is its last. */
+    private fun sleepsAfter(index: Int): Boolean {
+        if (!PlaybackStateStore.sleepTimerStopAtEndOfSection) return false
+        val doc = activeDocument ?: return false
+        val model = activeReadingModel ?: ReaderTextModelCache.get(doc.id, repository.readText(doc), doc.pageCount)
+        return model.partForSentence(index)?.sentenceEndIndexExclusive == index + 1
+    }
+
     private fun advanceAfterSection() {
         activeDocument?.let {
             if (!loadDocument(it.id, PlaybackStateStore.currentIndex)) { finishPlayback(PlaybackStateStore.statusMessage); return }
@@ -1270,18 +1282,9 @@ class PlaybackService : MediaSessionService() {
             lastIndex = chunks.lastIndex
         )
 
-        // Section sleep timer check
-        if (timer != null && timer.stopAtEndOfSection) {
-            val doc = activeDocument
-            if (doc != null) {
-                val readerModel = activeReadingModel
-                    ?: ReaderTextModelCache.get(doc.id, repository.readText(doc), doc.pageCount)
-                val currentPart = readerModel.partForSentence(current)
-                if (currentPart != null && current == currentPart.sentenceEndIndexExclusive - 1) {
-                    fireSleepTimer()
-                    return
-                }
-            }
+        if (sleepsAfter(current)) {
+            fireSleepTimer()
+            return
         }
 
         if (current < chunks.lastIndex) {

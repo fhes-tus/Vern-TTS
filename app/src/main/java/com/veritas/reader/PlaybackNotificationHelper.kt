@@ -17,6 +17,7 @@ import android.graphics.pdf.PdfRenderer
 import android.net.Uri
 import android.os.Build
 import android.os.Looper
+import android.os.SystemClock
 import androidx.annotation.OptIn
 import androidx.core.app.NotificationCompat
 import androidx.core.app.ServiceCompat
@@ -31,11 +32,33 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlin.math.min
 
+/** Lets a changed state through at once, and an unchanged one only once in [everyMs]. */
+internal class ShowOnChange(private val everyMs: Long) {
+    private var last: Any? = null
+    private var shownAt = 0L
+
+    fun due(state: Any, nowMs: Long): Boolean {
+        if (state == last && nowMs - shownAt < everyMs) return false
+        last = state
+        shownAt = nowMs
+        return true
+    }
+}
+
+/** Everything about playback that has to show at once. The sentence number is not in it: it moves every few seconds. */
+private fun PlaybackService.shownPlayback(): List<Any?> = listOf(
+    PlaybackStateStore.activeDocumentId, PlaybackStateStore.documentTitle, PlaybackStateStore.sourceLabel,
+    PlaybackStateStore.isPlaying, PlaybackStateStore.isPreparing, PlaybackStateStore.queueCount,
+    PlaybackStateStore.sleepTimerEndsAtMillis, PlaybackStateStore.sleepTimerStopAtEndOfSection,
+    PlaybackStateStore.chunkCount, if (PlaybackStateStore.chunkCount > 0) null else PlaybackStateStore.statusMessage,
+    System.identityHashCode(notificationArtwork)
+)
+
+/** Called for every sentence, so a new notification is built only when something but the sentence number changed, or now and then. */
 @OptIn(UnstableApi::class)
 internal fun PlaybackService.refreshForegroundNotification() {
-    if (PlaybackStateStore.isForegroundActive) {
-        startForegroundNow()
-    }
+    if (!PlaybackStateStore.isForegroundActive) return
+    if (notificationTurn.due(shownPlayback(), SystemClock.elapsedRealtime()) || !PlaybackStateStore.isPlaying) startForegroundNow()
 }
 
 internal fun PlaybackService.estimatedDurationMs(): Long {
@@ -94,7 +117,6 @@ private fun PlaybackService.seekLoadedTo(positionMs: Long) {
     if (PlaybackStateStore.isPlaying) {
         speakCurrent()
     } else {
-        updateMediaSessionMetadata()
         updateMediaSessionState()
         refreshForegroundNotification()
     }
@@ -102,7 +124,6 @@ private fun PlaybackService.seekLoadedTo(positionMs: Long) {
 
 @OptIn(UnstableApi::class)
 internal fun PlaybackService.startForegroundNow() {
-    updateMediaSessionMetadata()
     updateMediaSessionState()
     val notification = buildNotification()
     try {
@@ -233,26 +254,22 @@ internal fun PlaybackService.setupMediaSession() {
     mediaSession = MediaSession.Builder(this, player)
         .setId("VernReaderSession")
         .build()
-    updateMediaSessionMetadata()
     updateMediaSessionState()
 }
 
-internal fun PlaybackService.updateMediaSessionMetadata() {
-    mediaSessionPlayer?.notifyStateChanged()
-}
-
+/** The place is sent for every sentence. The words beside it carry the cover along, so they and the widgets wait their turn. */
 @OptIn(UnstableApi::class)
 internal fun PlaybackService.updateMediaSessionState() {
+    val shown = shownPlayback()
+    val now = SystemClock.elapsedRealtime()
+    val still = !PlaybackStateStore.isPlaying
+    if (sessionLabelTurn.due(shown, now) || still) sessionLabel =
+        if (PlaybackStateStore.chunkCount > 0) sentenceLabel() else PlaybackStateStore.statusMessage
     mediaSessionPlayer?.notifyStateChanged()
-    updateVeritasWidgets(this)
+    if (widgetTurn.due(shown, now) || still) updateVeritasWidgets(this)
 }
 
 internal fun PlaybackService.mediaSessionSnapshot(): VeritasMediaSessionPlayer.PlaybackSnapshot {
-    val sectionLabel = if (PlaybackStateStore.chunkCount > 0) {
-        sentenceLabel()
-    } else {
-        PlaybackStateStore.statusMessage
-    }
     val documentId = PlaybackStateStore.activeDocumentId.orEmpty()
     // Load artwork bytes lazily and cache per-document
     if (artworkBytesDocumentId != documentId) {
@@ -267,7 +284,7 @@ internal fun PlaybackService.mediaSessionSnapshot(): VeritasMediaSessionPlayer.P
         documentId = documentId,
         title = PlaybackStateStore.documentTitle.ifBlank { getString(R.string.app_name) },
         sourceLabel = PlaybackStateStore.sourceLabel.ifBlank { "Text-to-speech reader" },
-        sectionLabel = sectionLabel,
+        sectionLabel = sessionLabel,
         isPlaying = PlaybackStateStore.isPlaying,
         isForegroundActive = PlaybackStateStore.isForegroundActive,
         chunkCount = PlaybackStateStore.chunkCount,

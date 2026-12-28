@@ -231,6 +231,15 @@ internal fun NoteChecklistSection(
 ) {
     val coroutineScope = rememberCoroutineScope()
 
+    fun breakItem(index: Int, value: TextFieldValue) {
+        val next = VeritasNoteEditing.breakChecklistItem(items, index, value, addNewItemsToTop)
+        onChecklistChanged()
+        coroutineScope.launch {
+            delay(50)
+            focusRequesters[next]?.requestFocus()
+        }
+    }
+
     // The boxes carry their own touch margin; pull them back so they line up with the title.
     Column(modifier = modifier.fillMaxWidth().offset(x = (-14).dp)) {
         items.forEachIndexed { idx, (checked, tfv) ->
@@ -248,8 +257,11 @@ internal fun NoteChecklistSection(
                     value = tfv,
                     onTextLayout = { layout = it },
                     onValueChange = { newTfv ->
-                        items[idx] = checked to newTfv
-                        onChecklistChanged()
+                        if ('\n' in newTfv.text) breakItem(idx, newTfv)
+                        else {
+                            items[idx] = checked to newTfv
+                            onChecklistChanged()
+                        }
                     },
                     textStyle = MaterialTheme.typography.bodyLarge.copy(
                         color = if (checked) onCardColor.copy(alpha = .6f) else onCardColor,
@@ -262,20 +274,7 @@ internal fun NoteChecklistSection(
                         .focusRequester(focusRequester)
                         .onPreviewKeyEvent { keyEvent ->
                             if (keyEvent.key == Key.Enter && keyEvent.type == KeyEventType.KeyDown) {
-                                val cursor = tfv.selection.start
-                                val textBefore = tfv.text.substring(0, cursor)
-                                val textAfter = tfv.text.substring(cursor)
-
-                                items[idx] = checked to tfv.copy(text = textBefore, selection = TextRange(textBefore.length))
-                                val newItem = false to TextFieldValue(textAfter, TextRange(0))
-                                val insertAt = if (addNewItemsToTop) 0 else idx + 1
-                                items.add(insertAt, newItem)
-                                onChecklistChanged()
-
-                                coroutineScope.launch {
-                                    delay(50)
-                                    focusRequesters[insertAt]?.requestFocus()
-                                }
+                                breakItem(idx, TextFieldValue(tfv.text.replaceRange(tfv.selection.min, tfv.selection.max, "\n")))
                                 true
                             } else {
                                 false

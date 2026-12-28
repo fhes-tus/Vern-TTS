@@ -43,8 +43,10 @@ internal object SpeechDates {
                 else -> null
             }
         }
-        rewrite(dayFirst) { date(it.groupValues[1].toInt(), month(it.groupValues[2]), it.groupValues[3].ifEmpty { null }) }
-        rewrite(monthFirst) { date(it.groupValues[2].toInt(), month(it.groupValues[1]), it.groupValues[3].ifEmpty { null }) }
+        // "At least 5 may apply": these two are also ordinary words, and as months they carry a capital.
+        fun named(name: String) = if (name in setOf("may", "march", "mar")) 0 else month(name)
+        rewrite(dayFirst) { date(it.groupValues[1].toInt(), if ("of" in it.value) month(it.groupValues[2]) else named(it.groupValues[2]), it.groupValues[3].ifEmpty { null }) }
+        rewrite(monthFirst) { date(it.groupValues[2].toInt(), named(it.groupValues[1]), it.groupValues[3].ifEmpty { null }) }
         return output
     }
 
