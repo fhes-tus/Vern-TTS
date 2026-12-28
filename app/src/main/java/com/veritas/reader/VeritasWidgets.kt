@@ -3,8 +3,6 @@ package com.veritas.reader
 import android.content.Context
 import android.graphics.Bitmap
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.unit.coerceAtLeast
-import androidx.compose.ui.unit.coerceIn
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.glance.GlanceId
@@ -12,6 +10,7 @@ import androidx.glance.GlanceModifier
 import androidx.glance.action.Action
 import androidx.glance.action.ActionParameters
 import androidx.glance.action.actionParametersOf
+import androidx.glance.action.clickable
 import androidx.glance.appwidget.GlanceAppWidget
 import androidx.glance.appwidget.GlanceAppWidgetReceiver
 import androidx.glance.appwidget.SizeMode
@@ -20,10 +19,12 @@ import androidx.glance.appwidget.action.actionRunCallback
 import androidx.glance.appwidget.action.actionStartActivity
 import androidx.glance.appwidget.updateAll
 import androidx.glance.layout.Alignment
+import androidx.glance.layout.Box
 import androidx.glance.layout.Column
 import androidx.glance.layout.Row
-import androidx.glance.layout.fillMaxHeight
 import androidx.glance.layout.fillMaxSize
+import androidx.glance.layout.fillMaxWidth
+import androidx.glance.layout.height
 import androidx.glance.layout.padding
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -42,47 +43,41 @@ internal fun widgetBook(context: Context): WidgetBook =
 internal fun openBook(context: Context, state: WidgetReadingState): Action = actionStartActivity(widgetActivityIntent(context,
     if (state.document == null) MainActivity.ACTION_OPEN_LIBRARY else MainActivity.ACTION_CONTINUE_READING, state.document?.id))
 
-/** What is being read: its cover, how far, and the keys that read it aloud. */
+/**
+ * What is being read, and the keys that read it aloud: one slim bar that lets the wallpaper through. It keeps its height
+ * however tall the widget is made; the owner wants it light, so it must not grow into a card.
+ */
 class VeritasPlayerWidget : GlanceAppWidget() {
     override val sizeMode: SizeMode = SizeMode.Exact
 
     override suspend fun provideGlance(context: Context, id: GlanceId) = showWidget(context, { widgetBook(context) }) { book, colors ->
         val size = widgetSize()
         val open = openBook(context, book.state)
-        val tall = size.height >= 128.dp && size.width >= 220.dp
-        if (tall) WidgetPage(colors, open) {
-            Row(GlanceModifier.fillMaxSize(), verticalAlignment = Alignment.CenterVertically) {
-                val cover = minOf(size.height.value - 28f, 168f, (size.width.value - 200f) * 1.5f).coerceAtLeast(72f).dp
-                WidgetCover(book.cover, book.title(), colors, cover, open)
-                GapWide(16.dp)
-                Column(GlanceModifier.defaultWeight().fillMaxHeight(), verticalAlignment = Alignment.CenterVertically) {
-                    WidgetText(book.title(), colors.ink, 17.sp, book = true, lines = if (size.height >= 156.dp) 2 else 1)
-                    GapTall(3.dp)
-                    WidgetText(book.detail(), colors.quiet, 12.sp)
-                    if (book.state.document != null) {
-                        GapTall(8.dp)
-                        WidgetProgress(colors, book.state.progress, (size.width - cover * .67f - 44.dp).coerceAtLeast(60.dp))
-                        GapTall(10.dp)
-                        PlayerKeys(context, book.state, colors, all = true)
-                    }
-                }
-            }
-        } else WidgetPage(colors, open, padding = 0.dp) {
-            Row(GlanceModifier.fillMaxSize().padding(horizontal = 12.dp), verticalAlignment = Alignment.CenterVertically) {
-                if (size.width >= 190.dp) {
-                    WidgetCover(book.cover, book.title(), colors, (size.height - 18.dp).coerceIn(40.dp, 72.dp), open)
+        val short = size.height < 84.dp
+        val all = size.width >= 320.dp
+        val largeText = context.resources.configuration.fontScale >= 1.3f
+        val covered = size.width >= 210.dp
+        Box(GlanceModifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+            Row(GlanceModifier.fillMaxWidth().height(if (short) 64.dp else 80.dp).face(colors.bar, 28.dp).clickable(open)
+                .padding(horizontal = 12.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                if (covered) {
+                    WidgetCover(book.cover, book.title(), colors, if (short) 46.dp else 60.dp, open)
                     GapWide(12.dp)
                 }
                 Column(GlanceModifier.defaultWeight(), verticalAlignment = Alignment.CenterVertically) {
-                    if (size.width < 190.dp) WidgetText(book.title(), colors.ink, 13.sp, book = true, lines = 2)
-                    else {
-                        WidgetText(book.title(), colors.ink, 15.sp, book = true)
-                        WidgetText(book.detail(), colors.quiet, 12.sp)
+                    WidgetText(book.title(), colors.ink, 14.sp, strong = true)
+                    if (!short || !largeText) {
+                        GapTall(2.dp)
+                        WidgetText(book.detail(), colors.quiet, 11.sp)
+                    }
+                    if (!short && !largeText && all && book.state.document != null) {
+                        GapTall(6.dp)
+                        WidgetProgress(colors, book.state.progress, size.width - 24.dp - 52.dp - 8.dp - 144.dp, 3.dp)
                     }
                 }
                 if (book.state.document != null) {
                     GapWide(8.dp)
-                    PlayerKeys(context, book.state, colors, all = size.width >= 300.dp)
+                    PlayerKeys(context, book.state, colors, all)
                 }
             }
         }
@@ -105,14 +100,10 @@ private fun PlayerKeys(context: Context, state: WidgetReadingState, colors: Widg
     if (state.document == null || state.document.chunkCount <= 0) return
     Row(verticalAlignment = Alignment.CenterVertically) {
         if (all) {
-            WidgetKey(colors, R.drawable.ic_widget_previous, widgetString(R.string.ui_previous_sentence), playerAction(state, PlaybackActions.ACTION_PREVIOUS))
-            GapWide(8.dp)
+            WidgetKey(colors, R.drawable.ic_widget_previous, widgetString(R.string.ui_previous_sentence), playerAction(state, PlaybackActions.ACTION_PREVIOUS), size = 48.dp)
         }
         PlayKey(state, colors)
-        if (all) {
-            GapWide(8.dp)
-            WidgetKey(colors, R.drawable.ic_widget_next, widgetString(R.string.ui_next_sentence), playerAction(state, PlaybackActions.ACTION_NEXT))
-        }
+        if (all) WidgetKey(colors, R.drawable.ic_widget_next, widgetString(R.string.ui_next_sentence), playerAction(state, PlaybackActions.ACTION_NEXT), size = 48.dp)
     }
 }
 

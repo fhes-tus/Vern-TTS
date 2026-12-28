@@ -131,13 +131,14 @@ internal fun FileBrowserDialog(
         onDismiss = { pendingDelete = emptyList() }
     )
 
+    var query by rememberSaveable { mutableStateOf("") }
     var selectionLocation by rememberSaveable { mutableStateOf(location.toString()) }
     LaunchedEffect(location) {
-        if (selectionLocation != location.toString()) selectedFiles.clear()
+        // The words looked for in one folder say nothing about the next.
+        if (selectionLocation != location.toString()) { selectedFiles.clear(); query = "" }
         selectionLocation = location.toString()
     }
 
-    var query by rememberSaveable { mutableStateOf("") }
     var selectedTab by rememberSaveable { mutableStateOf(VeritasBrowserTab.ALL) }
     // Phone storage lists every readable file first, so folders need their own way in.
     var foldersOnly by rememberSaveable { mutableStateOf(false) }
@@ -251,10 +252,11 @@ internal fun FileBrowserDialog(
     val floatingGlass = VeritasPackStyle.glassChromeEnabled() && isDeviceGlassCapable()
     val fileBackdrop = if (floatingGlass) rememberVeritasLayerBackdrop() else null
     Dialog(
-        // Back undoes one step at a time: the selection, then the folder, then the browser.
+        // Back undoes one step at a time: the selection, the search, the folder, then the browser.
         onDismissRequest = {
             when {
                 selectedFiles.isNotEmpty() -> selectedFiles.clear()
+                query.isNotEmpty() -> query = ""
                 canGoUp -> onGoUp()
                 else -> onDismiss()
             }

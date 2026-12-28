@@ -7,6 +7,7 @@ import android.graphics.Shader
 import android.os.Build
 import android.view.HapticFeedbackConstants
 import androidx.annotation.StringRes
+import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.Spring
@@ -78,6 +79,7 @@ import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.asComposeRenderEffect
 import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.graphics.drawscope.clipRect
@@ -109,11 +111,11 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlin.math.PI
+import kotlin.math.hypot
 import kotlin.math.cos
 import kotlin.math.floor
 import kotlin.math.roundToInt
 import kotlin.math.sin
-import kotlin.math.sqrt
 
 /*
  * The Listen page's look (16 December 2026), matched to the owner's LastWave player: its three seek bars, its five
@@ -121,7 +123,7 @@ import kotlin.math.sqrt
  * Vern from reading LastWave's source; LastWave is GPL-3.0 and Vern Apache-2.0, so none of its code is copied.
  */
 
-/** True while the Listen page lies on a dark artwork background: its controls become white veils. */
+/** True while the Listen page lies on a dark artwork background: its words turn white and its controls become white veils, or glass. */
 internal val LocalListenOnArtwork = androidx.compose.runtime.compositionLocalOf { false }
 
 internal enum class ListenSeekbarStyle(@StringRes val label: Int) {
@@ -592,20 +594,59 @@ private val artworkGrade: ColorFilter = run {
     ColorFilter.colorMatrix(m)
 }
 
-private class CoverCopy(val x: Float, val y: Float, val side: Float, val angle: Float)
+/** One fold of the silk: where it lies (0 the top, 1 the bottom), how deep it falls, its waves, how fast they run and its colour. */
+private class SilkFold(val at: Float, val deep: Float, val wave: Float, val turns: Float, val speed: Float, val tone: Int)
 
-/** Four copies of the cover turning and circling at different speeds: blurred together they flow like paint. */
-private fun coverCopies(w: Float, h: Float, seconds: Float, seed: Int): List<CoverCopy> {
-    val longest = maxOf(w, h)
-    val t = seconds * 2.5f
-    fun start(i: Int) = (((seed ushr (i * 5)) and 0x1F) / 32f) * (2 * PI).toFloat()
-    val cx = w / 2; val cy = h / 2
-    val a3 = .045f * t + start(4); val a4 = .09f * t + start(5)
-    return listOf(
-        CoverCopy(cx, cy, longest * sqrt(2f), start(0) + .06f * t),
-        CoverCopy(w / 2.5f, h / 2.5f, longest * .8f, start(1) - .12f * t),
-        CoverCopy(cx + w * .25f * cos(a3), cy + w * .25f * sin(a3), longest * .5f, start(2) + .06f * t),
-        CoverCopy(cx + w * .10f * cos(a4), cy + w * .10f * sin(a4), longest * .25f, start(3) - .08f * t))
+private val silkFolds = listOf(
+    SilkFold(.08f, .36f, .050f, 1.10f, .27f, 1), SilkFold(.26f, .30f, .065f, .85f, -.21f, 2), SilkFold(.44f, .33f, .055f, 1.30f, .24f, 0),
+    SilkFold(.61f, .28f, .070f, .95f, -.29f, 3), SilkFold(.79f, .34f, .050f, 1.20f, .19f, 1))
+
+/** Four colours for the moving background, from the cover: dark enough for white words, light enough to be told apart. */
+internal fun silkTones(colours: List<Color>): List<Color> {
+    val found = colours.ifEmpty { listOf(Color(0xFF3D5A80)) }
+    return List(4) { i ->
+        // A cover of one or two colours gives its own lighter and darker shades.
+        var c = found.getOrNull(i) ?: lerp(found[i % found.size], if (i % 2 == 0) Color.White else Color.Black, .35f)
+        while (c.luminance() > .13f) c = lerp(c, Color.Black, .1f)
+        while (c.luminance() < .03f) c = lerp(c, Color.White, .06f)
+        c
+    }
+}
+
+/** Slanted folds of silk that run slowly past each other, each with a thin light along its edge. */
+private fun DrawScope.drawSilk(tones: List<Color>, seconds: Float, seed: Int, body: Path, edge: Path) {
+    drawRect(Brush.verticalGradient(listOf(lerp(tones[0], Color.Black, .45f), lerp(tones[2], Color.Black, .65f), lerp(tones[1], Color.Black, .55f))))
+    val long = hypot(size.width, size.height)
+    val left = (size.width - long) / 2; val top = (size.height - long) / 2
+    val circle = (2 * PI).toFloat()
+    val steps = 36
+    rotate(-28f) {
+        silkFolds.forEachIndexed { i, fold ->
+            val start = ((seed ushr (i * 5)) and 0x1F) / 32f * circle
+            val run = seconds * fold.speed
+            fun wave(x: Float): Float {
+                val turn = x * fold.turns * circle + run + start
+                return fold.wave * (sin(turn) + .45f * sin(turn * 1.9f - run * 1.3f + i))
+            }
+            body.rewind(); edge.rewind()
+            for (s in 0..steps) {
+                val x = s / steps.toFloat()
+                val y = top + long * (fold.at + wave(x))
+                if (s == 0) { body.moveTo(left, y); edge.moveTo(left, y) } else { body.lineTo(left + long * x, y); edge.lineTo(left + long * x, y) }
+            }
+            for (s in steps downTo 0) {
+                val x = s / steps.toFloat()
+                body.lineTo(left + long * x, top + long * (fold.at + fold.deep + .6f * wave(x + .15f)))
+            }
+            body.close()
+            val tone = tones[fold.tone]
+            // The shadow each fold throws on the one behind it.
+            drawPath(edge, Color.Black.copy(alpha = .3f), style = Stroke(long * .05f, cap = StrokeCap.Round, join = StrokeJoin.Round))
+            drawPath(body, Brush.verticalGradient(0f to lerp(tone, Color.White, .14f), .4f to tone, 1f to tone.copy(alpha = 0f),
+                startY = top + long * (fold.at - fold.wave), endY = top + long * (fold.at + fold.deep)))
+            drawPath(edge, lerp(tone, Color.White, .65f).copy(alpha = .6f), style = Stroke(long * .007f, cap = StrokeCap.Round, join = StrokeJoin.Round))
+        }
+    }
 }
 
 /**
@@ -646,44 +687,44 @@ internal fun ListenBackdrop(style: ListenBackdropStyle, cover: ListenCover?, pla
         ListenBackdropStyle.FLUID, ListenBackdropStyle.BLURRED -> {
             val appear = remember { Animatable(0f) }
             LaunchedEffect(cover != null) { if (cover != null) appear.animateTo(1f, tween(800)) }
-            val reduce = LocalVeritasMotion.current.reduceMotion
-            val moving = style == ListenBackdropStyle.FLUID && playing && !reduce && rememberPageOnTop()
+            // A book without a cover moves in the theme's colours.
+            val wanted = remember(cover, scheme) {
+                silkTones(cover?.colours?.takeIf { it.isNotEmpty() } ?: listOf(scheme.primary, scheme.tertiary, scheme.secondary))
+            }
+            val tones = wanted.mapIndexed { i, tone -> animateColorAsState(tone, tween(800), label = "silk$i").value }
+            val fluid = style == ListenBackdropStyle.FLUID
+            val still = !fluid || LocalVeritasMotion.current.reduceMotion || !rememberPageOnTop()
             var seconds by remember { mutableFloatStateOf(0f) }
-            LaunchedEffect(moving) {
-                if (!moving) return@LaunchedEffect
-                // Ten steps a second: under so much blur a step moves the colours less than a pixel can show.
+            val pace = remember { floatArrayOf(0f) }
+            LaunchedEffect(playing, still) {
+                if (still) { pace[0] = 0f; return@LaunchedEffect }
+                // Twenty steps a second: this slowly, and this soft, more would only cost battery.
                 var last = withFrameNanos { it }
-                while (true) {
-                    delay(100)
+                while (playing || pace[0] > .02f) {
+                    delay(50)
                     val now = withFrameNanos { it }
-                    seconds += ((now - last) / 1_000_000_000f).coerceIn(0f, .2f)
+                    val step = ((now - last) / 1_000_000_000f).coerceIn(0f, .2f)
+                    // It gathers speed when reading starts and comes to rest when it stops.
+                    pace[0] += ((if (playing) 1f else 0f) - pace[0]) * (step * 2.2f)
+                    seconds += step * pace[0]
                     last = now
                 }
             }
-            Box(modifier.fillMaxSize().drawBehind { drawRect(Color(0xFF101014)) }) {
-                if (cover != null) {
-                    val modern = Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
-                    Box(Modifier.fillMaxSize().graphicsLayer { alpha = appear.value }
-                        .then(if (modern) Modifier.smallBlurredLayer { w, h ->
-                            (minOf(w, h) * .18f).coerceIn(80f, 360f) * if (style == ListenBackdropStyle.BLURRED) 1.4f else 1f } else Modifier)
-                        .drawBehind {
-                            val image = if (modern) cover.texture else cover.soft
-                            if (style == ListenBackdropStyle.BLURRED) {
-                                val side = maxOf(size.width, size.height) * 1.15f
-                                drawImage(image, IntOffset.Zero, IntSize(image.width, image.height),
-                                    IntOffset(((size.width - side) / 2).roundToInt(), ((size.height - side) / 2).roundToInt()),
-                                    IntSize(side.roundToInt(), side.roundToInt()), colorFilter = artworkGrade, filterQuality = FilterQuality.Low)
-                            } else {
-                                coverCopies(size.width, size.height, seconds, seed).forEach { copy ->
-                                    rotate(Math.toDegrees(copy.angle.toDouble()).toFloat(), Offset(copy.x, copy.y)) {
-                                        drawImage(image, IntOffset.Zero, IntSize(image.width, image.height),
-                                            IntOffset((copy.x - copy.side / 2).roundToInt(), (copy.y - copy.side / 2).roundToInt()),
-                                            IntSize(copy.side.roundToInt(), copy.side.roundToInt()), colorFilter = artworkGrade, filterQuality = FilterQuality.Low)
-                                    }
-                                }
-                            }
-                        })
-                }
+            val body = remember { Path() }; val edge = remember { Path() }
+            Box(modifier.fillMaxSize()
+                .smallBlurredLayer { w, h -> (minOf(w, h) * .022f).coerceIn(12f, 48f) }
+                .drawBehind { drawSilk(tones, if (fluid) seconds else 0f, seed, body, edge) })
+            if (!fluid && cover != null) {
+                val modern = Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
+                Box(modifier.fillMaxSize().graphicsLayer { alpha = appear.value }
+                    .then(if (modern) Modifier.smallBlurredLayer { w, h -> (minOf(w, h) * .18f).coerceIn(80f, 360f) * 1.4f } else Modifier)
+                    .drawBehind {
+                        val image = if (modern) cover.texture else cover.soft
+                        val side = maxOf(size.width, size.height) * 1.15f
+                        drawImage(image, IntOffset.Zero, IntSize(image.width, image.height),
+                            IntOffset(((size.width - side) / 2).roundToInt(), ((size.height - side) / 2).roundToInt()),
+                            IntSize(side.roundToInt(), side.roundToInt()), colorFilter = artworkGrade, filterQuality = FilterQuality.Low)
+                    })
             }
         }
     }

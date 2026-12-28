@@ -84,7 +84,9 @@ internal suspend fun <T : Any> GlanceAppWidget.showWidget(context: Context, load
 /** The theme chosen in Vern, for a light and a dark phone. A theme that does not follow the phone is the same in both. */
 internal data class WidgetColors(
     val page: ColorProvider, val tile: ColorProvider, val ink: ColorProvider, val quiet: ColorProvider,
-    val accent: ColorProvider, val onAccent: ColorProvider, val accentInk: ColorProvider, val soft: ColorProvider
+    val accent: ColorProvider, val onAccent: ColorProvider, val accentInk: ColorProvider, val soft: ColorProvider,
+    /** The player's bar, which lets the wallpaper through in every style. */
+    val bar: ColorProvider
 ) {
     companion object {
         fun of(context: Context): WidgetColors {
@@ -92,7 +94,7 @@ internal data class WidgetColors(
             val day = tones(context, settings, night = false)
             val night = tones(context, settings, night = true)
             fun pair(at: Int) = ColorProvider(day = day[at], night = night[at])
-            return WidgetColors(pair(0), pair(1), pair(2), pair(3), pair(4), pair(5), pair(6), pair(7))
+            return WidgetColors(pair(0), pair(1), pair(2), pair(3), pair(4), pair(5), pair(6), pair(7), pair(8))
         }
 
         internal fun tones(context: Context, settings: ReaderSettings, night: Boolean): List<Color> {
@@ -116,7 +118,8 @@ internal data class WidgetColors(
             val onAccent = if (com.veritas.reader.ui.kit.contrast(scheme.onPrimary, scheme.primary) >= 3f) scheme.onPrimary else inkOn(scheme.primary)
             return listOf(if (clear) solid.copy(alpha = if (dark) .80f else .84f) else solid, tile,
                 readableInk(scheme.onSurface, tile), readableInk(scheme.onSurfaceVariant, tile),
-                scheme.primary, onAccent, readableInk(scheme.primary, tile), blendColors(tile, scheme.primary, if (dark) .34f else .26f))
+                scheme.primary, onAccent, readableInk(scheme.primary, tile), blendColors(tile, scheme.primary, if (dark) .34f else .26f),
+                if (plain || settings.reduceTransparency) solid else solid.copy(alpha = if (dark) .72f else .75f))
         }
     }
 }

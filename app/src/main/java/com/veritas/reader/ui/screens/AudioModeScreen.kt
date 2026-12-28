@@ -430,7 +430,12 @@ fun AudioModeScreen(
     val listenCover = rememberListenCover("${documentId ?: title}:${coverFile?.absolutePath}:${coverFile?.lastModified()}",
         look.backdrop != ListenBackdropStyle.THEME)
     // On the artwork backgrounds the page is dark whatever the theme, so words and buttons turn white, as in LastWave.
-    val onArtwork = look.backdrop.onArtwork && listenCover != null
+    val onArtwork = look.backdrop.onArtwork
+    val inView = com.veritas.reader.ui.rememberPageOnTop()
+    androidx.compose.runtime.DisposableEffect(inView, onArtwork) {
+        com.veritas.reader.listenBehindBars = if (inView) onArtwork else null
+        onDispose { com.veritas.reader.listenBehindBars = null }
+    }
     var showTextSize by remember { mutableStateOf(false) }
     var ratesExpanded by remember { mutableStateOf(false) }
     var scrub by remember(documentId) { mutableStateOf<Float?>(null) }
@@ -529,7 +534,9 @@ fun AudioModeScreen(
     VeritasBackdropProvider(backdrop) {
         BoxWithConstraints(Modifier.fillMaxSize().testTag("listen-page")) {
             val isLandscapeSplit = maxWidth >= 600.dp && maxWidth > maxHeight
-            Canvas(Modifier.fillMaxSize().recordVeritasBackdrop(backdrop, glass)) {
+            // The glass above bends this whole picture, the artwork background included.
+            Box(Modifier.fillMaxSize().recordVeritasBackdrop(backdrop, glass)) {
+            Canvas(Modifier.fillMaxSize()) {
                 drawRect(scheme.background)
                 if (look.backdrop == ListenBackdropStyle.THEME && glass) {
                     drawRect(
@@ -542,8 +549,8 @@ fun AudioModeScreen(
                     drawRect(Brush.linearGradient(listOf(Color.Transparent, scheme.tertiary.copy(alpha = .10f), Color.Transparent)))
                 }
             }
-
             ListenBackdrop(look.backdrop, listenCover, isPlaying, title.hashCode())
+            }
             val artScheme = if (onArtwork) scheme.copy(
                 background = Color(0xFF15151A), onBackground = Color.White, surface = Color(0xFF1C1C22), onSurface = Color.White,
                 onSurfaceVariant = Color.White.copy(alpha = .72f)
@@ -1154,8 +1161,8 @@ private fun ListenPlayerControlsPanel(
             com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.ui_next_sentence),
             onPrevious, onPlayPause, onNext,
             onArtwork = LocalListenOnArtwork.current,
-            glassOn = glass && !LocalListenOnArtwork.current,
-            glass = { shape -> if (glass && !LocalListenOnArtwork.current) Modifier.veritasGlassBackdrop(shape, true, surfaceOpacity = .28f) else Modifier }
+            glassOn = glass,
+            glass = { shape -> if (glass) Modifier.veritasGlassBackdrop(shape, true, surfaceOpacity = .28f) else Modifier }
         )
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             TeachButton(VernTip.LISTEN_SPEED, modifier = Modifier.weight(1f)) {
@@ -1776,8 +1783,6 @@ private fun ListenControl(
     shape: androidx.compose.ui.graphics.Shape = RoundedCornerShape(50),
     onClick: () -> Unit
 ) {
-    // Glass refracts the plain page, not the artwork background, so on artwork the buttons are white veils instead.
-    @Suppress("NAME_SHADOWING") val glass = glass && !LocalListenOnArtwork.current
     val scheme = MaterialTheme.colorScheme
     val interaction = remember { MutableInteractionSource() }
     Surface(

@@ -10,6 +10,7 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
@@ -26,9 +27,12 @@ import com.veritas.reader.ui.kit.Card
 import com.veritas.reader.ui.kit.vernWell
 
 @Composable
-internal fun LibrarySearchField(value: String, onChange: (String) -> Unit, placeholder: String, modifier: Modifier = Modifier, onDone: (() -> Unit)? = null) {
+internal fun LibrarySearchField(value: String, onChange: (String) -> Unit, placeholder: String, modifier: Modifier = Modifier, onDone: (() -> Unit)? = null, takeFocus: Boolean = false) {
     val scheme = MaterialTheme.colorScheme
-    BasicTextField(value, onChange, modifier.heightIn(min = 48.dp)
+    val focus = remember { androidx.compose.ui.focus.FocusRequester() }
+    // A search that was just opened is ready for typing.
+    LaunchedEffect(Unit) { if (takeFocus && value.isEmpty()) focus.requestFocus() }
+    BasicTextField(value, onChange, modifier.focusRequester(focus).heightIn(min = 48.dp)
         .vernWell(VeritasPackStyle.chipShape()), singleLine = true,
         keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(imeAction = androidx.compose.ui.text.input.ImeAction.Search),
         keyboardActions = androidx.compose.foundation.text.KeyboardActions(onSearch = { onDone?.invoke() }),

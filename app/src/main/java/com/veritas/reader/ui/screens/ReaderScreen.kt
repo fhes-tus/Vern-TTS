@@ -283,7 +283,10 @@ fun ReaderScreen(
     LaunchedEffect(showAudioMode) {
         if (showAudioMode) {
             showTools = false
-            showSearch = false
+            if (showSearch) {
+                showSearch = false
+                onSearchQueryChange("")
+            }
             showBookmarks = false
             clearSpan()
         }

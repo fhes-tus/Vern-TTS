@@ -2442,3 +2442,15 @@ From `UI reworks/` screenshots and the owner's notes. Library voice-picker style
 - Windows, Android Studio1 JBR: 17 related test classes, 170 tests; one new test failed (it expected a full stop that a date at the end of a sentence already lost before this work). The test was changed, and its class passed when run again. `:app:compileDebugAndroidTestKotlin` passes. The full unit suite was not run.
 - Not checked: device tests, an emulator or a phone, so nothing here was seen running.
 - Ninth mock release: `:app:assembleRelease -x :app:lintVitalRelease`, together with the two tasks above 15 min 21 s: 73.9 MB, 3.2.0 (58), same key as the eighth, without the library updates. Sent to the owner.
+
+### 28 December, later: Listen, search and the playback widget (branch `data-loss-fixes`, no release made)
+
+- Asked by the owner; they asked for no build, because more fixes will follow.
+- Listen: every background runs under the status and navigation bars, and the clock takes the colour that reads on it. The fluid background is new: slanted folds of silk in the cover's colours, with shadows and thin lights, always dark enough for white words. It gathers speed when reading starts, comes to rest when it stops, takes 20 steps a second and stands still with reduced motion or under another page. A book without a cover uses the theme's colours.
+- Listen with Liquid Glass: the buttons are glass on the artwork backgrounds too; before, they were plain white veils there. A sheet of glass under all the controls was tried and taken out again at the owner's wish.
+- Search: closing it (icon, Back, another tab, My books or Discover) clears it. Done and scrolling only put the keyboard away. Opening it puts the cursor in the field. The reader, Insights and the file browser follow the same rule.
+- Playback widget: the slim see-through bar again, with the present backend. It stays slim when the widget is made tall. The old preview picture is back.
+- Two device tests expected a search to survive being closed; they were changed to the new behaviour and only compiled.
+- Windows, Android Studio1 JBR: `:app:compileDebugKotlin` and `:app:compileDebugAndroidTestKotlin` pass. Unit tests: `SilkTonesTest`, `VernKitTest`, `AppLocalizationResourcesTest`, `VeritasWidgetLogicTest`: 16 passed. The full unit suite was not run.
+- Seen as pictures made on the PC (Robolectric with the hardware renderer, not a phone): Listen in Liquid Glass dark with the fluid, blurred and theme backgrounds, the fluid one also after ten seconds of playing; the widget in five sizes. In the same run a library search was opened, typed in, finished with Done and closed with Back, with the right books each time.
+- Not checked: an emulator or a phone. So the clock on the new background, smoothness, battery and the widget on a real home screen are untried.
