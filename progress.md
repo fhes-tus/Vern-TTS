@@ -2449,6 +2449,9 @@ From `UI reworks/` screenshots and the owner's notes. Library voice-picker style
 - Sync with the phone is held back at the owner's wish: their try with a real phone went badly. `syncReady` in `src/app/sync.ts` and `SYNC_READY` in `lib.rs` turn it on again. Until then the page says it comes later, the phone shelf is hidden, and no port is opened at start, also not for a phone that was paired before. What a sync removed can still be put back.
 - Run on Windows 11: `npx tsc --noEmit` and `npx eslint src tests`: no errors. `npx vitest run --dir src`: 68 passed. Playwright with Edge and the pretend backend: 10 of 10, one of them new (the card at ten window widths).
 - `cargo test --release --lib`: 87 passed; 0 failed; 1 ignored.
+- `./scripts/native.ps1 tauri build --bundles nsis`: `Vern_0.3.0_x64-setup.exe`, 23,192,310 bytes, SHA-256 9fde4a8b019af7a7a77a02747c168b1f9929eaa5eadc88ca0d57efbf1e65d113. Not signed. It is in the 3.2.0 draft on GitHub as `Vern-PC-0.3.0-windows-setup.exe`.
+- In the real window of that build, 1360 points wide, with a library of its own: a text file became a book, the home card held both buttons beside the open book, the sync page said "Coming in a later update", and no port was open although a phone had been put in the list by hand.
+- Not checked: running the installer itself, voices and larger books in this build, macOS and Linux.
 
 ### 27 December: widgets, book contents, headphones, backup wording (branch `data-loss-fixes`, not committed)
 
