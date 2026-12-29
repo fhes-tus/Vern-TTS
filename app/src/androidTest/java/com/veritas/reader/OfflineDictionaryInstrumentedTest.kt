@@ -16,7 +16,7 @@ class OfflineDictionaryInstrumentedTest {
         org.junit.Assume.assumeTrue("Dictionary checks require their own disposable package.", it.packageName.endsWith(".dictionarychecks"))
     }
     private fun archive(): File = File(context.cacheDir, "dictionary-fixture.zip").also { file ->
-        InstrumentationRegistry.getInstrumentation().context.assets.open("english-wordnet-2025.zip").use { input ->
+        InstrumentationRegistry.getInstrumentation().context.assets.open("english-wordnet-2026-json.zip").use { input ->
             file.outputStream().use { output -> input.copyTo(output) }
         }
     }
@@ -27,7 +27,7 @@ class OfflineDictionaryInstrumentedTest {
         OfflineDictionaryStore.remove(ctx)
         val installed = OfflineDictionaryStore.install(ctx, fixture)
         android.util.Log.i("DictionaryChecks", "Installed ${installed.words} headwords, ${installed.bytes} bytes")
-        assertEquals(127311, installed.words)
+        assertEquals(WORDS_2026, installed.words)
         assertTrue(installed.bytes > 0)
         assertEquals("entity", OfflineDictionaryStore.lookup(ctx, "entity")!!.headword)
         assertTrue(OfflineDictionaryStore.lookup(ctx, "entity")!!.senses.any { it.definition.contains("existence") })
@@ -86,4 +86,54 @@ class OfflineDictionaryInstrumentedTest {
         val saved = parseVocabularyNoteContent(repository.loadGeneralNotes().first { it.title == "__vocab__$DICTIONARY_VOCAB_ID" }.content).last()
         assertEquals(entry, saved)
     }
+
+    /** A small pack with the tables Vern built from the 2025 edition. */
+    private fun install2025(ctx: android.content.Context): File {
+        val file = File(File(ctx.noBackupFilesDir, "offline-dictionary").apply { mkdirs() }, EnglishDictionaryPack.PREVIOUS.file)
+        android.database.sqlite.SQLiteDatabase.openOrCreateDatabase(file, null).use { db ->
+            for (sql in listOf("CREATE TABLE synsets(pos TEXT NOT NULL,offset INTEGER NOT NULL,gloss TEXT NOT NULL,words TEXT NOT NULL,PRIMARY KEY(pos,offset))",
+                "CREATE TABLE entries(lemma TEXT COLLATE NOCASE NOT NULL,pos TEXT NOT NULL,rank INTEGER NOT NULL,offset INTEGER NOT NULL)",
+                "CREATE TABLE exceptions(form TEXT NOT NULL,lemma TEXT NOT NULL)", "CREATE TABLE metadata(key TEXT PRIMARY KEY,value TEXT NOT NULL)",
+                "INSERT INTO synsets VALUES('n',1740,'that which is perceived to have its own existence; \"an entity of its own\"','entity')",
+                "INSERT INTO entries VALUES('entity','n',0,1740)", "INSERT INTO metadata VALUES('sha256','${EnglishDictionaryPack.PREVIOUS.sha256}')",
+                "INSERT INTO metadata VALUES('words','1')")) db.execSQL(sql)
+            db.version = 1
+        }
+        return file
+    }
+
+    @Test fun d_the2025PackWorksUntilTheNewOneIsInPlace() {
+        val ctx = context
+        OfflineDictionaryStore.remove(ctx)
+        val old = install2025(ctx)
+        fun works() {
+            val entity = OfflineDictionaryStore.lookup(ctx, "entity")!!.senses.single()
+            assertEquals("that which is perceived to have its own existence", entity.definition)
+            assertEquals(listOf("an entity of its own"), entity.examples)
+            assertTrue(OfflineDictionaryStore.info(ctx)!!.updateAvailable)
+        }
+        works()
+        val fixture = archive()
+        var checks = 0
+        assertTrue(runCatching { OfflineDictionaryStore.install(ctx, fixture, checkActive = {
+            // Looked up while the new one is being built.
+            if (++checks == 300) works()
+            if (checks >= 400) throw CancellationException("Fixture cancellation")
+        }) }.exceptionOrNull() is CancellationException)
+        works()
+        val start = System.nanoTime()
+        val installed = OfflineDictionaryStore.install(ctx, fixture)
+        android.util.Log.i("DictionaryChecks", "Updated in ${(System.nanoTime() - start) / 1_000_000} ms, ${installed.bytes} bytes")
+        assertFalse(installed.updateAvailable)
+        assertFalse(old.exists())
+        assertEquals("child", OfflineDictionaryStore.lookup(ctx, "children")!!.headword)
+        val lead = OfflineDictionaryStore.lookup(ctx, "lead")!!
+        assertNull(lead.pronunciation)
+        assertEquals(setOf("/li\u02d0d/", "/l\u025bd/"), lead.senses.mapNotNull { it.pronunciation }.toSet())
+        assertTrue("the verb is there too", lead.senses.any { it.partOfSpeech == "verb" })
+        assertNotNull(OfflineDictionaryStore.lookup(ctx, "house")!!.senses.first().pronunciation)
+        fixture.delete()
+    }
+
+    private companion object { const val WORDS_2026 = 127365 }
 }

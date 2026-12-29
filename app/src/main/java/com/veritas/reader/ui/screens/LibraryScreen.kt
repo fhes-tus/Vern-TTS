@@ -18,6 +18,7 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
 import androidx.compose.animation.togetherWith
+import com.veritas.reader.CardImport
 import com.veritas.reader.ui.LocalScreenCovered
 import com.veritas.reader.ui.VeritasMotion
 import com.veritas.reader.veritasGlassBackdrop
@@ -191,7 +192,8 @@ fun LibraryScreen(
     onMoveQueueBy: (SavedDocument, Int) -> Unit,
     onRemoveFromQueue: (SavedDocument) -> Unit,
     onClearQueue: () -> Unit,
-    onReorderDocuments: (List<SavedDocument>) -> Unit = {},
+    onOpenPcBook: (SavedDocument) -> Unit = {},
+    onHidePcBook: (SavedDocument) -> Unit = {},
     onOpenSyncCenter: () -> Unit,
     onOpenSettingsHub: () -> Unit,
     onRefreshMainPage: () -> Unit,
@@ -215,7 +217,9 @@ fun LibraryScreen(
     onDeleteGeneralNote: (String) -> Unit = {},
     onRateFlashcardRecall: (String, String, (Boolean) -> Unit) -> Unit = { _, _, finish -> finish(false) },
     onDeleteFlashcard: (String) -> Unit = {},
-    onImportFlashcards: (String, List<Flashcard>) -> Unit = { _, _ -> },
+    onImportFlashcards: (CardImport) -> Unit = {},
+    onRestoreFlashcard: (FlashcardProgress) -> Unit = {},
+    onOpenBookPage: (String, Int) -> Unit = { _, _ -> },
     onRenameFlashcardSet: (String, String) -> Unit = { _, _ -> },
     onDeleteFlashcardSet: (String) -> Unit = {},
     onSaveReaderSettings: (ReaderSettings) -> Unit = {},
@@ -257,6 +261,19 @@ fun LibraryScreen(
         animationSpec = com.veritas.reader.ui.VeritasMotion.spatial(), label = "playerExpansion")
     val classicsHeaderState = rememberClassicsHeaderState()
     val headerFocus = androidx.compose.ui.platform.LocalFocusManager.current
+    // Closing a search ends it: the words go, and the shelf is whole again. Leaving them would hide books with nothing on screen to say why.
+    val closeSearch = {
+        searchExpanded = false
+        headerFocus.clearFocus()
+        libraryQuery = ""
+        noteSearchQuery = ""
+        classicsHeaderState.query = ""
+    }
+    // Reading through what was found only puts the keyboard away; an empty search has nothing to keep open for.
+    val restSearch = {
+        headerFocus.clearFocus()
+        if (libraryQuery.isBlank() && noteSearchQuery.isBlank() && classicsHeaderState.query.isBlank()) searchExpanded = false
+    }
     var statusFilter by rememberSaveable { mutableStateOf("All") }
     var sourceFilter by rememberSaveable { mutableStateOf("All") }
     var collectionFilter by rememberSaveable { mutableStateOf("All") }
@@ -267,7 +284,6 @@ fun LibraryScreen(
         }
     }
     var manageListsDocument by remember { mutableStateOf<SavedDocument?>(null) }
-    var sortMode by rememberSaveable { mutableStateOf("Updated") }
     var showQueue by remember { mutableStateOf(false) }
     var viewerCards by remember { mutableStateOf<List<FlashcardProgress>?>(null) }
     var viewerSetName by remember { mutableStateOf("") }
@@ -277,6 +293,8 @@ fun LibraryScreen(
     var quizToDelete by remember { mutableStateOf<QuizSet?>(null) }
 
     var activePlayingQuiz by remember { mutableStateOf<QuizSet?>(null) }
+    // The deck or quiz closes first; it goes on at the same place when it is opened again.
+    val openBookPage = { id: String, page: Int -> viewerCards = null; activePlayingQuiz = null; onOpenBookPage(id, page) }
     var showGeminiApiKeyDialog by remember { mutableStateOf(false) }
     var detectedClipboardFlashcards by remember { mutableStateOf<List<Flashcard>>(emptyList()) }
     var detectedClipboardQuiz by remember { mutableStateOf<List<QuizQuestion>>(emptyList()) }
@@ -304,6 +322,8 @@ fun LibraryScreen(
     var batchCollectionDraft by rememberSaveable { mutableStateOf("") }
     val context = LocalContext.current
     val libraryPrefs = remember { context.getSharedPreferences("veritas_library_settings", Context.MODE_PRIVATE) }
+    var sortMode by remember { mutableStateOf(libraryPrefs.getString("library_sort", null) ?: "Updated") }
+    var customOrder by remember { mutableStateOf(libraryPrefs.getString("library_custom_order", null).orEmpty().split('\n')) }
     var libraryViewMode by rememberSaveable {
         mutableStateOf(
             runCatching {
@@ -459,11 +479,10 @@ fun LibraryScreen(
                 studyListState.requestScrollToItem(0)
             }
             backNavTab == VeritasHomeTab.NOTES && (showNotesTrash || selectedNotesNotebookId != null ||
-                selectedGeneralNoteTag != "All" || noteSearchQuery.isNotBlank()) -> {
+                selectedGeneralNoteTag != "All") -> {
                 showNotesTrash = false
                 selectedNotesNotebookId = null
                 selectedGeneralNoteTag = "All"
-                noteSearchQuery = ""
                 notesListState.requestScrollToItem(0)
             }
             isNotHomeTab -> navigateToTab(VeritasHomeTab.HOME)
@@ -495,19 +514,15 @@ fun LibraryScreen(
     // Card entrances belong to the initial screen, not every crossing of a page midpoint.
     val entrancePage = remember(pagerState) { pagerState.settledPage }
     val cardEntrance = remember(pagerState) { android.os.SystemClock.uptimeMillis() }
-    BackHandler(enabled = !covered && (activeNavTab == VeritasHomeTab.LIBRARY || activeNavTab == VeritasHomeTab.NOTES) && searchExpanded) {
-        searchExpanded = false
-        headerFocus.clearFocus()
-    }
+    // Back takes off a selection first, then the search, then the filters.
+    BackHandler(enabled = !covered && (activeNavTab == VeritasHomeTab.LIBRARY || activeNavTab == VeritasHomeTab.NOTES) && searchExpanded &&
+        !selectionMode && selectedNoteIds.isEmpty() && !showHomeSidebar) { closeSearch() }
     LaunchedEffect(pagerState, covered) {
         if (!covered) snapshotFlow { pagerState.settledPage }.collect { page ->
             val destination = libraryPagerPages[page]
+            if (selectedHomeTab != destination.tab || destination.section?.let { it != librarySection } == true) closeSearch()
             destination.section?.let { librarySection = it }
-            if (selectedHomeTab != destination.tab) {
-                searchExpanded = false
-                headerFocus.clearFocus()
-                selectedHomeTab = destination.tab
-            }
+            selectedHomeTab = destination.tab
             if (destination.tab == VeritasHomeTab.HOME) onRefreshInsights()
         }
     }
@@ -573,6 +588,9 @@ fun LibraryScreen(
         showPasteFlashcards = showPasteFlashcards,
         onDismissPasteFlashcards = { showPasteFlashcards = false },
         onImportFlashcards = onImportFlashcards,
+        onRestoreFlashcard = onRestoreFlashcard,
+        onOpenBookPage = openBookPage,
+        flashcardSets = flashcardSets,
         onOpenDocumentAt = onOpenDocumentAt,
         showImportSheet = showImportSheet,
         onDismissImportSheet = { showImportSheet = false; importSheetMode = ImportSheetMode.MENU },
@@ -804,8 +822,7 @@ fun LibraryScreen(
                     val searchScroll = remember(headerFocus) { object : NestedScrollConnection {
                         override fun onPreScroll(available: Offset, source: NestedScrollSource): Offset {
                             if (source == NestedScrollSource.UserInput && available.y < -8f && searchExpanded) {
-                                searchExpanded = false
-                                headerFocus.clearFocus()
+                                restSearch()
                             }
                             return Offset.Zero
                         }
@@ -903,11 +920,11 @@ fun LibraryScreen(
                                         VeritasHomeTab.LIBRARY -> LibraryHeaderActions(pageLibrarySection, libraryViewMode,
                                             { libraryViewMode = it; libraryPrefs.edit().putString("library_view_mode", it.name).apply() },
                                             classicsHeaderState, showPageSearch,
-                                            { searchExpanded = !searchExpanded; if (!searchExpanded) headerFocus.clearFocus() },
+                                            { if (searchExpanded) closeSearch() else searchExpanded = true },
                                             onOpenReadingLists, onOpenReadingHistory)
                                         VeritasHomeTab.NOTES -> NotesHeaderActions(notesSettings, onSaveNotesSettings,
                                             { localShowNotesSettings = true; onOpenNotesSettings() }, showPageSearch,
-                                            { searchExpanded = !searchExpanded; if (!searchExpanded) headerFocus.clearFocus() },
+                                            { if (searchExpanded) closeSearch() else searchExpanded = true },
                                             showNotesTrash, { showNotesTrash = it }, uiState.noteNotebooks,
                                             selectedNotesNotebookId, { selectedNotesNotebookId = it }, noteCollectionActions != null,
                                             { showCreateNotesNotebook = true }, { showManageNotesNotebooks = true },
@@ -919,7 +936,7 @@ fun LibraryScreen(
                                     AnimatedVisibility(showPageSearch, enter = expandVertically(VeritasMotion.spatial()) + fadeIn(chromeEffects), exit = shrinkVertically(VeritasMotion.spatial()) + fadeOut(chromeEffects)) {
                                         LibrarySearchField(noteSearchQuery, { noteSearchQuery = it }, "Search notes...",
                                             Modifier.fillMaxWidth().padding(horizontal = 6.dp).testTag("notes_search"),
-                                            onDone = { searchExpanded = false; headerFocus.clearFocus() })
+                                            onDone = restSearch, takeFocus = isCurrentPage)
                                     }
                                 },
                                 onOpenNotesSettings = {
@@ -949,7 +966,7 @@ fun LibraryScreen(
                                     else com.veritas.reader.R.string.ui_search_library),
                                 Modifier.fillMaxWidth().padding(horizontal = PageMargin, vertical = 8.dp)
                                     .testTag(if (pageLibrarySection == LibrarySection.CLASSICS) "classics_search" else "library_search"),
-                                onDone = { searchExpanded = false; headerFocus.clearFocus() })
+                                onDone = restSearch, takeFocus = isCurrentPage)
                             if (pageLibrarySection == LibrarySection.CLASSICS) VernTipCard(VernTip.DISCOVER_SEARCH, here = showPageSearch && classicsHeaderState.query.isBlank())
                         }
                     }
@@ -1020,7 +1037,7 @@ fun LibraryScreen(
                                     readingListFilter = readingListFilter,
                                     onReadingListFilterChange = { readingListFilter = it },
                                     sortMode = sortMode,
-                                    onSortModeChange = { sortMode = it },
+                                    onSortModeChange = { sortMode = it; libraryPrefs.edit().putString("library_sort", it).apply() },
                                     columnCount = columnCount,
                                     libraryViewMode = libraryViewMode,
                                     onLibraryViewModeChange = {
@@ -1056,7 +1073,15 @@ fun LibraryScreen(
                                     },
                                     onRefreshMainPage = onRefreshMainPage,
                                     isQueued = isQueued,
-                                    onReorderDocuments = onReorderDocuments,
+                                    customOrder = customOrder,
+                                    onCustomOrder = {
+                                        customOrder = it
+                                        sortMode = com.veritas.reader.CUSTOM_ORDER
+                                        libraryPrefs.edit().putString("library_custom_order", it.joinToString("\n"))
+                                            .putString("library_sort", sortMode).apply()
+                                    },
+                                    onOpenPcBook = onOpenPcBook,
+                                    onHidePcBook = onHidePcBook,
                                     sharedTransitionScope = sharedTransitionScope,
                                     animatedVisibilityScope = animatedVisibilityScope
                                 )
@@ -1129,8 +1154,6 @@ fun LibraryScreen(
                                     onPlayQuiz = { activePlayingQuiz = it },
                                     onDeleteQuiz = { quizToDelete = it },
                                     onCancelAiStudyGeneration = onCancelAiStudyGeneration,
-                                    onImportFlashcards = onImportFlashcards,
-                                    onSaveQuiz = onSaveQuiz,
                                     onDeleteAnnotations = onDeleteAnnotations,
                                     onRemoveVocabularyWord = onRemoveVocabularyWord,
                                     onRefreshVocabularyMeaning = onRefreshVocabularyMeaning,

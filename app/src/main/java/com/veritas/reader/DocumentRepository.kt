@@ -459,13 +459,15 @@ class DocumentRepository(context: Context, internal val dbHelper: VeritasDatabas
         partial: Boolean = false,
         language: String = "",
         documentId: String = UUID.randomUUID().toString(),
-        catalogId: String = ""
+        catalogId: String = "",
+        tableLayouts: String = ""
     ): DocumentCreateResult = synchronized(LIBRARY_WRITE_LOCK) {
         val normalizedTitle = title.trim().ifBlank { "Untitled reading" }
         BackupRestoreSafety.requireFileName(documentId)
         val id = documentId
         val fileName = "$id.txt"
         File(docsDir, fileName).writeText(text, Charsets.UTF_8)
+        TableLayoutFile.write(File(docsDir, fileName), tableLayouts)
         saveDocumentTitle(id, normalizedTitle)
         val originalFileResult = originalUri?.let {
             saveOriginalFileReference(id, it, originalDisplayName, sourceLabel, originalMimeType)
@@ -517,7 +519,14 @@ class DocumentRepository(context: Context, internal val dbHelper: VeritasDatabas
         }.getOrDefault("")
     }
 
-    fun updateDocumentText(documentId: String, text: String, partial: Boolean? = null): SavedDocument? = synchronized(LIBRARY_WRITE_LOCK) {
+    /** How the tables of [document] are drawn, as it was written at import; empty when nothing is known. */
+    internal fun readTableLayouts(document: SavedDocument): String = TableLayoutFile.read(File(docsDir, document.fileName))
+
+    internal fun saveTableLayouts(documentId: String, layouts: String) = synchronized(LIBRARY_WRITE_LOCK) {
+        findDocument(documentId)?.let { TableLayoutFile.write(File(docsDir, it.fileName), layouts) }
+    }
+
+    fun updateDocumentText(documentId: String, text: String, partial: Boolean? = null, tableLayouts: String? = null): SavedDocument? = synchronized(LIBRARY_WRITE_LOCK) {
         val cleanText = text.trim()
         if (cleanText.isBlank()) return@synchronized null
         val documents = loadDocuments()
@@ -529,6 +538,7 @@ class DocumentRepository(context: Context, internal val dbHelper: VeritasDatabas
         }.getOrNull().orEmpty()
         ReaderTextModelCache.invalidate(documentId)
         File(docsDir, target.fileName).writeText(cleanText, Charsets.UTF_8)
+        if (tableLayouts != null) TableLayoutFile.write(File(docsDir, target.fileName), tableLayouts)
         val chunks = TextChunker.chunk(cleanText, target.pageCount)
         remapAnnotationsAfterEdit(documentId, oldChunks, chunks)
         val now = System.currentTimeMillis()
@@ -546,6 +556,32 @@ class DocumentRepository(context: Context, internal val dbHelper: VeritasDatabas
     }
 
     internal fun saveEditedDocumentText(documentId: String, expectedText: String, text: String): SavedDocument? =
+        replaceDocumentText(documentId, expectedText, text, "${UUID.randomUUID()}.txt", null) { previousChunks, chunks, annotations, place ->
+            remapEditedAnnotations(annotations, documentId, previousChunks, chunks) to EditedSentences(previousChunks, chunks).position(place)
+        }
+
+    /** What reading [document] anew would change; nothing is saved. */
+    internal fun previewRefresh(document: SavedDocument, newText: String, pageCount: Int): TextRefreshPreview {
+        val previousText = readText(document)
+        val places = SentenceMatch.place(TextChunker.chunk(previousText, document.pageCount), TextChunker.chunk(newText.trim(), pageCount))
+        val marks = loadAllAnnotations().filter { it.documentId == document.id }
+        val matched = marks.count { places.getOrNull(it.chunkIndex)?.sure == true }
+        return TextRefreshPreview(document.id, previousText, newText.trim(), pageCount, matched, marks.size - matched, mayHoldEdits(document.id, document.fileName))
+    }
+
+    /** Null when the book changed since the preview was made. */
+    internal fun saveRefreshedText(preview: TextRefreshPreview): SavedDocument? =
+        replaceDocumentText(preview.documentId, preview.previousText, preview.newText, freshFileName(), preview.pageCount, preview.tableLayouts) { previousChunks, chunks, annotations, place ->
+            val places = SentenceMatch.place(previousChunks, chunks)
+            moveAnnotations(annotations, places, chunks.size) to (places.getOrNull(place)?.index ?: 0)
+        }?.also { PictureWordsStore(appContext).remove(it.id) } // Its pictures may have other numbers now.
+
+    /**
+     * The new text, the notes on it and the row of the book change together or not at all. [follow] gives the notes and the reading
+     * place in the new text. Without [tableLayouts] the old ones stay, for the tables whose words are still the same.
+     */
+    private fun replaceDocumentText(documentId: String, expectedText: String, text: String, newFileName: String, newPageCount: Int?, tableLayouts: String? = null,
+        follow: (List<String>, List<String>, List<ReaderAnnotation>, Int) -> Pair<List<ReaderAnnotation>, Int>): SavedDocument? =
         synchronized(LIBRARY_WRITE_LOCK) {
             val cleanText = text.trim()
             if (cleanText.isBlank()) return@synchronized null
@@ -556,19 +592,18 @@ class DocumentRepository(context: Context, internal val dbHelper: VeritasDatabas
             if (current.partial || previousText != expectedText) return@synchronized null
             if (previousText == cleanText) return@synchronized current
 
-            val chunks = TextChunker.chunk(cleanText, current.pageCount)
-            val annotations = loadAllAnnotations()
+            val pageCount = newPageCount ?: current.pageCount
+            val chunks = TextChunker.chunk(cleanText, pageCount)
             val previousChunks = TextChunker.chunk(previousText, current.pageCount)
-            val updatedAnchors = remapEditedAnnotations(annotations.filter { it.documentId == documentId },
-                documentId, previousChunks, chunks)
+            val (updatedAnchors, place) = follow(previousChunks, chunks, loadAllAnnotations().filter { it.documentId == documentId }, current.currentIndex)
             val updated = current.copy(
-                fileName = "${UUID.randomUUID()}.txt",
+                fileName = newFileName,
                 updatedAt = System.currentTimeMillis(),
-                currentIndex = EditedSentences(previousChunks, chunks).position(current.currentIndex),
+                currentIndex = place,
                 chunkCount = chunks.size,
                 charCount = cleanText.length,
                 preview = previewText(cleanText),
-                pageCount = current.pageCount.takeIf { it > 0 } ?: ReaderTextIndex.build(cleanText).pageCount
+                pageCount = pageCount.takeIf { it > 0 } ?: ReaderTextIndex.build(cleanText).pageCount
             )
             val temporary = File.createTempFile(".vern-edit-", ".tmp", docsDir)
             val replacement = File(docsDir, updated.fileName)
@@ -580,6 +615,7 @@ class DocumentRepository(context: Context, internal val dbHelper: VeritasDatabas
                     output.fd.sync()
                 }
                 Files.move(temporary.toPath(), replacement.toPath(), StandardCopyOption.ATOMIC_MOVE)
+                TableLayoutFile.write(replacement, tableLayouts ?: TableLayoutFile.read(previous))
                 // The row and its anchors commit together. The old row still points at its
                 // original file until SQLite commits the new filename.
                 dbHelper.migrateSentenceAnchors(updated, updatedAnchors)
@@ -587,7 +623,7 @@ class DocumentRepository(context: Context, internal val dbHelper: VeritasDatabas
                 // A commit error may leave an uncertain outcome. Remove the new body only
                 // when SQLite confirms that the old row still owns this book.
                 val oldRowRetained = runCatching { dbHelper.getDocumentById(documentId, docsDir)?.fileName == current.fileName }.getOrDefault(false)
-                if (oldRowRetained) runCatching { replacement.delete() }
+                if (oldRowRetained) TableLayoutFile.deleteBoth(replacement)
                 throw error
             } finally {
                 runCatching { temporary.delete() }
@@ -598,7 +634,7 @@ class DocumentRepository(context: Context, internal val dbHelper: VeritasDatabas
 
             // The database row now names the new body; the old one goes unless another book shares it.
             if (documents.none { it.id != documentId && it.fileName == current.fileName }) {
-                runCatching { previous.delete() }
+                TableLayoutFile.deleteBoth(previous)
             }
             ReaderTextModelCache.invalidate(documentId)
             outlineCache.remove(documentId)
@@ -616,32 +652,6 @@ class DocumentRepository(context: Context, internal val dbHelper: VeritasDatabas
         val updated = remapEditedAnnotations(all, documentId, oldChunks, newChunks)
         if (updated != all) saveAllAnnotations(updated)
     }
-
-    private fun remapEditedAnnotations(
-        annotations: List<ReaderAnnotation>,
-        documentId: String,
-        oldChunks: List<String>,
-        newChunks: List<String>
-    ): List<ReaderAnnotation> {
-        if (oldChunks.isEmpty() || newChunks.isEmpty()) return annotations
-        val moved = EditedSentences(oldChunks, newChunks)
-        val newIndexByText = HashMap<String, MutableList<Int>>()
-        newChunks.forEachIndexed { idx, chunk ->
-            newIndexByText.getOrPut(normalizeChunkForRemap(chunk)) { mutableListOf() }.add(idx)
-        }
-        return annotations.map { ann ->
-            if (ann.documentId != documentId) return@map ann
-            val oldText = oldChunks.getOrNull(ann.chunkIndex) ?: return@map ann
-            val candidates = newIndexByText[normalizeChunkForRemap(oldText)]
-            // An edited sentence keeps its notes at the place it moved to; a repeated one takes the nearest copy.
-            val place = moved.position(ann.chunkIndex)
-            val newIndex = candidates?.minByOrNull { kotlin.math.abs(it - place) } ?: place
-            if (newIndex != ann.chunkIndex) ann.copy(chunkIndex = newIndex) else ann
-        }.distinctBy { it.stableKey }
-    }
-
-    private fun normalizeChunkForRemap(chunk: String): String =
-        chunk.trim().replace(Regex("\\s+"), " ").lowercase(Locale.US)
 
     fun appendDocumentText(documentId: String, text: String, isComplete: Boolean = false): SavedDocument? = synchronized(LIBRARY_WRITE_LOCK) {
         val cleanText = text.trim()
@@ -913,6 +923,8 @@ class DocumentRepository(context: Context, internal val dbHelper: VeritasDatabas
         return prefs.getString(KEY_USER_NAME, "")?.trim().orEmpty()
     }
 
+    fun saveUserName(name: String) = prefs.edit { putString(KEY_USER_NAME, name.trim().take(48)) }
+
     fun loadReadingInterest(): String {
         return prefs.getString(KEY_READING_INTEREST, "Books & Novels") ?: "Books & Novels"
     }
@@ -1014,12 +1026,13 @@ class DocumentRepository(context: Context, internal val dbHelper: VeritasDatabas
                     ReaderTextModelCache.get(document.id, readText(document), pdf.numberOfPages)
                 }.getOrNull()
                 val sentencesByPage = textModel?.sentences?.groupBy { it.pageNumber }
-                val entries = mutableListOf<VeritasDocumentOutlineEntry>()
+                val all = mutableListOf<VeritasDocumentOutlineEntry>()
                 var child = outline.firstChild
                 while (child != null) {
-                    collectPdfOutlineEntries(pdf, child, chunks, 0, entries, textModel, pageToIndexMap, sentencesByPage)
+                    collectPdfOutlineEntries(pdf, child, chunks, 0, all, textModel, pageToIndexMap, sentencesByPage)
                     child = child.nextSibling
                 }
+                val entries = OutlineTitles.usefulBookmarks(all, pdf.numberOfPages, { it.title }, { it.pageNumber })
                 if (!docId.isNullOrBlank() && !document.partial) {
                     outlineCache[docId] = entries
                 }
@@ -1049,8 +1062,7 @@ class DocumentRepository(context: Context, internal val dbHelper: VeritasDatabas
                     title = title.take(120),
                     targetIndex = outlineTargetIndex(pageIndex, pdf.numberOfPages, chunks, textModel, title, sentencesByPage),
                     pageNumber = pageIndex?.plus(1),
-                    level = level.coerceIn(0, 6),
-                    source = "PDF table of contents"
+                    level = level.coerceIn(0, 6)
                 )
             )
         }
@@ -1205,7 +1217,7 @@ class DocumentRepository(context: Context, internal val dbHelper: VeritasDatabas
     fun deleteDocument(documentId: String): List<SavedDocument> = synchronized(LIBRARY_WRITE_LOCK) {
         ReaderTextModelCache.invalidate(documentId)
         dbHelper.getDocumentById(documentId, docsDir)?.let { doc ->
-            runCatching { File(docsDir, doc.fileName).delete() }
+            TableLayoutFile.deleteBoth(File(docsDir, doc.fileName))
             // Never the reader's own file: only Vern's copy goes with the book.
             originalFile(doc)?.takeUnless { originalIsInPlace(doc) }?.let { runCatching { it.delete() } }
             CoverExtractor.deleteCover(appContext, documentId)

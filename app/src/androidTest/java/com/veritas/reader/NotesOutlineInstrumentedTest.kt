@@ -52,7 +52,7 @@ class NotesOutlineInstrumentedTest {
         val document = ReaderDocument("outline-test", "Test book", "PDF", raw, model.sentences.map { it.text }, pageCount = 12)
         var page: Int? = null
         rule.setContent { MaterialTheme {
-            SmartOutlineDialog(document, listOf(VeritasDocumentOutlineEntry("VII", 0, 1, 0, "PDF table of contents")), 0,
+            SmartOutlineDialog(document, listOf(VeritasDocumentOutlineEntry("VII", 0, 1, 0)), 0,
                 onJumpToDestination = { target, _ -> page = target }, onDismiss = {}, readerModel = model)
         } }
         rule.waitUntil(10_000) { rule.onAllNodesWithText("VII").fetchSemanticsNodes().isNotEmpty() }

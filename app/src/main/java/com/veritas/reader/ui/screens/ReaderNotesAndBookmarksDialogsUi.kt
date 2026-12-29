@@ -135,17 +135,22 @@ fun BooknotesDialog(
         generalMemos = (stored + generalMemos).distinct()
     }
     val recordingState by VoiceNoteRecorder.recordingState.collectAsState()
-    var isRecordingGeneral by remember { mutableStateOf(false) }
+    val isRecordingGeneral = recordingState == VoiceRecordingState.RECORDING
+    val savedNote = rememberSaveable(document.id) { documentNote }
 
     fun saveMemos(memos: List<Pair<String, Int>>) {
         generalMemos = memos
         docRepo.saveDocumentNoteAudio(document.id.orEmpty(), memos)
     }
 
-    fun startRecording() {
-        isRecordingGeneral = true
-        VoiceNoteRecorder.startRecording(context, document.id.orEmpty(), -1)
+    /** Leaving keeps the text and a running recording. */
+    fun keep() {
+        VoiceNoteRecorder.stopRecording()?.let { saveMemos(generalMemos + it) }
+        VoiceNoteRecorder.stopAll()
+        if (documentNote != savedNote) onSaveDocumentNote()
     }
+
+    fun startRecording() = VoiceNoteRecorder.startRecording(context, document.id.orEmpty(), -1)
 
     val permissionLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.RequestPermission()
@@ -163,7 +168,7 @@ fun BooknotesDialog(
     )
     var showExport by remember { mutableStateOf(false) }
     FullScreenSettingsScaffold(title = menuString(R.string.ui_booknotes),
-        onBack = { VoiceNoteRecorder.stopAll(); onDismiss() }, scrollable = false,
+        onBack = { keep(); onDismiss() }, scrollable = false,
         modifier = Modifier.testTag("booknotes-screen")) {
         val book = rememberSavedBook(document, currentIndex)
         BookLine(book, shelfStatus(book)) {
@@ -216,7 +221,7 @@ fun BooknotesDialog(
                     )
                     VoiceMemoRows(
                         memos = generalMemos,
-                        recording = isRecordingGeneral && recordingState == VoiceRecordingState.RECORDING,
+                        recording = isRecordingGeneral,
                         onRecord = {
                             if (androidx.core.content.ContextCompat.checkSelfPermission(context, android.Manifest.permission.RECORD_AUDIO) != android.content.pm.PackageManager.PERMISSION_GRANTED) {
                                 permissionLauncher.launch(android.Manifest.permission.RECORD_AUDIO)
@@ -224,7 +229,6 @@ fun BooknotesDialog(
                         },
                         onStop = {
                             val memo = VoiceNoteRecorder.stopRecording()
-                            isRecordingGeneral = false
                             if (memo != null) saveMemos(generalMemos + (memo.first to memo.second))
                         },
                         onDelete = { index -> saveMemos(generalMemos.filterIndexed { i, _ -> i != index }) }
@@ -250,7 +254,7 @@ fun BooknotesDialog(
                         Passage(
                             id = id, first = note.chunkIndex, last = group.last().chunkIndex,
                             quote = group.joinToString(" ") { ReadingTextCleanup.forDisplay(document.chunks.getOrNull(it.chunkIndex).orEmpty()) }.replace(Regex("\\s+"), " "),
-                            highlight = note.highlightColor, onOpen = { onJumpToSection(note.chunkIndex) },
+                            highlight = note.highlightColor, onOpen = { keep(); onJumpToSection(note.chunkIndex) },
                             menu = { TextButton(onClick = edit) { Text(menuString(R.string.ui_edit)) } }
                         ) {
                             Text(

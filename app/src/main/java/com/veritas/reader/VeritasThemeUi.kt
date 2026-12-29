@@ -359,13 +359,17 @@ internal fun VeritasTheme(systemBarColor: Color? = null, content: @Composable ()
     val isAmoled = !isLight && (VeritasThemeState.amoledMode || resolvedTheme == "amoled")
 
     val view = LocalView.current
+    val listen = com.veritas.reader.listenBehindBars
     if (!view.isInEditMode) {
         SideEffect {
             val window = (view.context as? Activity)?.window
             if (window != null) {
-                val statusBarColor = systemBarColor ?: VeritasPackStyle.headerColorForPack(colorScheme, selectedPack)
-                val navBarColor = systemBarColor ?: if (isAmoled) Color.Black else if (!isLight) colorScheme.background else colorScheme.surface
-                updateVeritasSystemBarProtection(window, statusBarColor.toArgb(), navBarColor.toArgb())
+                // Under the Listen page the bars are clear, and the clock takes the colour that reads on its background.
+                val behind = if (listen == true) Color.Black else colorScheme.background
+                val statusBarColor = if (listen != null) behind else systemBarColor ?: VeritasPackStyle.headerColorForPack(colorScheme, selectedPack)
+                val navBarColor = if (listen != null) behind else systemBarColor ?: if (isAmoled) Color.Black else if (!isLight) colorScheme.background else colorScheme.surface
+                if (listen != null) updateVeritasSystemBarProtection(window, 0, 0)
+                else updateVeritasSystemBarProtection(window, statusBarColor.toArgb(), navBarColor.toArgb())
                 val isLightStatusBar = statusBarColor.luminance() > 0.45f
                 val isLightNavBar = navBarColor.luminance() > 0.45f
                 val insetsController = WindowCompat.getInsetsController(window, view)

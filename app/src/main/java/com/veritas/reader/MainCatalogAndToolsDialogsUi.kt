@@ -371,10 +371,7 @@ internal fun MainCatalogAndToolsDialogsHost(
             onTransferDocument = viewModel::transferCollectionDocument,
             onAddDocument = viewModel::addDocumentToReadingList,
             onRemoveDocument = viewModel::removeDocumentFromReadingList,
-            onOpenDocument = { doc ->
-                viewModel.updateState { it.withVisibility(VeritasScreen.READING_LISTS, false) }
-                viewModel.openSavedDocument(doc)
-            },
+            onOpenDocument = { doc -> viewModel.openSavedDocument(doc) },
             onMoveDocument = viewModel::moveReadingListDocument,
             onSetSortMode = viewModel::setReadingListSortMode,
             onArchiveList = viewModel::archiveReadingList,
@@ -397,6 +394,10 @@ internal fun MainCatalogAndToolsDialogsHost(
                     draft.imageUrl, draft.audioUrl, draft.reminderAt, closeEditor = false,
                     audioUrls = draft.audioUrls, notebookIds = draft.labelIds, onComplete = acknowledge)
             },
+            startAsChecklist = uiState.noteEditorChecklistOnStart,
+            startWithReminder = uiState.noteEditorReminderOnStart,
+            startWithImage = uiState.noteEditorImageOnStart,
+            onStarted = { viewModel.updateState { it.copy(noteEditorChecklistOnStart = false, noteEditorReminderOnStart = false, noteEditorImageOnStart = false) } },
             onDelete = { noteId -> viewModel.deleteGeneralNote(noteId) },
             onCopyDraft = { title, content, color, pinned, checklist, image, audios, reminder, notebookIds ->
                 val draft = GeneralNote(id = uiState.generalNoteEditorTarget?.id.orEmpty(), title = title, content = content,

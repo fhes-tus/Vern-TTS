@@ -105,10 +105,11 @@ object PlaybackStateStore {
         }
     var rate by mutableFloatStateOf(1.0f)
     var pitch by mutableFloatStateOf(1.0f)
-    @Volatile internal var pendingVoiceSettings = false
     var queueCount by mutableIntStateOf(0)
     var autoPlayQueue by mutableStateOf(true)
     var speechPosition by mutableStateOf<SpeechPosition?>(null)
+    /** Set while the voice reads the words of the pictures beside a sentence. */
+    internal var pictureReading by mutableStateOf<PictureReading?>(null)
     var currentSentenceStart by mutableIntStateOf(0)
     var currentSentenceEnd by mutableIntStateOf(0)
     var activeTableColumnIndex by mutableIntStateOf(-1)
@@ -232,7 +233,8 @@ object ReaderTextModelCache {
     }
 }
 
-fun buildReaderDocument(metadata: SavedDocument, rawText: String): ReaderDocument {
+/** [tableLayouts]: as [DocumentRepository.readTableLayouts] gives them; only a page that draws tables needs them. */
+fun buildReaderDocument(metadata: SavedDocument, rawText: String, tableLayouts: String = ""): ReaderDocument {
     val model = ReaderTextModelCache.get(metadata.id, rawText, metadata.pageCount)
     return ReaderDocument(
         id = metadata.id,
@@ -241,7 +243,8 @@ fun buildReaderDocument(metadata: SavedDocument, rawText: String): ReaderDocumen
         rawText = rawText,
         sentences = model.sentences.map { it.text },
         pageCount = model.pageCount,
-        partial = metadata.partial
+        partial = metadata.partial,
+        tableLayouts = TableLayouts.read(tableLayouts)
     )
 }
 

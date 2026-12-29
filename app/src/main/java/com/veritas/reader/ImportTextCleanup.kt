@@ -59,14 +59,16 @@ internal object ImportTextCleanup {
     fun markdown(raw: String): String {
         val out = StringBuilder()
         var inFence = false
+        var inQuote = false
         val lines = raw.replace("\r\n", "\n").replace('\r', '\n').lines()
         fun block() { if (out.isNotEmpty() && !out.endsWith("\n\n")) out.append(if (out.endsWith("\n")) "\n" else "\n\n") }
         lines.forEachIndexed { i, line ->
             val trimmed = line.trim()
             if (trimmed.startsWith("```") || trimmed.startsWith("~~~")) { inFence = !inFence; block(); return@forEachIndexed }
-            if (inFence) { out.append(line.trimEnd()).append('\n'); return@forEachIndexed }
-            if (MD_REF_DEF.matches(line) || MD_RULE.matches(line)) { block(); return@forEachIndexed }
+            if (inFence) { out.append(DocumentTextWriter.code(line.trimEnd())).append('\n'); return@forEachIndexed }
+            if (MD_REF_DEF.matches(line)) { block(); return@forEachIndexed }
             if (MD_SETEXT.matches(line) && i > 0 && lines[i - 1].isNotBlank()) return@forEachIndexed
+            if (MD_RULE.matches(line)) { block(); if (out.isNotEmpty()) out.append("* * *\n\n"); return@forEachIndexed }
             val next = lines.getOrNull(i + 1)
             MD_HEADING.matchEntire(line)?.let { m ->
                 block(); out.append("#".repeat(m.groupValues[1].length.coerceAtMost(3))).append(' ').append(inline(m.groupValues[2])).append("\n\n")
@@ -76,8 +78,16 @@ internal object ImportTextCleanup {
                 block(); out.append(if (next.trim().startsWith("=")) "# " else "## ").append(inline(trimmed)).append("\n\n")
                 return@forEachIndexed
             }
-            if (trimmed.isEmpty()) { block(); return@forEachIndexed }
+            if (trimmed.isEmpty()) { block(); inQuote = false; return@forEachIndexed }
+            val quoted = MD_QUOTE.containsMatchIn(line)
             val unquoted = line.replace(MD_QUOTE, "")
+            // A quotation keeps its mark, which the reader draws as a line beside the text.
+            if (quoted && unquoted.isBlank()) { block(); inQuote = false; return@forEachIndexed }
+            if (quoted && !inQuote) {
+                inQuote = true
+                block()
+                if (!MD_BULLET.containsMatchIn(unquoted)) { out.append("> ").append(inline(unquoted.trim().trimStart('#', ' '))); return@forEachIndexed }
+            }
             val bullet = MD_BULLET.find(unquoted)
             if (bullet != null) {
                 if (out.isNotEmpty() && !out.endsWith("\n")) out.append('\n')

@@ -41,6 +41,11 @@ import com.veritas.reader.ui.kit.VernMaterial
 import com.veritas.reader.ui.kit.glassPane
 import com.veritas.reader.ui.kit.trackFill
 import com.veritas.reader.ui.kit.vernWell
+import androidx.compose.ui.semantics.ProgressBarRangeInfo
+import androidx.compose.ui.semantics.disabled
+import androidx.compose.ui.semantics.progressBarRangeInfo
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.setProgress
 import com.veritas.reader.ui.kit.softRaised
 
 /**
@@ -116,6 +121,16 @@ fun VeritasSleekSlider(
         modifier = modifier
             .fillMaxWidth()
             .height(sliderHeight)
+            // What TalkBack reads and changes; the drawing below says nothing to it.
+            .semantics {
+                progressBarRangeInfo = ProgressBarRangeInfo(value.coerceIn(valueRange.start, valueRange.endInclusive), valueRange, effectiveSteps)
+                if (!enabled) disabled()
+                else setProgress { requested ->
+                    onValueChange(quantize(((requested - valueRange.start) / span).coerceIn(0f, 1f)))
+                    latestFinished?.invoke()
+                    true
+                }
+            }
             .onHeld { held = it }
             .pointerInput(enabled, valueRange, steps, stepIncrement) {
                 if (!enabled) return@pointerInput

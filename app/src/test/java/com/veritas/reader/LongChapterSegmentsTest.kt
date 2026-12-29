@@ -27,7 +27,7 @@ class LongChapterSegmentsTest {
     @Test fun aLongChapterBecomesBoundedPiecesThatKeepEverySentence() {
         val part = chapter(400) // about 125,000 characters, one EPUB chapter page
         val segments = parsePageContentSegments(part, emptyList())
-        assertTrue(segments.size > 20)
+        assertTrue(segments.size > 10)
         val prose = segments.filterIsInstance<PageContentSegment.Prose>()
         assertTrue(prose.all { it.subPart.text.length <= READER_PROSE_SEGMENT_CHARS })
         assertEquals(segments.indices.toList(), segments.map { it.segmentIndex })

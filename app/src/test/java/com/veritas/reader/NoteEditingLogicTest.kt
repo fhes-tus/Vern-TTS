@@ -207,4 +207,26 @@ class NoteEditingLogicTest {
         assertEquals("**Sty****led**", split.text)
         assertFalse(VeritasNoteEditing.isInlineMarkerActive(split, "**"))
     }
+
+    @Test fun enterInsideAChecklistItemMakesTheRestANewItem() {
+        fun items() = mutableListOf(true to TextFieldValue("Milk"), false to TextFieldValue("Bread"))
+        val below = items()
+        assertEquals(1, VeritasNoteEditing.breakChecklistItem(below, 0, TextFieldValue("Mi\nlk")))
+        assertEquals(listOf(true to "Mi", false to "lk", false to "Bread"), below.map { it.first to it.second.text })
+        val onTop = items()
+        assertEquals(0, VeritasNoteEditing.breakChecklistItem(onTop, 1, TextFieldValue("Bread\n"), addNewItemsToTop = true))
+        assertEquals(listOf("", "Milk", "Bread"), onTop.map { it.second.text })
+        val pasted = items()
+        assertEquals(2, VeritasNoteEditing.breakChecklistItem(pasted, 0, TextFieldValue("a\nb\nc")))
+        assertEquals(listOf("a", "b", "c", "Bread"), pasted.map { it.second.text })
+    }
+
+    @Test fun underlineWrapsEachLineAndComesOffAgain() {
+        val on = VeritasNoteEditing.toggleUnderline(TextFieldValue("one two", TextRange(4, 7)))
+        assertEquals("one <u>two</u>", on.text)
+        assertEquals("one two", VeritasNoteEditing.toggleUnderline(on).text)
+        val lines = VeritasNoteEditing.toggleUnderline(TextFieldValue("a\n\nb", TextRange(0, 4)))
+        assertEquals("<u>a</u>\n\n<u>b</u>", lines.text)
+        assertEquals("a\n\nb", VeritasNoteEditing.toggleUnderline(lines).text)
+    }
 }

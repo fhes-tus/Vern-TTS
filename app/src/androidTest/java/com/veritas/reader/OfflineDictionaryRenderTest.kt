@@ -37,7 +37,7 @@ class OfflineDictionaryRenderTest {
             context.getSystemService(android.app.KeyguardManager::class.java).isKeyguardLocked)
         if (OfflineDictionaryStore.info(context) == null) {
             val fixture = File(context.cacheDir, "dictionary-render-fixture.zip")
-            instrumentation.context.assets.open("english-wordnet-2025.zip").use { input ->
+            instrumentation.context.assets.open("english-wordnet-2026-json.zip").use { input ->
                 fixture.outputStream().use { output -> input.copyTo(output) }
             }
             try { OfflineDictionaryStore.install(context, fixture) } finally { fixture.delete() }

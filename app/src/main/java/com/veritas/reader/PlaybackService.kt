@@ -57,19 +57,22 @@ class PlaybackService : MediaSessionService() {
     // silence beats at slide transitions and after slide titles.
     internal var chunkPageNumbers: IntArray? = null
     internal var transientPlaybackSettings = false
-    internal var lastSavedRate = Float.NaN
-    internal var lastSavedPitch = Float.NaN
     internal var chunks: List<String> = emptyList()
     internal var speechContentRevision = ""
     private var narrationCues: List<NarrationCue> = emptyList()
     private var curatedSpeakerLabels = false
     /** The sentence model of [activeDocument], so section ends are found without reading the book again. */
     private var activeReadingModel: ReaderTextModel? = null
+    /** The words of pictures by the sentence they are read after, for the pages prepared so far. */
+    internal val pictureSpeech = HashMap<Int, List<PictureWords>>()
+    private val picturePages = HashSet<Int>()
+    private var pictureWordsJob: kotlinx.coroutines.Job? = null
 
     /** A book read and split off the main thread, waiting for [loadDocument] to take it. */
-    private class PreparedText(val id: String, val fileName: String, val charCount: Int, val text: String)
+    private class PreparedText(val id: String, val fileName: String, val charCount: Int, val text: String,
+        val model: ReaderTextModel, val chunks: List<String>, val revision: String, val cues: List<NarrationCue>)
     @Volatile private var preparedText: PreparedText? = null
-    private var documentLoadJob: Job? = null
+    internal var documentLoadJob: Job? = null
 
     /**
      * Runs [then] once [documentId] can be loaded without touching the disk on the main thread.
@@ -79,15 +82,18 @@ class PlaybackService : MediaSessionService() {
     internal fun whenDocumentReady(documentId: String, then: () -> Unit) {
         documentLoadJob?.cancel()
         documentLoadJob = null
-        if (activeDocument?.id == documentId && chunks.isNotEmpty()) { then(); return }
+        if (isLoaded(documentId, repository.findDocument(documentId))) { then(); return }
         documentLoadJob = serviceScope.launch {
             // A failure here only means loadDocument reads the book itself and reports what went wrong.
             withContext(Dispatchers.IO) {
                 runCatchingCancellable {
                     val doc = repository.findDocument(documentId) ?: return@runCatchingCancellable
                     val text = repository.readText(doc)
-                    ReaderTextModelCache.get(doc.id, text, doc.pageCount)
-                    preparedText = PreparedText(doc.id, doc.fileName, doc.charCount, text)
+                    val model = ReaderTextModelCache.get(doc.id, text, doc.pageCount)
+                    // Finding who speaks reads every sentence of the book. On the main thread a long book froze Vern
+                    // until Android offered to close it (a reader's report from Google Play, 28 December 2026).
+                    val sentences = model.sentences.map { it.text }
+                    preparedText = PreparedText(doc.id, doc.fileName, doc.charCount, text, model, sentences, SpeechPlan.revision(sentences), LiteraryDialogue.cues(model.sentences))
                 }.onFailure { Log.w(TAG_TTS, "Could not prepare the book off the main thread", it) }
             }
             documentLoadJob = null
@@ -121,6 +127,8 @@ class PlaybackService : MediaSessionService() {
     /** Saves the place off the main thread, in order, and outliving the service if it stops. */
     internal fun persistProgress(index: Int) {
         val doc = activeDocument ?: return
+        // Playback was told to forget this book: its place is already saved, and the index is back at 0.
+        if (PlaybackStateStore.activeDocumentId != doc.id) return
         PlaybackProgressWriter.save(repository, doc, index)
     }
 
@@ -167,6 +175,10 @@ class PlaybackService : MediaSessionService() {
     internal var artworkBytes: ByteArray? = null
     internal var artworkBytesDocumentId: String? = null
     internal var defaultAppArtwork: Bitmap? = null
+    internal val notificationTurn = ShowOnChange(15_000)
+    internal val sessionLabelTurn = ShowOnChange(15_000)
+    internal val widgetTurn = ShowOnChange(60_000)
+    internal var sessionLabel = ""
     internal var isCoverLoading = false
     internal var activeTtsRate = Float.NaN
     internal var activeTtsPitch = Float.NaN
@@ -225,6 +237,7 @@ class PlaybackService : MediaSessionService() {
         speechMeter.finish(speechParts?.utteranceId)
         speechParts?.cancel()
         speechParts = null
+        PlaybackStateStore.pictureReading = null
         // This also runs during ordinary completion cleanup. Finishing the meter must
         // not classify that successfully completed utterance as a stale callback.
         speechMeter.finish(activeChunkUtteranceId)
@@ -260,6 +273,7 @@ class PlaybackService : MediaSessionService() {
 
     internal val shakeEventListener by lazy { createShakeEventListener() }
     internal val sleepTimerTicker by lazy { createSleepTimerTicker() }
+    internal val noisyReceiver by lazy { createNoisyReceiver() }
 
     override fun onCreate() {
         super.onCreate()
@@ -269,6 +283,7 @@ class PlaybackService : MediaSessionService() {
         PlaybackStateStore.queueCount = repository.loadQueueDocuments().size
         createNotificationChannel()
         setupMediaSession()
+        registerNoisyReceiver()
         // If the process died while a sleep timer was running, restore it from prefs
         // so the timer survives instead of silently disappearing.
         if (PlaybackStateStore.activeSleepTimerSnapshot() == null) {
@@ -455,9 +470,6 @@ class PlaybackService : MediaSessionService() {
             PlaybackStateStore.statusMessage = pbText(R.string.pb_settings_updated)
         }
         applyRequestedDelivery(extras)
-        if (!transientPlaybackSettings) activeDocument?.let { repository.saveDocVoiceMemory(it.id, PlaybackStateStore.rate, PlaybackStateStore.pitch) }
-        lastSavedRate = PlaybackStateStore.rate
-        lastSavedPitch = PlaybackStateStore.pitch
         veritasAudioBuffer?.flush()
         if (PlaybackStateStore.isPlaying) {
             speakCurrent()
@@ -497,13 +509,25 @@ class PlaybackService : MediaSessionService() {
         refreshForegroundNotification()
     }
 
+    /** False also for a book that grew while it was being read, as an import adds its pages. */
+    private fun isLoaded(documentId: String, doc: SavedDocument?): Boolean = activeDocument?.let { loaded ->
+        loaded.id == documentId && chunks.isNotEmpty() && doc != null &&
+            loaded.fileName == doc.fileName && loaded.charCount == doc.charCount &&
+            loaded.chunkCount == doc.chunkCount && loaded.partial == doc.partial
+    } == true
+
+    /** True when the book is loaded as it is now. Otherwise it is read in the background, and [again] runs after it. */
+    private fun loadedOrLater(documentId: String, again: () -> Unit): Boolean {
+        if (isLoaded(documentId, repository.findDocument(documentId))) return true
+        whenDocumentReady(documentId) {
+            if (loadDocument(documentId, PlaybackStateStore.currentIndex)) again() else finishPlayback(PlaybackStateStore.statusMessage)
+        }
+        return false
+    }
+
     internal fun loadDocument(documentId: String, requestedIndex: Int): Boolean {
         val doc = repository.findDocument(documentId)
-        val existingLoaded = activeDocument?.let { loaded ->
-            loaded.id == documentId && chunks.isNotEmpty() && doc != null &&
-                loaded.fileName == doc.fileName && loaded.charCount == doc.charCount &&
-                loaded.chunkCount == doc.chunkCount && loaded.partial == doc.partial
-        } == true
+        val existingLoaded = isLoaded(documentId, doc)
         if (doc == null) {
             PlaybackStateStore.showStatus(pbText(R.string.pb_reading_missing), PlaybackStatusKind.PROBLEM)
             return false
@@ -513,20 +537,21 @@ class PlaybackService : MediaSessionService() {
             // PCM cache keys are sentence indexes, not document IDs. Do not allow a cached
             // sentence from a previous reading to be reused after switching documents.
             veritasAudioBuffer?.flush()
-            val rawText = preparedText?.takeIf { it.id == doc.id && it.fileName == doc.fileName && it.charCount == doc.charCount }
-                ?.text ?: repository.readText(doc)
+            val prepared = preparedText?.takeIf { it.id == doc.id && it.fileName == doc.fileName && it.charCount == doc.charCount }
+            val rawText = prepared?.text ?: repository.readText(doc)
             preparedText = null
             // The reader's own model: without the page count, a scan or an edited book is split at
             // different places and the voice runs ahead of, or behind, the highlighted sentence.
-            val readingModel = ReaderTextModelCache.get(doc.id, rawText, doc.pageCount)
+            val readingModel = prepared?.model ?: ReaderTextModelCache.get(doc.id, rawText, doc.pageCount)
             activeReadingModel = readingModel
-            chunks = readingModel.sentences.map { it.text }
-            speechContentRevision = SpeechPlan.revision(chunks)
-            narrationCues = LiteraryDialogue.cues(readingModel.sentences)
+            pictureWordsJob?.cancel(); pictureSpeech.clear(); picturePages.clear()
+            chunks = prepared?.chunks ?: readingModel.sentences.map { it.text }
+            speechContentRevision = prepared?.revision ?: SpeechPlan.revision(chunks)
+            narrationCues = prepared?.cues ?: LiteraryDialogue.cues(readingModel.sentences)
             curatedSpeakerLabels = doc.catalogId.substringBefore(':') == "classic_pilgrims_progress" ||
                 (doc.sourceLabel.contains("classic", ignoreCase = true) && doc.title.contains("Pilgrim", ignoreCase = true))
-            // Restore this document's remembered narration pace (if any).
-            if (!transientPlaybackSettings) repository.loadDocVoiceMemory(doc.id)?.let { (rate, pitch) ->
+            // The book's own speed and pitch, or the general ones of Settings.
+            if (!transientPlaybackSettings) repository.deliveryFor(doc.id).let { (rate, pitch) ->
                 PlaybackStateStore.rate = rate
                 PlaybackStateStore.pitch = pitch
             }
@@ -571,8 +596,8 @@ class PlaybackService : MediaSessionService() {
         if (speechParts != null) return // Finish every part of this sentence before queuing another.
         if (!PlaybackStateStore.isPlaying || chunks.isEmpty()) return
         val nextIndex = (activeRunOn?.index ?: currentIndex) + 1
-        if (nextIndex > chunks.lastIndex) return
-        if (leadingSilenceMsFor(nextIndex) > 0L) return
+        if (nextIndex > chunks.lastIndex || sleepsAfter(nextIndex - 1)) return
+        if (leadingSilenceMsFor(nextIndex) > 0L || nextIndex in pictureSpeech) return
 
         val rawNextText = chunks.getOrNull(nextIndex).orEmpty()
         if (rawNextText.isBlank()) return
@@ -582,7 +607,7 @@ class PlaybackService : MediaSessionService() {
         if (nextLabelEnd > 0) return // labelled turns use the normal source-mapped path
         val mappedNext = repository.prepareSpokenText(rawNextText, usesEnglishSymbolReadings())
         val speakNextText = mappedNext.text
-        if (speakNextText.isBlank()) return
+        if (!com.veritas.reader.tts.NeuralSpeechText.isSpeakable(speakNextText)) return
         if (speakNextText.length > TextToSpeech.getMaxSpeechInputLength()) return
 
         val narrationSettings = narrationSettings()
@@ -618,7 +643,8 @@ class PlaybackService : MediaSessionService() {
     private fun runOnAfter(index: Int, spokenText: String, voice: VoiceSettings, rate: Float, pitch: Float): SpeechRunOn? {
         val next = index + 1
         if (engineReportsWords == false || next > chunks.lastIndex || !PageContinuation.endsOpen(spokenText) ||
-            leadingSilenceMsFor(next) > 0L || PlaybackStateStore.sleepTimerStopAtEndOfSection) return null
+            leadingSilenceMsFor(next) > 0L || PlaybackStateStore.sleepTimerStopAtEndOfSection ||
+            index in pictureSpeech || next in pictureSpeech) return null
         val narration = narrationSettings()
         val segment = SpeechPlan.segments(activeDocument?.id.orEmpty(), speechContentRevision, next, chunks[next],
             playbackVoiceSettings(), narration, PlaybackStateStore.rate, PlaybackStateStore.pitch,
@@ -647,7 +673,6 @@ class PlaybackService : MediaSessionService() {
         activeDocument?.let { if (utterance != null) ReadingSessionTracker.get(applicationContext).audioStarted(it.id, next.index, utterance) }
         PlaybackStateStore.currentIndex = next.index
         persistProgress(next.index)
-        updateMediaSessionMetadata()
         updateMediaSessionState()
         refreshForegroundNotification()
     }
@@ -706,6 +731,8 @@ class PlaybackService : MediaSessionService() {
                         // clearQueuedChunk(), so every value this decision depends on has to
                         // be captured before it runs.
                         val finishedWasActive = utteranceId == activeChunkUtteranceId
+                        // The timer can be set after the next sentence was queued.
+                        val sleepNow = finishedWasActive && sleepsAfter(activeChunkIndex)
                         val promotedIndex = queuedChunkIndex
                         val promotedUtteranceId = queuedChunkUtteranceId
                         val promotedSpeechText = queuedChunkSpeechText
@@ -715,7 +742,9 @@ class PlaybackService : MediaSessionService() {
 
                         clearResumePoint()
 
-                        if (promotedUtteranceId != null && finishedWasActive) {
+                        if (sleepNow) {
+                            fireSleepTimer()
+                        } else if (promotedUtteranceId != null && finishedWasActive) {
                             // The next sentence was pre-queued and is ALREADY playing.
                             retireUtterance(utteranceId)
                             activeChunkUtteranceId = promotedUtteranceId
@@ -730,7 +759,6 @@ class PlaybackService : MediaSessionService() {
 
                             PlaybackStateStore.currentIndex = promotedIndex
                             persistProgress(promotedIndex)
-                            updateMediaSessionMetadata()
                             updateMediaSessionState()
                             refreshForegroundNotification()
 
@@ -774,7 +802,6 @@ class PlaybackService : MediaSessionService() {
                         PlaybackStateStore.currentIndex = promotedIndex
                         PlaybackStateStore.activeTableColumnIndex = if (SpeechSanitizer.isTableRow(promotedSpeechText)) 0 else -1
                         persistProgress(promotedIndex)
-                        updateMediaSessionMetadata()
                         updateMediaSessionState()
                         refreshForegroundNotification()
 
@@ -882,9 +909,7 @@ class PlaybackService : MediaSessionService() {
         cancelSpeechParts()
         // Progressive imports may have published more pages since the previous
         // sentence. Recheck content metadata before using the cached chunk list.
-        activeDocument?.let {
-            if (!loadDocument(it.id, PlaybackStateStore.currentIndex)) { finishPlayback(PlaybackStateStore.statusMessage); return }
-        }
+        activeDocument?.let { if (!loadedOrLater(it.id, ::speakCurrent)) return }
         if (chunks.isEmpty()) {
             PlaybackStateStore.finishPreparing()
             updateMediaSessionState()
@@ -893,6 +918,8 @@ class PlaybackService : MediaSessionService() {
         clearQueuedChunk()
         val index = PlaybackStateStore.currentIndex.coerceIn(0, chunks.lastIndex)
         val rawChunkText = chunks.getOrNull(index).orEmpty()
+        preparePictureWords(index)
+        val pictures = pictureSpeech[index].orEmpty()
 
         val jumpOffset = pendingJumpCharOffset?.coerceIn(0, rawChunkText.length)
         pendingJumpCharOffset = null
@@ -901,25 +928,22 @@ class PlaybackService : MediaSessionService() {
         val narration = narrationSettings()
         val resumeOffset = maxOf(requestedResumeOffset, narrationCues.getOrNull(index)?.labelEnd?.takeIf { curatedSpeakerLabels || (narration.enabled && narration.dialogueDetection) } ?: 0)
         val text = repository.applyPronunciationRules(rawChunkText.substring(resumeOffset).trimStart())
-        if (text.isBlank()) {
+        if (text.isBlank() && pictures.isEmpty()) {
             skipSpeechSection(index)
             return
         }
 
-        // Persist the pace being used with this document, but only when it changes.
-        if (!transientPlaybackSettings && (PlaybackStateStore.rate != lastSavedRate || PlaybackStateStore.pitch != lastSavedPitch)) {
-            activeDocument?.let { repository.saveDocVoiceMemory(it.id, PlaybackStateStore.rate, PlaybackStateStore.pitch) }
-            lastSavedRate = PlaybackStateStore.rate
-            lastSavedPitch = PlaybackStateStore.pitch
-        }
         val narrationSettings = narration
-        val segments = SpeechPlan.segments(activeDocument?.id.orEmpty(), speechContentRevision,
+        val segments = if (text.isBlank()) emptyList() else SpeechPlan.segments(activeDocument?.id.orEmpty(), speechContentRevision,
             index, rawChunkText, playbackVoiceSettings(), narrationSettings,
             PlaybackStateStore.rate, PlaybackStateStore.pitch, repository.compiledPronunciationRules(),
             narrationCues.getOrNull(index), resumeOffset, curatedSpeakerLabels || (narrationSettings.enabled && narrationSettings.dialogueDetection),
             leadingSilenceMsFor(index))
         val parts = buildList {
             for (segment in segments) addAll(boundedSpeechParts(segment) ?: return)
+            for (picture in pictures) addAll(boundedSpeechParts(SpeechPlan.pictureParts(activeDocument?.id.orEmpty(), speechContentRevision, index, rawChunkText,
+                PictureWordsRules.spoken(picture, getString(R.string.picture_text)), playbackVoiceSettings(), narrationSettings, PlaybackStateStore.rate,
+                PlaybackStateStore.pitch, repository.compiledPronunciationRules(), narrationCues.getOrNull(index))) ?: return)
         }
         if (parts.isEmpty()) { skipSpeechSection(index); return }
         PlaybackStateStore.currentIndex = index
@@ -936,10 +960,29 @@ class PlaybackService : MediaSessionService() {
         val utteranceId = speechParts?.utteranceId ?: "$CHUNK_UTTERANCE_PREFIX${UUID.randomUUID()}"
         PlaybackStateStore.queueCount = repository.loadQueueDocuments().size
         persistProgress(index)
-        updateMediaSessionMetadata()
         updateMediaSessionState()
         refreshForegroundNotification()
         startNarrationPart(parts.first(), utteranceId)
+    }
+
+    /** Looks for words in the pictures of this page and the next while the voice goes on. Words found too late are passed over. */
+    private fun preparePictureWords(index: Int) {
+        val document = activeDocument ?: return
+        val model = activeReadingModel ?: return
+        val page = model.sentences.getOrNull(index)?.pageNumber ?: return
+        if (page in picturePages && page + 1 in picturePages) return
+        val earlier = pictureWordsJob
+        val pages = listOf(page, page + 1).filter(picturePages::add)
+        pictureWordsJob = serviceScope.launch {
+            earlier?.join()
+            for (number in pages) {
+                val found = runCatchingCancellable {
+                    val words = PictureWordsScanner.page(applicationContext, repository, document.id, number)
+                    withContext(Dispatchers.Default) { PicturePlaces.bySentence(model, mapOf(number to words)) }
+                }.onFailure { Log.w(TAG_TTS, "Could not read the pictures of a page", it) }.getOrNull().orEmpty()
+                if (activeReadingModel === model) pictureSpeech.putAll(found)
+            }
+        }
     }
 
     private fun boundedSpeechParts(segment: SpeechSegment): List<SpeechSegment>? = try {
@@ -985,6 +1028,9 @@ class PlaybackService : MediaSessionService() {
     private fun startNarrationPart(segment: SpeechSegment, utterance: String, continuation: Boolean = false) {
         partSourceStart = segment.sourceStart + segment.spoken.sourceOffset(0)
         partVoice = segment.voice
+        PlaybackStateStore.pictureReading = if (segment.sourceStart < segment.sourceText.length) null else activeDocument?.let { document ->
+            pictureSpeech[segment.sentenceIndex]?.let { PictureReading(document.id, segment.sentenceIndex, it.flatMap { one -> one.lines }) }
+        }
         fun startWhenReady() {
             if (!PlaybackStateStore.isPlaying) {
                 pendingPartStart = null
@@ -1209,10 +1255,16 @@ class PlaybackService : MediaSessionService() {
         mainHandler.post(next)
     }
 
+    /** True when the sleep timer waits for the end of the section and sentence [index] is its last. */
+    private fun sleepsAfter(index: Int): Boolean {
+        if (!PlaybackStateStore.sleepTimerStopAtEndOfSection) return false
+        val doc = activeDocument ?: return false
+        val model = activeReadingModel ?: ReaderTextModelCache.get(doc.id, repository.readText(doc), doc.pageCount)
+        return model.partForSentence(index)?.sentenceEndIndexExclusive == index + 1
+    }
+
     private fun advanceAfterSection() {
-        activeDocument?.let {
-            if (!loadDocument(it.id, PlaybackStateStore.currentIndex)) { finishPlayback(PlaybackStateStore.statusMessage); return }
-        }
+        activeDocument?.let { if (!loadedOrLater(it.id, ::advanceAfterSection)) return }
         if (!PlaybackStateStore.isPlaying || chunks.isEmpty()) return
 
         // Fallback check: Did the sleep timer expire during deep sleep?
@@ -1231,18 +1283,9 @@ class PlaybackService : MediaSessionService() {
             lastIndex = chunks.lastIndex
         )
 
-        // Section sleep timer check
-        if (timer != null && timer.stopAtEndOfSection) {
-            val doc = activeDocument
-            if (doc != null) {
-                val readerModel = activeReadingModel
-                    ?: ReaderTextModelCache.get(doc.id, repository.readText(doc), doc.pageCount)
-                val currentPart = readerModel.partForSentence(current)
-                if (currentPart != null && current == currentPart.sentenceEndIndexExclusive - 1) {
-                    fireSleepTimer()
-                    return
-                }
-            }
+        if (sleepsAfter(current)) {
+            fireSleepTimer()
+            return
         }
 
         if (current < chunks.lastIndex) {
@@ -1394,6 +1437,7 @@ class PlaybackService : MediaSessionService() {
     }
 
     override fun onDestroy() {
+        runCatching { unregisterReceiver(noisyReceiver) }
         releasePlaybackWakeLock()
         speechMeter.clear()
         ReadingSessionTracker.get(applicationContext).playbackRequested(false)

@@ -28,7 +28,10 @@ class ClassicBookDownloadWorker(context: Context, params: WorkerParameters) : Co
                 fetchClassicBytes(url) { percent -> setProgress(workDataOf(PHASE to "download", PERCENT to percent)) }
             }
             val epubBook = epub?.let { bytes ->
-                runCatching { DocumentExtractor.extractEpub(bytes) }.getOrNull()
+                runCatching {
+                    val copy = java.io.File.createTempFile("classic_", ".epub", applicationContext.cacheDir)
+                    try { copy.writeBytes(bytes); DocumentExtractor.extractEpub(copy) } finally { copy.delete() }
+                }.getOrNull()
                     ?.let { body -> body.copy(text = trimGutenbergFrame(body.text)) }
                     ?.takeIf { it.text.length > 500 }?.let { bytes to it }
             }
@@ -45,7 +48,7 @@ class ClassicBookDownloadWorker(context: Context, params: WorkerParameters) : Co
                 java.io.File(applicationContext.cacheDir, "classic_${book.id.filter { it.isLetterOrDigit() }}.epub").apply { writeBytes(bytes) }
             }
             val document = try {
-                repository.installClassic(book, cleaned, epubFile, epubBook?.second?.pageCount ?: 0) { job.ensureActive() }
+                repository.installClassic(book, cleaned, epubFile, epubBook?.second?.pageCount ?: 0, epubBook?.second?.tableLayouts.orEmpty()) { job.ensureActive() }
             } finally {
                 epubFile?.delete()
             }

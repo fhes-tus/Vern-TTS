@@ -1,7 +1,8 @@
 package com.veritas.reader.tts
 
-import com.veritas.reader.ReadingTextCleanup
 import com.veritas.reader.SpeechDates
+import com.veritas.reader.SpeechDecoration
+import com.veritas.reader.SpeechNumbers
 import com.veritas.reader.SpokenText
 import java.util.Locale
 
@@ -10,7 +11,6 @@ internal object NeuralSpeechText {
     private val invisible = Regex("[\\u00AD\\u200B\\u2060\\uFEFF\\u0000-\\u0008\\u000B\\u000C\\u000E-\\u001F]")
     private val whitespace = Regex("[\\s\\u00A0\\u202F]+")
     private val quotationMarks = Regex("""["“”„‟«»‹›'‘’]""")
-    private val addresses = Regex("""(?i)\b(?:https?://|www\.)[^\s<>"“”]+""")
     private val elision = Regex("""(?i)(?:tis|twas|twere|em|cause|cos|til|till|round|bout|n|[0-9]{2}s?)(?![\p{L}\p{N}])""")
     private val clusteredMarks = Regex("""[.!?,;:](?:[ \t]*[.!?,;:]|[ \t]*[)\]}]+[ \t]*[.!?])+""")
     private val gapBeforeMark = Regex("""(?<=[\p{L}\p{N}%)\]}])[ \t]+(?=[.!?,;:](?![\p{L}\p{N}]))""")
@@ -51,7 +51,7 @@ internal object NeuralSpeechText {
         // breaks without separating the two halves of a word; keep real apostrophes/hyphens.
         val normalized = text.replace(invisible) { "" }.normalizeNfc()
         var sanitized = normalized.sanitize().replace(whitespace) { " " }.trim()
-        sanitized = SpeechDates.expand(sanitized, ::verbalizeYear)
+        sanitized = SpeechDates.expand(sanitized, SpeechNumbers::year)
 
         sanitized = normalizeProsody(sanitized)
 
@@ -69,12 +69,8 @@ internal object NeuralSpeechText {
             }
         }
 
-        // 3. 4-digit years (1500..2099): verbalize as paired words e.g. "1982" -> "nineteen eighty-two"
-        // Avoids Kitten neural TTS mumbling the initial two digits of standalone numbers
-        sanitized = sanitized.replace(Regex("(?<![\\d.])\\b(1[5-9]\\d{2}|20\\d{2})\\b(?![\\d.])")) { match ->
-            val year = match.value.toIntOrNull()
-            if (year != null) verbalizeYear(year) else match.value
-        }
+        // 3. Years, times and every other number in words
+        sanitized = SpeechNumbers.expand(sanitized, ::literalRanges)
 
         val ready = sanitized.replace(whitespace) { " " }.trim()
         return if (isSpeakable(ready.text)) ready else ready.replace(everything) { "" }
@@ -86,9 +82,10 @@ internal object NeuralSpeechText {
         return listOf(before, after).any { it.length > 1 && it.all(Char::isUpperCase) && it !in PRESERVED_ACRONYMS }
     }
 
+    private fun literalRanges(text: String): List<IntRange> = SpeechDecoration.literalRanges(text)
+
     /** Keep grammatical pauses and emphasis; remove typography that the phonemizer can read aloud. */
     private fun normalizeProsody(input: SpokenText): SpokenText {
-        fun literalRanges(text: String) = ReadingTextCleanup.codeRanges(text) + addresses.findAll(text).map { it.range }.toList()
         val source = input.text
         val sourceLiterals = literalRanges(source)
         var singleQuoteOpen = false
@@ -143,55 +140,21 @@ internal object NeuralSpeechText {
         return attachedStops.replace(punctuationOnly) { "" }
     }
 
-    private fun verbalizeYear(year: Int): String {
-        if (year in 1500..1999) {
-            val century = year / 100
-            val rem = year % 100
-            val centuryWord = when (century) {
-                15 -> "fifteen"; 16 -> "sixteen"; 17 -> "seventeen"
-                18 -> "eighteen"; 19 -> "nineteen"; else -> return year.toString()
-            }
-            return when {
-                rem == 0 -> "$centuryWord hundred"
-                rem < 10 -> "$centuryWord oh ${numberUnderTwenty(rem)}"
-                rem < 20 -> "$centuryWord ${numberUnderTwenty(rem)}"
-                else -> {
-                    val tens = when (rem / 10) {
-                        2 -> "twenty"; 3 -> "thirty"; 4 -> "forty"; 5 -> "fifty"
-                        6 -> "sixty"; 7 -> "seventy"; 8 -> "eighty"; 9 -> "ninety"
-                        else -> ""
-                    }
-                    val ones = rem % 10
-                    if (ones == 0) "$centuryWord $tens" else "$centuryWord $tens-${numberUnderTwenty(ones)}"
-                }
-            }
-        } else if (year in 2000..2009) {
-            val rem = year % 100
-            return if (rem == 0) "two thousand" else "two thousand ${numberUnderTwenty(rem)}"
-        } else if (year in 2010..2099) {
-            val rem = year % 100
-            val remWord = when {
-                rem < 20 -> numberUnderTwenty(rem)
-                else -> {
-                    val tens = when (rem / 10) {
-                        1 -> "ten"; 2 -> "twenty"; 3 -> "thirty"; 4 -> "forty"; 5 -> "fifty"
-                        6 -> "sixty"; 7 -> "seventy"; 8 -> "eighty"; 9 -> "ninety"
-                        else -> ""
-                    }
-                    val ones = rem % 10
-                    if (ones == 0) tens else "$tens-${numberUnderTwenty(ones)}"
-                }
-            }
-            return "twenty $remWord"
-        }
-        return year.toString()
-    }
+    private const val CLOSERS = "\"'”’»›)]}"
+    private const val PAUSE_MARKS = ".,;:!?…—"
 
-    private fun numberUnderTwenty(n: Int): String = when (n) {
-        1 -> "one"; 2 -> "two"; 3 -> "three"; 4 -> "four"; 5 -> "five"
-        6 -> "six"; 7 -> "seven"; 8 -> "eight"; 9 -> "nine"; 10 -> "ten"
-        11 -> "eleven"; 12 -> "twelve"; 13 -> "thirteen"; 14 -> "fourteen"
-        15 -> "fifteen"; 16 -> "sixteen"; 17 -> "seventeen"; 18 -> "eighteen"
-        19 -> "nineteen"; else -> ""
+    /** True when [text] ends with a pause mark, closing quotes and brackets aside. */
+    fun endsWithMark(text: String): Boolean = text.trimEnd().trimEnd { it in CLOSERS }.lastOrNull()?.let { it in PAUSE_MARKS } == true
+
+    /**
+     * [text] ending in a pause mark, as the voice needs it: after a bare word or "word.)" Kitten adds a burst of
+     * noise, and Piper cuts the last word short. [mark] is used when the text has none.
+     */
+    fun closed(text: String, mark: Char = '.'): String {
+        val trimmed = text.replace("`", "").trimEnd()
+        val closers = trimmed.takeLastWhile { it in CLOSERS }
+        val core = trimmed.dropLast(closers.length).trimEnd()
+        val last = core.lastOrNull() ?: return text
+        return if (last in PAUSE_MARKS) core.dropLast(1) + closers + last else core + closers + mark
     }
 }

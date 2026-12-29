@@ -52,6 +52,35 @@ class ExtractedTextEditingTest {
         assertTrue(saved.contains("One sentence.\n\nTwo sentence. Three sentence."))
     }
 
+    private fun note(sentence: Int, text: String, time: Long, group: String? = null, voice: String? = null, seconds: Int = 0) =
+        ReaderAnnotation("book", sentence, AnnotationType.NOTE, text, time, time, selectionGroupId = group,
+            audioPath = voice, audioDurationSeconds = seconds)
+
+    @Test fun joiningTwoSentencesKeepsBothNotesAndRecordings() {
+        val old = listOf("One.", "Two", "goes on.", "Four.")
+        val joined = listOf("One.", "Two goes on.", "Four.")
+        val other = note(1, "other book", 1).copy(documentId = "other")
+        val kept = remapEditedAnnotations(listOf(note(1, "first", 1, voice = "a.m4a", seconds = 3),
+            note(2, "second", 2, voice = "b.m4a", seconds = 4), note(3, "last", 3), other), "book", old, joined)
+        assertEquals(listOf(1 to "first\n\nsecond", 2 to "last", 1 to "other book"), kept.map { it.chunkIndex to it.note })
+        assertEquals("a.m4a||b.m4a", kept[0].audioPath)
+        assertEquals(7, kept[0].audioDurationSeconds)
+    }
+
+    @Test fun oneNoteOverBothSentencesIsNotRepeated() {
+        val kept = remapEditedAnnotations(listOf(note(0, "same", 1, "g"), note(1, "same", 1, "g")), "book",
+            listOf("One", "two."), listOf("One two."))
+        assertEquals("same", kept.single().note)
+        assertEquals("g", kept.single().selectionGroupId)
+    }
+
+    /** The notes list shows a group's first sentence, so joined text must not stay inside a longer group. */
+    @Test fun aNoteJoinedToALongerGroupStandsOnItsOwn() {
+        val kept = remapEditedAnnotations(listOf(note(0, "group", 2, "g"), note(1, "group", 2, "g"), note(2, "mine", 1)), "book",
+            listOf("One.", "Two", "goes on."), listOf("One.", "Two goes on."))
+        assertEquals(listOf("group" to "g", "group\n\nmine" to null), kept.map { it.note to it.selectionGroupId })
+    }
+
     @Test fun yourPlaceFollowsTheWords() {
         val old = listOf("a", "b", "c", "d", "e", "f")
         EditedSentences(old, listOf("a", "x", "y", "b", "c", "d", "e", "f")).let { assertEquals(listOf(0, 3, 7), listOf(0, 1, 5).map(it::position)) }

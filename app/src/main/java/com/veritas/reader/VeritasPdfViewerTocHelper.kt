@@ -3,7 +3,6 @@ package com.veritas.reader
 import android.content.Intent
 import android.graphics.RectF
 import android.net.Uri
-import android.view.View
 import android.widget.Toast
 import androidx.lifecycle.lifecycleScope
 import com.tom_roush.pdfbox.android.PDFBoxResourceLoader
@@ -225,61 +224,20 @@ internal fun VeritasPdfViewerActivity.loadPdfMetadataAndLinks(uri: Uri) {
         if (pageCount > 1) {
             val step = maxOf(1, pageCount / 5)
             val list = mutableListOf<PdfTocItem>()
-            for (p in 1..pageCount step step) {
-                val name = when (p) {
-                    1 -> "Document Start (Page 1)"
-                    else -> "Page $p"
-                }
-                list.add(PdfTocItem(name, p, p - 1, 0))
-            }
+            for (p in 1..pageCount step step) list.add(PdfTocItem("Page $p", p, p - 1, 0))
             if (list.none { it.pageNumber == pageCount }) {
-                list.add(PdfTocItem("Document End (Page $pageCount)", pageCount, pageCount - 1, 0))
+                list.add(PdfTocItem("Page $pageCount", pageCount, pageCount - 1, 0))
             }
             return list
         }
         return listOf(PdfTocItem("Page 1", 1, 0, 0))
     }
 
-    internal fun VeritasPdfViewerActivity.handleLinkTap(view: View, tapX: Float, tapY: Float): Boolean {
-        val visiblePage = runCatching { pdfView?.firstVisiblePage }.getOrNull() ?: return false
-        val pageLinks = pdfLinksByPage[visiblePage] ?: return false
-        if (pageLinks.isEmpty()) return false
-
-        val w = view.width.toFloat()
-        val h = view.height.toFloat()
-        if (w <= 0f || h <= 0f) return false
-        val normX = tapX / w
-        val normY = tapY / h
-
-        val hit = pageLinks.firstOrNull { link ->
-            val paddingX = 0.04f
-            val paddingY = 0.04f
-            normX >= (link.bounds.left - paddingX) &&
-            normX <= (link.bounds.right + paddingX) &&
-            normY >= (link.bounds.top - paddingY) &&
-            normY <= (link.bounds.bottom + paddingY)
-        } ?: return false
-
-        if (!hit.url.isNullOrBlank()) {
-            val intent = Intent(Intent.ACTION_VIEW, Uri.parse(hit.url)).apply {
-                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-            }
-            runCatching {
-                activity.startActivity(intent)
-                Toast.makeText(this, AppText.get(this, R.string.toast_opening_link), Toast.LENGTH_SHORT).show()
-            }.onFailure {
-                Toast.makeText(this, com.veritas.reader.AppText.get(this, com.veritas.reader.R.string.toast_link_failed), Toast.LENGTH_SHORT).show()
-            }
-            return true
-        }
-
-        if (hit.targetPageIndex != null) {
-            navigateToPdfPage(hit.targetPageIndex)
-            Toast.makeText(this, AppText.get(this, R.string.toast_jumped_to_page, localNumber(hit.targetPageIndex + 1)), Toast.LENGTH_SHORT).show()
-            return true
-        }
-
-        return false
+    /** The PDF view follows a tapped link itself; this only tells whether the tap was on one, so the bars stay as they are. */
+    internal fun VeritasPdfViewerActivity.isLinkAt(tapX: Float, tapY: Float): Boolean {
+        val point = runCatching { pdfView?.viewToPdfPoint(tapX, tapY) }.getOrNull() ?: return false
+        val (width, height) = pdfPageDimensions[point.pageNum] ?: return false
+        return pdfLinksByPage[point.pageNum].orEmpty().any { it.bounds.contains(point.x / width, point.y / height) }
     }
 
     internal fun VeritasPdfViewerActivity.showTableOfContentsDialog() {
@@ -287,13 +245,13 @@ internal fun VeritasPdfViewerActivity.loadPdfMetadataAndLinks(uri: Uri) {
         showChrome(keepVisible = true)
         val pageCount = runCatching { pdfView?.pdfDocument?.pageCount }.getOrNull() ?: 1
         val currentPage = (pdfView?.firstVisiblePage ?: 0) + 1
-        val tocItems = (if (pdfTocItems.isNotEmpty()) pdfTocItems else buildFallbackToc(pageCount))
+        val tocItems = OutlineTitles.usefulBookmarks(pdfTocItems, pageCount, { it.title }, { it.pageNumber }).ifEmpty { buildFallbackToc(pageCount) }
             .filterNot { com.veritas.reader.ui.screens.isSelfReferentialTocHeading(it.title) }
         val documentLinks = allDocumentLinks
         val entries = tocItems.map { item ->
             com.veritas.reader.ui.screens.SmartOutlineEntry(
                 index = item.pageIndex, title = item.title, preview = "", isHeading = true,
-                level = item.level, pageNumber = item.pageNumber, source = "PDF bookmarks"
+                level = item.level, pageNumber = item.pageNumber
             )
         }
         val origin = androidx.compose.ui.geometry.Offset.Unspecified
@@ -315,7 +273,7 @@ internal fun VeritasPdfViewerActivity.loadPdfMetadataAndLinks(uri: Uri) {
                 shapes = veritasPackShapes(pdfChromeSettings.themePackId)
             ) {
                 com.veritas.reader.ui.screens.ReaderOutlineScreen(
-                    title = "Table of contents",
+                    title = AppText.get(activity, R.string.ui_table_of_contents_1a42898),
                     documentTitle = com.veritas.reader.ui.screens.resolveHumanDocumentTitle(document?.title.orEmpty(), "PDF"),
                     entries = entries,
                     currentIndex = currentPage - 1,

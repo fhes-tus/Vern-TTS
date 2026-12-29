@@ -20,6 +20,8 @@ internal data class PdfLineBox(val left: Float, val top: Float, val right: Float
  */
 internal object PdfSentenceLocator {
     private const val ENDS = 24
+    /** The most letters of notes, page numbers and running lines between the two parts of a sentence. */
+    private const val BETWEEN = 400
 
     /** Letters and digits of [pieces], each with the index of the piece it came from. */
     internal fun fold(pieces: List<String>): Pair<String, IntArray> {
@@ -34,43 +36,47 @@ internal object PdfSentenceLocator {
         return out.toString() to from.toIntArray()
     }
 
-    private fun fold(text: String) = fold(text.map { it.toString() })
+    internal fun fold(text: String) = fold(text.map { it.toString() })
     private fun fold(chars: List<PdfPageChar>) = fold(chars.map { it.text })
 
-    /** The range of [chars] holding [sentence], or null when it is not on this page. */
-    internal fun find(chars: List<PdfPageChar>, sentence: String): IntRange? {
+    /**
+     * The range of [chars] holding [sentence], or null when it is not on this page. When the page says it more than once,
+     * [after] is the piece to look from: the first one from there on, else the first of the page.
+     */
+    internal fun find(chars: List<PdfPageChar>, sentence: String, after: Int = 0): IntRange? {
         val (wanted, _) = fold(sentence)
         if (wanted.length < 4) return null
         val (page, from) = fold(chars)
         if (page.isEmpty()) return null
-        val whole = page.indexOf(wanted)
+        val start = if (after <= 0) 0 else from.indexOfFirst { it >= after }.coerceAtLeast(0)
+        fun first(part: String) = page.indexOf(part, start).takeIf { it >= 0 } ?: page.indexOf(part)
+        val whole = first(wanted)
         if (whole >= 0) return from[whole]..from[whole + wanted.length - 1]
         if (wanted.length < ENDS * 2) return null
-        val head = page.indexOf(wanted.take(ENDS)).takeIf { it >= 0 } ?: return null
+        val head = first(wanted.take(ENDS)).takeIf { it >= 0 } ?: return null
         val tail = page.indexOf(wanted.takeLast(ENDS), head + ENDS).takeIf { it >= 0 } ?: return null
         val span = tail + ENDS - head
         if (span > wanted.length * 1.6f || span < wanted.length * .6f) return null
         return from[head]..from[tail + ENDS - 1]
     }
 
-    /** Where the sentence starts on a page that it runs off: from its first words to the page's last letter. */
-    internal fun findStart(chars: List<PdfPageChar>, sentence: String): IntRange? {
+    /**
+     * A sentence that runs from one page onto the next: its letters on the first page and, when they are found, on the second.
+     * Page numbers, notes and running lines may stand between the two.
+     */
+    internal fun findAcross(first: List<PdfPageChar>, second: List<PdfPageChar>, sentence: String): Pair<IntRange, IntRange?>? {
         val (wanted, _) = fold(sentence)
         if (wanted.length < ENDS) return null
-        val (page, from) = fold(chars)
-        val head = page.indexOf(wanted.take(ENDS)).takeIf { it >= 0 } ?: return null
-        // Only when the rest of the page is the sentence going on: the page ends before the sentence would.
-        return if (page.length - head < wanted.length && wanted.startsWith(page.substring(head))) from[head]..chars.lastIndex else null
-    }
-
-    /** Where the sentence ends on the page it runs onto: from the page's first letter to its last words. */
-    internal fun findEnd(chars: List<PdfPageChar>, sentence: String): IntRange? {
-        val (wanted, _) = fold(sentence)
-        if (wanted.length < ENDS) return null
-        val (page, from) = fold(chars)
-        val tailAt = page.indexOf(wanted.takeLast(ENDS)).takeIf { it >= 0 } ?: return null
-        val end = tailAt + ENDS
-        return if (end < wanted.length && wanted.endsWith(page.substring(0, end))) 0..from[end - 1] else null
+        val (page, from) = fold(first)
+        val (next, nextFrom) = fold(second)
+        for (length in wanted.length - 1 downTo 4) {
+            val head = page.lastIndexOf(wanted.substring(0, length))
+            if (head < 0 || page.length - head - length > BETWEEN) continue
+            val tail = next.indexOf(wanted.substring(length)).takeIf { it in 0..BETWEEN }
+            if (tail == null && length < ENDS) continue
+            return from[head]..from[head + length - 1] to tail?.let { nextFrom[it]..nextFrom[it + wanted.length - length - 1] }
+        }
+        return null
     }
 
     /** One box per printed line for the letters in [range], a little taller than the letters so it reads as a band. */

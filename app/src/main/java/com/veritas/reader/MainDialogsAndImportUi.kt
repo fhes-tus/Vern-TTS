@@ -19,7 +19,9 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import com.veritas.reader.ui.toggleFavorite
 import androidx.compose.material.icons.automirrored.outlined.MenuBook
@@ -66,6 +68,7 @@ import com.veritas.reader.ui.deleteBrowserFiles
 import com.veritas.reader.ui.deleteDocument
 import com.veritas.reader.ui.deleteSentenceNote
 import com.veritas.reader.ui.dismissSentenceNote
+import com.veritas.reader.ui.dismissBatchImportFailures
 import com.veritas.reader.ui.dismissTextEditor
 import com.veritas.reader.ui.enterFileBrowserDirectory
 import com.veritas.reader.ui.estimateFullBackupBytes
@@ -95,6 +98,7 @@ import com.veritas.reader.ui.screens.DocumentNotesDialog
 import com.veritas.reader.ui.screens.localizedReadTimeEstimate
 import com.veritas.reader.ui.screens.localizedUiPercent
 import com.veritas.reader.ui.setDocumentCollection
+import com.veritas.reader.ui.setImportDefaults
 import com.veritas.reader.ui.shareActiveDocumentNotes
 import com.veritas.reader.ui.shareLibrarySyncPack
 import java.util.Locale
@@ -179,11 +183,9 @@ internal fun MainDialogsHost(
             PdfImportOptionsDialog(
                 options = uiState.advancedPdfOptions,
                 textOptions = uiState.textImportOptions,
-                onOptionsChange = { opt -> viewModel.updateState { it.copy(advancedPdfOptions = opt) } },
-                onTextOptionsChange = { opt -> viewModel.updateState { it.copy(textImportOptions = opt) } },
-                onRestoreDefaults = {
-                    viewModel.updateState { it.copy(advancedPdfOptions = PdfImportOptions(), textImportOptions = TextImportOptions()) }
-                },
+                onOptionsChange = { opt -> viewModel.setImportDefaults(opt, uiState.textImportOptions) },
+                onTextOptionsChange = { opt -> viewModel.setImportDefaults(uiState.advancedPdfOptions, opt) },
+                onRestoreDefaults = { viewModel.setImportDefaults(PdfImportOptions(), TextImportOptions()) },
                 onPickPdf = {
                     viewModel.updateState { it.withVisibility(VeritasScreen.PDF_IMPORT_TOOLS, false) }
                     viewModel.openFileBrowser()
@@ -192,7 +194,7 @@ internal fun MainDialogsHost(
             )
         }
 
-        if (uiState.showFileBrowser && uiState.pendingImport == null) {
+        if (uiState.showFileBrowser) {
             val lifecycleOwner = LocalLifecycleOwner.current
             DisposableEffect(lifecycleOwner) {
                 var attached = false
@@ -245,11 +247,7 @@ internal fun MainDialogsHost(
                 history = uiState.readingHistory,
                 documents = uiState.documents,
                 onDismiss = { viewModel.updateState { it.withVisibility(VeritasScreen.READING_HISTORY, false) } },
-                onOpenDocument = { doc ->
-                    viewModel.updateState { it.withVisibility(VeritasScreen.READING_HISTORY, false) }; viewModel.openSavedDocument(
-                    doc
-                )
-                },
+                onOpenDocument = { doc -> viewModel.openSavedDocument(doc) },
                 onClearHistory = { viewModel.clearReadingHistory() }
             )
         }
@@ -349,6 +347,15 @@ internal fun MainDialogsHost(
                     onDismiss = { viewModel.dismissTextEditor() }
                 )
             }
+        }
+
+        if (uiState.batchImportFailedNames.isNotEmpty()) {
+            AlertDialog(
+                onDismissRequest = { viewModel.dismissBatchImportFailures() },
+                title = { Text(com.veritas.reader.ui.screens.menuString(R.string.import_batch_failed_title)) },
+                text = { Text(uiState.batchImportFailedNames.joinToString("\n"), Modifier.verticalScroll(rememberScrollState())) },
+                confirmButton = { TextButton(onClick = { viewModel.dismissBatchImportFailures() }) { Text(com.veritas.reader.ui.screens.menuString(R.string.ui_close)) } }
+            )
         }
 
         uiState.deleteTarget?.let { target ->
@@ -586,9 +593,10 @@ internal fun MainDialogsHost(
             }
 
             val closeDetails = { viewModel.updateState { it.copy(detailsTarget = null) } }
+            val beside = com.veritas.reader.ui.kit.hasTwoPanes() && uiState.activeDocument == null
             com.veritas.reader.ui.screens.BookDetailPage(
                 onClose = closeDetails,
-                beside = com.veritas.reader.ui.kit.hasTwoPanes() && uiState.activeDocument == null,
+                beside = beside,
                 onShare = ::shareDocument,
                 coverBitmap = coverBitmap,
                 coverFallback = {
@@ -619,7 +627,7 @@ internal fun MainDialogsHost(
                         painter = { androidx.compose.ui.graphics.vector.rememberVectorPainter(Icons.AutoMirrored.Outlined.MenuBook) },
                         label = if (target.currentIndex > 0) com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.ui_resume)
                             else com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.ui_read),
-                        onClick = { closeDetails(); viewModel.openSavedDocument(target) },
+                        onClick = { if (beside) closeDetails(); viewModel.openSavedDocument(target) },
                         tag = "book-detail-read"
                     ),
                     com.veritas.reader.ui.screens.BookDetailAction(
@@ -670,6 +678,7 @@ internal fun MainDialogsHost(
                     }) { Text(if (overviewBusy) com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.ui_summarizing) else com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.ui_summarize_with_ai)) }
                 }
                 overviewError?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error) }
+                RefreshTextAction(viewModel, liveTarget)
                 if (!highlightQuote.isNullOrBlank()) {
                     Text(
                         text = "“$highlightQuote”",

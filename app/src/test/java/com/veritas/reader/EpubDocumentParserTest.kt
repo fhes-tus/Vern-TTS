@@ -91,7 +91,7 @@ class EpubDocumentParserTest {
     }
 
     @Test
-    fun parse_skipsImagesWhenIncludeImagesIsFalse() {
+    fun parse_keepsTheImagesOfAChapter() {
         val containerXml = """
             <?xml version="1.0"?>
             <container version="1.0" xmlns="urn:oasis:names:tc:opendocument:xmlns:container">
@@ -150,12 +150,50 @@ class EpubDocumentParserTest {
             zip.closeEntry()
         }
 
-        val bookWithoutImages = EpubDocumentParser.parse(baos.toByteArray(), "Story", includeImages = false)
-        assertTrue(bookWithoutImages.chapters[0].images.isEmpty())
-
-        val bookWithImages = EpubDocumentParser.parse(baos.toByteArray(), "Story", includeImages = true)
+        val bookWithImages = EpubDocumentParser.parse(baos.toByteArray(), "Story")
         assertEquals(1, bookWithImages.chapters[0].images.size)
         assertEquals(1024, bookWithImages.chapters[0].images[0].size)
+    }
+
+    private fun book(manifest: String, spine: String, vararg files: Pair<String, String>) = EpubDocumentParser.parse(zipOf(
+        "META-INF/container.xml" to """<container><rootfiles><rootfile full-path="OEBPS/content.opf"/></rootfiles></container>""",
+        "OEBPS/content.opf" to """<package xmlns:dc="d"><metadata><dc:title>Peter &amp; Wendy</dc:title></metadata><manifest>$manifest</manifest><spine>$spine</spine></package>""",
+        *files.map { "OEBPS/${it.first}" to it.second }.toTypedArray()), "")
+    private fun item(id: String, more: String = "") = """<item id="$id" href="$id.xhtml" media-type="application/xhtml+xml" $more/>"""
+    private fun stored(book: EpubBook) = book.chapters.map { it.text }
+
+    @Test
+    fun aChapterWithoutAHeadingTakesItsNameFromTheContents() {
+        val book = book(item("nav", """properties="nav"""") + item("a") + item("b") + item("c") + item("notes"), """<itemref idref="nav"/><itemref idref="a"/><itemref idref="b"/><itemref idref="c"/><itemref idref="notes" linear="no"/>""",
+            "nav.xhtml" to """<nav epub:type="toc"><ol><li><a href="a.xhtml">I. The House</a></li><li><a href="b.xhtml#x">II. The Shadow</a></li><li><a href="c.xhtml">Preface</a></li></ol></nav>""",
+            "a.xhtml" to "<title>untitled</title><p>All children grow up.</p>",
+            "b.xhtml" to """<h1>The Shadow</h1><p>She started up<a epub:type="noteref" href="notes.xhtml#n1">1</a>.</p>""",
+            "c.xhtml" to """<p class="title">Preface</p><p>This book was written slowly.</p>""",
+            "notes.xhtml" to """<p id="n1">1. With a cry.</p>""")
+        assertEquals("Peter & Wendy", book.title)
+        assertEquals(listOf("# I. The House\n\nAll children grow up.", "# The Shadow\n\nShe started up¹.\n\nNotes:\n\n1. With a cry.", "# Preface\n\nThis book was written slowly."), stored(book))
+        assertEquals(listOf("I. The House", "The Shadow", "Preface"), book.chapters.map { it.title })
+    }
+
+    @Test
+    fun chaptersThatShareAFileEachGetTheirHeading() {
+        val book = book(item("nav", """properties="nav"""") + item("a"), """<itemref idref="a"/>""",
+            "nav.xhtml" to """<nav epub:type="toc"><ol><li><a href="a.xhtml">Part One</a><ol><li><a href="a.xhtml#c1">1. The House</a></li><li><a href="a.xhtml#c2">2. The Shadow</a></li><li><a href="a.xhtml#c3">3. Come Away</a></li></ol></li></ol></nav>""",
+            "a.xhtml" to """<body><p>Part One</p><div><p id="c1"><b>1. The House</b></p><p>All children grow up.</p><p><a id="c2"></a>She started up.</p></div><a id="c3"/><h2>Come Away!</h2><p>They flew.</p></body>""")
+        assertEquals(listOf("# Part One\n\n## 1. The House\n\nAll children grow up.\n\n## 2. The Shadow\n\nShe started up.\n\n## Come Away!\n\nThey flew."), stored(book))
+    }
+
+    @Test
+    fun theOlderKindOfContentsNamesChaptersToo() {
+        val book = book(item("a") + """<item id="ncx" href="toc.ncx" media-type="application/x-dtbncx+xml"/>""", """<itemref idref="a"/>""", "a.xhtml" to "<p>Text</p>",
+            "toc.ncx" to """<ncx><navMap><navPoint><navLabel><text>Chapter One</text></navLabel><content src="a.xhtml"/></navPoint></navMap></ncx>""")
+        assertEquals(listOf("# Chapter One\n\nText"), stored(book))
+    }
+
+    @Test
+    fun aHeadingThatThePageSaysTwiceIsWrittenOnce() {
+        val book = book(item("a"), """<itemref idref="a"/>""", "a.xhtml" to "<h1>Chapter V. The Island Come True</h1><h2>Chapter V.</h2><h2>The Island Come True</h2><p>Feeling that Peter was on his way back.</p>")
+        assertEquals(listOf("# Chapter V. The Island Come True\n\nFeeling that Peter was on his way back."), stored(book))
     }
 
     @Test

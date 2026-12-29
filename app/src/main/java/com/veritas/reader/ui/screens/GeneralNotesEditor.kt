@@ -15,7 +15,13 @@ import androidx.compose.foundation.layout.height
 import android.app.DatePickerDialog
 import android.app.TimePickerDialog
 import android.widget.Toast
+import android.Manifest
+import android.content.pm.PackageManager
+import android.os.Build
 import androidx.activity.compose.BackHandler
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.core.content.ContextCompat
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -88,6 +94,11 @@ internal data class NoteDraftSaveState(
 @Composable
 fun GeneralNotesEditor(
     note: GeneralNote?,
+    /** How a widget button or a shortcut asked this note to begin; [onStarted] says it has. */
+    startAsChecklist: Boolean = false,
+    startWithReminder: Boolean = false,
+    startWithImage: Boolean = false,
+    onStarted: () -> Unit = {},
     saveStatus: String = "",
     notesSettings: NotesSettings = NotesSettings(),
     onSaveNotesSettings: (NotesSettings) -> Unit = {},
@@ -144,7 +155,7 @@ fun GeneralNotesEditor(
         }, onDismiss = { showNotebooks = false }, onCreate = onCreateNotebook)
     var noteColor by rememberSaveable { mutableStateOf(note?.color) }
     var isPinned by rememberSaveable { mutableStateOf(note?.pinned ?: false) }
-    var isChecklist by rememberSaveable { mutableStateOf(note?.isChecklist ?: notesSettings.newNoteIsChecklist) }
+    var isChecklist by rememberSaveable { mutableStateOf(note?.isChecklist ?: (startAsChecklist || notesSettings.newNoteIsChecklist && !startWithImage)) }
     var imageUrl by remember { mutableStateOf(blocks.filterIsInstance<NoteBlock.Image>().firstOrNull()?.path) }
     var audioUrls by remember { mutableStateOf(blocks.filterIsInstance<NoteBlock.Audio>().map { it.path }) }
     var reminderAt by rememberSaveable { mutableStateOf(note?.reminderAt) }
@@ -383,6 +394,14 @@ fun GeneralNotesEditor(
         focusedBlockIndex = focusedBlockIndex,
         blocksCount = blocks.size
     )
+    LaunchedEffect(Unit) {
+        if (startWithReminder) showReminderMenu = true
+        if (startWithImage) mediaManager.onPickImage()
+        if (startAsChecklist || startWithReminder || startWithImage) onStarted()
+    }
+    val askForNotices = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { allowed ->
+        if (!allowed) Toast.makeText(context, com.veritas.reader.AppText.get(context, com.veritas.reader.R.string.reminder_needs_notifications), Toast.LENGTH_LONG).show()
+    }
 
     val historyToKeep by rememberUpdatedState(Triple(note?.id, captureSnapshot(), undoStack.toList() to redoStack.toList()))
     DisposableEffect(Unit) {
@@ -498,6 +517,10 @@ fun GeneralNotesEditor(
         if (reminderAt == time) return
         reminderAt = time
         hasUnsavedChanges = true
+        // Without it Android 13 and newer keep a reminder silent.
+        if (time != null && Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+            ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED)
+            askForNotices.launch(Manifest.permission.POST_NOTIFICATIONS)
     }
 
     fun pickReminderDateTime() {

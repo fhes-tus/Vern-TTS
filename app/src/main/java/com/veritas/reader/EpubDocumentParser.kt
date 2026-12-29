@@ -1,270 +1,159 @@
 package com.veritas.reader
 
-import java.io.ByteArrayInputStream
-import java.net.URLDecoder
 import java.util.Locale
-import java.util.zip.ZipInputStream
+import org.jsoup.Jsoup
+import org.jsoup.nodes.Document
+import org.jsoup.nodes.Element
+import org.jsoup.parser.Parser
 
-data class EpubChapter(
+data class EpubChapter internal constructor(
     val number: Int,
     val title: String,
+    /** The chapter without its title, for the simple Original View. */
     val paragraphs: List<String>,
-    val images: List<ByteArray> = emptyList()
+    val images: List<ByteArray> = emptyList(),
+    /** The chapter as it is stored for reading. */
+    internal val text: String = "",
+    internal val blocks: List<DocBlock> = emptyList(),
+    /** The chapter's file inside the book. */
+    internal val path: String = ""
 )
 
 data class EpubBook(
     val title: String,
     val chapters: List<EpubChapter>,
-    val totalChapters: Int = chapters.size
+    val totalChapters: Int = chapters.size,
+    /** False when no chapter could be read and [chapters] holds only a sentence that says so. */
+    val readable: Boolean = true,
+    /** The file has neither a contents file nor any chapter. */
+    val damaged: Boolean = false
 )
 
 object EpubDocumentParser {
+    private val HEADINGS = setOf("h1", "h2", "h3", "h4", "h5", "h6")
+    private val CONTAINERS = setOf("html", "body", "div", "section", "article", "main", "header", "blockquote")
+    private val PICTURES = setOf("jpg", "jpeg", "png", "webp", "gif", "bmp", "svg")
 
-    fun parse(bytes: ByteArray, defaultTitle: String, includeImages: Boolean = true): EpubBook {
-        val entries = linkedMapOf<String, String>()
-        val imageEntries = if (includeImages) linkedMapOf<String, ByteArray>() else emptyMap<String, ByteArray>()
-        val knownImagePaths = mutableSetOf<String>()
-        BoundedZipInputStream(ByteArrayInputStream(bytes)).use { zip ->
-            while (true) {
-                val entry = zip.nextEntry ?: break
-                if (!entry.isDirectory) {
-                    val normalizedName = entry.name.trimStart('/')
-                    val lower = normalizedName.lowercase(Locale.getDefault())
-                    val shouldReadText = lower == "meta-inf/container.xml" ||
-                            lower.endsWith(".opf") || lower.endsWith(".xhtml") ||
-                            lower.endsWith(".html") || lower.endsWith(".htm")
-                    val isImage = lower.endsWith(".jpg") || lower.endsWith(".jpeg") ||
-                            lower.endsWith(".png") || lower.endsWith(".webp") || lower.endsWith(".gif")
-                    if (isImage) {
-                        knownImagePaths.add(normalizedName)
-                    }
-                    if (shouldReadText) {
-                        entries[normalizedName] = zip.readBytes().toString(Charsets.UTF_8)
-                    } else if (includeImages && isImage) {
-                        (imageEntries as MutableMap)[normalizedName] = zip.readBytes()
-                    }
-                }
-            }
-        }
-
-        return parseEntries(entries, imageEntries, knownImagePaths, defaultTitle)
+    fun parse(file: java.io.File, defaultTitle: String): EpubBook {
+        val archive = OriginalArchiveEntries.open(file) ?: return book(emptyMap(), emptyMap(), defaultTitle)
+        val entries = archive.textMap { isHtmlish(it) || it.substringAfterLast('.').lowercase(Locale.ROOT) in setOf("xml", "opf", "ncx") }
+        return book(entries, archive.imageMap { it.substringAfterLast('.').lowercase(Locale.ROOT) in PICTURES }, defaultTitle)
     }
 
-    fun parse(file: java.io.File, defaultTitle: String, includeImages: Boolean = true): EpubBook {
-        val archive = OriginalArchiveEntries(file)
-        val imageNames = archive.names.filter { it.substringAfterLast('.').lowercase(Locale.ROOT) in setOf("jpg", "jpeg", "png", "webp", "gif") }.toSet()
-        val entries = archive.textMap { it.equals("META-INF/container.xml", true) || it.endsWith(".opf", true) || isHtmlish(it) }
-        return parseEntries(entries, if (includeImages) archive.imageMap { it in imageNames } else emptyMap(), imageNames, defaultTitle)
-    }
+    /** [spine]: the files in reading order. [aside]: files the book keeps out of it, often its notes. [names]: what the contents list calls each file and the places in it. */
+    private class Contents(val title: String?, val spine: List<String>, val aside: Set<String>, val names: Map<String, List<ContentsName>>)
 
-    private fun parseEntries(entries: Map<String, String>, imageEntries: Map<String, ByteArray>, knownImagePaths: Set<String>, defaultTitle: String): EpubBook {
-        val containerXml = entries.entries.firstOrNull { it.key.equals("META-INF/container.xml", ignoreCase = true) }?.value
-        val opfPath = containerXml?.let { findContainerRootFile(it) }
-        val opfXml = opfPath?.let { path -> entries[path] ?: entries.entries.firstOrNull { it.key.equals(path, ignoreCase = true) }?.value }
+    /** One line of the contents list. An empty [id] is the top of the file, [level] 0 is the outermost. */
+    private class ContentsName(val id: String, val text: String, val level: Int)
 
-        var bookTitle = defaultTitle
-        if (opfXml != null) {
-            val titleMatch = Regex("""<dc:title[^>]*>(.*?)</dc:title>""", RegexOption.IGNORE_CASE).find(opfXml)
-            if (titleMatch != null && titleMatch.groupValues[1].isNotBlank()) {
-                bookTitle = cleanHtmlText(titleMatch.groupValues[1])
-            }
-        }
+    private fun book(entries: Map<String, String>, pictures: Map<String, ByteArray>, defaultTitle: String): EpubBook {
+        // One damaged part leaves the others readable.
+        fun source(path: String): String? = try {
+            entries[path] ?: entries.keys.firstOrNull { it.equals(path, ignoreCase = true) }?.let { entries[it] }
+        } catch (_: java.io.IOException) { null }
+        val packagePath = source("META-INF/container.xml")?.let { xml(it).select("rootfile").attr("full-path").trimStart('/').ifEmpty { null } }
+        val contents = packagePath?.let { path -> source(path)?.let { contents(path, xml(it), ::source) } }
+        val paths = contents?.spine ?: entries.keys.filter { isHtmlish(it) }.sorted()
+        val asides = mutableMapOf<String, Document?>()
+        fun note(path: String, id: String): String? = if (path !in contents?.aside.orEmpty()) null else
+            asides.getOrPut(path) { source(path)?.let(EpubChapterReader::parse) }?.let { EpubChapterReader.noteText(it, id, path) }
 
-        val orderedContentPaths = if (opfPath != null && opfXml != null) {
-            spineContentPaths(opfPath, opfXml)
-        } else {
-            entries.keys.filter { isHtmlish(it) }.sorted()
-        }
+        val byName by lazy { pictures.keys.groupBy { it.substringAfterLast('/').lowercase(Locale.ROOT) } }
+        fun picture(image: DocBlock.Image): DocBlock.Image? =
+            // Some books point at a wrong folder.
+            if (image.path in pictures) image else byName[image.path.substringAfterLast('/').lowercase(Locale.ROOT)]?.singleOrNull()?.let { image.copy(path = it) }
 
         val chapters = mutableListOf<EpubChapter>()
-        var chapterIndex = 1
+        for (path in paths) {
+            val document = source(path)?.let(EpubChapterReader::parse) ?: continue
+            val listed = contents?.names?.get(path).orEmpty()
+            if (listed.size > 1) listed.forEach { giveHeading(document, it, listed.map { other -> other.id } - it.id) }
+            val blocks = EpubChapterReader.read(document, path, ::note).mapNotNull { if (it is DocBlock.Image) picture(it) else it }
+            if (blocks.isEmpty()) continue
+            val name = listed.firstOrNull()?.text
+            val named = if (name == null) blocks else withName(name, blocks)
+            val number = chapters.size + 1
+            val title = named.filterIsInstance<DocBlock.Heading>().firstOrNull()?.text ?: name
+                ?: document.select("title").first()?.text()?.trim()?.takeIf { it.isNotEmpty() && it.length < 80 } ?: "Chapter $number"
+            val text = text(named)
+            chapters += EpubChapter(number, title, text.split("\n\n").map { it.trimStart('#').trim() }.filter { it.isNotEmpty() && it != title },
+                named.filterIsInstance<DocBlock.Image>().map { it.path }.let { images -> object : AbstractList<ByteArray>() {
+                    override val size = images.size
+                    override fun get(index: Int): ByteArray = pictures[images[index]] ?: ByteArray(0)
+                } }, text, named, path)
+        }
 
-        for (path in orderedContentPaths) {
-            val rawHtml = entries[path] ?: entries.entries.firstOrNull { it.key.equals(path, ignoreCase = true) }?.value ?: continue
-            val baseDir = path.substringBeforeLast('/', missingDelimiterValue = "")
-            val (chapterTitle, paragraphs, chapterImages) = extractChapterContent(rawHtml, chapterIndex, baseDir, imageEntries, knownImagePaths)
-            if (paragraphs.isNotEmpty() || chapterImages.isNotEmpty()) {
-                chapters.add(
-                    EpubChapter(
-                        number = chapterIndex,
-                        title = chapterTitle,
-                        paragraphs = if (paragraphs.isNotEmpty()) paragraphs else listOf("Visual section"),
-                        images = chapterImages
-                    )
-                )
-                chapterIndex++
+        val title = contents?.title ?: defaultTitle
+        val readable = chapters.isNotEmpty()
+        if (!readable) chapters += EpubChapter(1, title, listOf("No readable chapters could be parsed from this EPUB archive."))
+        return EpubBook(title, chapters, readable = readable, damaged = !readable && contents == null && paths.isEmpty())
+    }
+
+    /** What is stored for [blocks], where a heading that the page says twice stands once. */
+    internal fun text(blocks: List<DocBlock>): String =
+        EpubHeadings.withoutRepeats("", DocumentTextWriter.write(listOf(DocumentPage(1, blocks))).substringAfter('\n', "").split("\n\n")).joinToString("\n\n")
+
+    /** A chapter without a heading gets the [name] the contents list gives it, so that Contents in the reader lists it too. */
+    private fun withName(name: String, blocks: List<DocBlock>): List<DocBlock> {
+        if (blocks.any { it is DocBlock.Heading } || blocks.all { it is DocBlock.Image }) return blocks
+        val lines = blocks.take(4)
+        val said = lines.indexOfFirst { it is DocBlock.Paragraph && EpubHeadings.same(it.text, name) }
+        if (said >= 0) return blocks.toMutableList().also { it[said] = DocBlock.Heading(1, (lines[said] as DocBlock.Paragraph).text.replace('\n', ' ')) }
+        if (EpubHeadings.says(name, lines.filterIsInstance<DocBlock.Paragraph>().map { it.text })) return blocks
+        return listOf(DocBlock.Heading(1, name)) + blocks
+    }
+
+    /** Several chapters can share one file, with nothing in the page but bold words to show where each begins. */
+    private fun giveHeading(document: Document, name: ContentsName, others: List<String>) {
+        val body = document.select("body").firstOrNull() ?: return
+        val start = if (name.id.isEmpty()) body.children().firstOrNull() else document.getElementById(name.id)
+        if (start == null || start.closest("h1, h2, h3, h4, h5, h6, table, ul, ol, dl, aside, pre") != null) return
+        if (document.select("h1, h2, h3, h4, h5, h6").any { EpubHeadings.same(it.text(), name.text) }) return
+        val tag = "h${(name.level + 1).coerceAtMost(4)}"
+        var place: Element = start
+        while (place.normalName() !in CONTAINERS && place.parent()?.normalName()?.let { it !in CONTAINERS } == true) place = place.parent()!!
+        val all = document.getAllElements()
+        var words = 0
+        for (element in all.drop(all.indexOf(place))) {
+            if (element.normalName() in HEADINGS) return
+            if (element.id().isNotEmpty() && element.id() in others) break
+            if (EpubHeadings.same(element.text(), name.text)) { element.tagName(tag); return }
+            words += element.ownText().length
+            if (words > 120) break
+        }
+        if (place !== body) place.before(Element(tag).text(name.text))
+    }
+
+    private fun contents(path: String, opf: Document, source: (String) -> String?): Contents {
+        class Item(val path: String, val kind: String, val properties: List<String>)
+        val items = opf.select("manifest > item").filter { it.attr("href").isNotBlank() }
+            .associate { it.id() to Item(EpubChapterReader.path(path, it.attr("href")), it.attr("media-type").lowercase(Locale.ROOT), it.attr("properties").split(' ')) }
+        fun readable(item: Item) = "html" in item.kind || isHtmlish(item.path)
+        val nav = items.values.firstOrNull { "nav" in it.properties }
+        val order = opf.select("spine > itemref").mapNotNull { ref -> items[ref.attr("idref")]?.takeIf(::readable)?.let { it.path to (ref.attr("linear") != "no") } }
+            .ifEmpty { items.values.filter(::readable).map { it.path to true } }.filter { it.first != nav?.path }
+        val shown = order.filter { it.second }.ifEmpty { order }.map { it.first }.distinct()
+        val names = linkedMapOf<String, MutableList<ContentsName>>()
+        // "0~@~Title page": the mark of a converter that numbers its entries.
+        fun name(file: String, href: String, text: String, level: Int) {
+            val said = text.substringAfterLast("~@~").trim()
+            if (said.isNotEmpty()) names.getOrPut(EpubChapterReader.path(file, href)) { mutableListOf() } += ContentsName(href.substringAfter('#', ""), said, level)
+        }
+        nav?.let { item -> source(item.path)?.let(EpubChapterReader::parse)?.let { document ->
+            val lists = document.select("nav")
+            (lists.firstOrNull { "toc" in it.attr("epub:type") } ?: lists.firstOrNull())?.select("a[href]")?.forEach { name(item.path, it.attr("href"), it.text(), it.parents().count { list -> list.normalName() == "ol" } - 1) }
+        } }
+        if (names.isEmpty()) items.values.firstOrNull { "dtbncx" in it.kind || it.path.endsWith(".ncx", true) }?.let { item ->
+            source(item.path)?.let(::xml)?.select("navPoint")?.forEach { point ->
+                name(item.path, point.children().firstOrNull { it.normalName() == "content" }?.attr("src").orEmpty(), point.children().firstOrNull { it.normalName() == "navlabel" }?.text().orEmpty(),
+                    point.parents().count { it.normalName() == "navpoint" })
             }
         }
-
-        if (chapters.isEmpty()) {
-            chapters.add(
-                EpubChapter(
-                    number = 1,
-                    title = bookTitle,
-                    paragraphs = listOf("No readable chapters could be parsed from this EPUB archive.")
-                )
-            )
-        }
-
-        return EpubBook(
-            title = bookTitle,
-            chapters = chapters,
-            totalChapters = chapters.size
-        )
+        val title = opf.select("metadata > *").firstOrNull { it.normalName().substringAfterLast(':') == "title" }?.text()?.trim()?.ifEmpty { null }
+        return Contents(title, shown, order.map { it.first }.toSet() - shown.toSet(), names)
     }
 
-    private fun findContainerRootFile(containerXml: String): String? {
-        val match = Regex("""full-path\s*=\s*[\"']([^\"']+)[\"']""", RegexOption.IGNORE_CASE).find(containerXml)
-        return match?.groupValues?.getOrNull(1)?.trimStart('/')
-    }
+    private fun xml(source: String): Document = Jsoup.parse(source.trimStart('\uFEFF'), "", Parser.xmlParser())
 
-    private fun spineContentPaths(opfPath: String, opfXml: String): List<String> {
-        val baseDir = opfPath.substringBeforeLast('/', missingDelimiterValue = "")
-        val manifest = mutableMapOf<String, String>()
-        Regex("""<item\b[^>]*>""", RegexOption.IGNORE_CASE).findAll(opfXml).forEach { item ->
-            val attrs = parseAttributes(item.value)
-            val id = attrs["id"].orEmpty()
-            val href = attrs["href"].orEmpty()
-            val mediaType = attrs["media-type"].orEmpty().lowercase(Locale.getDefault())
-            val looksReadable = mediaType.contains("xhtml") || mediaType.contains("html") || isHtmlish(href)
-            if (id.isNotBlank() && href.isNotBlank() && looksReadable) {
-                manifest[id] = resolveZipPath(baseDir, href)
-            }
-        }
-
-        val spine = mutableListOf<String>()
-        Regex("""<itemref\b[^>]*>""", RegexOption.IGNORE_CASE).findAll(opfXml).forEach { ref ->
-            val idref = parseAttributes(ref.value)["idref"].orEmpty()
-            val path = manifest[idref]
-            if (!path.isNullOrBlank()) {
-                spine.add(path)
-            }
-        }
-
-        return if (spine.isNotEmpty()) spine else manifest.values.toList()
-    }
-
-    private fun parseAttributes(tag: String): Map<String, String> {
-        val map = mutableMapOf<String, String>()
-        val regex = Regex("""([a-zA-Z0-9_:-]+)\s*=\s*["']([^"']*)["']""")
-        regex.findAll(tag).forEach { match ->
-            map[match.groupValues[1].lowercase(Locale.getDefault())] = match.groupValues[2]
-        }
-        return map
-    }
-
-    private fun resolveZipPath(baseDir: String, href: String): String {
-        val decoded = runCatching { URLDecoder.decode(href, "UTF-8") }.getOrDefault(href)
-            .substringBefore('#')
-            .trimStart('/')
-        if (baseDir.isBlank()) return decoded
-        return "$baseDir/$decoded".replace("//", "/")
-    }
-
-    private fun isHtmlish(path: String): Boolean {
-        val lower = path.lowercase(Locale.getDefault())
-        return lower.endsWith(".xhtml") || lower.endsWith(".html") || lower.endsWith(".htm")
-    }
-
-    private fun extractChapterContent(
-        html: String,
-        defaultNum: Int,
-        baseDir: String = "",
-        imageEntries: Map<String, ByteArray> = emptyMap(),
-        knownImagePaths: Set<String> = emptySet()
-    ): Triple<String, List<String>, List<ByteArray>> {
-        var chapterTitle = "Chapter $defaultNum"
-
-        val titleMatch = Regex("""<title[^>]*>(.*?)</title>""", RegexOption.IGNORE_CASE).find(html)
-            ?: Regex("""<h[1-3][^>]*>(.*?)</h[1-3]>""", RegexOption.IGNORE_CASE).find(html)
-
-        if (titleMatch != null) {
-            val text = cleanHtmlText(titleMatch.groupValues[1])
-            if (text.isNotBlank() && text.length < 80) {
-                chapterTitle = text
-            }
-        }
-
-        val imagePaths = mutableListOf<String>()
-        val imgRegex = Regex("""<img\b[^>]*src=["']([^"']+)["'][^>]*>""", RegexOption.IGNORE_CASE)
-        var imgCounter = 0
-        val htmlWithImageMarkers = imgRegex.replace(html) { match ->
-            val src = match.groupValues[1]
-            val resolved = resolveZipPath(baseDir, src)
-            val hasImage = resolved in knownImagePaths ||
-                imageEntries.containsKey(resolved) ||
-                knownImagePaths.any { it.endsWith(src.substringAfterLast('/'), ignoreCase = true) } ||
-                imageEntries.keys.any { it.endsWith(src.substringAfterLast('/'), ignoreCase = true) }
-
-            if (hasImage) {
-                val imagePath = resolved.takeIf { imageEntries.containsKey(it) }
-                    ?: imageEntries.keys.firstOrNull { it.endsWith(src.substringAfterLast('/'), ignoreCase = true) }
-                if (imagePath != null) imagePaths.add(imagePath)
-                val marker = "\n\n[[VERITAS_IMAGE:$imgCounter]]\n\n"
-                imgCounter++
-                marker
-            } else {
-                ""
-            }
-        }
-
-        val htmlWithTables = convertHtmlTablesToMarkdown(htmlWithImageMarkers)
-        val plainText = cleanHtmlText(htmlWithTables)
-        val paragraphs = plainText.split(Regex("""\n\s*\n+"""))
-            .map { p ->
-                if (p.contains("|")) {
-                    p.lines().map { it.trim().replace(Regex("""[ \t]+"""), " ") }.filter { it.isNotBlank() }.joinToString("\n")
-                } else {
-                    p.trim().replace(Regex("""\s+"""), " ")
-                }
-            }
-            .filter { it.isNotBlank() && it != chapterTitle }
-
-        val images = object : AbstractList<ByteArray>() {
-            override val size = imagePaths.size
-            override fun get(index: Int): ByteArray = imageEntries[imagePaths[index]] ?: ByteArray(0)
-        }
-        return Triple(chapterTitle, paragraphs, images)
-    }
-
-    private fun convertHtmlTablesToMarkdown(html: String): String {
-        val tableRegex = Regex("(?is)<table\\b[^>]*>(.*?)</table>")
-        return tableRegex.replace(html) { tableMatch ->
-            val tableContent = tableMatch.groupValues[1]
-            val trRegex = Regex("(?is)<tr\\b[^>]*>(.*?)</tr>")
-            val rows = mutableListOf<List<String>>()
-            trRegex.findAll(tableContent).forEach { trMatch ->
-                val trContent = trMatch.groupValues[1]
-                val cellRegex = Regex("(?is)<(td|th)\\b[^>]*>(.*?)</\\1>")
-                val cells = cellRegex.findAll(trContent).map { cellMatch ->
-                    cleanHtmlText(cellMatch.groupValues[2]).replace(Regex("\\s+"), " ").trim()
-                }.toList()
-                if (cells.isNotEmpty() && cells.any { it.isNotBlank() }) {
-                    rows.add(cells)
-                }
-            }
-            if (rows.isEmpty()) ""
-            else {
-                "\n\n" + rows.joinToString("\n") { row ->
-                    "| " + row.joinToString(" | ") + " |"
-                } + "\n\n"
-            }
-        }
-    }
-
-    private fun cleanHtmlText(raw: String): String {
-        return raw
-            .replace(Regex("(?is)<(script|style|svg|math)[^>]*>.*?</\\1>"), " ")
-            .replace(Regex("(?i)<br\\s*/?>"), "\n")
-            .replace(Regex("(?i)</(p|div|section|article|blockquote|li|h[1-6]|tr)>"), "\n\n")
-            .replace(Regex("<[^>]+>"), " ")
-            .replace("&amp;", "&")
-            .replace("&lt;", "<")
-            .replace("&gt;", ">")
-            .replace("&quot;", "\"")
-            .replace("&apos;", "'")
-            .replace("&nbsp;", " ")
-            .replace("&#39;", "'")
-            .trim()
-    }
+    private fun isHtmlish(path: String): Boolean = path.substringAfterLast('.').lowercase(Locale.ROOT) in setOf("xhtml", "html", "htm")
 }

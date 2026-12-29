@@ -33,8 +33,12 @@
     <string name="dict_downloading">Загрузка… %1$d%%</string>
     <string name="dict_download_pack">Скачать словарь английского языка</string>
     <string name="dict_remove_pack">Удалить пакет</string>
-    <string name="dict_pack_desc">Английский · дополнительная загрузка 9,2 МБ</string>
+    <string name="dict_pack_desc">Английский · дополнительная загрузка 9 МБ</string>
     <string name="dict_pack_installed">%1$s заголовочных слов · %2$s МБ на устройстве</string>
+    <string name="dict_pack_edition">Словарь английского языка %1$s · работает без интернета</string>
+    <string name="dict_update_ready">Доступно новое издание: %1$s · %2$s МБ</string>
+    <string name="dict_update">Обновить</string>
+    <string name="dict_own_list">Источник: собственный список Vern</string>
     <string name="dict_browse_words">Просмотр слов</string>
     <string name="dict_browse_hint">Выберите букву или введите текст выше. Нажмите на слово для просмотра определения.</string>
     <string name="dict_all_letters">Все</string>
@@ -45,9 +49,6 @@
     <string name="dict_previous">Назад</string>
     <string name="dict_next">Вперёд</string>
     <string name="dict_page">Страница %1$d</string>
-    <string name="quote_sentence_label">Предложение %1$d</string>
-    <string name="quote_text_subtraction">Текст цитаты (только сокращение)</string>
-    <string name="quote_subtraction_hint">Удаляйте текст для сокращения цитаты • Многоточия (…) добавляются автоматически</string>
     <string name="dict_save_vocabs">Сохранить в словарь</string>
     <string name="dict_saved_vocabs">Сохранено в словарь</string>
     <string name="dict_saving_vocabs">Сохранение…</string>

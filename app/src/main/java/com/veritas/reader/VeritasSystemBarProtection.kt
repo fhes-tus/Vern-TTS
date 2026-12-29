@@ -5,12 +5,20 @@ import android.view.View
 import android.view.ViewGroup
 import android.view.Window
 import android.widget.FrameLayout
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.insets.ColorProtection
 import androidx.core.view.insets.ProtectionLayout
 
 private const val SYSTEM_BAR_PROTECTION_TAG = "vern_system_bar_protection"
+
+/**
+ * What the Listen page lies on while it is the page in view: true for a dark artwork background, false for the theme's
+ * own, null when another page is up. Its background runs under the status bar, so the strips behind the bars go clear.
+ */
+internal var listenBehindBars by androidx.compose.runtime.mutableStateOf<Boolean?>(null)
 
 /** App-owned backgrounds behind transparent system bars, including landscape nav bars. */
 internal fun updateVeritasSystemBarProtection(window: Window, statusColor: Int, navigationColor: Int) {

@@ -76,6 +76,10 @@ pub struct Settings {
     pub reader_font: String,
     pub voice: String,
     pub rate: f32,
+    #[serde(default = "default_one")]
+    pub pitch: f32,
+    #[serde(default = "default_true")]
+    pub kokoro_shaping: bool,
     pub last_book: String,
     #[serde(default)]
     pub queue: Vec<String>,
@@ -111,9 +115,16 @@ pub struct Settings {
     pub cloud_voice: crate::cloud_speech::CloudVoiceConfig,
     #[serde(default = "default_true")]
     pub pause_on_device_disconnect: bool,
+    #[serde(default)]
+    pub auto_backup_weekly: bool,
+    #[serde(default)]
+    pub ai_study: crate::ai_study::AiStudyConfig,
 }
 fn default_true() -> bool {
     true
+}
+fn default_one() -> f32 {
+    1.0
 }
 fn default_line_spacing() -> f32 {
     1.85
@@ -158,6 +169,15 @@ pub struct PdfImportSettings {
     pub cleanup_repeated_lines: bool,
     pub remove_page_numbers: bool,
     pub repair_hyphenation: bool,
+    pub extraction_mode: String,
+    pub detect_columns: bool,
+    pub remove_top_page_noise: bool,
+    pub remove_bottom_page_noise: bool,
+    pub crop_top_percent: u32,
+    pub crop_bottom_percent: u32,
+    pub crop_left_percent: u32,
+    pub crop_right_percent: u32,
+    pub text_encoding: String,
 }
 impl Default for PdfImportSettings {
     fn default() -> Self {
@@ -167,6 +187,15 @@ impl Default for PdfImportSettings {
             cleanup_repeated_lines: true,
             remove_page_numbers: true,
             repair_hyphenation: true,
+            extraction_mode: "auto".into(),
+            detect_columns: true,
+            remove_top_page_noise: false,
+            remove_bottom_page_noise: false,
+            crop_top_percent: 0,
+            crop_bottom_percent: 0,
+            crop_left_percent: 0,
+            crop_right_percent: 0,
+            text_encoding: "auto".into(),
         }
     }
 }
@@ -193,6 +222,8 @@ impl Default for Settings {
             reader_font: "Bitter".into(),
             voice: "piper_en_us_lessac".into(),
             rate: 1.0,
+            pitch: 1.0,
+            kokoro_shaping: true,
             last_book: String::new(),
             queue: Vec::new(),
             pronunciation_rules: Vec::new(),
@@ -211,6 +242,8 @@ impl Default for Settings {
             ai_assistant: default_ai_assistant(),
             cloud_voice: crate::cloud_speech::CloudVoiceConfig::default(),
             pause_on_device_disconnect: true,
+            auto_backup_weekly: false,
+            ai_study: crate::ai_study::AiStudyConfig::default(),
         }
     }
 }
@@ -717,9 +750,26 @@ impl Storage {
             || settings.pdf_import.end_page > 3000
             || (settings.pdf_import.end_page != 0
                 && settings.pdf_import.end_page < settings.pdf_import.start_page)
+            || !["auto", "text", "ocr"].contains(&settings.pdf_import.extraction_mode.as_str())
+            || settings.pdf_import.crop_top_percent > 40
+            || settings.pdf_import.crop_bottom_percent > 40
+            || settings.pdf_import.crop_left_percent > 40
+            || settings.pdf_import.crop_right_percent > 40
+            || settings.pdf_import.crop_top_percent + settings.pdf_import.crop_bottom_percent >= 80
+            || settings.pdf_import.crop_left_percent + settings.pdf_import.crop_right_percent >= 80
+            || ![
+                "auto",
+                "utf-8",
+                "utf-16le",
+                "utf-16be",
+                "windows-1252",
+                "iso-8859-1",
+            ]
+            .contains(&settings.pdf_import.text_encoding.as_str())
             || !["chatgpt", "gemini", "claude", "copilot", "perplexity"]
                 .contains(&settings.ai_assistant.as_str())
             || !(0.5..=2.0).contains(&settings.rate)
+            || !(0.7..=1.4).contains(&settings.pitch)
             || !["light", "dark", "system"].contains(&settings.theme.as_str())
             || ![
                 "sage",
@@ -756,6 +806,7 @@ impl Storage {
         {
             return Err("Unsupported reader settings.".into());
         }
+        settings.ai_study.checked()?;
         if settings.queue.len() > 1000
             || settings
                 .queue

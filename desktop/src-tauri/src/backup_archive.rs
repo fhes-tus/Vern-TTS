@@ -439,6 +439,7 @@ mod tests {
             pinned: false,
             is_checklist: false,
             label_ids: vec![],
+            reminder_at: None,
         };
         let note = db.save_note(input(None, "First version")).unwrap();
         db.save_note(input(Some(note.id.clone()), "Second version"))

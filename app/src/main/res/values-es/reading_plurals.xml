@@ -15,4 +15,8 @@
         <item quantity="many">"%1$d días"</item>
         <item quantity="other">"%1$d días"</item>
     </plurals>
+    <plurals name="reading_sentences">
+        <item quantity="one">"%1$d frase"</item>
+        <item quantity="other">"%1$d frases"</item>
+    </plurals>
 </resources>

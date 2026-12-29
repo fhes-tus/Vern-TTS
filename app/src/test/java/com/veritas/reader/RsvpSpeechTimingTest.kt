@@ -18,6 +18,20 @@ class RsvpSpeechTimingTest {
         assertEquals(3, rsvpTokenAtSource(tokens, 1, 0))
         assertEquals(-1, rsvpTokenAtSource(tokens, 3, 0))
     }
+    @Test fun marksOfTheTextAreNotShownAsWords() {
+        fun words(source: String) = buildRsvpWordTokens(listOf(source)).map { it.word }
+        assertEquals(listOf("The", "Harbour"), words("## The Harbour"))
+        assertEquals(listOf("A", "bold", "word,", "my_var", "and", "2*3", "2**3", "code."), words("A **bold** word, my_var and 2*3 2**3 `code`."))
+        assertEquals(listOf("Bold", "opens."), words("**Bold opens."))
+        assertEquals(listOf("It", "closes."), words("It closes.**"))
+        assertEquals(listOf("Port", "Depth", "5", "-", "3"), words("| Port | Depth | 5 - 3 |"))
+        assertEquals(emptyList<String>(), words("| --- | :---: |"))
+        assertEquals(emptyList<String>(), words("***"))
+        val source = "Read **this** now."
+        val token = buildRsvpWordTokens(listOf(source))[1]
+        assertEquals("this", source.substring(token.sourceStart, token.sourceEnd).trim('*'))
+        assertEquals(1, rsvpTokenAtSource(buildRsvpWordTokens(listOf(source)), 0, source.indexOf("this")))
+    }
     @Test fun pcmEstimateDoesNotAdvanceWhileNoFramesHavePlayed() {
         val timing = SpeechTimingEstimate("One two three.")
         assertNull(timing.rangeAt(0, 24_000))

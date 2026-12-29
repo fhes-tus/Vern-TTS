@@ -137,23 +137,14 @@ internal fun VeritasPdfViewerActivity.showJumpToPageDialog() {
         pdfChrome.sync.value = isSyncEnabled
     }
 
-    internal fun VeritasPdfViewerActivity.adjustPlayback(rate: Float = PlaybackStateStore.rate, pitch: Float = PlaybackStateStore.pitch) {
-        saveViewerVoice(repository.loadVoiceSettings().copy(
-            preferredRate = rate.coerceIn(0.5f, 2.0f), preferredPitch = pitch.coerceIn(0.7f, 1.4f)))
-    }
-
-    /** Saves the voice and has anything being read aloud carry on in it. */
+    /** Saves the voice and has anything being read aloud carry on in it, at the speed of its book. */
     internal fun VeritasPdfViewerActivity.saveViewerVoice(update: VoiceSettings) {
-        val saved = repository.saveVoiceSettings(update)
-        PlaybackStateStore.rate = saved.preferredRate
-        PlaybackStateStore.pitch = saved.preferredPitch
+        repository.saveVoiceSettings(update)
+        val (rate, pitch) = repository.deliveryFor(PlaybackStateStore.activeDocumentId)
+        PlaybackStateStore.rate = rate
+        PlaybackStateStore.pitch = pitch
         if (PlaybackStateStore.isForegroundActive || PlaybackStateStore.activeDocumentId != null) {
-            sendPlaybackIntent(
-                this,
-                PlaybackActions.ACTION_UPDATE_PLAYBACK_SETTINGS,
-                rate = saved.preferredRate,
-                pitch = saved.preferredPitch
-            )
+            sendPlaybackIntent(this, PlaybackActions.ACTION_UPDATE_PLAYBACK_SETTINGS, rate = rate, pitch = pitch)
         }
     }
 

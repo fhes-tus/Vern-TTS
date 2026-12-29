@@ -16,7 +16,9 @@ data class ReaderSentence(
     val index: Int,
     val text: String,
     val pageNumber: Int,
-    val separatorBefore: String = ""
+    val separatorBefore: String = "",
+    /** Goes on in the table row of the sentence before it. */
+    val inRow: Boolean = false
 )
 
 data class ReaderPartSentenceRange(
@@ -79,6 +81,7 @@ object ReaderPagePartPlanner {
 object ReaderTextIndex {
     private val pageMarkerRegex = Regex("""(?i)^\s*#?\s*\[\[?\{?VERITAS[_\s]PAGE:?\s*(\d+)\}?]\]?\s*$""")
     private val inlineMarkerRegex = Regex("""(?i)#?\s*\[\[?\{?VERITAS[_\s]PAGE:?\s*\d+\}?]\]?""")
+    private val imageMarkerRegex = Regex("\\[\\[VERITAS_IMAGE:\\d+]]")
     private val sentenceEndMarks = setOf('.', '!', '?')
     private val abbreviations = setOf(
         "mr", "mrs", "ms", "dr", "prof", "sr", "jr", "st", "v", "vs", "etc", "e.g", "i.e",
@@ -114,18 +117,23 @@ object ReaderTextIndex {
             .trim()
     }
 
+    /** False when a text holds nothing but page and picture markers. */
+    fun hasText(text: String): Boolean = stripInternalMarkers(text).replace(imageMarkerRegex, "").isNotBlank()
+
     fun build(rawText: String, storedPageCount: Int = 0, legacySentenceBoundaries: Boolean = false): ReaderTextModel {
         val pages = extractPages(rawText, storedPageCount)
         val cleanText = pages.joinToString("\n\n") { it.text }.trim()
         val sentences = mutableListOf<ReaderSentence>()
         pages.forEach { page ->
             splitSentenceFragments(page.text, legacySentenceBoundaries).forEach { sentence ->
+                val before = sentences.lastOrNull()?.takeIf { it.pageNumber == page.pageNumber }
                 sentences.add(
                     ReaderSentence(
                         index = sentences.size,
                         text = sentence.text,
                         pageNumber = page.pageNumber,
-                        separatorBefore = sentence.separatorBefore
+                        separatorBefore = sentence.separatorBefore,
+                        inRow = before != null && '\n' !in sentence.separatorBefore && (before.inRow || before.text.startsWith("|"))
                     )
                 )
             }
@@ -388,21 +396,26 @@ object ReaderTextIndex {
         previousSentence: ReaderSentence?,
         currentSentence: ReaderSentence
     ): String {
+        // Whatever a cell holds, a list or a second sentence, its row stays one line.
+        if (previousSentence != null && currentSentence.inRow) return if (rawSeparator.isEmpty()) "" else " "
         val normalized = rawSeparator.replace('\r', '\n')
         val currText = currentSentence.text.trim()
         val prevText = previousSentence?.text?.trim().orEmpty()
         val isHeading = currText.startsWith("#") || prevText.startsWith("#")
         val isTable = currText.startsWith("|") || prevText.startsWith("|")
         val isTocRow = looksLikeTableOfContentsRow(currText) || looksLikeTableOfContentsRow(prevText)
-        val isBulletOrList = currText.startsWith("- ") || currText.startsWith("* ") || currText.startsWith("• ") || BULLET_NUMBERED_PATTERN.containsMatchIn(currText)
+        val isBulletOrList = currText.startsWith("- ") || currText.startsWith("* ") || currText.startsWith("• ") || BULLET_NUMBERED_PATTERN.containsMatchIn(currText) ||
+            ('\n' in normalized && ReaderLineKinds.listPrefix(currText) != null)
         val isDialogueStart = (currText.startsWith("\"") || currText.startsWith("“") || currText.startsWith("—") || currText.startsWith("–")) && (prevText.endsWith("\"") || prevText.endsWith("”") || prevText.endsWith(".") || prevText.endsWith("!") || prevText.endsWith("?"))
 
         return when {
             isHeading -> "\n\n"
-            isTable -> "\n"
+            // Two sentences in one cell stay on their row.
+            isTable -> if (previousSentence != null && normalized.isNotEmpty() && '\n' !in normalized) " " else "\n"
             isTocRow -> if (normalized.count { it == '\n' } >= 2) "\n\n" else "\n"
             previousSentence != null && previousSentence.pageNumber != currentSentence.pageNumber -> "\n\n"
-            isBulletOrList -> if (normalized.count { it == '\n' } >= 2) "\n\n" else "\n"
+            isBulletOrList -> (if (normalized.count { it == '\n' } >= 2) "\n\n" else "\n") +
+                normalized.substringAfterLast('\n', "").takeWhile { it == ' ' }.take(12)
             isDialogueStart && normalized.contains('\n') -> "\n\n"
             normalized.count { it == '\n' } >= 2 ->
                 "\n\n" + normalized.substringAfterLast('\n').takeWhile { it == ' ' }.take(12)
@@ -411,6 +424,14 @@ object ReaderTextIndex {
             normalized.isNotBlank() -> " "
             else -> " "
         }
+    }
+
+    /** Where the first sentence of [text] ends, its quotation marks included; null when no sentence ends in it. */
+    internal fun endOfFirstSentence(text: String): Int? {
+        var end = text.indices.firstOrNull { text[it] in sentenceEndMarks && isSentenceBoundary(text, it) } ?: return null
+        end++
+        while (end < text.length && text[end] in "!?.”’\"')]}»") end++
+        return end
     }
 
     private fun splitSentenceFragments(source: String, legacy: Boolean = false): List<SentenceFragment> {

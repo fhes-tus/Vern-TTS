@@ -19,7 +19,9 @@ import com.veritas.reader.ui.kit.ModalBottomSheet
 import com.veritas.reader.ui.kit.TextButton
 
 internal data class OriginalSelectionRequest(val documentId: String, val action: ReaderSelectionAction,
-    val text: String, val pageNumber: Int, val pageIsExact: Boolean = true)
+    val text: String, val pageNumber: Int, val pageIsExact: Boolean = true,
+    /** Where the PDF view already found the words. */
+    val range: PdfSelectionRange? = null)
 internal data class OriginalBookmarkSelection(val documentId: String, val indexes: List<Int>)
 
 /** Routes document selections to the same editor, notes, speech and search operations as text view. */
@@ -48,7 +50,7 @@ internal fun ReaderViewModel.handleOriginalSelection(context: Context, request: 
         else -> Unit
     }
     val model = ReaderTextModelCache.get(document.id, document.rawText, document.pageCount)
-    val range = PdfSelectionLocator.findExactRange(text, model, request.pageNumber, allowAdjacentPages = !request.pageIsExact)
+    val range = request.range ?: PdfSelectionLocator.findExactRange(text, model, request.pageNumber, allowAdjacentPages = !request.pageIsExact)
     val match = range?.start
     if (action == ReaderSelectionAction.DEFINE) {
         showDictionaryLookup(context, text, DictionaryLookupAnchor(document.id, match?.chunkIndex ?: -1,
@@ -65,12 +67,15 @@ internal fun ReaderViewModel.handleOriginalSelection(context: Context, request: 
         askAiWithSelection(context, state.askAiSettings, text)
         return
     }
+    if (action == ReaderSelectionAction.READ_FROM_HERE) {
+        val from = range?.start ?: PdfSelectionLocator.findMatch(text, model, request.pageNumber, currentReaderIndex)
+        if (from != null) {
+            moveTo(from.chunkIndex, autoPlay = true, forcePlaybackStart = true, charOffset = from.charOffset)
+            return
+        }
+    }
     if (range == null) {
         Toast.makeText(context, R.string.pdf_selection_anchor_unavailable, Toast.LENGTH_SHORT).show()
-        return
-    }
-    if (action == ReaderSelectionAction.READ_FROM_HERE) {
-        moveTo(range.start.chunkIndex, autoPlay = true, forcePlaybackStart = true, charOffset = range.start.charOffset)
         return
     }
     val indexes = (range.start.chunkIndex..range.endChunkIndex).toList()
@@ -122,7 +127,7 @@ internal fun OriginalSelectionBookmarkSheet(viewModel: ReaderViewModel) {
                 }
             }
             if (existing.isNotEmpty()) TextButton(onClick = {
-                existing.map { it.chunkIndex }.distinct().forEach { viewModel.toggleBookmark(it) }
+                viewModel.removeBookmarks(indexes)
                 PlaybackStateStore.pendingBookmarkSelection = null
             }) { Text(com.veritas.reader.ui.screens.menuString(R.string.l10n_remove_bookmark)) }
         }

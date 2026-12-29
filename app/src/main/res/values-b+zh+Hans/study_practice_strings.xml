@@ -1,0 +1,117 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="practice_open_page">"打开第 %1$s 页"</string>
+    <string name="practice_hear">"听一听"</string>
+    <string name="practice_no_voice">"这部手机还没有该语言的语音。"</string>
+    <string name="practice_now">"现在"</string>
+    <string name="practice_remembered">"记住了 %2$s 张中的 %1$s 张"</string>
+    <string name="practice_due_tomorrow">"下一批卡片明天复习。"</string>
+    <string name="practice_due_on">"下一批卡片在 %1$s 复习。"</string>
+    <string name="practice_to_go_over">"需要再看"</string>
+    <string name="practice_look">"卡片外观"</string>
+    <string name="practice_look_card">"卡片"</string>
+    <string name="practice_card_theme">"主题"</string>
+    <string name="practice_card_lined">"横线卡"</string>
+    <string name="practice_size_medium">"中"</string>
+    <string name="practice_look_side">"文字"</string>
+    <string name="practice_side_start">"靠边"</string>
+    <string name="practice_side_centre">"居中"</string>
+    <string name="quiz_question_of">"第 %1$s 题，共 %2$s 题"</string>
+    <string name="quiz_check">"检查答案"</string>
+    <string name="quiz_next">"下一题"</string>
+    <string name="quiz_see_result">"查看结果"</string>
+    <string name="quiz_right">"答对了。"</string>
+    <string name="quiz_not_quite">"不太对。答案是：%1$s"</string>
+    <string name="quiz_make_card">"做成卡片"</string>
+    <string name="quiz_card_made">"卡片已做好"</string>
+    <string name="quiz_make_cards">"制作卡片"</string>
+    <string name="quiz_result">"%2$s 题答对 %1$s 题"</string>
+    <string name="quiz_last_time">"上次：%2$s 题答对 %1$s 题"</string>
+    <string name="quiz_all_questions">"所有题目"</string>
+    <string name="quiz_skipped">"已跳过"</string>
+    <string name="quiz_share">"我在“%3$s”中 %2$s 题答对了 %1$s 题。"</string>
+    <string name="paste_title">"添加卡片或测验"</string>
+    <string name="paste_about">"Vern 能读取 AI 应用写的内容、Anki 和 Quizlet 列表，以及表格。"</string>
+    <string name="paste_paste">"粘贴"</string>
+    <string name="paste_field">"或在这里输入"</string>
+    <string name="paste_check">"看看 Vern 找到了什么"</string>
+    <string name="paste_open_file">"打开文件"</string>
+    <string name="paste_open_file_detail">"文本或 CSV"</string>
+    <string name="paste_write">"自己写一张卡片"</string>
+    <string name="paste_edit_card">"编辑卡片"</string>
+    <string name="paste_ask_ai">"让 AI 应用来写"</string>
+    <string name="paste_copy_request">"复制请求：%1$s"</string>
+    <string name="paste_request_copied">"已复制。把它和你的文字一起发给该应用，再把回复粘贴到这里。"</string>
+    <string name="paste_nothing_found">"Vern 在这里没有找到卡片或题目。每张卡片都需要一个问题和一个答案，例如“Q: …”和“A: …”。"</string>
+    <string name="paste_too_long">"内容太长，无法一次读取。请分几次粘贴。"</string>
+    <string name="paste_file_failed">"Vern 无法打开这个文件。"</string>
+    <string name="paste_clipboard_empty">"还没有可粘贴的内容。请先复制卡片。"</string>
+    <string name="paste_unread_line">"第 %1$s 行：%2$s"</string>
+    <string name="paste_fix">"修改"</string>
+    <string name="paste_is_quiz">"这是测验"</string>
+    <string name="paste_add_to">"添加到"</string>
+    <string name="paste_new_deck">"新卡组"</string>
+    <string name="paste_book">"书"</string>
+    <string name="paste_no_book">"不属于任何书"</string>
+    <string name="paste_quiz_name">"测验名称"</string>
+    <string name="paste_save_quiz">"保存并开始"</string>
+    <string name="paste_leave_out">"去掉"</string>
+    <string name="paste_left_out">"已去掉"</string>
+    <string name="paste_put_back">"放回"</string>
+    <string name="study_pdf_title">"学习 PDF"</string>
+    <string name="study_pdf_notes">"我的笔记"</string>
+    <string name="study_pdf_words">"单词"</string>
+    <string name="study_pdf_quiz">"测验，答案在最后"</string>
+    <string name="study_pdf_book">"像书一样"</string>
+    <string name="study_pdf_plain">"简洁打印版"</string>
+    <string name="study_pdf_cut">"可剪开的卡片"</string>
+    <string name="study_pdf_answers">"答案"</string>
+    <string name="study_pdf_saved">"PDF 已保存"</string>
+    <string name="study_pdf_save_failed">"无法把 PDF 保存到那里。请换一个文件夹。"</string>
+    <string name="study_pdf_no_cards">"这本书还没有抽认卡。"</string>
+    <string name="study_pdf_nothing">"请勾选要放进 PDF 的内容。"</string>
+    <string name="study_pdf_failed">"无法生成 PDF。请腾出一些空间再试。"</string>
+    <string name="lines_choose">"最多选择 %1$s 句"</string>
+    <string name="lines_copied">"已复制"</string>
+    <string name="lines_share">"分享句子"</string>
+    <string name="lines_share_picture">"分享图片"</string>
+    <string name="lines_story">"故事"</string>
+    <string name="lines_square">"方形"</string>
+    <string name="lines_wide">"宽幅"</string>
+    <string name="lines_cover_colours">"封面的颜色"</string>
+    <string name="lines_edit">"修改文字"</string>
+    <string name="lines_words">"句子"</string>
+    <string name="lines_words_hint">"删去一些词可以缩短。Vern 会在缺少的地方显示“…”。"</string>
+    <string name="lines_words_changed">"这已经不是书里的原话。可以删去词语，不能添加。"</string>
+    <string name="lines_by">"作者或说话的人"</string>
+    <string name="lines_saved">"已保存到你的图片中"</string>
+    <string name="lines_save_failed">"无法保存图片。请腾出一些空间再试。"</string>
+    <string name="quiz_attach">"添加图片或录音"</string>
+    <plurals name="practice_days">
+        <item quantity="other">"%1$s 天"</item>
+    </plurals>
+    <plurals name="practice_go_over_again">
+        <item quantity="other">"再看这 %1$s 张"</item>
+    </plurals>
+    <plurals name="quiz_try_missed">
+        <item quantity="other">"重做答错的 %1$s 题"</item>
+    </plurals>
+    <plurals name="paste_add_cards">
+        <item quantity="other">"添加 %1$s 张卡片"</item>
+    </plurals>
+    <plurals name="paste_found_cards">
+        <item quantity="other">"找到 %1$s 张卡片"</item>
+    </plurals>
+    <plurals name="paste_found_questions">
+        <item quantity="other">"找到 %1$s 道题"</item>
+    </plurals>
+    <plurals name="paste_unread">
+        <item quantity="other">"有 %1$s 行无法读取"</item>
+    </plurals>
+    <plurals name="paste_repeated">
+        <item quantity="other">"已去掉 %1$s 个重复项。"</item>
+    </plurals>
+    <plurals name="lines_chosen">
+        <item quantity="other">"%1$s 句"</item>
+    </plurals>
+</resources>

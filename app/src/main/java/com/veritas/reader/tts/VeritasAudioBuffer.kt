@@ -236,7 +236,8 @@ class VeritasAudioBuffer(
                 require(sampleRate > 0) { "Voice returned an invalid sample rate" }
                 if (next == null) return@let CachedSpeechPcm(PcmCacheKey(index, text, rate, pitch, token), samples, sampleRate)
                 // One sentence over a page edge: voiced whole, then cut where the page turns.
-                val at = PageContinuation.cutPoint(samples, sampleRate, PageContinuation.firstShare(text, next))
+                val at = PageContinuation.cutPoint(samples, sampleRate,
+                    PageContinuation.firstShare(text, next) * spokenFrames(samples) / samples.size)
                 val (head, tail) = PageContinuation.cut(samples, sampleRate, at)
                 if (head.isEmpty() || tail.isEmpty()) return@let null
                 rest = CachedSpeechPcm(PcmCacheKey(index + 1, next, rate, pitch, token), tail, sampleRate)

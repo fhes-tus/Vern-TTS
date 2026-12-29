@@ -51,21 +51,17 @@ internal fun widgetActivityIntent(context: Context, action: String? = null, docu
         noteId?.let { putExtra(MainActivity.EXTRA_NOTE_ID, it) }
     }
 
+/** Scaled once per cover: a new picture on every refresh would be sent to the launcher again each time. */
+private var lastCover: Pair<Bitmap, Bitmap>? = null
+
 internal fun widgetCover(context: Context, document: SavedDocument?): Bitmap? {
     if (document == null) return null
     return runCatching {
         val source = BookCoverLoader.forDocument(context, document)
-        val scale = minOf(1f, 256f / maxOf(source.width, source.height))
-        if (scale == 1f) source else Bitmap.createScaledBitmap(source,
+        lastCover?.takeIf { it.first === source }?.let { return it.second }
+        val scale = minOf(1f, 384f / maxOf(source.width, source.height))
+        val small = if (scale == 1f) source else Bitmap.createScaledBitmap(source,
             (source.width * scale).toInt().coerceAtLeast(1), (source.height * scale).toInt().coerceAtLeast(1), true)
+        small.also { lastCover = source to it }
     }.getOrNull()
-}
-
-internal fun widgetFormat(document: SavedDocument): String = when {
-    document.originalMimeType.contains("pdf", true) || document.sourceLabel.equals("PDF", true) -> "PDF"
-    document.originalMimeType.contains("epub", true) || document.sourceLabel.contains("CLASSIC", true) || document.sourceLabel.equals("EPUB", true) -> "BOOK"
-    document.originalMimeType.contains("presentation", true) || document.sourceLabel.startsWith("PPT", true) -> "SLIDES"
-    document.originalMimeType.contains("word", true) || document.sourceLabel.startsWith("DOC", true) -> "DOC"
-    document.sourceLabel.contains("web", true) -> "WEB"
-    else -> "TEXT"
 }

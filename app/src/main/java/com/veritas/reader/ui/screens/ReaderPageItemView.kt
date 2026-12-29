@@ -3,7 +3,6 @@ package com.veritas.reader.ui.screens
 import com.veritas.reader.readerTextFontId
 import com.veritas.reader.isWarmPaper
 
-import android.annotation.SuppressLint
 import android.graphics.Paint
 import android.view.GestureDetector
 import android.view.MotionEvent
@@ -12,7 +11,6 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsDraggedAsState
 import androidx.compose.foundation.layout.Arrangement
@@ -29,7 +27,6 @@ import androidx.compose.foundation.layout.displayCutout
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsIgnoringVisibility
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
@@ -39,16 +36,12 @@ import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.gestures.detectTransformGestures
-import androidx.compose.foundation.layout.statusBarsPadding
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Bookmark
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -61,7 +54,6 @@ import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
-import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
@@ -71,7 +63,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.asImageBitmap
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.PointerEventPass
@@ -79,6 +70,7 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.testTag
@@ -86,8 +78,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
-import androidx.compose.ui.window.DialogProperties
-import com.veritas.reader.VernDialog as Dialog
 import com.veritas.reader.AnnotationPill
 import com.veritas.reader.AnnotationType
 import com.veritas.reader.CoverExtractor
@@ -95,7 +85,6 @@ import com.veritas.reader.DocumentPageImageLoader
 import com.veritas.reader.DocumentRepository
 import com.veritas.reader.InlineIllustrationPlanner
 import com.veritas.reader.PaperToneMode
-import com.veritas.reader.PlaybackStateStore
 import com.veritas.reader.ReaderAnnotation
 import com.veritas.reader.ReaderDocument
 import com.veritas.reader.ReaderPart
@@ -106,16 +95,11 @@ import com.veritas.reader.getCanvasColors
 import com.veritas.reader.ui.OnboardingController
 import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.launch
+import androidx.compose.foundation.gestures.animateScrollBy
 import com.veritas.reader.ui.kit.Card
 import com.veritas.reader.ui.kit.Surface
 import com.veritas.reader.ui.kit.VernMaterial
-
-@SuppressLint("WrongConstant")
-private fun TextView.useJustifiedText() {
-    // Justified like a printed book (owner, 21 December 2026; it was left-aligned before). Inter-word justification
-    // only widens spaces, so the line breaks, and therefore the pages, stay the same as the left-aligned measure.
-    justificationMode = android.text.Layout.JUSTIFICATION_MODE_INTER_WORD
-}
 
 private class TextViewHolder(
     var touchInProgress: Boolean = false,
@@ -129,6 +113,9 @@ private class TextViewHolder(
     var targetWeight: Int = -1,
     var onToggleBars: () -> Unit = {},
     var onSentenceDoubleTap: (Int) -> Unit = {},
+    var onSentenceTap: ((Int) -> Unit)? = null,
+    var onLinkTap: (com.veritas.reader.PageLink) -> Unit = {},
+    var onRaisedTap: (Int) -> Boolean = { false },
     var isCollapsible: Boolean = false,
     var part: ReaderPart? = null,
     var haptics: androidx.compose.ui.hapticfeedback.HapticFeedback? = null,
@@ -153,7 +140,8 @@ internal fun ReaderPageItemView(
     pagerState: androidx.compose.foundation.pager.PagerState,
     twoPages: Boolean = false,
     selectedTextView: TextView?,
-    selectedTextSelection: ReaderTextSelection?,
+    /** Text is selected, or being selected: the page stays where the reader put it, even while the voice moves on. */
+    holdPage: Boolean,
     readerModel: ReaderTextModel,
     isCollapsible: Boolean,
     bottomBarVisible: Boolean,
@@ -181,7 +169,25 @@ internal fun ReaderPageItemView(
     onPinchChanged: (Boolean) -> Unit = {},
     continuous: Boolean = false,
     onActiveOffset: (Int) -> Unit = {},
-    onSentenceOffsets: (Map<Int, Int>) -> Unit = {}
+    onSentenceOffsets: (Map<Int, Int>) -> Unit = {},
+    selectedSentences: IntRange? = null,
+    /** Set while the reader is asked for the last sentence of a selection: any tap on the page answers. */
+    onSentenceTap: ((Int) -> Unit)? = null,
+    onSelectToHere: (IntRange) -> Unit = {},
+    onSelectFurther: (IntRange?) -> Unit = {},
+    /** Top and bottom of the part of the page that can be seen, in the window. */
+    readingArea: () -> Pair<Float, Float> = { 0f to 0f },
+    onScrollPages: (Float) -> Unit = {},
+    onLinkTap: (com.veritas.reader.PageLink) -> Unit = {},
+    /** The words of a note whose number was tapped, and the way to its place on the page. */
+    onNoteTap: (String, () -> Unit) -> Unit = { _, _ -> },
+    onOpenOriginal: () -> Unit = {},
+    onOpenOriginalTable: ((Int) -> Unit)? = null,
+    /** The sentence of a search match that stands in a picture. */
+    foundInPicture: Int? = null,
+    addedPicture: Pair<Int, Int>? = null,
+    onAddPictureText: (Int, Int) -> Unit = { _, _ -> },
+    onUndoPictureText: () -> Unit = {}
 ) {
     val context = LocalContext.current
     val haptics = LocalHapticFeedback.current
@@ -211,13 +217,14 @@ internal fun ReaderPageItemView(
                     ?: com.veritas.reader.DocumentPageMedia(emptyList())
             )
         }
-        val pageBitmaps = pageMedia.bitmaps
         var inlineFollowingTexts by remember(document.id, pageNumber) { mutableStateOf(pageMedia.followingTexts) }
         var pageMediaReady by remember(document.id, pageNumber) {
-            mutableStateOf(DocumentPageImageLoader.getCachedPageImages(document.id.orEmpty(), pageNumber) != null)
+            // Only a page that has a place for a picture, or may get one in the middle of its text, waits for them.
+            mutableStateOf(document.sourceLabel != "PDF" && "[[VERITAS_IMAGE:" !in pageItem.text ||
+                DocumentPageImageLoader.getCachedPageMedia(document.id.orEmpty(), pageNumber) != null)
         }
         LaunchedEffect(document.id, pageNumber) {
-            if (!pageMediaReady) {
+            if (!pageMediaReady || pageMedia.pictures.isEmpty()) {
                 try {
                     coroutineScope {
                         val loading = async { DocumentPageImageLoader.loadPageMedia(context, docRepository, document.id.orEmpty(), pageNumber) }
@@ -233,6 +240,27 @@ internal fun ReaderPageItemView(
                     pageMediaReady = true
                 }
             }
+        }
+
+        val pageInView = if (continuous) currentPageNumber == pageNumber else pagerState.currentPage == leftPage(pageIndex, twoPages)
+        var pictureWords by remember(document.id, pageNumber) { mutableStateOf(emptyList<com.veritas.reader.PictureWords>()) }
+        LaunchedEffect(document.id, pageNumber, document.rawText.length, pageMedia, pageInView) {
+            if (pageMedia.pictures.isEmpty() || document.id == null) return@LaunchedEffect
+            val known = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { com.veritas.reader.PictureWordsStore(context).page(document.id, pageNumber) }
+            if (known != null) pictureWords = known
+            else if (pageInView) {
+                kotlinx.coroutines.delay(500) // Only a page the reader stays on.
+                try {
+                    pictureWords = com.veritas.reader.PictureWordsScanner.page(context, docRepository, document.id, pageNumber)
+                } catch (cancelled: kotlinx.coroutines.CancellationException) {
+                    throw cancelled
+                } catch (error: Exception) {
+                    android.util.Log.w("ReaderPictures", "Could not read the words in the pictures of a page.", error)
+                }
+            }
+        }
+        val pictureSentences = remember(readerModel, pictureWords) {
+            com.veritas.reader.PicturePlaces.sentences(readerModel, pageNumber, pictureWords.map { it.picture }, pictureWords.map { it.following })
         }
 
         val paperTone = PaperToneMode.fromString(readerSettings.paperToneMode)
@@ -273,7 +301,7 @@ internal fun ReaderPageItemView(
             InlineIllustrationPlanner.anchors(part, inlineFollowingTexts)
         }
         val placedImageIndexes = imageAnchors.map { it.imageIndex }.toSet()
-        val unplacedBitmaps = pageBitmaps.filterIndexed { index, _ -> index !in placedImageIndexes }.filterNotNull()
+        val unplacedPictures = pageMedia.pictures.indices.filter { it !in placedImageIndexes && pageMedia.pictures[it].bitmap != null }
 
         val layoutDirection = LocalLayoutDirection.current
         val horizontalCutoutValues = WindowInsets.displayCutout.only(WindowInsetsSides.Horizontal).asPaddingValues()
@@ -402,7 +430,7 @@ internal fun ReaderPageItemView(
                                     ),
                                     style = MaterialTheme.typography.labelSmall,
                                     fontWeight = FontWeight.SemiBold,
-                                    color = VernMaterial.ink(if (paperTone.isWarmPaper) Color(0xFF6D4C41) else paperAccent))
+                                    color = VernMaterial.ink(if (paperTone.isWarmPaper && !darkPaper) Color(0xFF6D4C41) else paperAccent, canvasBg))
                             }
                         }
 
@@ -429,14 +457,8 @@ internal fun ReaderPageItemView(
                                 .then(if (continuous) Modifier else Modifier.verticalScroll(pageScrollState, overscrollEffect = pageEdgeStretch))
                                 .padding(bottom = floatingPlayerClearance)
                         ) pageContent@{
-                            if (!pageMediaReady) {
-                                Text(
-                                    com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.ui_preparing_page_illustrations),
-                                    color = canvasTextColor,
-                                    modifier = Modifier.padding(vertical = 24.dp)
-                                )
-                                return@pageContent
-                            }
+                            // At most a third of a second, so a message here would only flash.
+                            if (!pageMediaReady) return@pageContent
                             if (pageItem.text.isBlank()) {
                                 Text(
                                     text = if (document.partial) {
@@ -506,7 +528,47 @@ internal fun ReaderPageItemView(
                             val segments = remember(part, imageAnchors) { parsePageContentSegments(part, imageAnchors) }
                             val segmentTopPx = remember { mutableStateMapOf<Int, Float>() }
                             val segmentTextViews = remember { mutableMapOf<Int, TextView>() }
+                            // Where each table row begins and ends inside its table. Not state: only read once a row is needed.
+                            val tableRowPlaces = remember(segments) { HashMap<Pair<Int, Int>, Pair<Float, Float>>() }
+                            val dockCoverPx = with(LocalDensity.current) { floatingPlayerClearance.roundToPx() }
                             var activeTextView by remember { mutableStateOf<TextView?>(null) }
+                            val selectionScope = androidx.compose.runtime.rememberCoroutineScope()
+                            val latestReadingArea by rememberUpdatedState(readingArea)
+                            fun showLine(view: TextView, offset: Int) {
+                                val layout = view.layout ?: return
+                                val top = IntArray(2).also(view::getLocationInWindow)[1] + view.totalPaddingTop
+                                val step = top + layout.getLineTop(layout.getLineForOffset(offset.coerceIn(0, view.text.length))) - latestReadingArea().first - 60f
+                                if (continuous) onScrollPages(step) else selectionScope.launch { pageScrollState.animateScrollBy(step) }
+                            }
+                            /** The note for the raised number at [offset] of [subPart], shown; false when it is no note's number. */
+                            fun openNote(subPart: ReaderPart, offset: Int): Boolean {
+                                val own = subPart.sentenceRanges.firstOrNull { offset in it.start until it.endExclusive } ?: return false
+                                val onPage = part.sentenceRanges.firstOrNull { it.sentenceIndex == own.sentenceIndex } ?: return false
+                                val start = com.veritas.reader.ReaderLineKinds.noteFor(part.text,
+                                    onPage.start + own.sentenceCharOffset - onPage.sentenceCharOffset + offset - own.start) ?: return false
+                                val sentence = part.sentenceRanges.firstOrNull { start in it.start until it.endExclusive }
+                                onNoteTap(com.veritas.reader.ReaderLineKinds.noteText(part.text, start)) {
+                                    segments.filterIsInstance<PageContentSegment.Prose>().forEach { prose ->
+                                        val place = prose.subPart.sentenceRanges.firstOrNull { it.sentenceIndex == sentence?.sentenceIndex } ?: return@forEach
+                                        segmentTextViews[prose.segmentIndex]?.let { showLine(it, place.start) }
+                                    }
+                                }
+                                return true
+                            }
+                            fun followSelection(view: TextView, offset: Int) {
+                                val layout = view.layout ?: return
+                                val line = layout.getLineForOffset(offset.coerceIn(0, view.text.length))
+                                val top = IntArray(2).also(view::getLocationInWindow)[1] + view.totalPaddingTop
+                                val (areaTop, areaBottom) = latestReadingArea()
+                                val lineTop = top + layout.getLineTop(line).toFloat()
+                                val lineBottom = top + layout.getLineBottom(line).toFloat()
+                                val atEnd = offset >= view.text.trimEnd().length
+                                val step = if (continuous && (atEnd || offset == 0)) SelectionEdge.scrollPast(lineTop, lineBottom, areaTop, areaBottom, atEnd)
+                                    else SelectionEdge.scrollBy(lineTop, lineBottom, areaTop, areaBottom)
+                                if (step == 0f) return
+                                if (continuous) onScrollPages(step)
+                                else selectionScope.launch { pageScrollState.followSelection(step) }
+                            }
                             fun reportSentenceOffsets() {
                                 if (!continuous) return
                                 val offsets = mutableMapOf<Int, Int>()
@@ -521,7 +583,9 @@ internal fun ReaderPageItemView(
                                                 offsets[range.sentenceIndex] = (top + layout.getLineTop(line)).toInt()
                                             }
                                         }
-                                        is PageContentSegment.Table -> offsets[segment.sentenceStartIndex] = top.toInt()
+                                        is PageContentSegment.Table -> segment.rowSentences.forEachIndexed { row, sentences ->
+                                            tableRowPlaces[segment.segmentIndex to row]?.let { place -> offsets[sentences.first] = (top + place.first).toInt() }
+                                        }
                                         is PageContentSegment.Image -> Unit
                                     }
                                 }
@@ -536,22 +600,25 @@ internal fun ReaderPageItemView(
                                 }
                             }
                             val activeSegmentTop = activeSegment?.let { segmentTopPx[it.segmentIndex] }
-                            // A table has one vertical anchor even when its active row changes.
-                            val scrollAnchor = (activeSegment as? PageContentSegment.Table)?.sentenceStartIndex
-                                ?: activeSentenceOnThisPage
-                            LaunchedEffect(scrollAnchor, activeSegment, readerSettings.fontSizeSp, activeSegmentTop) {
-                                if (selectedTextSelection != null || segmentTextViews.values.any { it.hasSelection() }) return@LaunchedEffect
+                            LaunchedEffect(activeSentenceOnThisPage, activeSegment, readerSettings.fontSizeSp, activeSegmentTop) {
+                                if (holdPage || segmentTextViews.values.any { it.hasSelection() }) return@LaunchedEffect
                                 if (activeSegmentTop != null && (continuous || !pageScrollState.isScrollInProgress)) {
                                     if (activeSegment is PageContentSegment.Table) {
-                                        val tableTop = activeSegmentTop
+                                        val row = activeSegment.rowSentences.indexOfFirst { activeSentenceOnThisPage in it }
+                                        if (row < 0) return@LaunchedEffect
+                                        var attempts = 0
+                                        while (tableRowPlaces[activeSegment.segmentIndex to row] == null && attempts < 10) {
+                                            kotlinx.coroutines.delay(30)
+                                            attempts++
+                                        }
+                                        val (rowTop, rowBottom) = tableRowPlaces[activeSegment.segmentIndex to row] ?: return@LaunchedEffect
+                                        val top = activeSegmentTop + rowTop
                                         val currentScroll = pageScrollState.value
                                         val viewportHeight = pageScrollState.viewportSize
-                                        val isVisible = viewportHeight > 0 && tableTop >= currentScroll && tableTop <= (currentScroll + viewportHeight - 80)
-
-                                        if (continuous) onActiveOffset((tableTop + 40).toInt().coerceAtLeast(0))
-                                        else if (!isVisible) {
-                                            pageScrollState.animateScrollTo((tableTop - 60).toInt().coerceAtLeast(0))
-                                        }
+                                        val isVisible = viewportHeight > 0 && top >= currentScroll &&
+                                            activeSegmentTop + rowBottom <= currentScroll + viewportHeight - dockCoverPx
+                                        if (continuous) onActiveOffset(top.toInt().coerceAtLeast(0))
+                                        else if (!isVisible) pageScrollState.animateScrollTo((top - 60).toInt().coerceAtLeast(0))
                                     } else if (activeSegment is PageContentSegment.Prose) {
                                         val tv = segmentTextViews[activeSegment.segmentIndex] ?: return@LaunchedEffect
                                         var attempts = 0
@@ -588,10 +655,30 @@ internal fun ReaderPageItemView(
                                     shownSegments++
                                 }
                             }
+                            val cellMarks = remember(bookmarkedSentences, annotations, searchMatches, searchCursor, state.searchQuery, selectedSentences) {
+                                ReaderCellMarks(bookmarkedSentences, annotations.filter { it.type == AnnotationType.NOTE }.map { it.chunkIndex }.toSet(),
+                                    searchMatches.toSet(), searchMatches.getOrNull(searchCursor), state.searchQuery.trim(), selectedSentences)
+                            }
+                            val pagePicture: @Composable (Int, String?, (() -> Unit)?) -> Unit = { index, caption, onTap ->
+                                ReaderPicture(pageMedia.pictures.getOrNull(index), index + 1, pageMedia.pictures.size, caption, canvasBg.luminance() < .5f,
+                                    loadFull = { DocumentPageImageLoader.loadFullPicture(context, docRepository, document.id.orEmpty(), pageNumber, index) },
+                                    onOpenOriginal = onOpenOriginal, onTap = onTap, ink = com.veritas.reader.readableDocumentInk(MaterialTheme.colorScheme.onSurfaceVariant, canvasBg), accent = paperAccent)
+                                pictureWords.firstOrNull { it.picture == index }?.let { words ->
+                                    val sentence = pictureSentences[index]
+                                    val heard = com.veritas.reader.PlaybackStateStore.pictureReading
+                                    PictureWordsStrip(words, canvasTextColor, paperAccent, canUndo = addedPicture == pageNumber to index,
+                                        wanted = sentence != null && (foundInPicture == sentence || heard?.sentence == sentence && heard.documentId == document.id),
+                                        onCopy = onCopySelection,
+                                        onTranslate = { onTranslateSelection(ReaderTextSelection(pageIndex, 0, it.length, it, listOfNotNull(sentence))) },
+                                        onListen = onReadSelection, onAdd = { onAddPictureText(pageNumber, index) }, onUndo = onUndoPictureText)
+                                }
+                            }
                             segments.take(shownSegments).forEach { segment ->
                                 androidx.compose.runtime.key(segment.segmentIndex, segment::class) {
                                     when (segment) {
-                                        is PageContentSegment.Image -> ReaderInlineIllustration(pageBitmaps.getOrNull(segment.imageIndex), segment.imageIndex)
+                                        is PageContentSegment.Image -> pagePicture(segment.imageIndex,
+                                            (segments.getOrNull(segment.segmentIndex + 1) as? PageContentSegment.Prose)?.subPart?.text,
+                                            onSentenceTap?.let { tap -> { sentenceBeside(segments, segment.segmentIndex)?.let(tap) } })
                                         is PageContentSegment.Prose -> {
                                             ReaderProseBlock(
                                                 subPart = segment.subPart,
@@ -610,11 +697,10 @@ internal fun ReaderPageItemView(
                                                 state = state,
                                                 readerSettings = readerSettings,
                                                 paperTone = paperTone,
-                                                pageBitmaps = pageBitmaps,
                                                 textColor = textColor,
                                                 boldTypeface = boldTypeface,
                                                 currentPageNumber = currentPageNumber,
-                                                isVisiblePage = if (continuous) currentPageNumber == pageNumber else pagerState.currentPage == leftPage(pageIndex, twoPages),
+                                                isVisiblePage = pageInView,
                                                 pageNumber = pageNumber,
                                                 document = document,
                                                 bookmarkedSentenceIndexes = bookmarkedSentenceIndexes,
@@ -636,6 +722,13 @@ internal fun ReaderPageItemView(
                                                 onEditExtractedSelection = onEditExtractedSelection,
                                                 onAskAiSelection = onAskAiSelection,
                                                 onReadSelection = onReadSelection,
+                                                selectedSentences = selectedSentences,
+                                                onSentenceTap = onSentenceTap,
+                                                onSelectToHere = onSelectToHere,
+                                                onSelectFurther = onSelectFurther,
+                                                onSelectionMoved = ::followSelection,
+                                                onLinkTap = onLinkTap,
+                                                onRaisedTap = { offset -> openNote(segment.subPart, offset) },
                                                 onGloballyPositionedTop = { top ->
                                                     segmentTopPx[segment.segmentIndex] = top
                                                     reportSentenceOffsets()
@@ -649,14 +742,24 @@ internal fun ReaderPageItemView(
                                         is PageContentSegment.Table -> {
                                             ReaderComposeTableCard(
                                                 table = segment,
+                                                layout = remember(segment, pageNumber, document.tableLayouts) { document.tableLayouts.find(pageNumber, segment.rows, segment.tableStarts) },
                                                 activeSentenceIndex = activeSentenceOnThisPage,
+                                                marks = cellMarks,
+                                                readerSettings = readerSettings,
                                                 paperTone = paperTone,
-                                                canvasTextColor = canvasTextColor,
-                                                onSentenceClick = onSentenceClick,
+                                                onSentenceClick = onSentenceTap ?: onSentenceClick,
                                                 onSentenceDoubleTap = onSentenceDoubleTap,
+                                                onCopy = onCopySelection,
+                                                onTranslate = { text, sentences ->
+                                                    onTranslateSelection(ReaderTextSelection(pageIndex, 0, text.length, text, sentences.toList()))
+                                                },
+                                                onHighlight = { onOpenColorPalette(it.toList()) },
+                                                onNote = { onEditNotes(it.toList()) },
+                                                onRowPlaced = { row, top, bottom -> tableRowPlaces[segment.segmentIndex to row] = top to bottom },
                                                 onSkipTable = {
                                                     onSentenceClick(segment.sentenceEndIndexExclusive.coerceAtMost((document.chunks.size - 1).coerceAtLeast(0)))
                                                 },
+                                                onSeeOriginal = onOpenOriginalTable?.let { open -> { open(segment.sentenceStartIndex) } },
                                                 modifier = Modifier
                                                     .fillMaxWidth()
                                                     .onGloballyPositioned {
@@ -669,34 +772,7 @@ internal fun ReaderPageItemView(
                                 }
                             }
 
-                            if (unplacedBitmaps.isNotEmpty()) {
-                                unplacedBitmaps.forEachIndexed { imgIdx, bmp ->
-                                    var expanded by remember { mutableStateOf(false) }
-                                    if (expanded) {
-                                        ReaderImageViewerDialog(bitmap = bmp, onDismiss = { expanded = false })
-                                    }
-                                    Spacer(modifier = Modifier.height(14.dp))
-                                    Box(
-                                        modifier = Modifier
-                                            .fillMaxWidth()
-                                            .clip(RoundedCornerShape(12.dp))
-                                            .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.35f))
-                                            .clickable { expanded = true }
-                                            .padding(vertical = 4.dp),
-                                        contentAlignment = Alignment.Center
-                                    ) {
-                                        androidx.compose.foundation.Image(
-                                            bitmap = bmp.asImageBitmap(),
-                                            contentDescription = "Illustration ${imgIdx + 1}",
-                                            modifier = Modifier
-                                                .fillMaxWidth()
-                                                .heightIn(max = 320.dp),
-                                            contentScale = androidx.compose.ui.layout.ContentScale.Fit
-                                        )
-                                    }
-                                    Spacer(modifier = Modifier.height(14.dp))
-                                }
-                            }
+                            unplacedPictures.forEach { pagePicture(it, null, null) }
 
                             if (!note?.note.isNullOrBlank()) {
                                 Spacer(modifier = Modifier.height(10.dp))
@@ -744,115 +820,6 @@ internal fun ReaderPageItemView(
     }
 }
 
-@Composable
-internal fun ReaderImageViewerDialog(
-    bitmap: android.graphics.Bitmap,
-    onDismiss: () -> Unit
-) {
-    var scale by remember { mutableFloatStateOf(1f) }
-    var offsetX by remember { mutableFloatStateOf(0f) }
-    var offsetY by remember { mutableFloatStateOf(0f) }
-
-    Dialog(
-        onDismissRequest = onDismiss,
-        properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)
-    ) {
-        VernDialogBars(Color.Black)
-        Box(
-            modifier = Modifier
-                .fillMaxSize()
-                .background(Color.Black.copy(alpha = 0.95f))
-        ) {
-            androidx.compose.foundation.Image(
-                bitmap = bitmap.asImageBitmap(),
-                contentDescription = com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.l10n_full_view_image),
-                contentScale = androidx.compose.ui.layout.ContentScale.Fit,
-                modifier = Modifier
-                    .fillMaxSize()
-                    .pointerInput(Unit) {
-                        detectTransformGestures { _, pan, zoom, _ ->
-                            scale = (scale * zoom).coerceIn(0.8f, 5f)
-                            if (scale > 1f) {
-                                offsetX += pan.x
-                                offsetY += pan.y
-                            } else {
-                                offsetX = 0f
-                                offsetY = 0f
-                            }
-                        }
-                    }
-                    .graphicsLayer(
-                        scaleX = scale,
-                        scaleY = scale,
-                        translationX = offsetX,
-                        translationY = offsetY
-                    )
-            )
-
-            // Top control bar with close button
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .statusBarsPadding()
-                    .padding(horizontal = 16.dp, vertical = 12.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.End
-            ) {
-                IconButton(
-                    onClick = onDismiss,
-                    modifier = Modifier
-                        .background(Color.Black.copy(alpha = 0.6f), CircleShape)
-                        .size(40.dp)
-                ) {
-                    Icon(
-                        Icons.Filled.Close,
-                        contentDescription = com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.ui_close),
-                        tint = Color.White
-                    )
-                }
-            }
-        }
-    }
-}
-
-@Composable
-internal fun ReaderInlineIllustration(bitmap: android.graphics.Bitmap?, imageIndex: Int) {
-    var expanded by remember { mutableStateOf(false) }
-    if (expanded && bitmap != null) {
-        ReaderImageViewerDialog(bitmap = bitmap, onDismiss = { expanded = false })
-    }
-    // The frame exists before decoding and keeps the same height afterwards.
-    Box(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(vertical = 10.dp)
-            .height(280.dp)
-            .clip(RoundedCornerShape(12.dp))
-            .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.35f))
-            .then(if (bitmap != null) Modifier.clickable { expanded = true } else Modifier),
-        contentAlignment = Alignment.Center
-    ) {
-        if (bitmap != null) {
-            androidx.compose.foundation.Image(
-                bitmap = bitmap.asImageBitmap(),
-                contentDescription = "Illustration ${imageIndex + 1}",
-                modifier = Modifier
-                    .fillMaxSize()
-                    .padding(6.dp),
-                contentScale = androidx.compose.ui.layout.ContentScale.Fit
-            )
-        } else {
-            Text(
-                com.veritas.reader.ui.screens.menuString(
-                    com.veritas.reader.R.string.l10n_dynamic_151,
-                    com.veritas.reader.ui.screens.localizedUiValue(imageIndex + 1)
-                ),
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
-        }
-    }
-}
-
 internal sealed class PageContentSegment {
     abstract val segmentIndex: Int
     data class Image(val imageIndex: Int, override val segmentIndex: Int) : PageContentSegment()
@@ -866,7 +833,12 @@ internal sealed class PageContentSegment {
         val sentenceStartIndex: Int,
         val sentenceEndIndexExclusive: Int,
         override val segmentIndex: Int,
-        val rowSentenceIndices: List<Int> = emptyList()
+        /** The sentences of each row: a cell can hold more than one. */
+        val rowSentences: List<IntRange> = emptyList(),
+        /** The column where a sentence begins, for one that does not begin its row. */
+        val firstColumn: Map<Int, Int> = emptyMap(),
+        /** The first row of each table of the text: those with nothing between them are shown as one. */
+        val tableStarts: List<Int> = emptyList()
     ) : PageContentSegment()
 }
 
@@ -898,7 +870,7 @@ internal fun parsePageContentSegments(
  * single selectable TextView it measured for over ten seconds on a mid-range phone and froze
  * the app. Pieces this size break at paragraph ends and are added a frame at a time.
  */
-internal const val READER_PROSE_SEGMENT_CHARS = 4_000
+internal const val READER_PROSE_SEGMENT_CHARS = 8_000
 
 private fun withBoundedProse(segments: List<PageContentSegment>): List<PageContentSegment> =
     segments.flatMap { segment ->
@@ -1005,26 +977,29 @@ private fun parseTableContentSegments(part: ReaderPart): List<PageContentSegment
 
         val groupLines = lines.subList(range.startLineIdx, range.endLineIdxExclusive)
         val parsedRows = mutableListOf<List<String>>()
-        val rowSentenceIndices = mutableListOf<Int>()
+        val rowSentences = mutableListOf<IntRange>()
+        val firstColumn = mutableMapOf<Int, Int>()
+        val tableStarts = mutableListOf<Int>()
 
         groupLines.forEach { lineInfo ->
             val rowStr = lineInfo.text.trim()
+            if (isTableSeparator(rowStr) && parsedRows.isNotEmpty()) tableStarts.add(parsedRows.lastIndex)
             if (isTableSeparator(rowStr) || rowStr.isEmpty()) return@forEach
 
-            val matchingSentence = part.sentenceRanges.maxByOrNull { sr ->
-                maxOf(0, minOf(sr.endExclusive, lineInfo.end) - maxOf(sr.start, lineInfo.start))
-            }?.takeIf { sr ->
-                maxOf(0, minOf(sr.endExclusive, lineInfo.end) - maxOf(sr.start, lineInfo.start)) > 0
-            }?.sentenceIndex
-
             if (isTableLine(rowStr)) {
-                val cells = rowStr.trim('|')
-                    .split('|')
-                    .map { it.trim() }
+                val cells = com.veritas.reader.ReaderTableRules.cells(rowStr)
                 if (cells.any { it.isNotBlank() }) {
                     parsedRows.add(cells)
-                    val fallback = (rowSentenceIndices.lastOrNull()?.plus(1)) ?: part.sentenceStartIndex
-                    rowSentenceIndices.add(matchingSentence ?: fallback)
+                    fun inRow(range: ReaderPartSentenceRange) =
+                        maxOf(0, minOf(range.endExclusive, lineInfo.end) - maxOf(range.start, lineInfo.start))
+                    val own = part.sentenceRanges.filter { inRow(it) * 2 >= it.endExclusive - it.start && inRow(it) > 0 }
+                        .ifEmpty { listOfNotNull(part.sentenceRanges.maxByOrNull(::inRow)?.takeIf { inRow(it) > 0 }) }
+                    val next = rowSentences.lastOrNull()?.last?.plus(1) ?: part.sentenceStartIndex
+                    rowSentences.add(if (own.isEmpty()) next..next else own.first().sentenceIndex..own.last().sentenceIndex)
+                    own.drop(1).forEach { sentence ->
+                        val before = text.substring(lineInfo.start, sentence.start.coerceAtLeast(lineInfo.start)).trimStart().removePrefix("|")
+                        firstColumn[sentence.sentenceIndex] = before.count { it == '|' }
+                    }
                 }
             }
         }
@@ -1033,10 +1008,10 @@ private fun parseTableContentSegments(part: ReaderPart): List<PageContentSegment
             val tableSentenceRanges = part.sentenceRanges.filter {
                 it.endExclusive > range.startOffset && it.start < range.endOffset
             }
-            val startSentence = rowSentenceIndices.minOrNull()
+            val startSentence = rowSentences.minOfOrNull { it.first }
                 ?: tableSentenceRanges.minOfOrNull { it.sentenceIndex }
                 ?: part.sentenceStartIndex
-            val endSentence = (rowSentenceIndices.maxOrNull()?.plus(1))
+            val endSentence = (rowSentences.maxOfOrNull { it.last }?.plus(1))
                 ?: (tableSentenceRanges.maxOfOrNull { it.sentenceIndex }?.plus(1))
                 ?: (startSentence + parsedRows.size)
 
@@ -1046,7 +1021,9 @@ private fun parseTableContentSegments(part: ReaderPart): List<PageContentSegment
                     sentenceStartIndex = startSentence,
                     sentenceEndIndexExclusive = endSentence,
                     segmentIndex = segIndex++,
-                    rowSentenceIndices = rowSentenceIndices
+                    rowSentences = rowSentences,
+                    firstColumn = firstColumn,
+                    tableStarts = tableStarts
                 )
             )
         }
@@ -1062,6 +1039,17 @@ private fun parseTableContentSegments(part: ReaderPart): List<PageContentSegment
     }
 
     return segments.ifEmpty { listOf(PageContentSegment.Prose(part, 0)) }
+}
+
+/** The sentence a picture belongs to: the one just before it, or the first after it on a page that starts with it. */
+internal fun sentenceBeside(segments: List<PageContentSegment>, segmentIndex: Int): Int? {
+    fun PageContentSegment.sentences(): IntRange? = when (this) {
+        is PageContentSegment.Prose -> subPart.sentenceStartIndex until subPart.sentenceEndIndexExclusive
+        is PageContentSegment.Table -> sentenceStartIndex until sentenceEndIndexExclusive
+        is PageContentSegment.Image -> null
+    }
+    return segments.take(segmentIndex).asReversed().firstNotNullOfOrNull { it.sentences() }?.last
+        ?: segments.drop(segmentIndex + 1).firstNotNullOfOrNull { it.sentences() }?.first
 }
 
 /** Pieces shown on the first frame: about two screens of text. */
@@ -1138,273 +1126,6 @@ private fun createSubPart(part: ReaderPart, startOffset: Int, endOffset: Int, se
 }
 
 @Composable
-internal fun ReaderComposeTableCard(
-    table: PageContentSegment.Table,
-    activeSentenceIndex: Int,
-    paperTone: PaperToneMode,
-    canvasTextColor: Color,
-    onSentenceClick: (Int) -> Unit,
-    onSentenceDoubleTap: (Int) -> Unit,
-    onSkipTable: () -> Unit,
-    modifier: Modifier = Modifier
-) {
-    val maxCols = (table.rows.maxOfOrNull { it.size } ?: 1).coerceAtLeast(1)
-    val paperAccent = com.veritas.reader.readableDocumentInk(MaterialTheme.colorScheme.primary, getCanvasColors(paperTone).first)
-    val isWide = maxCols >= 3 || table.rows.any { row -> row.any { it.length > 25 } }
-    var isCardView by rememberSaveable(table.segmentIndex) { mutableStateOf(false) }
-    val cardBg = when (paperTone) {
-        PaperToneMode.WARM_SEPIA -> Color(0xFFEFE4CC)
-        PaperToneMode.AGED_PAPER -> Color(0xFFE0CEA6)
-        PaperToneMode.DARK -> Color(0xFF22252A)
-        PaperToneMode.NATURAL_WHITE -> Color(0xFFF8F9FA)
-        else -> MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.45f)
-    }
-    val borderColor = when (paperTone) {
-        PaperToneMode.WARM_SEPIA, PaperToneMode.AGED_PAPER -> Color(0xFF8D6E63).copy(alpha = 0.25f)
-        PaperToneMode.DARK -> Color(0xFF44474E).copy(alpha = 0.35f)
-        PaperToneMode.NATURAL_WHITE -> Color(0xFFE2E4E8)
-        else -> MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.25f)
-    }
-    val headerBg = when (paperTone) {
-        PaperToneMode.NATURAL_WHITE -> MaterialTheme.colorScheme.primary.copy(alpha = 0.08f)
-        PaperToneMode.WARM_SEPIA, PaperToneMode.AGED_PAPER -> Color(0xFF8D6E63).copy(alpha = 0.12f)
-        else -> MaterialTheme.colorScheme.primary.copy(alpha = 0.08f)
-    }
-    val rowTextColor = when (paperTone) {
-        PaperToneMode.NATURAL_WHITE -> Color(0xFF1C1B1F)
-        else -> canvasTextColor
-    }
-    val activeRowBg = MaterialTheme.colorScheme.primary.copy(alpha = 0.18f)
-
-    Surface(
-        modifier = modifier.padding(vertical = 6.dp),
-        shape = RoundedCornerShape(12.dp),
-        color = cardBg) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(bottom = 6.dp)
-        ) {
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 12.dp, vertical = 6.dp),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Text(
-                    text = com.veritas.reader.ui.screens.menuString(
-                        com.veritas.reader.R.string.l10n_dynamic_152,
-                        com.veritas.reader.ui.screens.localizedUiValue(table.rows.size)
-                    ),
-                    style = MaterialTheme.typography.labelSmall,
-                    fontWeight = FontWeight.SemiBold,
-                    color = paperAccent
-                )
-
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(6.dp)
-                ) {
-                    // View mode toggle pill: Grid / Cards
-                    Surface(
-                        shape = RoundedCornerShape(12.dp),
-                        color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f)) {
-                        Row(
-                            modifier = Modifier.padding(2.dp),
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Surface(
-                                shape = RoundedCornerShape(10.dp),
-                                color = if (!isCardView) MaterialTheme.colorScheme.primary.copy(alpha = 0.22f) else Color.Transparent,
-                                modifier = Modifier.clickable { isCardView = false }
-                            ) {
-                                Text(
-                                    text = com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.ui_table_view_grid),
-                                    style = MaterialTheme.typography.labelSmall,
-                                    fontWeight = if (!isCardView) FontWeight.Bold else FontWeight.Normal,
-                                    color = if (!isCardView) paperAccent else rowTextColor.copy(alpha = 0.6f),
-                                    modifier = Modifier.padding(horizontal = 7.dp, vertical = 2.dp)
-                                )
-                            }
-                            Surface(
-                                shape = RoundedCornerShape(10.dp),
-                                color = if (isCardView) MaterialTheme.colorScheme.primary.copy(alpha = 0.22f) else Color.Transparent,
-                                modifier = Modifier.clickable { isCardView = true }
-                            ) {
-                                Text(
-                                    text = com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.ui_table_view_cards),
-                                    style = MaterialTheme.typography.labelSmall,
-                                    fontWeight = if (isCardView) FontWeight.Bold else FontWeight.Normal,
-                                    color = if (isCardView) paperAccent else rowTextColor.copy(alpha = 0.6f),
-                                    modifier = Modifier.padding(horizontal = 7.dp, vertical = 2.dp)
-                                )
-                            }
-                        }
-                    }
-
-                    // Skip table button
-                    Surface(
-                        shape = RoundedCornerShape(12.dp),
-                        color = MaterialTheme.colorScheme.primary.copy(alpha = 0.12f),
-                        modifier = Modifier.clickable { onSkipTable() }
-                    ) {
-                        Text(
-                            text = com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.ui_skip_table),
-                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp),
-                            style = MaterialTheme.typography.labelSmall,
-                            fontWeight = FontWeight.Medium,
-                            color = paperAccent
-                        )
-                    }
-                }
-            }
-
-            HorizontalDivider(
-                color = borderColor.copy(alpha = 0.5f),
-                modifier = Modifier.padding(bottom = 4.dp)
-            )
-
-            if (!isCardView) {
-                val contentModifier = if (isWide) {
-                    Modifier.horizontalScroll(rememberScrollState())
-                } else {
-                    Modifier.fillMaxWidth()
-                }
-
-                Column(modifier = contentModifier) {
-                    table.rows.forEachIndexed { rowIndex, row ->
-                        val isHeaderRow = (rowIndex == 0)
-                        val rowSentenceIndex = table.rowSentenceIndices.getOrNull(rowIndex)
-                            ?: (table.sentenceStartIndex + rowIndex)
-                                .coerceAtMost((table.sentenceEndIndexExclusive - 1).coerceAtLeast(table.sentenceStartIndex))
-                        val isRowActive = (activeSentenceIndex == rowSentenceIndex)
-                        val activeColIndex = if (isRowActive) PlaybackStateStore.activeTableColumnIndex else -1
-
-                        val rowBg = when {
-                            isRowActive -> activeRowBg
-                            isHeaderRow -> headerBg
-                            else -> Color.Transparent
-                        }
-
-                        Row(
-                            modifier = Modifier
-                                .then(if (isWide) Modifier.widthIn(min = (maxCols * 115).dp) else Modifier.fillMaxWidth())
-                                .background(rowBg)
-                                .clickable { onSentenceClick(rowSentenceIndex) }
-                                .padding(horizontal = 8.dp, vertical = 6.dp),
-                            horizontalArrangement = Arrangement.spacedBy(8.dp),
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            for (colIdx in 0 until maxCols) {
-                                val cellText = row.getOrNull(colIdx).orEmpty()
-                                val isCellSpotlighted = isRowActive && (activeColIndex == colIdx || (activeColIndex == -1 && colIdx == 0))
-                                val cellModifier = if (isWide) {
-                                    Modifier.widthIn(min = 105.dp, max = 240.dp)
-                                } else {
-                                    Modifier.weight(1f)
-                                }
-
-                                Box(
-                                    modifier = cellModifier
-                                        .background(
-                                            if (isCellSpotlighted) MaterialTheme.colorScheme.primary.copy(alpha = 0.22f) else Color.Transparent,
-                                            RoundedCornerShape(4.dp)
-                                        )
-                                        .padding(horizontal = 4.dp, vertical = 2.dp)
-                                ) {
-                                    Text(
-                                        text = cellText,
-                                        style = if (isHeaderRow) MaterialTheme.typography.labelMedium else MaterialTheme.typography.bodySmall,
-                                        fontWeight = if (isHeaderRow || isRowActive) FontWeight.Bold else FontWeight.Normal,
-                                        color = if (isCellSpotlighted || isHeaderRow) paperAccent else rowTextColor
-                                    )
-                                }
-                            }
-                        }
-
-                        if (rowIndex < table.rows.lastIndex) {
-                            HorizontalDivider(
-                                color = borderColor.copy(alpha = 0.3f),
-                                modifier = Modifier.padding(horizontal = 4.dp)
-                            )
-                        }
-                    }
-                }
-            } else {
-                // Card View Mode: Each data row rendered as a structured, readable card
-                val headers = table.rows.firstOrNull().orEmpty()
-                val dataRows = table.rows.drop(1)
-                Column(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 10.dp, vertical = 6.dp),
-                    verticalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    dataRows.forEachIndexed { dataIdx, row ->
-                        val rowIndex = dataIdx + 1
-                        val rowSentenceIndex = table.rowSentenceIndices.getOrNull(rowIndex)
-                            ?: (table.sentenceStartIndex + rowIndex)
-                                .coerceAtMost((table.sentenceEndIndexExclusive - 1).coerceAtLeast(table.sentenceStartIndex))
-                        val isRowActive = (activeSentenceIndex == rowSentenceIndex)
-                        val activeColIndex = if (isRowActive) PlaybackStateStore.activeTableColumnIndex else -1
-
-                        Surface(
-                            shape = RoundedCornerShape(10.dp),
-                            color = if (isRowActive) activeRowBg else cardBg,
-                            border = androidx.compose.foundation.BorderStroke(
-                                1.dp,
-                                if (isRowActive) paperAccent.copy(alpha = 0.6f) else borderColor.copy(alpha = 0.5f)
-                            ),
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .clickable { onSentenceClick(rowSentenceIndex) }
-                        ) {
-                            Column(
-                                modifier = Modifier.padding(10.dp),
-                                verticalArrangement = Arrangement.spacedBy(6.dp)
-                            ) {
-                                for (colIdx in 0 until maxCols) {
-                                    val cellText = row.getOrNull(colIdx).orEmpty()
-                                    if (cellText.isBlank()) continue
-                                    val colHeader = headers.getOrNull(colIdx).orEmpty()
-                                    val isCellSpotlighted = isRowActive && (activeColIndex == colIdx || (activeColIndex == -1 && colIdx == 0))
-
-                                    Column(
-                                        modifier = Modifier
-                                            .fillMaxWidth()
-                                            .background(
-                                                if (isCellSpotlighted) MaterialTheme.colorScheme.primary.copy(alpha = 0.18f) else Color.Transparent,
-                                                RoundedCornerShape(6.dp)
-                                            )
-                                            .padding(horizontal = 4.dp, vertical = 2.dp)
-                                    ) {
-                                        if (colHeader.isNotBlank()) {
-                                            Text(
-                                                text = colHeader,
-                                                style = MaterialTheme.typography.labelSmall,
-                                                fontWeight = FontWeight.Bold,
-                                                color = paperAccent
-                                            )
-                                        }
-                                        Text(
-                                            text = cellText,
-                                            style = MaterialTheme.typography.bodySmall,
-                                            color = rowTextColor,
-                                            fontWeight = if (isCellSpotlighted) FontWeight.SemiBold else FontWeight.Normal
-                                        )
-                                    }
-                                }
-                            }
-                        }
-                    }
-                }
-            }
-        }
-    }
-}
-
-@Composable
 private fun ReaderProseBlock(
     subPart: ReaderPart,
     segmentIndex: Int,
@@ -1422,7 +1143,6 @@ private fun ReaderProseBlock(
     state: ReaderScreenState,
     readerSettings: ReaderSettings,
     paperTone: PaperToneMode,
-    pageBitmaps: List<android.graphics.Bitmap?>,
     textColor: Int,
     boldTypeface: android.graphics.Typeface?,
     currentPageNumber: Int,
@@ -1448,14 +1168,24 @@ private fun ReaderProseBlock(
     onEditExtractedSelection: (ReaderTextSelection) -> Unit,
     onAskAiSelection: (String) -> Unit,
     onReadSelection: (String) -> Unit,
+    selectedSentences: IntRange?,
+    onSentenceTap: ((Int) -> Unit)?,
+    onSelectToHere: (IntRange) -> Unit,
+    onSelectFurther: (IntRange?) -> Unit,
+    onSelectionMoved: (TextView, Int) -> Unit,
+    onLinkTap: (com.veritas.reader.PageLink) -> Unit,
+    onRaisedTap: (Int) -> Boolean,
     onGloballyPositionedTop: (Float) -> Unit,
     onTextViewActive: (TextView) -> Unit,
     modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
     val haptics = LocalHapticFeedback.current
+    val selectionColor = androidx.compose.foundation.text.selection.LocalTextSelectionColors.current.backgroundColor.toArgb()
 
     val renderedPage = remember(
+        selectedSentences,
+        selectionColor,
         subPart,
         activeSentenceOnThisPage,
         isPlaying,
@@ -1489,11 +1219,12 @@ private fun ReaderProseBlock(
             activeSearchMatchColor = activeSearchMatchColor,
             bionicReading = state.readerSettings.bionicReading,
             context = context,
-            pageBitmaps = emptyList(),
             sectionSpacingDp = readerSettings.sectionSpacingDp,
             searchQuery = state.searchQuery,
             textColor = textColor,
-            boldTypeface = boldTypeface
+            boldTypeface = boldTypeface,
+            selectedSentences = selectedSentences,
+            selectionColor = selectionColor
         )
     }
 
@@ -1506,7 +1237,7 @@ private fun ReaderProseBlock(
                     it.readerBlockTop()?.let(onGloballyPositionedTop)
                 },
             factory = { viewContext ->
-                TextView(viewContext).apply {
+                ReaderSelectableText(viewContext).apply {
                     setTextIsSelectable(true)
                     // Publisher text chooses its direction independently of the app's menus.
                     textDirection = android.view.View.TEXT_DIRECTION_FIRST_STRONG_LTR
@@ -1522,7 +1253,6 @@ private fun ReaderProseBlock(
                     })
                     val delegator = DelegatingActionModeCallback()
                     customSelectionActionModeCallback = delegator
-                    useJustifiedText()
                     if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.Q) {
                         breakStrategy = android.graphics.text.LineBreaker.BREAK_STRATEGY_BALANCED
                         hyphenationFrequency = android.text.Layout.HYPHENATION_FREQUENCY_NONE
@@ -1532,6 +1262,12 @@ private fun ReaderProseBlock(
                     var downX = 0f
                     var downY = 0f
                     var doubleTapHandled = false
+                    var selectedBeforeTouch = false
+                    fun sentenceAt(event: MotionEvent): Int? {
+                        val currentPart = holder.part ?: return null
+                        val offset = getOffsetForPosition(event.x, event.y).coerceIn(0, currentPart.text.length)
+                        return currentPart.sentenceRanges.firstOrNull { offset in it.start until it.endExclusive }?.sentenceIndex
+                    }
 
                     val detector = GestureDetector(
                         viewContext,
@@ -1539,6 +1275,22 @@ private fun ReaderProseBlock(
                             override fun onSingleTapConfirmed(event: MotionEvent): Boolean {
                                 if (this@apply.hasSelection()) {
                                     return false
+                                }
+                                holder.onSentenceTap?.let { tap ->
+                                    sentenceAt(event)?.let(tap)
+                                    return true
+                                }
+                                // Only a tap on the letters themselves counts, not one beside a short line.
+                                val line = layout?.getLineForVertical((event.y - totalPaddingTop).toInt())
+                                val x = event.x - totalPaddingLeft
+                                if (line != null && x >= layout.getLineLeft(line) && x <= layout.getLineRight(line)) {
+                                    val offset = getOffsetForPosition(event.x, event.y)
+                                    com.veritas.reader.ReaderLineKinds.links(text.toString()).firstOrNull { offset in it.range || offset - 1 in it.range }?.let {
+                                        holder.onLinkTap(it)
+                                        return true
+                                    }
+                                    // Raised digits are small: the letter on either side counts too.
+                                    if (listOf(offset, offset - 1, offset + 1).any { it in text.indices && holder.onRaisedTap(it) }) return true
                                 }
                                 if (holder.isCollapsible) {
                                     holder.onToggleBars()
@@ -1548,16 +1300,11 @@ private fun ReaderProseBlock(
                             }
 
                             override fun onDoubleTap(event: MotionEvent): Boolean {
-                                val currentPart = holder.part ?: return false
-                                val offset = this@apply.getOffsetForPosition(
-                                    event.x,
-                                    event.y
-                                ).coerceIn(0, currentPart.text.length)
-                                val hitRange = currentPart.sentenceRanges.firstOrNull { offset in it.start until it.endExclusive }
-                                if (hitRange != null) {
+                                val sentence = sentenceAt(event)
+                                if (sentence != null) {
                                     clearNativeTextSelection(this@apply)
                                     holder.haptics?.performHapticFeedback(HapticFeedbackType.Confirm)
-                                    holder.onSentenceDoubleTap(hitRange.sentenceIndex)
+                                    (holder.onSentenceTap ?: holder.onSentenceDoubleTap)(sentence)
                                     doubleTapHandled = true
                                     return true
                                 }
@@ -1590,17 +1337,16 @@ private fun ReaderProseBlock(
                                 downX = event.x
                                 downY = event.y
                                 doubleTapHandled = false
-                                v.parent?.requestDisallowInterceptTouchEvent(this.hasSelection())
+                                selectedBeforeTouch = this.hasSelection()
                             }
                             MotionEvent.ACTION_MOVE -> {
                                 val dx = kotlin.math.abs(event.x - downX)
                                 val dy = kotlin.math.abs(event.y - downY)
-                                if (this.hasSelection()) {
+                                // A long press that selects keeps the finger; with text already selected a drag scrolls the page.
+                                if (this.hasSelection() && !selectedBeforeTouch) {
                                     v.parent?.requestDisallowInterceptTouchEvent(true)
-                                } else {
-                                    if (dx > touchSlop || dy > touchSlop) {
-                                        v.parent?.requestDisallowInterceptTouchEvent(false)
-                                    }
+                                } else if (dx > touchSlop || dy > touchSlop) {
+                                    v.parent?.requestDisallowInterceptTouchEvent(false)
                                 }
                             }
                             MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {
@@ -1624,23 +1370,26 @@ private fun ReaderProseBlock(
                 onTextViewActive(textView)
                 val holder = textView.tag as? TextViewHolder ?: TextViewHolder().also { textView.tag = it }
 
-                if (isVisiblePage) {
-                    onTextViewBound(textView)
-                } else {
-                    if (textView.hasSelection() || textView.isFocused) {
-                        clearNativeTextSelection(textView)
-                        textView.clearFocus()
-                    }
+                if (isVisiblePage) onTextViewBound(textView)
+                // A tap leaves the text focused, and Android scrolls a focused text back into view when it changes.
+                else if (textView.isFocused && !textView.hasSelection()) textView.clearFocus()
+                (textView as ReaderSelectableText).onSelectionMoved = { offset -> onSelectionMoved(textView, offset) }
+                textView.onSelectionSpan = { start, end ->
+                    onSelectFurther(SelectionEdge.furtherFrom(start, end, textView.text.length, holder.part?.sentenceRanges.orEmpty(), document.chunks.size))
                 }
+                holder.onSentenceTap = onSentenceTap
+                holder.onLinkTap = onLinkTap
+                holder.onRaisedTap = onRaisedTap
                 holder.onToggleBars = onToggleBars
                 holder.onSentenceDoubleTap = onSentenceDoubleTap
                 holder.isCollapsible = isCollapsible
                 holder.haptics = haptics
 
-                textView.useJustifiedText()
-                if (holder.renderedPage !== renderedPage && !textView.hasSelection() && !holder.touchInProgress) {
-                    val currentText = textView.text
-                    if (currentText is android.text.Spannable && currentText.toString() == renderedPage.toString()) {
+                val currentText = textView.text
+                val sameWords = holder.renderedPage !== renderedPage && currentText is android.text.Spannable && currentText.toString() == renderedPage.toString()
+                // With the same words only the marks change, so the reading highlight moves on beside a selection.
+                if (holder.renderedPage !== renderedPage && (sameWords || !textView.hasSelection()) && !holder.touchInProgress) {
+                    if (sameWords && currentText is android.text.Spannable) {
                         holder.presentationSpans = updateReaderPresentationSpans(currentText, holder.presentationSpans, renderedPage)
                         textView.invalidate()
                     } else {
@@ -1708,7 +1457,8 @@ private fun ReaderProseBlock(
                     onEditSpeechSelection = onEditSpeechSelection,
                     onEditExtractedSelection = onEditExtractedSelection,
                     onAskAiSelection = onAskAiSelection,
-                    onReadSelection = onReadSelection
+                    onReadSelection = onReadSelection,
+                    onSelectToHere = onSelectToHere
                 )
                 val delegator = (textView.customSelectionActionModeCallback as? DelegatingActionModeCallback)
                     ?: DelegatingActionModeCallback().also {

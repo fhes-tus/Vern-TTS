@@ -57,7 +57,7 @@ import androidx.compose.ui.unit.dp
 import com.veritas.reader.AnnotationType
 import com.veritas.reader.ReaderAnnotation
 import com.veritas.reader.SavedDocument
-import com.veritas.reader.StudyGuidePdfExporter
+import com.veritas.reader.StudyPdfPart
 import com.veritas.reader.copyTextToClipboard
 import com.veritas.reader.documentNoteStableKey
 import com.veritas.reader.ui.kit.Button
@@ -238,16 +238,7 @@ internal fun AnnotationDocumentCard(
                         text = { Text(menuString(R.string.ui_share_as_pdf)) },
                         onClick = {
                             showBatchMenu = false
-                            val pdf = StudyGuidePdfExporter.generateNotesBatchPdf(
-                                context = context,
-                                documentTitle = document.title,
-                                documentNote = documentNote,
-                                notes = noteAnnotations,
-                                sentenceTextLookup = sentenceTextLookup
-                            )
-                            if (pdf != null) {
-                                StudyGuidePdfExporter.sharePdfFile(context, pdf, "Share Notes PDF")
-                            }
+                            StudyPdf.open(document.id, document.title, StudyPdfPart.NOTES)
                         },
                         leadingIcon = { Icon(Icons.Outlined.EditNote, contentDescription = null) }
                     )

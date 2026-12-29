@@ -13,7 +13,7 @@ class DictionaryBrowseInstrumentedTest {
         org.junit.Assume.assumeTrue("Dictionary checks require their own disposable package.", context.packageName.endsWith(".dictionarychecks"))
         if (OfflineDictionaryStore.info(context) != null) return
         val archive = File(context.cacheDir, "browse-dictionary-fixture.zip")
-        InstrumentationRegistry.getInstrumentation().context.assets.open("english-wordnet-2025.zip").use { input ->
+        InstrumentationRegistry.getInstrumentation().context.assets.open("english-wordnet-2026-json.zip").use { input ->
             archive.outputStream().use { input.copyTo(it) }
         }
         try { OfflineDictionaryStore.install(context, archive) } finally { archive.delete() }

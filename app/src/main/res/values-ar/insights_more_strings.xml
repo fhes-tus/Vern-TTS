@@ -38,7 +38,7 @@
     <string name="iv_best_day">"أفضل يوم"</string>
     <string name="iv_best_week">"أفضل أسبوع"</string>
     <string name="iv_longest_run">"أطول سلسلة"</string>
-    <string name="ov_no_original">"لا توجد نسخة أصلية محفوظة لهذا الكتاب. استورد الملف مرة أخرى لعرض الأصل."</string>
+    <string name="ov_no_original">"لم تُحفظ النسخة الأصلية لهذا الكتاب. استورده مرة أخرى لعرضها."</string>
     <string name="ov_slides_failed">"تعذر تحميل الشرائح."</string>
     <string name="ov_epub_failed">"تعذر فتح كتاب EPUB هذا."</string>
     <string name="ov_docx_failed">"تعذر فتح مستند Word هذا."</string>

@@ -41,10 +41,28 @@ class PdfSentenceLocatorTest {
         val sentence = "The most valuable people were not the ones with the best initial ideas but the ones who changed their minds."
         val first = page("Something else came first. The most valuable people were not", "the ones with the best initial")
         val second = page("ideas but the ones who changed their minds. Then more text follows here.")
-        val start = PdfSentenceLocator.findStart(first, sentence)
-        val end = PdfSentenceLocator.findEnd(second, sentence)
-        assertNotNull(start); assertNotNull(end)
-        assertEquals("initial", text(first, start!!).takeLast(7))
+        val (start, end) = requireNotNull(PdfSentenceLocator.findAcross(first, second, sentence))
+        assertNotNull(end)
+        assertEquals("initial", text(first, start).takeLast(7))
         assertEquals("minds", text(second, end!!).takeLast(5))
+    }
+
+    @Test
+    fun pageNumbersAndAShortEndDoNotHideASentenceOverTwoPages() {
+        val sentence = "The most valuable people were not the ones with the best initial ideas."
+        val first = page("Something else. The most valuable people were not", "the ones with the best initial", "12")
+        val second = page("Valuable People", "ideas. Then more text follows here.")
+        val (start, end) = requireNotNull(PdfSentenceLocator.findAcross(first, second, sentence))
+        assertEquals("initial", text(first, start).takeLast(7))
+        assertEquals("ideas", text(second, end!!))
+        assertNull(PdfSentenceLocator.findAcross(first, second, "Nothing on these two pages says anything of the kind."))
+    }
+
+    @Test
+    fun theNextOfTwoEqualSentencesIsFound() {
+        val chars = page("Thank you. Heat moves up. Thank you.")
+        assertEquals(0, PdfSentenceLocator.find(chars, "Thank you.")!!.first)
+        assertEquals(26, PdfSentenceLocator.find(chars, "Thank you.", after = 12)!!.first)
+        assertEquals(0, PdfSentenceLocator.find(chars, "Thank you.", after = 30)!!.first)
     }
 }

@@ -23,4 +23,11 @@ class ReaderScreenWiringTest {
         val missing = emptyDefaults.filterNot { Regex("""\b$it = """).containsMatchIn(app) }
         assertTrue("VeritasReaderAppUi does not pass: $missing", missing.isEmpty())
     }
+
+    @Test
+    fun aTableOpensItsOriginalAndTheReaderStaysLoadedUnderIt() {
+        val app = File("src/main/java/com/veritas/reader/VeritasReaderAppUi.kt").readText()
+        assertTrue("onOpenOriginalTable = " in app)
+        assertTrue("KeptScreen(visitedTable != null" in app)
+    }
 }

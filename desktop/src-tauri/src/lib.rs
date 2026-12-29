@@ -1,4 +1,5 @@
 pub mod activity;
+pub mod ai_study;
 pub mod android_archive;
 pub mod android_backup;
 pub mod android_history;
@@ -16,6 +17,7 @@ pub mod highlights;
 mod legacy_activity;
 pub mod note_media;
 pub mod notes;
+pub mod ocr;
 pub mod opened_books;
 mod profile;
 pub mod quizzes;
@@ -41,6 +43,7 @@ use transfer::{Backup, BackupPreview};
 use voices::{descriptor, Voice, Voices};
 
 struct AppState {
+    data_dir: std::path::PathBuf,
     db: Mutex<Storage>,
     voices: Arc<Voices>,
     speech: Arc<Speech>,
@@ -50,6 +53,7 @@ struct AppState {
     activity: Mutex<activity::Tracker>,
     dictionary: Arc<dictionary::DictionaryManager>,
     cloud_speech: Arc<cloud_speech::CloudSpeechManager>,
+    ai_study: Arc<ai_study::AiStudyClient>,
 }
 #[tauri::command]
 async fn list_opened_books(
@@ -159,6 +163,22 @@ async fn attach_note_media(
             .map_err(error)?
             .add_note_media(&id, name, bytes)
             .map(Some)
+    })
+    .await
+}
+#[tauri::command]
+async fn update_note_reminder(
+    state: State<'_, Arc<AppState>>,
+    id: String,
+    reminder_at: Option<u64>,
+) -> Result<notes::Note> {
+    let state = state.inner().clone();
+    work(move || {
+        state
+            .db
+            .lock()
+            .map_err(error)?
+            .update_note_reminder(&id, reminder_at)
     })
     .await
 }
@@ -681,6 +701,73 @@ async fn delete_android_import(state: State<'_, Arc<AppState>>, id: String) -> R
     work(move || state.db.lock().map_err(error)?.delete_android_import(&id)).await
 }
 #[tauri::command]
+async fn list_auto_backups(
+    state: State<'_, Arc<AppState>>,
+) -> Result<transfer::AutoBackupOverview> {
+    let state = state.inner().clone();
+    work(move || transfer::list_auto_backups(&state.data_dir)).await
+}
+#[tauri::command]
+async fn run_auto_backup(state: State<'_, Arc<AppState>>) -> Result<transfer::AutoBackupOverview> {
+    let state = state.inner().clone();
+    work(move || {
+        let snapshot = state.db.lock().map_err(error)?.backup_database_snapshot()?;
+        let db = Storage::open(snapshot.path())?;
+        transfer::run_auto_backup(&db, &state.data_dir)
+    })
+    .await
+}
+#[tauri::command]
+async fn check_auto_backup_due(
+    state: State<'_, Arc<AppState>>,
+) -> Result<Option<transfer::AutoBackupOverview>> {
+    let state = state.inner().clone();
+    work(move || {
+        let snapshot = {
+            let db = state.db.lock().map_err(error)?;
+            if !transfer::should_run_weekly_auto_backup(&db, &state.data_dir, storage::now())? {
+                return Ok(None);
+            }
+            db.backup_database_snapshot()?
+        };
+        let db = Storage::open(snapshot.path())?;
+        transfer::run_auto_backup(&db, &state.data_dir).map(Some)
+    })
+    .await
+}
+#[tauri::command]
+async fn preview_auto_backup(
+    state: State<'_, Arc<AppState>>,
+    name: String,
+) -> Result<BackupPreview> {
+    let state = state.inner().clone();
+    work(move || {
+        let backup = transfer::read_auto_backup(&state.data_dir, &name)?;
+        let token = uuid::Uuid::new_v4().to_string();
+        let preview = backup.preview(token.clone());
+        *state.pending_backup.lock().map_err(error)? = Some((token, backup));
+        Ok(preview)
+    })
+    .await
+}
+#[tauri::command]
+async fn export_auto_backup(
+    app: tauri::AppHandle,
+    state: State<'_, Arc<AppState>>,
+    name: String,
+) -> Result<bool> {
+    let state = state.inner().clone();
+    work(move || {
+        let bytes = transfer::read_auto_backup_bytes(&state.data_dir, &name)?;
+        let safe_name = std::path::Path::new(&name)
+            .file_name()
+            .and_then(|s| s.to_str())
+            .unwrap_or("vern_auto_backup.json");
+        save_export(&app, safe_name, "json", &bytes)
+    })
+    .await
+}
+#[tauri::command]
 async fn restore_backup(
     state: State<'_, Arc<AppState>>,
     token: String,
@@ -749,31 +836,55 @@ fn synthesize_chunk_audio(
             sample_rate: 24000,
         });
     }
-    if crate::cloud_speech::valid_id(voice_id) {
-        let (config, key) = {
-            let db = state.db.lock().map_err(error)?;
-            let settings = db.settings()?;
-            let key = db.cloud_credential(settings.cloud_voice.provider.as_str())?;
-            (settings.cloud_voice, key)
+    let (pitch, kokoro_shaping, cloud_cfg, cloud_key) = {
+        let db = state.db.lock().map_err(error)?;
+        let settings = db.settings()?;
+        let key = if crate::cloud_speech::valid_id(voice_id) {
+            db.cloud_credential(settings.cloud_voice.provider.as_str())?
+        } else {
+            None
         };
-        let audio =
-            state
-                .cloud_speech
-                .synthesize(&config, key.as_deref().unwrap_or(""), &clean, || true)?;
+        (
+            settings.pitch,
+            settings.kokoro_shaping,
+            settings.cloud_voice,
+            key,
+        )
+    };
+    if crate::cloud_speech::valid_id(voice_id) {
+        let audio = state.cloud_speech.synthesize(
+            &cloud_cfg,
+            cloud_key.as_deref().unwrap_or(""),
+            &clean,
+            || true,
+        )?;
         let _ = state
             .db
             .lock()
             .map_err(error)?
-            .record_cloud_submission(config.provider.as_str(), clean.chars().count() as u64);
-        Ok(audio)
+            .record_cloud_submission(cloud_cfg.provider.as_str(), clean.chars().count() as u64);
+        speech::process_audio(
+            &audio.samples,
+            audio.sample_rate,
+            pitch,
+            false,
+            false,
+            || true,
+        )
     } else {
         let generation = state
             .speech
             .generation
             .load(std::sync::atomic::Ordering::SeqCst);
-        state
-            .speech
-            .synthesize(&state.voices, voice_id, &clean, rate, generation)
+        state.speech.synthesize_with_options(
+            &state.voices,
+            voice_id,
+            &clean,
+            rate,
+            pitch,
+            kokoro_shaping,
+            generation,
+        )
     }
 }
 
@@ -1039,6 +1150,25 @@ async fn save_source_index(
     let state = state.inner().clone();
     work(move || state.db.lock().map_err(error)?.source_index(&id, pages)).await
 }
+/// Offline OCR of a Gray8 image sent as a raw IPC body, with its size in headers.
+#[tauri::command]
+async fn ocr_image(request: tauri::ipc::Request<'_>) -> Result<String> {
+    let tauri::ipc::InvokeBody::Raw(gray) = request.body() else {
+        return Err("OCR expects raw image bytes.".into());
+    };
+    let dimension = |name: &str| -> Result<u32> {
+        request
+            .headers()
+            .get(name)
+            .and_then(|v| v.to_str().ok())
+            .and_then(|v| v.parse().ok())
+            .ok_or_else(|| "OCR image dimensions are missing.".to_string())
+    };
+    let (width, height) = (dimension("x-ocr-width")?, dimension("x-ocr-height")?);
+    ocr::validate_gray(width, height, gray)?;
+    let gray = gray.clone();
+    work(move || ocr::recognize_gray(width, height, gray)).await
+}
 #[tauri::command]
 async fn pick_book(app: tauri::AppHandle) -> Result<Option<ImportFile>> {
     work(move || {
@@ -1046,8 +1176,11 @@ async fn pick_book(app: tauri::AppHandle) -> Result<Option<ImportFile>> {
             .dialog()
             .file()
             .add_filter(
-                "Books",
-                &["txt", "md", "log", "epub", "pdf", "docx", "pptx"],
+                "Books & Scanned Pages",
+                &[
+                    "txt", "md", "log", "epub", "pdf", "docx", "pptx", "png", "jpg", "jpeg",
+                    "webp", "bmp",
+                ],
             )
             .blocking_pick_file();
         let Some(selected) = selected else {
@@ -1118,6 +1251,8 @@ async fn synthesize(
     text: String,
     rate: f32,
     generation: u64,
+    pitch: Option<f32>,
+    kokoro_shaping: Option<bool>,
 ) -> Result<Audio> {
     let state = state.inner().clone();
     work(move || {
@@ -1127,14 +1262,24 @@ async fn synthesize(
         if !voices::valid_id(&voice_id) {
             return Err("Unknown voice.".into());
         }
-        let rules = state.db.lock().map_err(error)?.pronunciation_rules()?;
+        let (rules, saved_settings) = {
+            let db = state.db.lock().map_err(error)?;
+            (db.pronunciation_rules()?, db.settings()?)
+        };
+        let pitch = pitch.unwrap_or(saved_settings.pitch);
+        let kokoro_shaping = kokoro_shaping.unwrap_or(saved_settings.kokoro_shaping);
+        if !(0.7..=1.4).contains(&pitch) {
+            return Err("Choose a speech pitch between 0.7× and 1.4×.".into());
+        }
         let text = reading_tools::apply_pronunciation(&text, &rules)?;
-        if state
-            .speech
-            .generation
-            .load(std::sync::atomic::Ordering::SeqCst)
-            != generation
-        {
+        let is_current = || {
+            state
+                .speech
+                .generation
+                .load(std::sync::atomic::Ordering::SeqCst)
+                == generation
+        };
+        if !is_current() {
             return Err("Speech request cancelled.".into());
         }
         if text.trim().is_empty() {
@@ -1144,34 +1289,38 @@ async fn synthesize(
             });
         }
         if crate::cloud_speech::valid_id(&voice_id) {
-            let (config, key) = {
+            let key = {
                 let db = state.db.lock().map_err(error)?;
-                let settings = db.settings()?;
-                let key = db.cloud_credential(settings.cloud_voice.provider.as_str())?;
-                (settings.cloud_voice, key)
+                db.cloud_credential(saved_settings.cloud_voice.provider.as_str())?
             };
             let audio = state.cloud_speech.synthesize(
-                &config,
+                &saved_settings.cloud_voice,
                 key.as_deref().unwrap_or(""),
                 &text,
-                || {
-                    state
-                        .speech
-                        .generation
-                        .load(std::sync::atomic::Ordering::SeqCst)
-                        == generation
-                },
+                is_current,
             )?;
-            let _ = state
-                .db
-                .lock()
-                .map_err(error)?
-                .record_cloud_submission(config.provider.as_str(), text.chars().count() as u64);
-            return Ok(audio);
+            let _ = state.db.lock().map_err(error)?.record_cloud_submission(
+                saved_settings.cloud_voice.provider.as_str(),
+                text.chars().count() as u64,
+            );
+            return speech::process_audio(
+                &audio.samples,
+                audio.sample_rate,
+                pitch,
+                false,
+                false,
+                is_current,
+            );
         }
-        state
-            .speech
-            .synthesize(&state.voices, &voice_id, &text, rate, generation)
+        state.speech.synthesize_with_options(
+            &state.voices,
+            &voice_id,
+            &text,
+            rate,
+            pitch,
+            kokoro_shaping,
+            generation,
+        )
     })
     .await
 }
@@ -1340,6 +1489,71 @@ async fn list_cloud_catalog_voices(
     .await
 }
 
+fn ai_study_status(
+    db: &Storage,
+    config: ai_study::AiStudyConfig,
+) -> Result<ai_study::AiStudyStatus> {
+    let has_key = db
+        .cloud_credential(&config.credential_name())?
+        .is_some_and(|k| !k.is_empty());
+    Ok(ai_study::AiStudyStatus { config, has_key })
+}
+#[tauri::command]
+async fn get_ai_study_status(state: State<'_, Arc<AppState>>) -> Result<ai_study::AiStudyStatus> {
+    let state = state.inner().clone();
+    work(move || {
+        let db = state.db.lock().map_err(error)?;
+        let config = db.settings()?.ai_study;
+        ai_study_status(&db, config)
+    })
+    .await
+}
+/// Saves the provider profile; `key: Some("")` removes the stored key, `None` keeps it.
+#[tauri::command]
+async fn save_ai_study_config(
+    state: State<'_, Arc<AppState>>,
+    config: ai_study::AiStudyConfig,
+    key: Option<String>,
+) -> Result<ai_study::AiStudyStatus> {
+    let state = state.inner().clone();
+    work(move || {
+        config.checked()?;
+        if key
+            .as_ref()
+            .is_some_and(|k| k.len() > 4096 || k.chars().any(char::is_control))
+        {
+            return Err("The API key is not valid.".into());
+        }
+        let mut db = state.db.lock().map_err(error)?;
+        let mut settings = db.settings()?;
+        settings.ai_study = config.clone();
+        db.save_settings(settings)?;
+        if let Some(key) = key {
+            db.set_cloud_credential(&config.credential_name(), &key)?;
+        }
+        ai_study_status(&db, config)
+    })
+    .await
+}
+#[tauri::command]
+async fn ai_generate(
+    state: State<'_, Arc<AppState>>,
+    prompt: String,
+    json_output: bool,
+) -> Result<String> {
+    let state = state.inner().clone();
+    work(move || {
+        let (config, key) = {
+            let db = state.db.lock().map_err(error)?;
+            let config = db.settings()?.ai_study;
+            let key = db.cloud_credential(&config.credential_name())?;
+            (config, key.unwrap_or_default())
+        };
+        // The database lock is released before the network request.
+        state.ai_study.generate(&config, &key, &prompt, json_output)
+    })
+    .await
+}
 #[tauri::command]
 async fn clear_cloud_voice_usage(state: State<'_, Arc<AppState>>, provider: String) -> Result<()> {
     let state = state.inner().clone();
@@ -1373,6 +1587,7 @@ pub fn run() {
             };
             fs::create_dir_all(&root)?;
             let state = AppState {
+                data_dir: root.clone(),
                 db: Mutex::new(Storage::open(&root.join("vern.sqlite3"))?),
                 voices: Arc::new(Voices::new(root.join("voices"))?),
                 speech: Arc::new(Speech::default()),
@@ -1382,6 +1597,7 @@ pub fn run() {
                 activity: Mutex::new(activity::Tracker::default()),
                 dictionary: Arc::new(dictionary::DictionaryManager::new(root.clone())),
                 cloud_speech: Arc::new(cloud_speech::CloudSpeechManager::default()),
+                ai_study: Arc::new(ai_study::AiStudyClient::default()),
             };
             app.manage(Arc::new(state));
             Ok(())
@@ -1411,6 +1627,7 @@ pub fn run() {
             list_note_revisions,
             list_notebooks,
             save_personal_note,
+            update_note_reminder,
             save_notebook,
             trash_personal_note,
             delete_personal_note,
@@ -1457,6 +1674,11 @@ pub fn run() {
             list_android_imports,
             export_android_import,
             delete_android_import,
+            list_auto_backups,
+            run_auto_backup,
+            check_auto_backup_due,
+            preview_auto_backup,
+            export_auto_backup,
             restore_backup,
             discard_backup,
             export_book,
@@ -1465,6 +1687,7 @@ pub fn run() {
             export_queue_audio,
             update_book_passage,
             export_android_sync_pack,
+            ocr_image,
             pick_book,
             list_voices,
             download_voice,
@@ -1482,7 +1705,10 @@ pub fn run() {
             save_cloud_voice_config,
             test_cloud_voice,
             list_cloud_catalog_voices,
-            clear_cloud_voice_usage
+            clear_cloud_voice_usage,
+            get_ai_study_status,
+            save_ai_study_config,
+            ai_generate
         ])
         .run(context)
         .expect("Could not run Vern");

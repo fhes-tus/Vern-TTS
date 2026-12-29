@@ -230,7 +230,7 @@ internal fun LibraryNotesTab(
             if (!showTrash) NoteFilters(uiState, selectedGeneralNoteTag, onSelectedGeneralNoteTagChange)
 
             if (!showTrash && selectedGeneralNoteTag == "Highlights") {
-                NotesHighlights(documents, uiState.allAnnotations, noteSearchQuery, onOpenDocumentAt, onDeleteAnnotations)
+                NotesHighlights(documents, uiState.documentTitles, uiState.allAnnotations, noteSearchQuery, onOpenDocumentAt, onDeleteAnnotations)
             } else LazyColumn(
                 modifier = Modifier.fillMaxSize().testTag("notes-list"),
                 state = notesListState,

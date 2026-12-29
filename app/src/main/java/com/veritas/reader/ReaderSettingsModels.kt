@@ -388,7 +388,11 @@ data class ExtractedImport(
     val sourceLabel: String,
     val note: String? = null,
     val pageCount: Int = 0,
-    val partial: Boolean = false
+    val partial: Boolean = false,
+    val skippedPictures: Int = 0,
+    val picturePages: Int = 0,
+    val emptyPicturePages: List<Int> = emptyList(),
+    val tableLayouts: String = ""
 )
 
 data class DocumentCreateResult(
@@ -498,8 +502,7 @@ data class VeritasDocumentOutlineEntry(
     val title: String,
     val targetIndex: Int,
     val pageNumber: Int? = null,
-    val level: Int = 0,
-    val source: String = "Smart outline"
+    val level: Int = 0
 )
 
 data class ReaderTrackerDay(

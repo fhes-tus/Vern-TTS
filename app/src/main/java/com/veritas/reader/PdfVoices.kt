@@ -69,7 +69,8 @@ internal fun VeritasPdfViewerActivity.PdfVoices(state: PdfChromeState) {
             )
         )
         PdfVoiceScreen.SETTINGS -> VoiceStudioDialog(
-            settings = settings,
+            settings = settings.withDelivery(bookDelivery.of(document?.id)),
+            forBook = true,
             engines = engines,
             voices = voices,
             loadingVoices = loading,
@@ -82,9 +83,7 @@ internal fun VeritasPdfViewerActivity.PdfVoices(state: PdfChromeState) {
             onVoiceSelected = { save(settings.withVoice(it, engines)) },
             onPreviewVoice = { previewVoiceOption(applicationContext, it, settings.voiceShaping) },
             onPreviewActiveVoiceWithPreset = { rate, pitch -> previewVoiceSettings(applicationContext, settings, rate, pitch) },
-            onPresetSelected = { name, rate, pitch ->
-                save(settings.copy(profileName = name, preferredRate = rate, preferredPitch = pitch))
-            },
+            onPresetSelected = { _, rate, pitch -> document?.let { bookDelivery.change(it.id, rate, pitch) } },
             onAddLanguageVoice = { openTtsDataInstaller(this) },
             onOpenSystemTtsSettings = { openSystemTtsSettings(this) },
             onDismiss = { state.voices.value = null },

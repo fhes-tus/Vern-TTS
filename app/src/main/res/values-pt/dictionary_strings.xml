@@ -33,8 +33,12 @@
     <string name="dict_downloading">Baixando… %1$d%%</string>
     <string name="dict_download_pack">Baixar dicionário de inglês</string>
     <string name="dict_remove_pack">Remover pacote</string>
-    <string name="dict_pack_desc">Inglês · download opcional de 9,2 MB</string>
+    <string name="dict_pack_desc">Inglês · download opcional de 9 MB</string>
     <string name="dict_pack_installed">%1$s verbetes · %2$s MB no dispositivo</string>
+    <string name="dict_pack_edition">Dicionário de inglês %1$s · funciona offline</string>
+    <string name="dict_update_ready">Há uma edição mais recente: %1$s · %2$s MB</string>
+    <string name="dict_update">Atualizar</string>
+    <string name="dict_own_list">Fonte: lista própria do Vern</string>
     <string name="dict_browse_words">Navegar pelas palavras</string>
     <string name="dict_browse_hint">Escolha uma letra ou digite acima para filtrar. Toque em uma palavra para abrir a definição.</string>
     <string name="dict_all_letters">Todas</string>
@@ -45,9 +49,6 @@
     <string name="dict_previous">Anterior</string>
     <string name="dict_next">Próxima</string>
     <string name="dict_page">Página %1$d</string>
-    <string name="quote_sentence_label">Frase %1$d</string>
-    <string name="quote_text_subtraction">Texto da citação (apenas redução)</string>
-    <string name="quote_subtraction_hint">Exclua texto para condensar a citação • Reticências (…) adicionadas automaticamente</string>
     <string name="dict_save_vocabs">Salvar no vocabulário</string>
     <string name="dict_saved_vocabs">Salvo no vocabulário</string>
     <string name="dict_saving_vocabs">Salvando…</string>

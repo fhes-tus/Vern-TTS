@@ -2,6 +2,7 @@ package com.veritas.reader
 
 import android.content.Context
 import android.database.sqlite.SQLiteDatabase
+import android.database.sqlite.SQLiteStatement
 import android.system.Os
 import java.io.File
 import java.security.MessageDigest
@@ -10,23 +11,27 @@ import java.util.zip.ZipFile
 
 /** A replaceable, separate, read-only dictionary. Books, vocabulary and voice files are untouched. */
 internal object OfflineDictionaryStore {
+    /** Held for a moment by whoever reads or replaces the file, so that a book can be read with it while an update is built. */
     private val lock = Any()
+    /** Held by whoever builds a pack or clears what a build left. Taken before [lock]. */
+    private val building = Any()
     private fun root(context: Context) = File(context.noBackupFilesDir, "offline-dictionary").apply { mkdirs() }
-    private fun file(context: Context) = File(root(context), "${EnglishDictionaryPack.ID}.sqlite")
+    private fun pack(context: Context) = EnglishDictionaryPack.installed(root(context).list().orEmpty().toSet())
+    private fun file(context: Context): File = File(root(context), (pack(context) ?: EnglishDictionaryPack.CURRENT).file)
     fun isInstalled(context: Context): Boolean = file(context).isFile
 
     fun info(context: Context): DictionaryPackInfo? = synchronized(lock) {
-        val source = file(context)
-        if (!source.isFile) return@synchronized null
+        val pack = pack(context) ?: return@synchronized null
+        val source = File(root(context), pack.file)
         runCatching { open(source).use { db ->
-            require(db.version == 1)
+            require(db.version == pack.version)
             db.rawQuery("SELECT value FROM metadata WHERE key='sha256'", null).use { c ->
-                require(c.moveToFirst() && c.getString(0) == EnglishDictionaryPack.SHA256)
+                require(c.moveToFirst() && c.getString(0) == pack.sha256)
             }
             val words = db.rawQuery("SELECT value FROM metadata WHERE key='words'", null).use { c ->
                 require(c.moveToFirst()); c.getString(0).toInt()
             }
-            DictionaryPackInfo(words, source.length())
+            DictionaryPackInfo(words, source.length(), pack.edition, pack != EnglishDictionaryPack.CURRENT)
         } }.getOrNull()
     }
 
@@ -36,14 +41,24 @@ internal object OfflineDictionaryStore {
         if (!source.isFile) return@synchronized null
         open(source).use { db ->
             fun find(lemma: String): DictionaryEntry? {
-                val senses = mutableListOf<DictionarySense>()
-                db.rawQuery("""SELECT s.pos,s.gloss,s.words FROM entries e JOIN synsets s
+                val found = mutableListOf<Pair<String, DictionarySense>>()
+                db.rawQuery("""SELECT s.pos,s.gloss,s.words,e.rank${if (db.version >= 2) ",s.examples" else ""} FROM entries e JOIN synsets s
                     ON e.pos=s.pos AND e.offset=s.offset WHERE e.lemma=?
-                    ORDER BY CASE e.pos WHEN 'n' THEN 0 WHEN 'v' THEN 1 WHEN 'a' THEN 2 ELSE 3 END,e.rank LIMIT 16""",
+                    ORDER BY CASE e.pos WHEN 'n' THEN 0 WHEN 'v' THEN 1 WHEN 'a' THEN 2 ELSE 3 END,e.rank LIMIT 200""",
                     arrayOf(lemma)).use { c -> while (c.moveToNext()) {
-                    senses.add(WordNetDictionary.sense(c.getString(0), c.getString(1), c.getString(2).split('\n'), lemma))
+                    val pos = c.getString(0)
+                    val words = c.getString(2).split('\n')
+                    if (db.version < 2) found.add(pos to WordNetDictionary.sense(pos, c.getString(1), words, lemma))
+                    else found.add("$pos${c.getLong(3) / RANKS}" to WordNetDictionary.sense(pos, c.getString(1),
+                        c.getString(4).split('\n').filter(String::isNotEmpty), words, lemma))
                 } }
-                return senses.takeIf { it.isNotEmpty() }?.let { DictionaryEntry(word, lemma, it) }
+                val said = mutableMapOf<String, MutableList<Said>>()
+                if (db.version >= 2 && found.isNotEmpty()) db.rawQuery("SELECT pos,homograph,ipa,variety FROM pronunciations WHERE lemma=? ORDER BY rowid", arrayOf(lemma)).use { c ->
+                    while (c.moveToNext()) said.getOrPut("${c.getString(0)}${c.getLong(1)}") { mutableListOf() }.add(Said(c.getString(2), c.getString(3)))
+                }
+                val country = android.content.res.Resources.getSystem().configuration.locales[0].country
+                val senses = WordNetDictionary.fair(found) { it.first }.map { (way, sense) -> sense.copy(pronunciation = PronunciationChoice.pick(said[way].orEmpty(), country)) }
+                return senses.takeIf { it.isNotEmpty() }?.let { PronunciationChoice.entry(word, lemma, it) }
             }
             // Prefer the literal entry (.22 and 'hood are real headwords), then ignore
             // surrounding selection punctuation before trying recorded/regular word forms.
@@ -108,116 +123,112 @@ internal object OfflineDictionaryStore {
         return DictionaryWordPage(words.take(pageSize), words.size > pageSize)
     }
 
-    fun remove(context: Context) = synchronized(lock) {
-        val source = file(context)
-        require(!source.exists() || source.delete()) { "Could not remove the dictionary. Try again." }
+    fun remove(context: Context) = synchronized(building) {
+        synchronized(lock) {
+            for (pack in listOf(EnglishDictionaryPack.PREVIOUS, EnglishDictionaryPack.CURRENT)) File(root(context), pack.file).let { source ->
+                require(!source.exists() || source.delete()) { "Could not remove the dictionary. Try again." }
+            }
+        }
         clearInterrupted(context)
     }
 
-    fun clearInterrupted(context: Context) = synchronized(lock) {
-        root(context).listFiles().orEmpty().filter { it.isDirectory && it.name.matches(Regex("staging-[0-9a-f-]{36}")) }
-            .forEach { it.deleteRecursively() }
+    fun clearInterrupted(context: Context): Unit = synchronized(building) {
+        clearStages(context)
         File(context.cacheDir, "offline-dictionary").listFiles().orEmpty()
             .filter { it.isFile && it.name.matches(Regex("download-[0-9a-f-]{36}\\.zip")) }.forEach { it.delete() }
     }
 
+    private fun clearStages(context: Context) = root(context).listFiles().orEmpty()
+        .filter { it.isDirectory && it.name.matches(Regex("staging-[0-9a-f-]{36}")) }.forEach { it.deleteRecursively() }
+
     private fun open(source: File): SQLiteDatabase = SQLiteDatabase.openDatabase(source.absolutePath, null, SQLiteDatabase.OPEN_READONLY)
 
-    fun install(context: Context, archive: File, checkActive: () -> Unit = {}, progress: (Int) -> Unit = {}): DictionaryPackInfo = synchronized(lock) {
+    /** Builds the current edition beside the one in use, which stays until the new one is complete. */
+    fun install(context: Context, archive: File, checkActive: () -> Unit = {}, progress: (Int) -> Unit = {}): DictionaryPackInfo = synchronized(building) {
+        val pack = EnglishDictionaryPack.CURRENT
         val digest = MessageDigest.getInstance("SHA-256")
-        require(archive.length() == EnglishDictionaryPack.DOWNLOAD_BYTES) { "Dictionary download is incomplete." }
+        require(archive.length() == pack.downloadBytes) { "Dictionary download is incomplete." }
         archive.inputStream().use { input ->
             val buffer = ByteArray(64 * 1024)
             while (true) { checkActive(); val count = input.read(buffer); if (count < 0) break; digest.update(buffer, 0, count) }
         }
-        require(digest.digest().joinToString("") { "%02x".format(it) } == EnglishDictionaryPack.SHA256) { "Dictionary download could not be verified." }
+        require(digest.digest().joinToString("") { "%02x".format(it) } == pack.sha256) { "Dictionary download could not be verified." }
         require(FreeSpace.reserve(root(context), 160L * 1024 * 1024, context)) { "Free some storage before installing the dictionary." }
         // A killed process cannot run finally; remove only this installer's own old stages.
-        root(context).listFiles().orEmpty().filter { it.isDirectory && it.name.matches(Regex("staging-[0-9a-f-]{36}")) }
-            .forEach { it.deleteRecursively() }
+        clearStages(context)
         val staging = File(root(context), "staging-${UUID.randomUUID()}").apply { require(mkdirs()) }
         val built = File(staging, "dictionary.sqlite")
         try {
             SQLiteDatabase.openOrCreateDatabase(built, null).use { db ->
-                db.execSQL("CREATE TABLE synsets(pos TEXT NOT NULL,offset INTEGER NOT NULL,gloss TEXT NOT NULL,words TEXT NOT NULL,PRIMARY KEY(pos,offset))")
+                db.execSQL("CREATE TABLE synsets(pos TEXT NOT NULL,offset INTEGER NOT NULL,gloss TEXT NOT NULL,words TEXT NOT NULL,examples TEXT NOT NULL,PRIMARY KEY(pos,offset))")
                 db.execSQL("CREATE TABLE entries(lemma TEXT COLLATE NOCASE NOT NULL,pos TEXT NOT NULL,rank INTEGER NOT NULL,offset INTEGER NOT NULL)")
                 db.execSQL("CREATE TABLE exceptions(form TEXT NOT NULL,lemma TEXT NOT NULL)")
+                db.execSQL("CREATE TABLE pronunciations(lemma TEXT COLLATE NOCASE NOT NULL,pos TEXT NOT NULL,homograph INTEGER NOT NULL,ipa TEXT NOT NULL,variety TEXT)")
                 db.execSQL("CREATE TABLE metadata(key TEXT PRIMARY KEY,value TEXT NOT NULL)")
                 db.beginTransaction()
                 try {
-                    ZipFile(archive).use { zip ->
-                        require(zip.size() <= 64)
-                        val names = mutableSetOf<String>()
-                        val all = zip.entries()
-                        while (all.hasMoreElements()) {
-                            val e = all.nextElement()
-                            require(names.add(e.name) && !e.name.contains('\\') && e.name.split('/').none { it == ".." } && !e.name.startsWith('/'))
+                    fill(db, archive, checkActive, progress)
+                    checkActive()
+                    db.execSQL("CREATE INDEX entry_lemma ON entries(lemma)")
+                    db.execSQL("CREATE INDEX exception_form ON exceptions(form)")
+                    db.execSQL("CREATE INDEX pronunciation_lemma ON pronunciations(lemma)")
+                    db.rawQuery("SELECT 1 FROM entries e LEFT JOIN synsets s ON e.pos=s.pos AND e.offset=s.offset WHERE s.offset IS NULL LIMIT 1", null)
+                        .use { require(!it.moveToFirst()) { "Dictionary references are incomplete." } }
+                    val words = db.rawQuery("SELECT COUNT(DISTINCT lemma) FROM entries", null).use { it.moveToFirst(); it.getInt(0) }
+                    require(words in 100_000..250_000)
+                    db.compileStatement("INSERT INTO metadata VALUES(?,?)").use { insert ->
+                        for ((key, value) in mapOf("sha256" to pack.sha256, "words" to words.toString(), "source" to EnglishDictionaryPack.SOURCE,
+                            "credit" to EnglishDictionaryPack.CREDIT, "license" to EnglishDictionaryPack.LICENSE)) {
+                            insert.bindString(1, key); insert.bindString(2, value); insert.executeInsert()
                         }
-                        val notices = linkedSetOf<String>()
-                        var rowCount = 0
-                        var totalBytes = 0L
-                        fun lines(name: String, read: (String) -> Unit) {
-                            val entry = requireNotNull(zip.getEntry("oewn2025/$name")) { "Dictionary package is missing a required file." }
-                            require(entry.size in 1..24L * 1024 * 1024)
-                            totalBytes += entry.size
-                            require(totalBytes <= 64L * 1024 * 1024)
-                            zip.getInputStream(entry).bufferedReader(Charsets.UTF_8).useLines { records -> records.forEach { line ->
-                                require(line.length <= WordNetDictionary.MAX_RECORD_LENGTH) { "Dictionary record is too large." }
-                                if (++rowCount % 256 == 0) checkActive()
-                                if (line.startsWith(' ')) { if (notices.size < 160) notices.add(line.trim()) }
-                                else read(line)
-                            } }
-                        }
-                        db.compileStatement("INSERT INTO synsets VALUES(?,?,?,?)").use { insert ->
-                            WordNetDictionary.parts.forEachIndexed { partIndex, (part, pos) ->
-                                lines("data.$part") { line -> WordNetDictionary.synset(line, pos)?.let { record ->
-                                    insert.bindString(1, record.pos); insert.bindLong(2, record.offset)
-                                    insert.bindString(3, record.gloss); insert.bindString(4, record.words.joinToString("\n")); insert.executeInsert()
-                                } }
-                                progress(10 + partIndex * 10)
-                            }
-                        }
-                        db.compileStatement("INSERT INTO entries VALUES(?,?,?,?)").use { insert ->
-                            WordNetDictionary.parts.forEachIndexed { partIndex, (part, pos) ->
-                                lines("index.$part") { line -> WordNetDictionary.index(line, pos)?.let { record ->
-                                    record.offsets.forEachIndexed { rank, offset ->
-                                        insert.bindString(1, record.lemma); insert.bindString(2, pos); insert.bindLong(3, rank.toLong()); insert.bindLong(4, offset); insert.executeInsert()
-                                    }
-                                } }
-                                progress(50 + partIndex * 10)
-                            }
-                        }
-                        db.compileStatement("INSERT INTO exceptions VALUES(?,?)").use { insert ->
-                            WordNetDictionary.parts.forEach { (part, _) -> lines("$part.exc") { line ->
-                                val fields = line.trim().split(Regex("\\s+"))
-                                if (fields.size >= 2) fields.drop(1).forEach { lemma ->
-                                    insert.bindString(1, WordNetDictionary.query(fields[0]) ?: error("Invalid word form."))
-                                    insert.bindString(2, WordNetDictionary.query(lemma) ?: error("Invalid base word.")); insert.executeInsert()
-                                }
-                            } }
-                        }
-                        checkActive()
-                        db.execSQL("CREATE INDEX entry_lemma ON entries(lemma)")
-                        db.execSQL("CREATE INDEX exception_form ON exceptions(form)")
-                        db.rawQuery("SELECT 1 FROM entries e LEFT JOIN synsets s ON e.pos=s.pos AND e.offset=s.offset WHERE s.offset IS NULL LIMIT 1", null)
-                            .use { require(!it.moveToFirst()) { "Dictionary references are incomplete." } }
-                        val words = db.rawQuery("SELECT COUNT(DISTINCT lemma) FROM entries", null).use { it.moveToFirst(); it.getInt(0) }
-                        require(words in 100_000..250_000)
-                        db.compileStatement("INSERT INTO metadata VALUES(?,?)").use { insert ->
-                            for ((key, value) in mapOf("sha256" to EnglishDictionaryPack.SHA256, "words" to words.toString(),
-                                "source" to EnglishDictionaryPack.SOURCE, "credit" to EnglishDictionaryPack.CREDIT,
-                                "license" to EnglishDictionaryPack.LICENSE, "notices" to notices.joinToString("\n"))) {
-                                insert.bindString(1,key); insert.bindString(2,value); insert.executeInsert()
-                            }
-                        }
-                        db.version = 1
                     }
+                    db.version = pack.version
                     checkActive(); db.setTransactionSuccessful()
                 } finally { db.endTransaction() }
             }
             checkActive()
-            Os.rename(built.absolutePath, file(context).absolutePath)
-            info(context) ?: error("Dictionary installation could not be verified.")
+            synchronized(lock) { Os.rename(built.absolutePath, File(root(context), pack.file).absolutePath) }
+            val info = info(context) ?: error("Dictionary installation could not be verified.")
+            synchronized(lock) { File(root(context), EnglishDictionaryPack.PREVIOUS.file).delete() }
+            info
         } finally { staging.deleteRecursively() }
     }
+
+    /** One file of the archive at a time, so that the whole dictionary is never in memory. */
+    private fun fill(db: SQLiteDatabase, archive: File, checkActive: () -> Unit, progress: (Int) -> Unit) = ZipFile(archive).use { zip ->
+        val files = zip.entries().asSequence().filterNot { it.isDirectory }.toList()
+        require(files.size <= 120 && files.map { it.name }.distinct().size == files.size && files.all { it.name.matches(Regex("src/yaml/[A-Za-z0-9._-]+\\.json")) }) { "Dictionary package is not as expected." }
+        require(files.all { it.size in 1..4L * 1024 * 1024 } && files.sumOf { it.size } <= 60L * 1024 * 1024) { "Dictionary package is too large." }
+        val synset = db.compileStatement("INSERT INTO synsets VALUES(?,?,?,?,?)")
+        val entry = db.compileStatement("INSERT INTO entries VALUES(?,?,?,?)")
+        val exception = db.compileStatement("INSERT INTO exceptions VALUES(?,?)")
+        val said = db.compileStatement("INSERT INTO pronunciations VALUES(?,?,?,?,?)")
+        var rows = 0
+        var bytes = 0L
+        fun SQLiteStatement.add(vararg values: Any?) {
+            if (++rows % 256 == 0) checkActive()
+            clearBindings()
+            values.forEachIndexed { index, value -> when (value) { is Long -> bindLong(index + 1, value); is String -> bindString(index + 1, value) } }
+            executeInsert()
+        }
+        for (file in files) {
+            checkActive()
+            val name = file.name.substringAfterLast('/')
+            val json = zip.getInputStream(file).use { String(it.readBytes(), Charsets.UTF_8) }
+            if (WordNetJson.hasSynsets(name)) WordNetJson.synsets(json).forEach {
+                synset.add(it.pos, WordNetJson.offset(it.id), it.definition, it.words.joinToString("\n"), it.examples.joinToString("\n") { example -> example.replace('\n', ' ') })
+            } else if (WordNetJson.hasEntries(name)) WordNetJson.entries(json).forEach { word ->
+                val lemma = WordNetDictionary.query(word.lemma) ?: error("Invalid dictionary headword.")
+                word.synsets.forEachIndexed { index, id -> entry.add(lemma, word.pos, word.homograph * RANKS + index, WordNetJson.offset(id)) }
+                word.forms.forEach { form -> exception.add(WordNetDictionary.query(form) ?: error("Invalid word form."), lemma) }
+                word.said.forEach { said.add(lemma, word.pos, word.homograph.toLong(), it.ipa, it.variety) }
+            }
+            bytes += file.size
+            progress((bytes * 95 / files.sumOf { it.size }).toInt())
+        }
+        listOf(synset, entry, exception, said).forEach { it.close() }
+    }
+
+    /** The rank of a meaning starts with the number of its homograph. */
+    private const val RANKS = 1_000L
 }

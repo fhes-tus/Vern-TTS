@@ -142,31 +142,12 @@ internal fun loadPresentationDeck(context: Context, original: Uri, document: Sav
     val header = ByteArray(8).also { bytes -> source.inputStream().use { java.io.DataInputStream(it).readFully(bytes) } }
     return if (PptLegacyExtractor.isPptFile(header)) {
         val bytes = source.inputStream().use { OriginalArchiveEntries.readBounded(it, 64 * 1024 * 1024) }
-        val body = PptLegacyExtractor.extract(bytes)
-        val lines = body.text.lines()
-        val slides = mutableListOf<PptxSlideContent>()
-        var currentSlideNum = 1
-        var currentLines = mutableListOf<String>()
-        for (line in lines) {
-            if (line.startsWith("[[VERITAS_PAGE:")) {
-                if (currentLines.isNotEmpty()) {
-                    val title = currentLines.firstOrNull().orEmpty()
-                    val content = currentLines.drop(1)
-                    slides.add(PptxSlideContent(currentSlideNum, listOf(title), content, emptyList(), emptyList()))
-                    currentSlideNum++
-                    currentLines = mutableListOf()
-                }
-            } else if (line.isNotBlank()) {
-                currentLines.add(line)
-            }
+        val slides = PptLegacyExtractor.slides(bytes).map { slide ->
+            val lines = DocumentTextWriter.write(listOf(slide)).lines().drop(1).filter { it.isNotBlank() }
+            val titles = lines.take(slide.blocks.filterIsInstance<DocBlock.Title>().sumOf { it.text.lines().size })
+            PptxSlideContent(slide.number, titles, lines.drop(titles.size), emptyList(), emptyList())
         }
-        if (currentLines.isNotEmpty()) {
-            val title = currentLines.firstOrNull().orEmpty()
-            val content = currentLines.drop(1)
-            slides.add(PptxSlideContent(currentSlideNum, listOf(title), content, emptyList(), emptyList()))
-        }
-        val finalSlides = if (slides.isNotEmpty()) slides else listOf(PptxSlideContent(1, listOf(document.title), lines.filter { it.isNotBlank() }, emptyList(), emptyList()))
-        PptxDeck(slides = finalSlides, slideCount = finalSlides.size)
+        PptxDeck(slides = slides, slideCount = slides.size)
     } else {
         PptxExtractor.parseDeck(source, includeSpeakerNotes = true)
     }
@@ -188,7 +169,7 @@ internal fun loadDocxDocument(context: Context, original: Uri, title: String, st
  * A copy of an original that lives elsewhere on the phone, for the zip readers. Until 15 December 2026 a fresh copy was
  * made on every open, and for slides on every slide turned; now one copy per original is kept for a day and reused.
  */
-private fun stageOriginalArchive(context: Context, original: Uri): java.io.File {
+internal fun stageOriginalArchive(context: Context, original: Uri): java.io.File {
     val directory = java.io.File(context.cacheDir, "original_view_archives").apply { mkdirs() }
     val name = java.security.MessageDigest.getInstance("SHA-256").digest(original.toString().toByteArray())
         .joinToString("") { "%02x".format(it) }.take(32)

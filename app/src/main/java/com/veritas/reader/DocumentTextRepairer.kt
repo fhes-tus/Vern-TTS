@@ -47,47 +47,64 @@ object DocumentTextRepairer {
         return false
     }
 
+    /** Which of [lines] belong to a real table: a run of table rows with a divider, or with the same number of cells in each row. */
+    private fun realTableLines(lines: List<String>): BooleanArray {
+        val real = BooleanArray(lines.size)
+        var start = 0
+        while (start < lines.size) {
+            var end = start
+            while (end < lines.size && (isPipeTableLine(lines[end]) || isTableDividerLine(lines[end]))) end++
+            if (end == start) { start++; continue }
+            val run = lines.subList(start, end)
+            if (run.any(::isTableDividerLine) || run.size > 1 && run.map { row -> row.trim().count { it == '|' } }.distinct().size == 1)
+                real.fill(true, start, end)
+            start = end
+        }
+        return real
+    }
+
+    /** Mends the damaged paragraphs only. Every other line, and every real table, stays exactly as it was. */
     fun repairPseudoTables(rawText: String): String {
         if (!rawText.contains("|")) return rawText
+        val lines = rawText.lines()
+        val real = realTableLines(lines)
+        val damaged = BooleanArray(lines.size) { !real[it] && isPseudoTableLine(lines[it]) }
+        if (damaged.none { it }) return rawText
 
-        // Fast streaming check: does the text actually contain any pseudo-table lines or divider lines?
-        val hasRepairsNeeded = rawText.lineSequence().any {
-            val trimmed = it.trim()
-            isPseudoTableLine(trimmed) || isTableDividerLine(trimmed)
-        }
-        if (!hasRepairsNeeded) return rawText
-
-        val rawLines = rawText.lines()
-        val pseudoIndices = rawLines.indices.filter { isPseudoTableLine(rawLines[it]) }.toSet()
-        val repairedLines = mutableListOf<String>()
-
-        for (idx in rawLines.indices) {
-            val line = rawLines[idx]
-            val trimmed = line.trim()
-            if (isPseudoTableLine(trimmed)) {
-                val segments = trimmed.split("|").map { it.trim() }.filter { it.isNotEmpty() }
-                val cleanLine = segments.joinToString(" ")
-                if (cleanLine.isNotBlank()) {
-                    repairedLines.add(cleanLine)
-                }
-            } else if (isTableDividerLine(trimmed)) {
-                // If it is adjacent to a repaired pseudo-table line or not between two valid pipe table lines, discard it!
-                val prevValid = idx > 0 && isPipeTableLine(rawLines[idx - 1]) && (idx - 1) !in pseudoIndices
-                val nextValid = idx < rawLines.lastIndex && isPipeTableLine(rawLines[idx + 1]) && (idx + 1) !in pseudoIndices
-                if (prevValid && nextValid) {
-                    repairedLines.add(line)
-                }
-                // Otherwise this is an orphaned separator inside prose - drop it.
-            } else {
-                repairedLines.add(line)
+        fun inParagraph(index: Int) = index < lines.size && lines[index].isNotBlank() && !real[index]
+        val output = mutableListOf<String>()
+        var changed = false
+        var start = 0
+        while (start < lines.size) {
+            if (!inParagraph(start)) { output += lines[start++]; continue }
+            var end = start
+            while (inParagraph(end)) end++
+            // The damage always ran over several lines; one such line alone may be the writer's own.
+            if ((start until end).count { damaged[it] } < 2) { output += lines.subList(start, end); start = end; continue }
+            // The damage also cut a sentence in two with a blank line.
+            val next = (end until lines.size).firstOrNull { lines[it].isNotBlank() }
+            val last = lines[end - 1].trim().trimEnd('|', ' ').lastOrNull()
+            if (next != null && inParagraph(next) && last !in listOf('.', '!', '?', ':', '"', '”') &&
+                lines[next].trim().first().isLowerCase()) {
+                end = next
+                while (inParagraph(end)) end++
             }
+            output += mergeWrappedLines((start until end).mapNotNull { index ->
+                if (!damaged[index]) lines[index]
+                else lines[index].split("|").map { it.trim() }.filter { it.isNotEmpty() }.joinToString(" ").ifBlank { null }
+            })
+            changed = true
+            start = end
         }
+        return if (changed) output.joinToString("\n") else rawText
+    }
 
-        // Merge lines that were artificially broken across newlines because of pseudo-table rows
+    /** Joins lines that were broken in the middle of a sentence. */
+    private fun mergeWrappedLines(lines: List<String>): String {
         val output = StringBuilder()
         var i = 0
-        while (i < repairedLines.size) {
-            val line = repairedLines[i].trim()
+        while (i < lines.size) {
+            val line = lines[i].trim()
             if (line.isBlank()) {
                 // If previous line did not finish a sentence, do not start a new paragraph
                 val prevChar = output.lastNonWhitespaceChar()

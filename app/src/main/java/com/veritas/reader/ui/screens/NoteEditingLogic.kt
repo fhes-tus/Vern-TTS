@@ -62,6 +62,32 @@ object VeritasNoteEditing {
         }
     }
 
+    /**
+     * Breaks item [index] where its [value] has line ends: the on-screen keyboard sends Enter as one, and pasted text can
+     * hold many. The first line stays, each other line is a new item. Returns the last of them, where writing goes on.
+     */
+    fun breakChecklistItem(items: MutableList<Pair<Boolean, TextFieldValue>>, index: Int, value: TextFieldValue, addNewItemsToTop: Boolean = false): Int {
+        val lines = value.text.split('\n')
+        items[index] = items[index].first to TextFieldValue(lines.first(), TextRange(lines.first().length))
+        val at = if (addNewItemsToTop) 0 else index + 1
+        items.addAll(at, lines.drop(1).map { false to TextFieldValue(it, TextRange(0)) })
+        return at + lines.size - 2
+    }
+
+    /** Puts <u> marks round each selected line, or takes them away. */
+    fun toggleUnderline(value: TextFieldValue): TextFieldValue {
+        val from = value.selection.min; val to = value.selection.max
+        val before = value.text.substring(0, from); val selected = value.text.substring(from, to); val after = value.text.substring(to)
+        return when {
+            before.endsWith("<u>") && after.startsWith("</u>") ->
+                TextFieldValue(before.dropLast(3) + selected + after.drop(4), TextRange(from - 3, to - 3))
+            "<u>" in selected -> selected.replace("<u>", "").replace("</u>", "").let { TextFieldValue(before + it + after, TextRange(from, from + it.length)) }
+            '\n' in selected -> selected.lines().joinToString("\n") { if (it.isBlank()) it else "<u>$it</u>" }
+                .let { TextFieldValue(before + it + after, TextRange(from, from + it.length)) }
+            else -> TextFieldValue("$before<u>$selected</u>$after", TextRange(from + 3, to + 3))
+        }
+    }
+
     fun formatQuoteCitation(
         quote: String,
         bookTitle: String = "",

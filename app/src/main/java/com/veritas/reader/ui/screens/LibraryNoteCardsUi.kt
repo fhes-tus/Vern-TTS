@@ -267,13 +267,16 @@ internal fun NoteGroupCard(
         source = source
     ) {
         if (group.noteText.isNotBlank()) Text(group.noteText, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurface)
-        group.audioPath?.takeIf { it.isNotBlank() }?.let { path -> PassageMemo(group, path) }
+        group.annotations.firstOrNull { it.audioPaths.isNotEmpty() }?.audioPaths?.let { paths ->
+            // The stored length is the sum of all memos, so it is only right for a single one.
+            paths.forEach { PassageMemo(group, it, knownSeconds = if (paths.size == 1) group.audioDurationSeconds else 0) }
+        }
     }
 }
 
 @Composable
-private fun PassageMemo(group: NoteGroup, path: String) {
-    val length = rememberNoteAudioDurationMillis(path, knownMillis = group.audioDurationSeconds.toLong() * 1000,
+private fun PassageMemo(group: NoteGroup, path: String, knownSeconds: Int) {
+    val length = rememberNoteAudioDurationMillis(path, knownMillis = knownSeconds * 1000L,
         revision = group.annotations.maxOfOrNull { it.updatedAt } ?: 0)?.let { formatNoteAudioDuration(it) } ?: "0:00"
     val state by VoiceNoteRecorder.recordingState.collectAsState()
     val activePath by VoiceNoteRecorder.activeAudioPath.collectAsState()

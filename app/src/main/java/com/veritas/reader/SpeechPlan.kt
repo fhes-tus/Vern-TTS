@@ -64,7 +64,7 @@ internal object SpeechPlan {
         val english = family == SpeechEngineFamily.KITTEN ||
             voice.localeTag.ifBlank { AppLanguages.systemSpeechLocale().toLanguageTag() }.startsWith("en", true)
         val expanded = ReadingSymbols.expand(prepared ?: SpokenText.identity(source).applyRules(rules), english).sanitize()
-        val spoken = if (family == SpeechEngineFamily.ANDROID) expanded else NeuralSpeechText.prepare(expanded)
+        val spoken = if (family == SpeechEngineFamily.ANDROID) SpeechDecoration.withoutCodeMarks(expanded) else NeuralSpeechText.prepare(expanded)
         val deliveryText = if (prepared == null) original else source
         return SpeechSegment(documentId, revision, index, start, end, original, spoken, role, voice, family,
             NarrationAnalyzer.effectiveRate(rate, narration, deliveryText, family == SpeechEngineFamily.ANDROID, cue),
@@ -98,10 +98,21 @@ internal object SpeechPlan {
                 val segment = segment(documentId, revision, index, original, base, narration, rate, pitch, rules,
                     role, runStart, leadingPauseMs = if (isEmpty()) leadingPauseMs else 85L,
                     sourceEnd = runEnd, prepared = part)
-                if (segment.spoken.text.isNotBlank()) add(segment)
+                if (segment.spoken.text.isNotBlank()) add(if (runIndex == runs.lastIndex) segment else segment.midSentence())
             }
         }
     }
+
+    /** The words of a picture beside sentence [index], said after it. They stand nowhere in [original], so no word of the page is marked for them. */
+    fun pictureParts(documentId: String, revision: String, index: Int, original: String, words: String, base: VoiceSettings, narration: NarrationSettings,
+        rate: Float, pitch: Float, rules: List<DocumentRepository.CompiledPronunciationRule>, cue: NarrationCue?): SpeechSegment =
+        segment(documentId, revision, index, original, base, narration, rate, pitch, rules, cue, resumeOffset = original.length,
+            prepared = SpokenText.identity("").appendPause(SpokenText.identity(words).applyRules(rules).text))
+
+    /** A part that stops inside a sentence gets a comma, so Vern's voices do not end it like a full stop. */
+    private fun SpeechSegment.midSentence(): SpeechSegment =
+        if (family == SpeechEngineFamily.ANDROID || !NeuralSpeechText.isSpeakable(spoken.text) || NeuralSpeechText.endsWithMark(spoken.text)) this
+        else copy(spoken = spoken.trim().appendPause(","))
 
     /** Bounded final text without reclassifying roles or damaging a grapheme. */
     fun split(segment: SpeechSegment, limit: Int = 800): List<SpeechSegment> {
@@ -120,8 +131,8 @@ internal object SpeechPlan {
             }
             require(end > start) { "A text character sequence exceeds the speech input budget" }
             val part = segment.spoken.slice(start, end)
-            val audible = part.text.isNotBlank() && (segment.family == SpeechEngineFamily.ANDROID || NeuralSpeechText.isSpeakable(part.text))
-            if (audible) result.add(segment.copy(spoken = part,
+            val audible = NeuralSpeechText.isSpeakable(part.text)
+            if (audible) result.add(segment.copy(spoken = if (end < text.length) segment.copy(spoken = part).midSentence().spoken else part,
                 leadingPauseMs = if (result.isEmpty()) segment.leadingPauseMs else 0))
             start = end
         }

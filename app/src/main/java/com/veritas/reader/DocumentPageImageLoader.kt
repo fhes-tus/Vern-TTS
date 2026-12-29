@@ -15,9 +15,31 @@ import kotlinx.coroutines.withContext
  * from the original document storage (EPUB chapters, DOCX pages, PPTX slides)
  * and caches decoded bitmaps in memory.
  */
-data class DocumentPageMedia(val bitmaps: List<Bitmap?>, val followingTexts: List<String?> = emptyList())
+internal data class DocumentPageMedia(val pictures: List<PagePicture>, val followingTexts: List<String?> = emptyList())
 
-object DocumentPageImageLoader {
+internal enum class PictureProblem { NOT_DRAWABLE, DAMAGED }
+
+/** A picture at the size a page shows it. [width] and [height] are its own, [description] is what the file says it shows. */
+internal data class PagePicture(val bitmap: Bitmap?, val width: Int, val height: Int, val description: String, val problem: PictureProblem? = null)
+
+/** Read every [sample]th pixel, then bring the result to [width] by [height]. */
+internal data class DecodeSize(val sample: Int, val width: Int, val height: Int) {
+    companion object {
+        fun toFit(width: Int, height: Int, maxWidth: Int, maxHeight: Int): DecodeSize {
+            val scale = minOf(1f, maxWidth.toFloat() / width, maxHeight.toFloat() / height)
+            var sample = 1
+            while (1f / (sample * 2) >= scale) sample *= 2
+            return DecodeSize(sample, Math.round(width * scale).coerceAtLeast(1), Math.round(height * scale).coerceAtLeast(1))
+        }
+        fun within(width: Int, height: Int, maxPixels: Long): DecodeSize {
+            var sample = 1
+            while (width.toLong() * height / (sample.toLong() * sample) > maxPixels) sample *= 2
+            return DecodeSize(sample, width / sample, height / sample)
+        }
+    }
+}
+
+internal object DocumentPageImageLoader {
 
     private val loaderMutex = Mutex()
     private val clearParsedPdf = java.util.concurrent.atomic.AtomicBoolean(false)
@@ -28,13 +50,13 @@ object DocumentPageImageLoader {
             if (oldValue !== newValue) runCatching { oldValue.close() }
         }
     }
-    private val maxCacheSize = (Runtime.getRuntime().maxMemory() / 32).toInt().coerceIn(2 * 1024 * 1024, 8 * 1024 * 1024)
+    private val maxCacheSize = (Runtime.getRuntime().maxMemory() / 20).toInt().coerceIn(4 * 1024 * 1024, 20 * 1024 * 1024)
 
     private val bitmapCache = object : LruCache<String, DocumentPageMedia>(maxCacheSize) {
         override fun sizeOf(key: String, value: DocumentPageMedia): Int {
             // Empty pages also consume cache space. Keep geometry and pixels under
             // one eviction policy so cached images never lose their anchors.
-            return 256 + value.bitmaps.filterNotNull().sumOf { it.byteCount } +
+            return 256 + value.pictures.sumOf { it.bitmap?.byteCount ?: 0 } +
                 value.followingTexts.sumOf { (it?.length ?: 0) * 2 }
         }
     }
@@ -55,16 +77,8 @@ object DocumentPageImageLoader {
     )
     private val docInfoCache = object : LruCache<String, CachedDocInfo>(8) {}
 
-    fun getCachedPageImages(documentId: String, pageNumber: Int): List<Bitmap?>? {
-        return getCachedPageMedia(documentId, pageNumber)?.bitmaps
-    }
-
     fun getCachedPageMedia(documentId: String, pageNumber: Int): DocumentPageMedia? =
         bitmapCache.get(cacheKey(documentId, pageNumber))
-
-    suspend fun loadPageImages(
-        context: Context, repository: DocumentRepository, documentId: String, pageNumber: Int
-    ): List<Bitmap?> = loadPageMedia(context, repository, documentId, pageNumber).bitmaps
 
     suspend fun loadPageMedia(
         context: Context,
@@ -79,13 +93,39 @@ object DocumentPageImageLoader {
         bitmapCache.get(key)?.let { return@withContext it }
 
         loaderMutex.withLock {
-            if (clearParsedPdf.getAndSet(false)) parsedPdfCache.evictAll()
             bitmapCache.get(key)?.let { return@withLock it }
+            val screen = context.resources.displayMetrics
+            val across = minOf(screen.widthPixels, screen.heightPixels).coerceAtMost(if (AppMemory.lowRam) 720 else 1440)
+            val media = withPictures(context, repository, documentId, pageNumber,
+                files = { sources -> DocumentPageMedia(sources.map { source -> picture(source) { width, height -> DecodeSize.toFit(width, height, across, maxOf(screen.widthPixels, screen.heightPixels) * 2 / 3) } }) },
+                pdf = { document, page, uri -> PdfIllustrationExtractor.extract(document, page, across) { cutOut(context, uri, page, it, across) }.let { found ->
+                    DocumentPageMedia(found.map { PagePicture(it.bitmap, it.width, it.height, "") }, found.map { it.followingText })
+                } }) ?: DocumentPageMedia(emptyList())
+            media.also { bitmapCache.put(key, it) }
+        }
+    }
 
+    /** Picture [index] of a page as large as [maxPixels] allows, for looking at it alone. Not kept in memory here. */
+    suspend fun loadFullPicture(context: Context, repository: DocumentRepository, documentId: String, pageNumber: Int, index: Int,
+        maxPixels: Long = if (AppMemory.lowRam) 4_000_000 else 8_000_000): Bitmap? = withContext(Dispatchers.IO) {
+        loaderMutex.withLock {
+            withPictures(context, repository, documentId, pageNumber,
+                files = { sources -> sources.getOrNull(index)?.let { source -> picture(source) { width, height -> DecodeSize.within(width, height, maxPixels) }.bitmap } },
+                pdf = { document, page, uri -> 
+                    val longest = kotlin.math.sqrt(maxPixels.toDouble()).toInt().coerceAtMost(2_000)
+                    PdfIllustrationExtractor.extract(document, page, longest, only = index) { cutOut(context, uri, page, it, longest) }.firstOrNull()?.bitmap
+                })
+        }
+    }
+
+    /** The pictures of a page: from an opened PDF with [pdf], from any other file with [files]. Null when the file cannot be read. Call it under [loaderMutex]. */
+    private suspend fun <T> withPictures(context: Context, repository: DocumentRepository, documentId: String, pageNumber: Int,
+        files: (List<PageSource>) -> T, pdf: suspend (com.tom_roush.pdfbox.pdmodel.PDDocument, Int, android.net.Uri) -> T): T? {
+            if (clearParsedPdf.getAndSet(false)) parsedPdfCache.evictAll()
             val docInfo = docInfoCache.get(documentId) ?: run {
-                val savedDoc = repository.findDocument(documentId) ?: return@withLock DocumentPageMedia(emptyList())
+                val savedDoc = repository.findDocument(documentId) ?: return null
                 val originalFile = repository.originalFile(savedDoc)
-                val originalUri = repository.originalUri(savedDoc) ?: originalFile?.let { android.net.Uri.fromFile(it) } ?: return@withLock DocumentPageMedia(emptyList())
+                val originalUri = repository.originalUri(savedDoc) ?: originalFile?.let { android.net.Uri.fromFile(it) } ?: return null
 
                 val isPdf = detectIsPdf(savedDoc, repository, context)
                 val isImage = detectIsImage(savedDoc, repository, context, isPdf)
@@ -102,16 +142,12 @@ object DocumentPageImageLoader {
             val originalFile = docInfo.originalFile
             val originalUri = docInfo.originalUri
             val isPdf = docInfo.isPdf
-            docInfo.isImage
             val isPresentation = docInfo.isPresentation
             val isEpub = docInfo.isEpub
             val isDocx = docInfo.isDocx
 
-            val bitmaps = mutableListOf<Bitmap?>()
-            var followingTexts: List<String?> = emptyList()
-
         try {
-            when {
+            return when {
                 isEpub -> {
                     val book = epubBookCache.get(documentId) ?: runCatching {
                         loadEpubBook(context, originalUri, savedDoc.title).also {
@@ -119,10 +155,7 @@ object DocumentPageImageLoader {
                         }
                     }.getOrNull()
 
-                    val chapter = book?.chapters?.getOrNull(pageNumber - 1)
-                    chapter?.images?.forEach { bytes ->
-                        bitmaps.add(decodeScaledBitmap(bytes, 720, 720))
-                    }
+                    book?.let { files(pageSources(it, pageNumber)) }
                 }
                 isDocx -> {
                     val doc = docxDocCache.get(documentId) ?: runCatching {
@@ -131,10 +164,7 @@ object DocumentPageImageLoader {
                         }
                     }.getOrNull()
 
-                    val page = doc?.pages?.getOrNull(pageNumber - 1)
-                    page?.blocks?.filterIsInstance<DocxBlock.Image>()?.forEach { block ->
-                        bitmaps.add(decodeScaledBitmap(block.imageBytes, 720, 720))
-                    }
+                    doc?.let { files(pageSources(it, pageNumber)) }
                 }
                 isPdf -> {
                     if (!com.tom_roush.pdfbox.android.PDFBoxResourceLoader.isReady()) {
@@ -156,9 +186,7 @@ object DocumentPageImageLoader {
                     }
                     doc?.let { pdDoc ->
                         val pageIdx = (pageNumber - 1).coerceIn(0, pdDoc.numberOfPages - 1)
-                        val illustrations = PdfIllustrationExtractor.extract(pdDoc, pageIdx + 1)
-                        bitmaps.addAll(illustrations.map { it.bitmap })
-                        followingTexts = illustrations.map { it.followingText }
+                        pdf(pdDoc, pageIdx + 1, originalUri)
                     }
                 }
                 isPresentation -> {
@@ -168,52 +196,58 @@ object DocumentPageImageLoader {
                         }
                     }.getOrNull()
 
-                    val slide = deck?.slides?.getOrNull(pageNumber - 1)
-                    if (slide != null && slide.mediaPaths.isNotEmpty()) {
-                        context.contentResolver.openInputStream(originalUri)?.use { stream ->
-                            val zip = java.util.zip.ZipInputStream(stream)
-                            val wanted = slide.mediaPaths.toSet()
-                            while (true) {
-                                val entry = zip.nextEntry ?: break
-                                if (entry.name in wanted || entry.name.trimStart('/') in wanted) {
-                                    val bytes = zip.readBytes()
-                                    bitmaps.add(decodeScaledBitmap(bytes, 720, 720))
-                                }
-                            }
-                        }
-                    }
+                    deck?.let { files(pageSources(it, pageNumber)) }
                 }
+                else -> null
             }
         } catch (cancelled: kotlinx.coroutines.CancellationException) {
             throw cancelled
         } catch (_: Exception) {
             // Gracefully ignore corrupt or missing media entries
-        }
-
-        DocumentPageMedia(bitmaps.toList(), followingTexts).also { bitmapCache.put(key, it) }
+            return null
         }
     }
 
-    private fun decodeScaledBitmap(bytes: ByteArray, maxWidth: Int, maxHeight: Int): Bitmap? {
-        if (bytes.isEmpty()) return null
-        val boundsOptions = BitmapFactory.Options().apply { inJustDecodeBounds = true }
-        BitmapFactory.decodeByteArray(bytes, 0, bytes.size, boundsOptions)
-        val origW = boundsOptions.outWidth
-        val origH = boundsOptions.outHeight
-        if (origW <= 0 || origH <= 0) return null
-
-        var sampleSize = 1
-        while (origW / (sampleSize * 2) >= maxWidth && origH / (sampleSize * 2) >= maxHeight) {
-            sampleSize *= 2
+    /** The part [box] of a PDF page, drawn [longest] pixels long. */
+    private fun cutOut(context: Context, uri: android.net.Uri, page: Int, figure: PdfLineBox, longest: Int): Bitmap? = runCatching {
+        // The boxes of letters are a little smaller than the letters.
+        val box = PdfLineBox(figure.left - 4f, figure.top - 4f, figure.right + 4f, figure.bottom + 4f)
+        context.contentResolver.openFileDescriptor(uri, "r")!!.use { file ->
+            android.graphics.pdf.PdfRenderer(file).use { renderer -> renderer.openPage(page - 1).use { source ->
+                val scale = longest / maxOf(box.right - box.left, box.bottom - box.top)
+                val bitmap = Bitmap.createBitmap(((box.right - box.left) * scale).toInt().coerceAtLeast(1), ((box.bottom - box.top) * scale).toInt().coerceAtLeast(1), Bitmap.Config.ARGB_8888)
+                bitmap.eraseColor(android.graphics.Color.WHITE)
+                source.render(bitmap, null, android.graphics.Matrix().apply { setTranslate(-box.left, -box.top); postScale(scale, scale) }, android.graphics.pdf.PdfRenderer.Page.RENDER_MODE_FOR_DISPLAY)
+                bitmap.setHasAlpha(false)
+                bitmap
+            } }
         }
+    }.getOrNull()
 
-        val decodeOptions = BitmapFactory.Options().apply {
-            inSampleSize = sampleSize
-            inPreferredConfig = Bitmap.Config.RGB_565
-        }
-        return runCatching {
-            BitmapFactory.decodeByteArray(bytes, 0, bytes.size, decodeOptions)
-        }.getOrNull()
+    private val drawings = setOf("emf", "wmf", "emz", "wmz", "svg", "svgz")
+
+    /** A picture that cannot be read keeps its place in the list, so the ones after it keep their numbers. */
+    private fun picture(source: PageSource, size: (Int, Int) -> DecodeSize): PagePicture {
+        fun without(problem: PictureProblem) = PagePicture(null, 0, 0, source.description, problem)
+        if (source.path.substringAfterLast('.').lowercase() in drawings) return without(PictureProblem.NOT_DRAWABLE)
+        return try {
+            val bytes = source.load()
+            val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+            BitmapFactory.decodeByteArray(bytes, 0, bytes.size, bounds)
+            if (bounds.outWidth <= 0 || bounds.outHeight <= 0) return without(PictureProblem.DAMAGED)
+            val crop = source.crop ?: SlideBox.WHOLE
+            val width = (crop.width * bounds.outWidth).toInt().coerceAtLeast(1); val height = (crop.height * bounds.outHeight).toInt().coerceAtLeast(1)
+            val wanted = size(width, height)
+            val whole = BitmapFactory.decodeByteArray(bytes, 0, bytes.size, BitmapFactory.Options().apply { inSampleSize = wanted.sample; inPreferredConfig = Bitmap.Config.RGB_565 })
+                ?: return without(PictureProblem.DAMAGED)
+            val left = (crop.left * whole.width).toInt().coerceIn(0, whole.width - 1); val top = (crop.top * whole.height).toInt().coerceIn(0, whole.height - 1)
+            val part = if (source.crop == null) whole else Bitmap.createBitmap(whole, left, top, (crop.width * whole.width).toInt().coerceIn(1, whole.width - left),
+                (crop.height * whole.height).toInt().coerceIn(1, whole.height - top))
+            val shown = if (part.width > wanted.width) Bitmap.createScaledBitmap(part, wanted.width, wanted.height, true) else part
+            if (part !== whole) whole.recycle()
+            if (shown !== part) part.recycle()
+            PagePicture(shown, width, height, source.description)
+        } catch (_: Exception) { without(PictureProblem.DAMAGED) } catch (_: OutOfMemoryError) { without(PictureProblem.DAMAGED) }
     }
 
     private fun cacheKey(documentId: String, pageNumber: Int) = "${documentId}_p_$pageNumber"

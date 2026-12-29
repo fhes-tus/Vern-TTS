@@ -8,7 +8,7 @@ internal object PdfColumnDetector {
             it.glyphCount >= 3 && it.width >= pageWidth * 0.10f &&
                 it.y in 0f..pageHeight && it.minX >= 0f && it.maxX <= pageWidth + 1f
         }
-        if (body.size < 6) return null
+        if (body.size < 6) return twoPagesOnOneSheet(segments, pageWidth, pageHeight)
         val edges = body.flatMap { listOf(it.minX, it.maxX) }.distinct().sorted()
         val candidates = edges.zipWithNext().map { (a, b) -> (a + b) / 2f }
             .filter { it in (pageWidth * 0.20f)..(pageWidth * 0.80f) }
@@ -44,6 +44,26 @@ internal object PdfColumnDetector {
                 )
             }
         }
-        return best
+        return (best ?: twoPagesOnOneSheet(segments, pageWidth, pageHeight))?.toPageFoot(segments)
+    }
+
+    /** A sheet with a page number under each half, and nothing across its middle, holds two pages however little one of them says. */
+    private fun twoPagesOnOneSheet(segments: List<PositionedPdfSegment>, pageWidth: Float, pageHeight: Float): PdfColumnLayout? {
+        val split = pageWidth / 2f
+        if (pageWidth <= pageHeight || segments.any { it.minX < split && it.maxX > split }) return null
+        val foot = segments.maxOfOrNull { it.y } ?: return null
+        val numbers = segments.filter { foot - it.y <= it.height * 2 }
+        if (foot < pageHeight * .85f || numbers.size != 2 || numbers.any { it.text.isEmpty() || it.text.length > 4 || !it.text.all(Char::isDigit) }) return null
+        return if (numbers.any { it.maxX < split } && numbers.any { it.minX > split }) PdfColumnLayout(split, 0f, pageHeight, pageWidth, pageHeight) else null
+    }
+
+    /**
+     * What stands under the columns belongs to one of them unless it crosses the gutter. Two pages printed on one sheet
+     * each have their own number there, and read as one line those numbers looked like the last row of a table.
+     */
+    private fun PdfColumnLayout.toPageFoot(segments: List<PositionedPdfSegment>): PdfColumnLayout {
+        val below = segments.filter { it.y > columnBottomY && it.text.isNotBlank() }
+        val oneSided = below.none { it.minX < splitX && it.maxX > splitX } && below.any { it.maxX <= splitX } && below.any { it.minX >= splitX }
+        return if (oneSided) copy(columnBottomY = pageHeight) else this
     }
 }

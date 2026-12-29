@@ -28,11 +28,13 @@ internal class KittenEngine(context: Context, voiceId: String, role: SpeechModel
         // Long sentences in parts that end where a reader breathes, each followed by its short pause.
         val parts = PiperSpeechChunks.split(clean, PiperSpeechChunks.KITTEN_LIMIT)
         var rateHz = 24000
-        val clips = parts.map { part ->
+        val clips = parts.mapIndexed { index, part ->
             ensureActive()
-            val audio = native.use { it.generate(part, sid, SpeechDelivery.rate(rate)) }
+            val last = index == parts.lastIndex
+            val spoken = NeuralSpeechText.closed(part, if (last) '.' else ',')
+            val audio = native.use { it.generate(spoken, sid, SpeechDelivery.rate(rate)) }
             rateHz = audio.sampleRate
-            if (parts.size == 1 || part === parts.last()) audio.samples
+            if (last) audio.samples
             else audio.samples.also { fadeKittenTail(it, audio.sampleRate) }
                 .copyOf(audio.samples.size + (audio.sampleRate * kittenSentenceGapMs(part, rate) / 1000L).toInt())
         }
@@ -43,7 +45,7 @@ internal class KittenEngine(context: Context, voiceId: String, role: SpeechModel
         val pcm = PcmPitchShift.apply(generated.samples, generated.sampleRate, pitch)
         fadeKittenTail(pcm, generated.sampleRate)
         // Kitten stops almost at once after a full stop, so sentences ran into each other (owner, 16 December 2026).
-        val gap = (generated.sampleRate * kittenSentenceGapMs(clean, rate) / 1000L).toInt()
+        val gap = (generated.sampleRate * kittenSentenceGapMs(NeuralSpeechText.closed(clean), rate) / 1000L).toInt()
         FloatPcmAudio(if (gap > 0) pcm.copyOf(pcm.size + gap) else pcm, generated.sampleRate)
     }
     override fun setPlaybackActive(active: Boolean) = native.setPlaybackActive(active)
@@ -53,12 +55,12 @@ internal class KittenEngine(context: Context, voiceId: String, role: SpeechModel
 
 /**
  * The pause Kitten leaves after [text]: a breath after a sentence, a shorter one after a clause, none mid-sentence.
- * Faster reading shortens it.
+ * Faster reading shortens it. Lite passes its own [sentenceMs]: it adds hardly any quiet of its own.
  */
-internal fun kittenSentenceGapMs(text: String, rate: Float): Long {
+internal fun kittenSentenceGapMs(text: String, rate: Float, sentenceMs: Long = 340L): Long {
     val end = text.trimEnd().trimEnd('"', '\'', '”', '’', ')', ']').lastOrNull() ?: return 0L
     val base = when (end) {
-        '.', '!', '?', '…' -> 340L
+        '.', '!', '?', '…' -> sentenceMs
         ',', ';', ':', '—', '–' -> 150L
         else -> 0L
     }

@@ -63,6 +63,11 @@ internal fun VeritasPdfViewerActivity.openPdfSentenceNote(sentenceIndex: Int) {
     }
 }
 
+private fun VeritasPdfViewerActivity.leaveForListen() {
+    PlaybackStateStore.readerMode = ReaderMode.LISTEN
+    finish()
+}
+
 internal fun VeritasPdfViewerActivity.pdfTopBar(title: String): ComposeView = ComposeView(this).apply {
     setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnViewTreeLifecycleDestroyed)
     setContent {
@@ -81,7 +86,7 @@ internal fun VeritasPdfViewerActivity.pdfTopBar(title: String): ComposeView = Co
                 onToggleOrientation = { rotateViewer() },
                 onSearch = { toggleSearch() },
                 onMore = { state.showMore.value = true },
-                onText = { finish() },
+                onListen = { leaveForListen() },
                 onTextSettings = { state.showSettings.value = true },
                 pageColor = com.veritas.reader.getCanvasColors(state.tone.value).first
             )
@@ -110,14 +115,15 @@ internal fun VeritasPdfViewerActivity.pdfDock(): ComposeView = ComposeView(this)
                 },
                 onPrevious = { sendPlaybackIntent(activity, PlaybackActions.ACTION_PREVIOUS) },
                 onNext = { sendPlaybackIntent(activity, PlaybackActions.ACTION_NEXT) },
-                onListen = {
-                    PlaybackStateStore.readerMode = ReaderMode.LISTEN
+                onListen = { leaveForListen() },
+                onText = {
+                    PlaybackStateStore.readerMode = ReaderMode.TEXT
                     finish()
                 },
-                onText = { finish() },
                 onTextSettings = { state.showSettings.value = true },
                 vertical = state.landscape.value,
-                compactPageLabel = if (count > 0) localNumber(state.page.intValue + 1) + "/" + localNumber(count) else ""
+                compactPageLabel = if (count > 0) localNumber(state.page.intValue + 1) + "/" + localNumber(count) else "",
+                pageColor = com.veritas.reader.getCanvasColors(state.tone.value).first
             )
             if (state.showSettings.value) ViewerTextSheet(ViewerSettings(
                 paperTone = state.tone.value,
@@ -128,10 +134,10 @@ internal fun VeritasPdfViewerActivity.pdfDock(): ComposeView = ComposeView(this)
                 pageEffect = null,
                 onBookmarks = { openPdfPanel("bookmarks") },
                 onBookNotes = { openPdfPanel("notes") },
-                rate = PlaybackStateStore.rate,
-                pitch = PlaybackStateStore.pitch,
-                onRate = { adjustPlayback(rate = it, pitch = PlaybackStateStore.pitch) },
-                onPitch = { adjustPlayback(rate = PlaybackStateStore.rate, pitch = it) },
+                rate = bookDelivery.of(document?.id).first,
+                pitch = bookDelivery.of(document?.id).second,
+                onRate = { rate -> document?.let { bookDelivery.change(it.id, rate = rate) } },
+                onPitch = { pitch -> document?.let { bookDelivery.change(it.id, pitch = pitch) } },
                 onOpenVoices = { state.voices.value = PdfVoiceScreen.LIST }
             )) { state.showSettings.value = false }
             if (state.showMore.value) ViewerMoreSheet(listOf(
@@ -183,6 +189,12 @@ private fun VeritasPdfViewerActivity.showPdfSentence(index: Int) {
 private fun VeritasPdfViewerActivity.PdfPanels(state: PdfChromeState) {
     val doc = state.panelDocument.value ?: return
     val close = { state.panel.value = null }
+    val keepBookNote = {
+        val draft = state.noteDraft.value
+        close()
+        doc.id?.let { id -> lifecycleScope.launch(Dispatchers.IO) { repository.saveDocumentNote(id, draft) } }
+        Unit
+    }
     when (state.panel.value.takeIf { state.noteSentence.value == null }) {
         "bookmarks" -> com.veritas.reader.ui.screens.BookmarksOverviewDialog(
             document = doc,
@@ -196,17 +208,12 @@ private fun VeritasPdfViewerActivity.PdfPanels(state: PdfChromeState) {
             documentNote = state.noteDraft.value,
             currentIndex = pdfCurrentSentence(),
             onDocumentNoteChange = { state.noteDraft.value = it },
-            onSaveDocumentNote = {
-                val id = doc.id ?: return@DocumentNotesDialog
-                val draft = state.noteDraft.value
-                close()
-                lifecycleScope.launch(Dispatchers.IO) { repository.saveDocumentNote(id, draft) }
-            },
-            onAddCurrentNote = { close(); openPdfSentenceNote(pdfCurrentSentence()) },
+            onSaveDocumentNote = keepBookNote,
+            onAddCurrentNote = { keepBookNote(); openPdfSentenceNote(pdfCurrentSentence()) },
             onJumpToSection = { index -> close(); showPdfSentence(index) },
             onExportNotes = { sharePdfNotes(doc, state.annotations.value, state.noteDraft.value) },
             onDismiss = close,
-            onEditSentenceNote = { indexes -> close(); openPdfSentenceNote(indexes.first()) }
+            onEditSentenceNote = { indexes -> keepBookNote(); openPdfSentenceNote(indexes.first()) }
         )
     }
     val noteIndex = state.noteSentence.value

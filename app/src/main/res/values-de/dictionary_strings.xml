@@ -33,8 +33,12 @@
     <string name="dict_downloading">Wird heruntergeladen… %1$d%%</string>
     <string name="dict_download_pack">Englisches Wörterbuch herunterladen</string>
     <string name="dict_remove_pack">Paket entfernen</string>
-    <string name="dict_pack_desc">Englisch · optionaler Download (9,2 MB)</string>
+    <string name="dict_pack_desc">Englisch · optionaler Download (9 MB)</string>
     <string name="dict_pack_installed">%1$s Stichwörter · %2$s MB auf dem Gerät</string>
+    <string name="dict_pack_edition">Englisches Wörterbuch %1$s · funktioniert offline</string>
+    <string name="dict_update_ready">Eine neuere Ausgabe ist verfügbar: %1$s · %2$s MB</string>
+    <string name="dict_update">Aktualisieren</string>
+    <string name="dict_own_list">Quelle: Verns eigene Liste</string>
     <string name="dict_browse_words">Wörter durchsuchen</string>
     <string name="dict_browse_hint">Wählen Sie einen Buchstaben oder filtern Sie oben. Tippen Sie auf ein Wort für die Definition.</string>
     <string name="dict_all_letters">Alle</string>
@@ -45,9 +49,6 @@
     <string name="dict_previous">Zurück</string>
     <string name="dict_next">Weiter</string>
     <string name="dict_page">Seite %1$d</string>
-    <string name="quote_sentence_label">Satz %1$d</string>
-    <string name="quote_text_subtraction">Zitattext (nur Kürzen)</string>
-    <string name="quote_subtraction_hint">Text löschen, um das Zitat zu kürzen • Auslassungspunkte (…) werden automatisch eingefügt</string>
     <string name="dict_save_vocabs">Im Wortschatz speichern</string>
     <string name="dict_saved_vocabs">Im Wortschatz gespeichert</string>
     <string name="dict_saving_vocabs">Wird gespeichert…</string>

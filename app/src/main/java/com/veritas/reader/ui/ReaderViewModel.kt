@@ -10,6 +10,7 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
+import com.veritas.reader.booksToReadAgain
 import com.veritas.reader.CoverExtractor
 import com.veritas.reader.DocumentPageImageLoader
 import com.veritas.reader.migrateClassicProvenance
@@ -35,6 +36,8 @@ import com.veritas.reader.loadAnnotationCount
 import com.veritas.reader.loadAnnotations
 import com.veritas.reader.loadDocumentNote
 import com.veritas.reader.loadGeneralNotes
+import com.veritas.reader.loadImportDefaults
+import com.veritas.reader.releaseUnchangedSpeeds
 import com.veritas.reader.loadPronunciationRules
 import com.veritas.reader.loadQueueDocuments
 import com.veritas.reader.loadReaderTrackerSnapshot
@@ -106,6 +109,7 @@ class ReaderViewModel(application: Application) : AndroidViewModel(application) 
     internal var generalNoteSaveJob: Job? = null
     internal var generalNoteShareJob: Job? = null
     internal var generalNoteSaveRevision = 0L
+    internal val bookDelivery = com.veritas.reader.BookDelivery(application, repository, viewModelScope)
     internal var importJob: Job? = null
     internal var batchImportJob: Job? = null
     internal val fileBrowserCache = android.util.LruCache<com.veritas.reader.VeritasBrowserLocation, com.veritas.reader.VeritasFileBrowserScanResult>(4)
@@ -130,6 +134,7 @@ class ReaderViewModel(application: Application) : AndroidViewModel(application) 
 
     init {
         val sessionTracker = com.veritas.reader.ReadingSessionTracker.get(application)
+        followSync()
         viewModelScope.launch {
             uiState.combine(snapshotFlow { playbackReadingVisibility() }, ::mainReadingTarget)
                 .distinctUntilChanged().collect { target ->
@@ -164,11 +169,13 @@ class ReaderViewModel(application: Application) : AndroidViewModel(application) 
             checkForUpdates()
         }
         viewModelScope.launch(Dispatchers.IO) {
+            runCatching { repository.booksToReadAgain() }.onFailure { android.util.Log.w("ReaderViewModel", "Could not note the older books", it) }
             runCatching { showInstalledReleaseNotes() }
                 .onFailure { android.util.Log.w("ReaderViewModel", "Could not check installed release notes", it) }
         }
         viewModelScope.launch(Dispatchers.IO) {
             val trackerSnapshot = repository.recordAppOpen()
+            repository.releaseUnchangedSpeeds()
             var documents = repository.migrateClassicProvenance()
             repository.recoverCachedVoiceMemos()
             // The stores below are independent of each other: read them side by side, not one after another.
@@ -192,6 +199,7 @@ class ReaderViewModel(application: Application) : AndroidViewModel(application) 
                     val fileBrowserRoots = load { VeritasFileBrowserScanner.persistedRoots(application) }
                     val notesSnapshot = load { repository.loadGeneralNotesSnapshot() }
                     val noteNotebooks = load { repository.loadNoteNotebooks() }
+                    val importDefaults = load { repository.loadImportDefaults() }
                     val userName = load { repository.loadUserName() }
                     val readingInterest = load { repository.loadReadingInterest() }
                     val hasCompletedOnboarding = load { repository.hasSeenOnboardingTutorial() }
@@ -220,6 +228,7 @@ class ReaderViewModel(application: Application) : AndroidViewModel(application) 
             val generalNotes = notesSnapshot.active
             val trashedGeneralNotes = notesSnapshot.trashed
             val noteNotebooks = loads.noteNotebooks.await()
+            val importDefaults = loads.importDefaults.await()
             val userName = loads.userName.await()
             val readingInterest = loads.readingInterest.await()
             val hasCompletedOnboarding = loads.hasCompletedOnboarding.await()
@@ -271,6 +280,7 @@ class ReaderViewModel(application: Application) : AndroidViewModel(application) 
             // Immediately emit library state so the user sees their documents, notes, and settings instantly
             _uiState.update {
                 it.withVisibility(VeritasScreen.TUTORIAL, !hasCompletedOnboarding && it.activeDocument == null && !it.isOpeningDocument && it.navStack.isEmpty()).copy(
+                    libraryLoaded = true,
                     documents = documents,
                     generalNotes = if (it.generalNoteEditorSession == 0L) generalNotes else it.generalNotes,
                     trashedGeneralNotes = trashedGeneralNotes,
@@ -281,6 +291,8 @@ class ReaderViewModel(application: Application) : AndroidViewModel(application) 
                     narrationSettings = narrationSettings,
                     readerSettings = if (readerSettingsSaveRevision == 0L) readerSettings else it.readerSettings,
                     notesSettings = notesSettings,
+                    advancedPdfOptions = importDefaults.first,
+                    textImportOptions = importDefaults.second,
                     askAiSettings = askAiSettings,
                     aiPromptTemplates = aiPromptTemplates,
                     aiPromptHistory = aiPromptHistory,
@@ -464,6 +476,7 @@ class ReaderViewModel(application: Application) : AndroidViewModel(application) 
                 }
                 updateVeritasWidgets(getApplication())
             }
+            com.veritas.reader.SyncCenter.opened(getApplication())
         }
     }
 
@@ -540,6 +553,9 @@ class ReaderViewModel(application: Application) : AndroidViewModel(application) 
         }
     }
 
+    /** The words in pictures of the open book, by the sentence they are read after: what search looks through. */
+    internal var pictureLines: Map<String?, Map<Int, List<String>>> = emptyMap()
+
     fun clearContinueReading(document: SavedDocument) {
         if (PlaybackStateStore.activeDocumentId == document.id && PlaybackStateStore.isPlaying) {
             stopAndForgetPlayback("Reading dismissed.")
@@ -592,6 +608,7 @@ class ReaderViewModel(application: Application) : AndroidViewModel(application) 
     fun syncPlaybackStateForDocument(readerDocument: ReaderDocument, startIndex: Int) {
         val safeIndex = if (readerDocument.chunks.isEmpty()) 0 else startIndex.coerceIn(0, readerDocument.chunks.lastIndex)
         _uiState.update { it.copy(readerPosition = safeIndex) }
+        bookDelivery.opened(readerDocument.id)
         // Keep the audio session tied to its book when another reading view opens.
         if (PlaybackStateStore.activeDocumentId != null && PlaybackStateStore.activeDocumentId != readerDocument.id) return
         if (PlaybackStateStore.isPlaying && PlaybackStateStore.activeDocumentId == readerDocument.id) return
@@ -611,10 +628,15 @@ class ReaderViewModel(application: Application) : AndroidViewModel(application) 
         val updatedMetadata = if (repairedText != rawText) {
             repository.updateDocumentText(metadata.id, repairedText) ?: metadata
         } else metadata
-        buildReaderDocument(updatedMetadata, repairedText)
+        buildReaderDocument(updatedMetadata, repairedText, repository.readTableLayouts(updatedMetadata))
     }
 
     fun openSavedDocument(metadata: SavedDocument, startIndex: Int? = null) {
+        // Kept notes and history of a deleted book stand in for it without a text file (missingBook).
+        if (metadata.fileName.isEmpty()) {
+            _uiState.update { it.copy(importMessage = com.veritas.reader.AppText.get(getApplication(), com.veritas.reader.R.string.deleted_book_not_open)) }
+            return
+        }
         if (autoOpenImportId?.toString() != metadata.id) {
             autoOpenImportId = null
             _uiState.update { it.copy(importAwaitingReadyPages = false) }
@@ -636,7 +658,7 @@ class ReaderViewModel(application: Application) : AndroidViewModel(application) 
             repository.setDismissedHeroDocId(null)
         }
         _uiState.update {
-            it.withVisibility(VeritasScreen.FILE_BROWSER, false).copy(
+            it.copy(
                 isOpeningDocument = true,
                 importSourceName = metadata.title,
                 dismissedHeroDocId = if (it.dismissedHeroDocId == metadata.id) null else it.dismissedHeroDocId,
@@ -673,6 +695,16 @@ class ReaderViewModel(application: Application) : AndroidViewModel(application) 
                 repository.markImportedOrOpenedDocument()
                 val tracker = repository.loadReaderTrackerSnapshot()
                 val history = repository.addReadingHistory(latestMetadata, targetIndex)
+                // Laid out and with its pictures before it slides in. The page used to change in the middle of the slide,
+                // which held it still halfway. A file that takes long to read must not hold the book back.
+                val firstPage = viewModelScope.launch(Dispatchers.IO) {
+                    runCatching {
+                        val model = ReaderTextModelCache.get(latestMetadata.id, readerDocument.rawText, readerDocument.pageCount)
+                        val page = model.sentences.getOrNull(targetIndex)?.pageNumber ?: 1
+                        DocumentPageImageLoader.loadPageMedia(getApplication(), repository, latestMetadata.id, page)
+                    }
+                }
+                kotlinx.coroutines.withTimeoutOrNull(400L) { firstPage.join() }
 
                 withContext(Dispatchers.Main) {
                     _uiState.update {
@@ -694,6 +726,14 @@ class ReaderViewModel(application: Application) : AndroidViewModel(application) 
                     }
                     startActiveDocSessionTime()
                     syncPlaybackStateForDocument(readerDocument, targetIndex)
+                    // The page it was opened from leaves once the book is drawn behind it, so the library never shows between them.
+                    viewModelScope.launch {
+                        repeat(2) { kotlinx.coroutines.android.awaitFrame() }
+                        _uiState.update {
+                            it.withVisibility(VeritasScreen.FILE_BROWSER, false).withVisibility(VeritasScreen.READING_HISTORY, false)
+                                .withVisibility(VeritasScreen.READING_LISTS, false).copy(detailsTarget = null)
+                        }
+                    }
                 }
                 loadOutlineInBackground(latestMetadata, readerDocument.chunks)
 
@@ -703,12 +743,12 @@ class ReaderViewModel(application: Application) : AndroidViewModel(application) 
                         kotlinx.coroutines.delay(600L)
                         val model = ReaderTextModelCache.get(latestMetadata.id, readerDocument.rawText, readerDocument.pageCount)
                         val startPage = model.sentences.getOrNull(targetIndex)?.pageNumber ?: 1
-                        DocumentPageImageLoader.loadPageImages(getApplication(), repository, latestMetadata.id, startPage)
+                        DocumentPageImageLoader.loadPageMedia(getApplication(), repository, latestMetadata.id, startPage)
                         kotlinx.coroutines.delay(1200L)
                         if (startPage > 1) {
-                            DocumentPageImageLoader.loadPageImages(getApplication(), repository, latestMetadata.id, startPage - 1)
+                            DocumentPageImageLoader.loadPageMedia(getApplication(), repository, latestMetadata.id, startPage - 1)
                         }
-                        DocumentPageImageLoader.loadPageImages(getApplication(), repository, latestMetadata.id, startPage + 1)
+                        DocumentPageImageLoader.loadPageMedia(getApplication(), repository, latestMetadata.id, startPage + 1)
                     }
                 }
             } catch (cancelled: CancellationException) {
@@ -737,7 +777,7 @@ class ReaderViewModel(application: Application) : AndroidViewModel(application) 
      * once and the outline populates when it is ready; until then the Outline sheet
      * falls back to its heuristics, exactly as it does for files with no bookmarks.
      */
-    private fun loadOutlineInBackground(document: SavedDocument, chunks: List<String>) {
+    internal fun loadOutlineInBackground(document: SavedDocument, chunks: List<String>) {
         outlineJob?.cancel()
         outlineJob = viewModelScope.launch(Dispatchers.IO) {
             val outline = runCatching { repository.loadDocumentOutline(document, chunks) }
@@ -765,7 +805,7 @@ class ReaderViewModel(application: Application) : AndroidViewModel(application) 
         if (PlaybackStateStore.activeDocumentId == doc.id) PlaybackStateStore.currentIndex = safeIndex
         persistProgress(safeIndex)
         val matches = uiState.value.searchMatches
-        val matchIndex = matches.indexOf(safeIndex)
+        val matchIndex = if (matches.getOrNull(uiState.value.searchCursor) == safeIndex) -1 else matches.indexOf(safeIndex)
         if (matchIndex >= 0) {
             _uiState.update { it.copy(searchCursor = matchIndex) }
         }
@@ -890,6 +930,7 @@ class ReaderViewModel(application: Application) : AndroidViewModel(application) 
                 refreshAnnotationCatalog()
                 PlaybackStateStore.queueCount = queue.size
             }
+            if (docId != null) com.veritas.reader.SyncCenter.syncQuietly(getApplication())
         }
     }
 

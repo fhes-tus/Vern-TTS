@@ -38,28 +38,30 @@ class QuoteSharingInstrumentedTest {
             rule.onNodeWithTag("listen-artwork").performClick()
             rule.onNodeWithTag("listen-sentences").performScrollToIndex(0)
             rule.onNodeWithTag("listen-sentence-0").performTouchInput { longClick() }
-            rule.onNodeWithText("1 of 5 selected").assertIsDisplayed()
+            rule.onNodeWithText("1 line").assertIsDisplayed()
             for (index in 1..4) {
                 rule.onNodeWithTag("listen-sentences").performScrollToIndex(index)
                 rule.onNodeWithTag("listen-sentence-$index").performClick()
             }
-            rule.onNodeWithText("5 of 5 selected").assertIsDisplayed()
+            rule.onNodeWithText("5 lines").assertIsDisplayed()
             rule.onNodeWithTag("listen-sentences").performScrollToIndex(5)
             rule.onNodeWithTag("listen-sentence-5").performClick().assertIsNotSelected()
-            rule.onNodeWithText("5 of 5 selected").assertIsDisplayed()
-            rule.onNodeWithText("Preview").performClick()
+            rule.onNodeWithText("5 lines").assertIsDisplayed()
+            rule.onNodeWithText("Next").performClick()
             rule.waitUntil(15_000) { rule.onAllNodesWithTag("quote-image-preview").fetchSemanticsNodes().isNotEmpty() }
+            rule.onNodeWithTag("quote-edit").performClick()
             rule.onNodeWithTag("quote-source").performTextReplacement("A character in the book")
+            rule.onNodeWithText("Done").performClick()
             rule.onNodeWithTag("quote-color-teal").performScrollTo().performClick()
             rule.waitUntil(15_000) {
                 rule.onAllNodesWithContentDescription("Source: A character in the book", substring = true).fetchSemanticsNodes().isNotEmpty()
             }
-            rule.onNodeWithText("Share image").assertIsEnabled().performClick()
+            rule.onNodeWithText("Share picture").assertIsEnabled().performClick()
             rule.waitUntil(15_000) { shared != null }
             val image = requireNotNull(BitmapFactory.decodeFile(shared!!.path))
             try {
                 assertEquals(1080, image.width)
-                assertTrue(image.height in 1350..1920)
+                assertEquals(1920, image.height)
                 assertEquals(quotePalettes.first { it.id == "teal" }.background, image.getPixel(4, 4))
             } finally { image.recycle() }
             val intent = quoteShareIntent(context, shared!!)
@@ -69,7 +71,7 @@ class QuoteSharingInstrumentedTest {
             val screenshots = File(context.getExternalFilesDir(null), "ReaderOrganization").apply { mkdirs() }
             shared!!.copyTo(File(screenshots, "shared-quote.png"), overwrite = true)
             rule.onNodeWithContentDescription("Back to sentence selection").performClick()
-            rule.onNodeWithText("5 of 5 selected").assertIsDisplayed()
+            rule.onNodeWithText("5 lines").assertIsDisplayed()
             rule.runOnIdle { assertEquals(0, seeks); assertEquals(1, pauses) }
         } finally { shared?.delete() }
     }
@@ -92,7 +94,7 @@ class QuoteSharingInstrumentedTest {
             assertEquals("Local Author", details.author)
             val image = QuoteCardRenderer.render(context, QuoteCardSpec("A passage worth remembering.", "Book title", "A character", quotePalettes.first(), cover))
             try {
-                assertEquals(Color.RED, image.getPixel(110, image.height - 250))
+                assertEquals(Color.RED, image.getPixel(110, image.height - 280))
                 assertTrue(image.allocationByteCount <= 1080 * 1920 * 4)
             } finally { image.recycle() }
         } finally { cover.recycle(); saved?.let { repository.deleteDocument(it.id) }; original.delete() }

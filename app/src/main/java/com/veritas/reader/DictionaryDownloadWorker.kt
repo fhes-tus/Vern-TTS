@@ -14,7 +14,7 @@ import java.util.UUID
 class DictionaryDownloadWorker(context: Context, params: WorkerParameters) : CoroutineWorker(context, params) {
     override suspend fun doWork(): Result = withContext(Dispatchers.IO) {
         OfflineDictionaryStore.clearInterrupted(applicationContext)
-        if (OfflineDictionaryStore.info(applicationContext) != null) return@withContext Result.success()
+        if (OfflineDictionaryStore.info(applicationContext)?.updateAvailable == false) return@withContext Result.success()
         val cache = File(applicationContext.cacheDir, "offline-dictionary").apply { mkdirs() }
         val archive = File(cache, "download-${UUID.randomUUID()}.zip")
         try {
@@ -22,9 +22,9 @@ class DictionaryDownloadWorker(context: Context, params: WorkerParameters) : Cor
             setProgress(workDataOf("phase" to "download", "percent" to 0))
             val job = currentCoroutineContext().job
             var lastPercent = -1
-            SecureDownloads.download(EnglishDictionaryPack.URL, archive, 16L * 1024 * 1024,
+            SecureDownloads.download(EnglishDictionaryPack.CURRENT.url, archive, 16L * 1024 * 1024,
                 checkActive = { job.ensureActive() }, onProgress = { done, _ ->
-                    val percent = ((done * 100) / EnglishDictionaryPack.DOWNLOAD_BYTES).toInt().coerceIn(0, 100)
+                    val percent = ((done * 100) / EnglishDictionaryPack.CURRENT.downloadBytes).toInt().coerceIn(0, 100)
                     if (percent != lastPercent) { lastPercent = percent; setProgressAsync(workDataOf("phase" to "download", "percent" to percent)) }
                 })
             setProgress(workDataOf("phase" to "install", "percent" to 0))

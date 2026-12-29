@@ -24,4 +24,12 @@
         <item quantity="many">"%1$d يومًا"</item>
         <item quantity="other">"%1$d يوم"</item>
     </plurals>
+    <plurals name="reading_sentences">
+        <item quantity="zero">"%1$d جملة"</item>
+        <item quantity="one">"جملة واحدة"</item>
+        <item quantity="two">"جملتان"</item>
+        <item quantity="few">"%1$d جمل"</item>
+        <item quantity="many">"%1$d جملة"</item>
+        <item quantity="other">"%1$d جملة"</item>
+    </plurals>
 </resources>

@@ -24,6 +24,10 @@ import com.veritas.reader.buildReaderDocument
 import com.veritas.reader.getDisplayName
 import com.veritas.reader.findImportedCopy
 import com.veritas.reader.importFileIdentity
+import com.veritas.reader.importNote
+import com.veritas.reader.importOptionsData
+import com.veritas.reader.loadImportDefaults
+import com.veritas.reader.saveImportDefaults
 import com.veritas.reader.PdfTextCleaner
 import com.veritas.reader.loadAnnotations
 import kotlinx.coroutines.Dispatchers
@@ -113,14 +117,15 @@ fun ReaderViewModel.prepareImport(uri: Uri, sourceNameHint: String? = null) {
             }
             val duplicate = if (haveCandidate) importFileIdentity(app, uri, validated, checkActive)
                 ?.let { repository.findImportedCopy(it, checkActive) }?.takeUnless { it.partial } else null
+            val importDefaults = repository.loadImportDefaults()
             val repairExisting = if (duplicate != null && isPdf) {
                 val text = repository.readText(duplicate)
-                PdfTextCleaner.repairPdfSpacing(text) != text
+                importDefaults.first.forceFreshExtraction || PdfTextCleaner.repairPdfSpacing(text) != text
             } else false
             if (duplicate != null && !repairExisting) {
                 withContext(Dispatchers.Main) {
                     _uiState.update {
-                        it.withVisibility(VeritasScreen.FILE_BROWSER, false).copy(
+                        it.copy(
                             isOpeningDocument = false,
                             importMessage = "Already in your library - opening \"${duplicate.title}\"."
                         )
@@ -141,12 +146,9 @@ fun ReaderViewModel.prepareImport(uri: Uri, sourceNameHint: String? = null) {
                     sizeBytes = sizeBytes,
                     isPdf = isPdf,
                     pageCount = pageCount,
-                    pdfOptions = PdfImportOptions(
-                        startPage = 1,
-                        endPage = if (pageCount > 0) pageCount else null,
-                        forceFreshExtraction = repairExisting
-                    ),
-                    textOptions = TextImportOptions(),
+                    pdfOptions = (if (pageCount > 0) importDefaults.first.normalized(pageCount) else importDefaults.first)
+                        .copy(forceFreshExtraction = repairExisting || importDefaults.first.forceFreshExtraction),
+                    textOptions = importDefaults.second,
                     isPptx = isPptx,
                     pptxOptions = PptxImportOptions(),
                     sourceNameHint = sourceNameHint
@@ -171,6 +173,12 @@ fun ReaderViewModel.prepareImport(uri: Uri, sourceNameHint: String? = null) {
     }
 }
 
+/** PDF & import tools: what the next import starts from. */
+internal fun ReaderViewModel.setImportDefaults(pdf: PdfImportOptions, text: TextImportOptions) {
+    _uiState.update { it.copy(advancedPdfOptions = pdf, textImportOptions = text) }
+    repository.saveImportDefaults(pdf, text)
+}
+
 fun ReaderViewModel.cancelPendingImport() {
     uiState.value.pendingImport?.uri?.let { ScanCaptureStore.discard(getApplication<Application>(), it) }
     _uiState.update { it.copy(pendingImport = null) }
@@ -184,6 +192,11 @@ fun ReaderViewModel.executePendingImport(
 ) {
     val pending = uiState.value.pendingImport ?: return
     _uiState.update { it.copy(pendingImport = null) }
+    // Pages chosen in PDF & import tools are for one file; the next book is read whole again.
+    if (pending.isPdf) uiState.value.let { state ->
+        if (state.advancedPdfOptions.startPage != null || state.advancedPdfOptions.endPage != null)
+            setImportDefaults(state.advancedPdfOptions.copy(startPage = null, endPage = null), state.textImportOptions)
+    }
     importDocumentFromUri(
         uri = pending.uri,
         pdfOptions = pdfOptions,
@@ -232,27 +245,11 @@ fun ReaderViewModel.importDocumentFromUri(
     val inputData = androidx.work.workDataOf(
         "uri" to uri.toString(),
         "title" to title,
-        "pdf_startPage" to (pdfOptions.startPage ?: -1),
-        "pdf_endPage" to (pdfOptions.endPage ?: -1),
-        "pdf_cleanupRepeatedLines" to pdfOptions.cleanupRepeatedLines,
-        "pdf_removePageNumbers" to pdfOptions.removePageNumbers,
-        "pdf_repairHyphenation" to pdfOptions.repairHyphenation,
-        "pdf_includePageMarkers" to pdfOptions.includePageMarkers,
-        "pdf_forceOcr" to pdfOptions.forceOcr,
-        "pdf_preferOcrWhenLowText" to pdfOptions.preferOcrWhenLowText,
-        "pdf_extractionMode" to pdfOptions.extractionMode,
-        "pdf_removeTopPageNoise" to pdfOptions.removeTopPageNoise,
-        "pdf_removeBottomPageNoise" to pdfOptions.removeBottomPageNoise,
-        "pdf_manualCropBeforeExtract" to pdfOptions.manualCropBeforeExtract,
-        "pdf_minWordGap" to pdfOptions.minWordGap,
-        "pdf_separateWordsOnFontChange" to pdfOptions.separateWordsOnFontChange,
-        "pdf_markPdfLinesForCanvas" to pdfOptions.markPdfLinesForCanvas,
-        "pdf_forceFreshExtraction" to pdfOptions.forceFreshExtraction,
         "pdf_cropLeft" to (pdfOptions.cropRect?.left ?: -1f),
         "pdf_cropTop" to (pdfOptions.cropRect?.top ?: -1f),
         "pdf_cropRight" to (pdfOptions.cropRect?.right ?: -1f),
         "pdf_cropBottom" to (pdfOptions.cropRect?.bottom ?: -1f),
-        "text_encodingId" to textOptions.encodingId,
+        *importOptionsData(pdfOptions, textOptions),
         "pptx_includeSpeakerNotes" to pptxOptions.includeSpeakerNotes,
         "pptx_autoPunctuate" to pptxOptions.autoPunctuate,
         "pptx_ocrSlideImages" to pptxOptions.ocrSlideImages
@@ -296,6 +293,9 @@ fun ReaderViewModel.importDocumentFromUri(
                     if (workInfo.state == androidx.work.WorkInfo.State.RUNNING) {
                         val docId = workInfo.progress.getString("firstChunkDocumentId")
                         val chars = workInfo.progress.getInt("importedCharCount", 0)
+                        val pictures = workInfo.progress.getInt("totalPages", 0)
+                        if (docId == null && pictures > 0) _uiState.update { it.copy(importMessage = com.veritas.reader.AppText.get(getApplication(),
+                            com.veritas.reader.R.string.import_reading_pictures, workInfo.progress.getInt("readyThroughPage", 0) + 1, pictures)) }
                         if (docId != null && chars > lastImportedChars) {
                             lastImportedChars = chars
                             if (_uiState.value.activeDocument?.id == docId) {
@@ -332,8 +332,10 @@ fun ReaderViewModel.importDocumentFromUri(
                             }
                             pendingImportIds.remove(request.id)
                             val warning = workInfo.outputData.getString("originalCopyWarning")
+                            val shortfall = importNote(getApplication(), title, workInfo.outputData)
                             val message = when {
                                 workInfo.outputData.getBoolean("duplicate", false) -> "Already in your library."
+                                shortfall != null -> listOfNotNull(shortfall, warning).joinToString(" ")
                                 warning == null -> "Successfully imported $title."
                                 else -> "$title was added. $warning"
                             }
@@ -376,7 +378,7 @@ fun ReaderViewModel.importDocumentFromUri(
 /** Append ready pages without reopening the reader or resetting selection/navigation. */
 internal suspend fun ReaderViewModel.refreshImportedReader(documentId: String) = withContext(Dispatchers.IO) {
     val saved = repository.findDocument(documentId) ?: return@withContext
-    val reader = buildReaderDocument(saved, repository.readText(saved))
+    val reader = buildReaderDocument(saved, repository.readText(saved), repository.readTableLayouts(saved))
     coroutineContext.ensureActive()
     withContext(Dispatchers.Main) {
         _uiState.update { state ->

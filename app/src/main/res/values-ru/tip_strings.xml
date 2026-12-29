@@ -29,7 +29,6 @@
     <string name="tip_collections">"Смотрите книги обложками или списком.\nОткройте подборки, где книги собраны в группы."</string>
     <string name="tip_tools_title">"Настройте под себя"</string>
     <string name="tip_tools">"Размер текста, шрифт, интервалы и эффекты страниц."</string>
-    <string name="tip_read_listen_title">"Читать или слушать"</string>
     <string name="tip_read_listen">"Выберите прослушивание, чтобы открыть плеер с обложкой и текстом."</string>
     <string name="tip_play">"Vern читает страницу вслух и отмечает каждое предложение."</string>
     <string name="tip_contents">"Посмотрите главы и заголовки и нажмите на нужный, чтобы перейти."</string>

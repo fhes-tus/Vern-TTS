@@ -153,7 +153,9 @@ internal fun ReadingSessionsDashboardDialog(snapshot: ReaderTrackerSnapshot, doc
     fun edit(sitting: ReadingSitting) { openBook = null; failed = false; editing = sitting }
 
     val scrolls = List(3) { rememberLazyListState() }
-    Dialog(onDismissRequest = onDismiss, properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
+    // Back closes the book search first, then the page.
+    Dialog(onDismissRequest = { if (tab == 1 && query != null) query = null else onDismiss() },
+        properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
         Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
             Box(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
                 Column(Modifier.widthIn(max = com.veritas.reader.ui.kit.ContentWidth).fillMaxSize().statusBarsPadding().navigationBarsPadding(),

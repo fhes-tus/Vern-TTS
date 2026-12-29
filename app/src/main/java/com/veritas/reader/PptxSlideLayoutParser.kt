@@ -26,6 +26,8 @@ data class PptxSlideLayout(val aspectRatio: Float, val background: Long, val ele
 /** Preserve explicitly positioned slide objects; use reading layout for unsupported structures. */
 internal object PptxSlideLayoutParser {
     private fun attributes(tag: String): Map<String, String> = Regex("""([\w:.-]+)\s*=\s*["']([^"']*)["']""").findAll(tag).associate { it.groupValues[1] to it.groupValues[2] }
+    /** What the ids in one part of the file point at. */
+    fun targets(rels: String): Map<String, String> = relationships(rels)
     private fun relationships(xml: String): Map<String, String> = Regex("""<Relationship\b[^>]*>""").findAll(xml).map { attributes(it.value) }.mapNotNull {
         if (it["TargetMode"] == "External") null else it["Id"]?.let { id -> it["Target"]?.let { target -> id to target } }
     }.toMap()

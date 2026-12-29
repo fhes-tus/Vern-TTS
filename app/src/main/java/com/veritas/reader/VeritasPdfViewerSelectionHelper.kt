@@ -50,20 +50,34 @@ internal fun VeritasPdfViewerActivity.handleActionModeStarted(mode: android.view
 
         val selectedPage = selection?.bounds?.firstOrNull()?.pageNum?.plus(1)
         val selectionPage = selectedPage ?: pdfView?.firstVisiblePage?.plus(1) ?: 1
-        val match by lazy {
-            readerTextModel?.let {
-                PdfSelectionLocator.findExactRange(text, it, selectionPage, allowAdjacentPages = selectedPage == null)?.start
+        when (action) {
+            ReaderSelectionAction.COPY -> { mode.finish(); copyTextToClipboard(activity, "Vern selection", text); return@addReaderSelectionActions }
+            ReaderSelectionAction.SHARE -> { mode.finish(); sharePlainText(activity, "Vern selection", text); return@addReaderSelectionActions }
+            ReaderSelectionAction.GOOGLE -> { mode.finish(); openGoogleSearch(activity, text); return@addReaderSelectionActions }
+            ReaderSelectionAction.READ_ALOUD -> { mode.finish(); sendSelectionSpeechIntent(activity, text); return@addReaderSelectionActions }
+            else -> Unit
+        }
+        val corner = selection?.bounds?.firstOrNull()
+        lifecycleScope.launch {
+        val model = readerTextModel
+        var range: PdfSelectionRange? = null
+        var match: PdfSelectionMatch? = null
+        // Telling repeated words apart reads the page's letters from the file, which can take a moment.
+        if (model != null) withContext(Dispatchers.Default) {
+            val beside by lazy {
+                corner?.let { place -> pageLetters(place.pageNum)?.let { PdfSelectionLocator.contextOf(it, text, place.left, place.top) } }
             }
+            range = PdfSelectionLocator.findExactRange(text, model, selectionPage, allowAdjacentPages = selectedPage == null) { beside }
+            match = range?.start
+            if (match == null && action == ReaderSelectionAction.READ_FROM_HERE)
+                match = PdfSelectionLocator.findNearest(text, model, selectionPage) { beside }
         }
         if (action in listOf(ReaderSelectionAction.BOOKMARK, ReaderSelectionAction.NOTE, ReaderSelectionAction.EDIT_TEXT) && match == null) {
             Toast.makeText(activity, R.string.pdf_selection_anchor_unavailable, Toast.LENGTH_SHORT).show()
-            return@addReaderSelectionActions
+            return@launch
         }
         mode.finish()
         when (action) {
-            ReaderSelectionAction.COPY -> copyTextToClipboard(activity, "Vern selection", text)
-            ReaderSelectionAction.SHARE -> sharePlainText(activity, "Vern selection", text)
-            ReaderSelectionAction.GOOGLE -> openGoogleSearch(activity, text)
             ReaderSelectionAction.DEFINE -> {
                 val index = match?.chunkIndex ?: -1
                 showDictionaryLookup(activity, text, DictionaryLookupAnchor(document?.id, index,
@@ -81,11 +95,10 @@ internal fun VeritasPdfViewerActivity.handleActionModeStarted(mode: android.view
                 }
             }
             ReaderSelectionAction.READ_FROM_HERE -> jumpToSelection(match)
-            ReaderSelectionAction.READ_ALOUD -> sendSelectionSpeechIntent(activity, text)
             else -> {
-                val docId = document?.id ?: return@addReaderSelectionActions
+                val docId = document?.id ?: return@launch
                 PlaybackStateStore.pendingOriginalSelection = OriginalSelectionRequest(
-                    docId, action, text, selectionPage, pageIsExact = selectedPage != null
+                    docId, action, text, selectionPage, pageIsExact = selectedPage != null, range = range
                 )
                 PlaybackStateStore.readerMode = ReaderMode.TEXT
                 startActivity(Intent(activity, MainActivity::class.java).apply {
@@ -93,6 +106,7 @@ internal fun VeritasPdfViewerActivity.handleActionModeStarted(mode: android.view
                 })
                 finish()
             }
+        }
         }
     }
     if (nativeCopy != null) menu.removeItem(ReaderSelectionAction.COPY.menuId)

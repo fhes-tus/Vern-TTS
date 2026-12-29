@@ -33,20 +33,6 @@ object PlaybackAdvance {
  * engine offsets still refer to the unchanged displayed book.
  */
 object SpeechSanitizer {
-    private val extraSilentGlyphs = setOf(
-        '#', // markdown heading delimiter
-        '|', // table / column delimiter
-        '•', // • bullet
-        '‣', // ‣ triangular bullet
-        '⁃', // ⁃ hyphen bullet
-        '∙', // ∙ bullet operator
-        '▪', '▫', '●', '○', '■', '□', '◆', '◇',
-        '▶', '◀', '▲', '▼', '►', '◄',
-        '★', '☆', // ★ ☆
-        '✓', '✔', '✗', '✘', // ✓ ✔ ✗ ✘
-        '❤' // ❤
-    )
-
     private val MONTH_TICK_TOKENS = setOf(
         "jan", "january", "feb", "february", "mar", "march", "apr", "april",
         "may", "jun", "june", "jul", "july", "aug", "august", "sep", "sept", "september",
@@ -67,14 +53,6 @@ object SpeechSanitizer {
         """^q[1-4]$""",
         RegexOption.IGNORE_CASE
     )
-
-    private fun isSilent(char: Char): Boolean {
-        val code = char.code
-        return char in extraSilentGlyphs ||
-            code in 0x2190..0x21FF || // arrows
-            code in 0x2500..0x25FF || // box drawing, blocks, geometric shapes
-            code in 0x2700..0x27BF    // dingbats
-    }
 
     /**
      * Identifies markdown table divider lines (e.g. `| --- | --- |` or `|:---|---:|`)
@@ -110,7 +88,7 @@ object SpeechSanitizer {
     }
 
     private fun formatTableCell(cell: SpokenText): SpokenText {
-        val cleaned = cell.trim().mapChars { _, char -> SpeechPunctuation.normalize(char) }
+        val cleaned = SpeechDecoration.silenceSymbols(cell).trim().mapChars { _, char -> SpeechPunctuation.normalize(char) }
         if (cleaned.text.isEmpty()) return cleaned
         return if (cleaned.text.trimEnd { it.isWhitespace() || SpeechPunctuation.isClosingDelimiter(it) }
             .lastOrNull()?.let { it in ".!?:…" } == true) cleaned else cleaned.appendPause()
@@ -171,13 +149,10 @@ object SpeechSanitizer {
         // Table content row: speak column by column with punctuation cadence
         if (isTableRow(raw.text)) return formatTableRow(raw)
 
-        val chars = CharArray(raw.text.length) { index ->
-            val char = raw.text[index]
-            when {
-                isSilent(char) -> ' '
-                char == '…' -> '.' // … one pause, not "dot dot dot"
-                else -> SpeechPunctuation.normalize(char)
-            }
+        val spoken = SpeechDecoration.silenceSymbols(raw).text
+        val chars = CharArray(spoken.length) { index ->
+            // … one pause, not "dot dot dot"
+            if (spoken[index] == '…') '.' else SpeechPunctuation.normalize(spoken[index])
         }
         // Older imports contain synthetic page labels in their saved prose.
         // Silence those without reindexing existing notes or progress offsets.

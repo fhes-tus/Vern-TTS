@@ -361,7 +361,6 @@
     <string name="ui_audio" formatted="false">"Áudio"</string>
     <string name="ui_audio_attachment" formatted="false">"Anexamento de áudio"</string>
     <string name="ui_author" formatted="false">"Autor"</string>
-    <string name="ui_author_or_character_name" formatted="false">"Nome do autor ou do personagem"</string>
     <string name="ui_auto_play_queue" formatted="false">"Reproduzir automaticamente a fila"</string>
     <string name="ui_auto_punctuate" formatted="false">"Auto- pontuar"</string>
     <string name="ui_automatic_weekly_backups" formatted="false">"Cópias de Segurança Semanais Automáticas"</string>
@@ -449,7 +448,6 @@
     <string name="ui_create_notebooks_to_organise_your_notes_a_note_can_belong_to_more" formatted="false">"Crie cadernos para organizar suas notas. Uma nota pode pertencer a mais de um."</string>
     <string name="ui_creating_audio_from_this_reading" formatted="false">"Criando áudio a partir desta leitura…"</string>
     <string name="ui_creating_notebook" formatted="false">"Criando caderno…"</string>
-    <string name="ui_credit_the_author_narrator_or_character_who_said_it" formatted="false">"Credita ao autor, narrador ou personagem que o disse."</string>
     <string name="ui_current_reading_is_in_this_list" formatted="false">"A leitura actual está nesta lista"</string>
     <string name="ui_custom_accent" formatted="false">"Acento personalizado"</string>
     <string name="ui_custom_page_range" formatted="false">"Intervalo de Página Personalizado"</string>
@@ -778,8 +776,6 @@
     <string name="ui_play_video" formatted="false">"Reproduzir vídeo"</string>
     <string name="ui_preparing_audio" formatted="false">"A preparar o áudio…"</string>
     <string name="ui_preparing_export" formatted="false">"Preparando exportação…"</string>
-    <string name="ui_preparing_image" formatted="false">"A preparar a imagem…"</string>
-    <string name="ui_preparing_page_illustrations" formatted="false">"Preparando ilustrações de página…"</string>
     <string name="ui_preview_book" formatted="false">"Livro de antevisão"</string>
     <string name="ui_preview_startup_motion" formatted="false">"Antever o movimento de inicialização"</string>
     <string name="ui_preview_voice" formatted="false">"Voz de visualização"</string>
@@ -809,7 +805,6 @@
     <string name="ui_quiz_lab_performance" formatted="false">"Laboratório de Questionário e Desempenho"</string>
     <string name="ui_quiz_needs_repair" formatted="false">"O quesito precisa de reparação"</string>
     <string name="ui_quizzes" formatted="false">"Questionários"</string>
-    <string name="ui_quote_source" formatted="false">"Fonte de citação"</string>
     <string name="ui_rate_your_recall_spaced_repetition" formatted="false">"Avaliar a sua memória (repetição espacial)"</string>
     <string name="ui_read" formatted="false">"Ler"</string>
     <string name="ui_read_from_here" formatted="false">"Leia a partir daqui"</string>
@@ -927,7 +922,6 @@
     <string name="ui_share_as_pdf" formatted="false">"Compartilhar como PDF"</string>
     <string name="ui_share_as_text" formatted="false">"Partilhar como texto"</string>
     <string name="ui_share_file" formatted="false">"Compartilhar arquivo"</string>
-    <string name="ui_share_image" formatted="false">"Partilhar a imagem"</string>
     <string name="ui_share_quote" formatted="false">"Compartilhar citação"</string>
     <string name="ui_share_to_vern" formatted="false">"Partilhar com Vern"</string>
     <string name="ui_show_all_books" formatted="false">"Mostrar todos os livros"</string>
@@ -1168,7 +1162,6 @@
     <string name="l10n_make_a_little_space_to_begin" formatted="false">"Faz um pouco de espaço para começar"</string>
     <string name="l10n_ideas_become_clearer_when_you_give_them_a_little_room_keep_the_wo" formatted="false">"As ideias tornam-se mais claras quando lhes dás espaço.\nGuarde as palavras que importam para você.\n\nDeixe espaço para o próximo pensamento."</string>
     <string name="l10n_ai_study_tools" formatted="false">"Ferramentas de estudo da IA"</string>
-    <string name="l10n_smart_outline" formatted="false">"Esboço inteligente"</string>
     <string name="l10n_bookmarked" formatted="false">"Marcado"</string>
     <string name="l10n_neon" formatted="false">"Neon"</string>
     <string name="l10n_in_progress" formatted="false">"Em andamento"</string>

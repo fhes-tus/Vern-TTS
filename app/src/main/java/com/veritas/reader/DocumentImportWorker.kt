@@ -20,7 +20,21 @@ import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.sync.Semaphore
 import kotlinx.coroutines.sync.withPermit
 
-private val importExtractionSlots = Semaphore(2)
+internal val importExtractionSlots = Semaphore(2)
+
+/** What the reader should know about an added document, or null when there is nothing to say. */
+internal fun importNote(context: Context, title: String, result: Data): String? {
+    if (result.getBoolean("withoutText", false)) return AppText.get(context, R.string.import_without_text, title)
+    val skipped = result.getInt("skippedPictures", 0)
+    val read = result.getInt("picturePages", 0)
+    val empty = result.getIntArray("emptyPicturePages") ?: IntArray(0)
+    return listOfNotNull(
+        if (skipped > 0) AppText.get(context, R.string.import_pictures_skipped, title, skipped)
+        else if (read > 0) AppText.get(context, R.string.import_pages_from_pictures, title, read) else null,
+        // A long list helps nobody; the first pages show which kind they are.
+        empty.takeIf { it.isNotEmpty() }?.let { pages -> AppText.get(context, R.string.import_pictures_without_text, pages.take(10).joinToString(", ") + if (pages.size > 10) "…" else "") }
+    ).joinToString(" ").ifEmpty { null }
+}
 
 class DocumentImportWorker(
     appContext: Context,
@@ -29,7 +43,8 @@ class DocumentImportWorker(
     private val notificationId = (id.hashCode() and 0x3fffffff) * 2
 
     private sealed interface ImportOutcome {
-        data class Imported(val documentId: String?, val originalCopyWarning: String? = null, val duplicate: Boolean = false) : ImportOutcome
+        data class Imported(val documentId: String?, val originalCopyWarning: String? = null, val duplicate: Boolean = false,
+            val notes: Data = Data.EMPTY) : ImportOutcome
         data class Rejected(val output: Data = Data.EMPTY) : ImportOutcome
     }
 
@@ -51,6 +66,7 @@ class DocumentImportWorker(
                 // Complete the batch item so later files still run, while retaining the import error.
                 return Result.success(workDataOf(
                     "error" to (outcome.output.getString("error") ?: "Import failed"),
+                    "name" to inputData.getString("uri")?.let { getDisplayName(applicationContext, Uri.parse(it)).take(200) },
                     "partialDocumentId" to outcome.output.getString("partialDocumentId")
                 ))
             }
@@ -68,8 +84,8 @@ class DocumentImportWorker(
                             "queueError" to (error.message ?: "Could not add to reading queue")))
                     }
                 }
-                return Result.success(workDataOf("documentId" to documentId, "originalCopyWarning" to outcome.originalCopyWarning,
-                    "duplicate" to outcome.duplicate))
+                return Result.success(Data.Builder().putAll(outcome.notes).putAll(workDataOf("documentId" to documentId,
+                    "originalCopyWarning" to outcome.originalCopyWarning, "duplicate" to outcome.duplicate)).build())
             }
         }
     }
@@ -108,6 +124,7 @@ class DocumentImportWorker(
         var originalCopyWarning = existingImport?.takeIf { it.originalFileName.isBlank() }
             ?.let { "No original file was saved. Original View is unavailable." }
         var publishedDocumentId: String? = existingImport?.id
+        var withoutText = false
 
         // Setup notification channel
         val notificationManager = applicationContext.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
@@ -131,7 +148,14 @@ class DocumentImportWorker(
         } else {
             ForegroundInfo(notificationId, notification)
         }
-        setForeground(foregroundInfo)
+        try {
+            setForeground(foregroundInfo)
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (error: IllegalStateException) {
+            // Android 12 and later refuse this once Vern is in the background. The import still runs as ordinary work.
+            Log.w("DocumentImportWorker", "Importing without a foreground notification", error)
+        }
 
         return try {
             val pdfStartPage = inputData.getInt("pdf_startPage", -1).let { if (it == -1) null else it }
@@ -156,10 +180,6 @@ class DocumentImportWorker(
                 extractionMode = inputData.getString("pdf_extractionMode") ?: "HTML with images",
                 removeTopPageNoise = inputData.getBoolean("pdf_removeTopPageNoise", true),
                 removeBottomPageNoise = inputData.getBoolean("pdf_removeBottomPageNoise", true),
-                manualCropBeforeExtract = inputData.getBoolean("pdf_manualCropBeforeExtract", false),
-                minWordGap = inputData.getString("pdf_minWordGap") ?: "0.1",
-                separateWordsOnFontChange = inputData.getBoolean("pdf_separateWordsOnFontChange", true),
-                markPdfLinesForCanvas = inputData.getBoolean("pdf_markPdfLinesForCanvas", true),
                 forceFreshExtraction = inputData.getBoolean("pdf_forceFreshExtraction", false),
                 cropRect = cropRect
             )
@@ -192,6 +212,8 @@ class DocumentImportWorker(
                             val chunkSize = if (inputData.getBoolean("batchImport", false)) 48 else 25
                             var currentStart = start
                             var documentId: String? = null
+                            val scan = if (normalizedOptions.forceOcr) null else PdfFileScanner.scan(document, start..end)
+                            Log.i("DocumentImportWorker", "Looked over the file after ${android.os.SystemClock.elapsedRealtime() - importStarted}ms")
 
                             while (currentStart <= end) {
                                 currentCoroutineContext().ensureActive()
@@ -212,26 +234,25 @@ class DocumentImportWorker(
                                     document = document,
                                     totalPageCount = totalPages,
                                     displayName = title,
-                                    options = chunkOptions
+                                    options = chunkOptions,
+                                    scan = scan
                                 )
 
                                 currentCoroutineContext().ensureActive()
                                 val isComplete = currentEnd >= end
 
                                 if (documentId == null) {
-                                    if (ReaderTextIndex.stripInternalMarkers(extracted.text).isBlank()) {
-                                        if (!isComplete) {
-                                            currentStart = currentEnd + 1
-                                            continue
-                                        }
-                                        showCompletionNotification("Import Failed", "No readable text was found in $title.")
-                                        return ImportOutcome.Rejected(workDataOf("error" to "No readable text was found."))
+                                    val blank = !ReaderTextIndex.hasText(extracted.text)
+                                    if (blank && !isComplete) {
+                                        currentStart = currentEnd + 1
+                                        continue
                                     }
+                                    withoutText = blank
 
                                     val detectedLanguage = LanguageDetector.detectLanguage(extracted.text)
                                     val (newDocument, originalCopyError) = repository.createDocumentWithResult(
                                         title = extracted.title,
-                                        text = extracted.text,
+                                        text = if (blank) "" else extracted.text,
                                         sourceLabel = extracted.sourceLabel,
                                         originalUri = uri,
                                         originalDisplayName = validated.name,
@@ -269,7 +290,7 @@ class DocumentImportWorker(
                                 currentStart = currentEnd + 1
                             }
 
-                            return completeImport(title, documentId, originalCopyWarning)
+                            return completeImport(title, documentId, originalCopyWarning, workDataOf("withoutText" to withoutText))
                         }
                     } finally {
                         managedPdf.close()
@@ -291,22 +312,25 @@ class DocumentImportWorker(
                 pdfOptions = if (isPdf) pdfOptions.copy(includePageMarkers = true) else pdfOptions,
                 textOptions = textOptions,
                 pptxOptions = pptxOptions,
-                foregroundBudgetMillis = null
+                foregroundBudgetMillis = null,
+                onProgress = { done, total -> setProgress(workDataOf("readyThroughPage" to done, "totalPages" to total)) }
             )
 
             currentCoroutineContext().ensureActive()
-            if (ReaderTextIndex.stripInternalMarkers(extracted.text).isBlank()) {
+            withoutText = !ReaderTextIndex.hasText(extracted.text)
+            // A document that opens can still be looked at in Original View; a text file or a photo without words is of no use.
+            if (withoutText && validated.format in setOf(ImportFormat.TEXT, ImportFormat.HTML, ImportFormat.IMAGE)) {
                 showCompletionNotification("Import Failed", "No readable text was found in $title.")
                 ImportOutcome.Rejected(workDataOf("error" to "No readable text was found."))
             } else {
                 val detectedLanguage = LanguageDetector.detectLanguage(extracted.text)
                 val newDocument = if (existingImport != null) {
                     checkNotNull(repository.updateDocumentText(existingImport.id, extracted.text,
-                        partial = extracted.partial || isPartial)) { "The partial reading could not be resumed." }
+                        partial = extracted.partial || isPartial, tableLayouts = extracted.tableLayouts)) { "The partial reading could not be resumed." }
                 } else {
                     val (document, originalCopyError) = repository.createDocumentWithResult(
                         title = extracted.title,
-                        text = extracted.text,
+                        text = if (withoutText) "" else extracted.text,
                         sourceLabel = extracted.sourceLabel,
                         originalUri = uri,
                         originalDisplayName = validated.name,
@@ -314,7 +338,8 @@ class DocumentImportWorker(
                         pageCount = extracted.pageCount,
                         partial = extracted.partial || isPartial,
                         language = detectedLanguage,
-                        documentId = id.toString()
+                        documentId = id.toString(),
+                        tableLayouts = extracted.tableLayouts
                     )
                     originalCopyWarning = originalCopyError?.take(1024)
                     document
@@ -327,7 +352,10 @@ class DocumentImportWorker(
                     }
                 }
 
-                completeImport(title, newDocument.id, originalCopyWarning)
+                completeImport(title, newDocument.id, originalCopyWarning, workDataOf("withoutText" to withoutText,
+                    "skippedPictures" to extracted.skippedPictures, "picturePages" to extracted.picturePages,
+                    // The page numbers go into WorkManager's small record, which 1,000 of them cannot fill.
+                    "emptyPicturePages" to extracted.emptyPicturePages.take(1_000).toIntArray()))
             }
         } catch (e: CancellationException) {
             Log.d("DocumentImportWorker", "Import cancelled")
@@ -339,11 +367,12 @@ class DocumentImportWorker(
         }
     }
 
-    private fun completeImport(title: String, documentId: String?, originalCopyWarning: String?): ImportOutcome.Imported {
+    private fun completeImport(title: String, documentId: String?, originalCopyWarning: String?, notes: Data): ImportOutcome.Imported {
         val headline = if (originalCopyWarning == null) "Import Complete" else "Reading added without its original"
-        val detail = "$title has been added to your library." + originalCopyWarning?.let { " $it" }.orEmpty()
-        showCompletionNotification(headline, detail)
-        return ImportOutcome.Imported(documentId, originalCopyWarning)
+        val outcome = ImportOutcome.Imported(documentId, originalCopyWarning, notes = notes)
+        val detail = importNote(applicationContext, title, notes) ?: "$title has been added to your library."
+        showCompletionNotification(headline, detail + originalCopyWarning?.let { " $it" }.orEmpty())
+        return outcome
     }
 
     private fun showCompletionNotification(title: String, message: String) {

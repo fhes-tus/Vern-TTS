@@ -48,6 +48,8 @@ async function transferShell(page: Page) {
             return state.merged && !state.deleted
               ? [{ id: 'retained-source', createdAt: 1000, readings: 1, assets: 2 }]
               : [];
+          if (command === 'list_auto_backups')
+            return { files: [], lastStatus: null, lastRunAt: null };
           if (command.startsWith('list_')) return [];
           if (command === 'inspect_backup')
             return state.mode === 'desktop'

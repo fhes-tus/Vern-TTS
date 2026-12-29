@@ -44,6 +44,25 @@ class WebArticleExtractorTest {
         assertEquals(1, connection.disconnectCount.get())
     }
 
+    @Test fun decodesEveryCodeAndDropsOnlyBareSiteLabels() {
+        val page = """<html><head><title>Kofi&#8217;s caf&eacute; &#x2014; news</title></head><body><article><p>Menu</p><p>Privacy Policy</p>
+            <p>Privacy law changed in 2024.</p><p>&ldquo;Yes&rdquo;, he said&hellip; it&#146;s &amp;lt; &unknown; now</p></article></body></html>"""
+        val article = read(FixtureConnection(body = { ByteArrayInputStream(page.toByteArray()) }))
+        assertEquals("Kofi’s café — news", article.title)
+        assertEquals("Privacy law changed in 2024.\n“Yes”, he said… it’s &lt; &unknown; now", article.text)
+    }
+
+    @Test fun opensAPlainHttpLinkSecurely() {
+        var asked = ""
+        runBlocking {
+            WebArticleExtractor.extract("http://example.test/article", 10_000L) { url ->
+                asked = url.toString()
+                FixtureConnection(body = { ByteArrayInputStream("<p>A whole sentence here.</p>".toByteArray()) })
+            }
+        }
+        assertEquals("https://example.test/article", asked)
+    }
+
     @Test fun rejectsAnOversizedDeclaredBodyBeforeOpeningTheStream() {
         val connection = FixtureConnection(length = ImportFilePolicy.byteLimit(ImportFormat.HTML) + 1L)
 

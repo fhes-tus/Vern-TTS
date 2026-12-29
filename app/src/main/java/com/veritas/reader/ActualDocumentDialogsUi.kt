@@ -53,66 +53,8 @@ import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import kotlin.math.roundToInt
 import com.veritas.reader.ui.kit.Button
-import com.veritas.reader.ui.kit.OutlinedTextField
 import com.veritas.reader.ui.kit.Surface
 import com.veritas.reader.ui.kit.TextButton
-
-/**
- * Dialog to jump directly to a page or slide number.
- */
-@Composable
-internal fun JumpToPageDialog(
-    isOpen: Boolean,
-    pageCount: Int,
-    currentPageIndex: Int,
-    isPresentation: Boolean,
-    onDismiss: () -> Unit,
-    onConfirm: (Int) -> Unit
-) {
-    if (!isOpen) return
-    var jumpPageInput by remember(currentPageIndex) { mutableStateOf("${currentPageIndex + 1}") }
-
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
-        titleContentColor = MaterialTheme.colorScheme.onSurface,
-        textContentColor = MaterialTheme.colorScheme.onSurface,
-        title = { Text(com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.ui_jump_to_page), fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurface) },
-        text = {
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text(
-                    com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.l10n_dynamic_189, com.veritas.reader.ui.screens.localizedUiValue(if (isPresentation) com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.l10n_fragment_slide_lower) else com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.l10n_fragment_page_lower)), com.veritas.reader.ui.screens.localizedUiValue(pageCount)),
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-                OutlinedTextField(
-                    value = jumpPageInput,
-                    onValueChange = { jumpPageInput = it.filter { ch -> ch.isDigit() } },
-                    singleLine = true,
-                    placeholder = { Text("1–$pageCount") },
-                    modifier = Modifier.fillMaxWidth()
-                )
-            }
-        },
-        confirmButton = {
-            Button(
-                onClick = {
-                    val parsed = jumpPageInput.toIntOrNull()
-                    if (parsed != null && parsed in 1..pageCount) {
-                        onConfirm(parsed - 1)
-                    }
-                    onDismiss()
-                }
-            ) {
-                Text(com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.ui_go))
-            }
-        },
-        dismissButton = {
-            TextButton(onClick = onDismiss) {
-                Text(com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.ui_cancel))
-            }
-        }
-    )
-}
 
 /**
  * Dialog showing metadata and information about the active document.

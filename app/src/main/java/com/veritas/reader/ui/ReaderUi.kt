@@ -68,6 +68,7 @@ class ReaderUi(initial: ReaderUiState = ReaderUiState()) {
         fun show(next: ReaderUiState) { state.value = read(next) } // An equal value is not a change.
     }
 
+    val libraryLoaded by part { it.libraryLoaded }
     val documents by part { it.documents }
     val dismissedHeroDocId by part { it.dismissedHeroDocId }
     val dismissedHeroDocIds by part { it.dismissedHeroDocIds }
@@ -180,6 +181,8 @@ class ReaderUi(initial: ReaderUiState = ReaderUiState()) {
     val searchQuery by part { it.searchQuery }
     val searchMatches by part { it.searchMatches }
     val searchCursor by part { it.searchCursor }
+    val searchInPictures by part { it.searchInPictures }
+    val pictureTextUndo by part { it.pictureTextUndo }
     val documentOutline by part { it.documentOutline }
     val exportInProgress by part { it.exportInProgress }
     val exportMessage by part { it.exportMessage }
@@ -240,6 +243,7 @@ class ReaderUi(initial: ReaderUiState = ReaderUiState()) {
     val batchImportTotal by part { it.batchImportTotal }
     val batchImportCurrent by part { it.batchImportCurrent }
     val batchImportFailed by part { it.batchImportFailed }
+    val batchImportFailedNames by part { it.batchImportFailedNames }
 
     init { first = null }
 }

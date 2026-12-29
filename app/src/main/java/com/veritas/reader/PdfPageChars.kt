@@ -13,16 +13,26 @@ import com.tom_roush.pdfbox.text.TextPosition
 internal class PdfPageChars(private val context: Context, private val uri: Uri) : java.io.Closeable {
     private var managed: DocumentExtractor.ManagedPdfDocument? = null
     private var failed = false
+    private var closed = false
     private val pages = object : LinkedHashMap<Int, List<PdfPageChar>>(8, .75f, true) {
         override fun removeEldestEntry(eldest: MutableMap.MutableEntry<Int, List<PdfPageChar>>?) = size > 8
+    }
+
+    private fun open(): DocumentExtractor.ManagedPdfDocument? = managed ?: if (failed || closed) null else
+        runCatching { DocumentExtractor.openPdfDocument(context, uri) }.onFailure { failed = true }.getOrNull()?.also { managed = it }
+
+    /** Where the pictures of a page are, for the dark tones. */
+    @Synchronized
+    fun pictures(pageIndex: Int): List<PictureBox> {
+        val pdf = open() ?: return emptyList()
+        if (pageIndex !in 0 until pdf.pageCount) return emptyList()
+        return runCatching { PdfPicturePlaces.of(pdf.document.getPage(pageIndex)) }.getOrDefault(emptyList())
     }
 
     @Synchronized
     fun chars(pageIndex: Int): List<PdfPageChar> {
         pages[pageIndex]?.let { return it }
-        if (failed) return emptyList()
-        val pdf = managed ?: runCatching { DocumentExtractor.openPdfDocument(context, uri) }
-            .onFailure { failed = true }.getOrNull()?.also { managed = it } ?: return emptyList()
+        val pdf = open() ?: return emptyList()
         if (pageIndex !in 0 until pdf.pageCount) return emptyList()
         val found = ArrayList<PdfPageChar>()
         val stripper = object : PDFTextStripper() {
@@ -42,6 +52,7 @@ internal class PdfPageChars(private val context: Context, private val uri: Uri) 
 
     @Synchronized
     override fun close() {
+        closed = true
         runCatching { managed?.close() }
         managed = null
         pages.clear()

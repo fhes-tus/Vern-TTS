@@ -32,9 +32,12 @@ private fun DictionaryLookupSource.resolvedSource(entry: DictionaryEntry?) = whe
     else -> DictionaryLookupSource.ONLINE
 }
 
+/** The installed pack and Vern's own grammar words; never the internet. */
+internal fun offlineEntry(context: Context, word: String): DictionaryEntry? = GrammarWords.of(context).with(OfflineDictionaryStore.lookup(context, word), word)
+
 internal fun DictionaryEntry.vocabularyMeaning() = VocabularyDefinition(
     senses.take(3).joinToString("; ") { "(${it.partOfSpeech}) ${it.definition}" },
-    sourceUrl = EnglishDictionaryPack.SOURCE,
+    pronunciation = pronunciation, sourceUrl = EnglishDictionaryPack.SOURCE.takeUnless { ownList },
     examples = senses.take(3).flatMap { it.examples }.distinct().take(4), senses = senses)
 
 /** Study Hub searches do not create notes or enqueue vocabulary work. */
@@ -44,7 +47,7 @@ internal suspend fun lookupDictionaryWord(context: Context, input: String,
     val word = requireNotNull(WordNetDictionary.query(input))
     var offline: DictionaryEntry? = null
     val meaning = lookupSource.resolve(
-        offline = { OfflineDictionaryStore.lookup(context, word).also { offline = it }?.vocabularyMeaning() },
+        offline = { offlineEntry(context, word).also { offline = it }?.vocabularyMeaning() },
         online = { VocabularyLookup.fetch(word) }) ?: VocabularyDefinition(VocabularyLookup.UNAVAILABLE)
     ensureActive()
     SavedDictionaryLookup(word, lookupSource.resolvedSource(offline), anchor, offline, meaning, emptyList(), false)
@@ -76,7 +79,7 @@ internal suspend fun lookupAndSaveDictionaryWord(context: Context, input: String
     val network = context.getSystemService(Context.CONNECTIVITY_SERVICE) as android.net.ConnectivityManager
     val connected = network.getNetworkCapabilities(network.activeNetwork)?.hasCapability(android.net.NetworkCapabilities.NET_CAPABILITY_INTERNET) == true
     val meaning = lookupSource.resolve(
-        offline = { runCatching { OfflineDictionaryStore.lookup(context, word) }.getOrNull().also { offline = it }?.vocabularyMeaning() },
+        offline = { runCatching { offlineEntry(context, word) }.getOrNull().also { offline = it }?.vocabularyMeaning() },
         online = { if (connected) VocabularyLookup.fetch(word) else null }) ?: VocabularyDefinition(VocabularyLookup.UNAVAILABLE)
     ensureActive()
     val updated = repository.mutateGeneralNotes { current -> current.map { saved ->

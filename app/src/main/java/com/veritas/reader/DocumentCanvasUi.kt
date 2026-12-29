@@ -473,7 +473,7 @@ internal fun DocxDocumentCanvas(
                                         verticalAlignment = Alignment.Top
                                     ) {
                                         Text(
-                                            text = if (block.level == 0) "•" else "◦",
+                                            text = if (block.marker != "•") block.marker else if (block.level == 0) "•" else "◦",
                                             fontWeight = FontWeight.Bold,
                                             color = paperAccent
                                         )

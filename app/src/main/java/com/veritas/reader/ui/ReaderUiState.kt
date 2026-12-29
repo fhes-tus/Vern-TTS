@@ -48,6 +48,8 @@ data class VeritasPendingImport(
 )
 
 data class ReaderUiState(
+    /** The books, notes and goals are read. Until then an empty library would be shown to someone who has one. */
+    val libraryLoaded: Boolean = false,
     val documents: List<SavedDocument> = emptyList(),
     val dismissedHeroDocId: String? = null,
     val dismissedHeroDocIds: Set<String> = emptySet(),
@@ -161,6 +163,9 @@ data class ReaderUiState(
     val searchQuery: String = "",
     val searchMatches: List<Int> = emptyList(),
     val searchCursor: Int = 0,
+    /** The places in [searchMatches] whose word stands in a picture beside the sentence. */
+    val searchInPictures: Set<Int> = emptySet(),
+    val pictureTextUndo: PictureTextUndo? = null,
     val documentOutline: List<VeritasDocumentOutlineEntry> = emptyList(),
     val exportInProgress: Boolean = false,
     val exportMessage: String? = null,
@@ -220,5 +225,7 @@ data class ReaderUiState(
     val isBatchImporting: Boolean = false,
     val batchImportTotal: Int = 0,
     val batchImportCurrent: Int = 0,
-    val batchImportFailed: Int = 0
+    val batchImportFailed: Int = 0,
+    /** Files of a finished batch that were not added, until the reader has seen the list. */
+    val batchImportFailedNames: List<String> = emptyList()
 )

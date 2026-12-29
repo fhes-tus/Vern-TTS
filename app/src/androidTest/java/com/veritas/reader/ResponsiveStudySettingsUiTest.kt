@@ -95,34 +95,33 @@ class ResponsiveStudySettingsUiTest {
 
     @Test fun flashcardPasteRetainsDraftAndImportsAfterRestorationWithLargeText() {
         val restore = StateRestorationTester(rule)
-        var result: List<Flashcard> = emptyList(); var name = ""
+        var result: CardImport? = null
         restore.setContent { Frame(height = 568.dp) {
-            PasteFlashcardsDialog({ title, cards -> name = title; result = cards }, {})
+            PasteStudySheet(false, emptyList(), emptyList(), { result = it }, {}, {})
         } }
-        val title = hasSetTextAction() and hasText(context.getString(R.string.ui_set_name_optional))
-        val reply = hasSetTextAction() and hasText(context.getString(R.string.ui_ai_reply))
-        rule.onNode(title).performScrollTo().performTextInput("My cards")
-        rule.onNode(reply).performScrollTo().performTextInput("Q: A capital?\nA: Accra")
+        rule.onNode(hasSetTextAction()).performScrollTo().performTextInput("Q: A capital?\nA: Accra")
         androidx.test.espresso.Espresso.closeSoftKeyboard()
         restore.emulateSavedInstanceStateRestore()
-        rule.onNode(title).assertTextContains("My cards")
-        rule.onNode(reply).assertTextContains("Accra", substring = true)
-        rule.onNode(hasText("Import", substring = true) and hasClickAction()).performClick()
-        rule.runOnIdle { assertEquals("My cards", name); assertEquals(listOf(Flashcard("A capital?", "Accra")), result) }
+        rule.onNode(hasSetTextAction()).assertTextContains("Accra", substring = true)
+        rule.onNodeWithText(context.getString(R.string.paste_check)).performClick()
+        rule.onNodeWithText(context.resources.getQuantityString(R.plurals.paste_add_cards, 1, "1")).performClick()
+        rule.runOnIdle { assertEquals(listOf(Flashcard("A capital?", "Accra")), result!!.cards) }
     }
 
     @Test fun quizKeepsAnswersAndCurrentQuestionAcrossRestoration() {
         val restore = StateRestorationTester(rule)
         var score = -1
         val questions = listOf(QuizQuestion("First question", "Alpha", listOf("Alpha", "Other")), QuizQuestion("Second question", "Beta", listOf("Beta", "Other")))
-        restore.setContent { Frame(height = 568.dp) { QuizPlayerDialog(questions, onSaveScore = { score = it }, onDismiss = {}) } }
+        restore.setContent { Frame(height = 568.dp) { QuizPlayerDialog(questions, "Quiz", onSaveScore = { score = it }, onDismiss = {}) } }
         rule.onNodeWithText("Alpha").performScrollTo().performClick()
-        rule.onNodeWithText(context.getString(R.string.ui_next_2f04eb1)).reveal().performClick()
+        rule.onNodeWithText(context.getString(R.string.quiz_check)).reveal().performClick()
+        rule.onNodeWithText(context.getString(R.string.quiz_next)).reveal().performClick()
         rule.onNodeWithText("Second question").performScrollTo().assertIsDisplayed()
         restore.emulateSavedInstanceStateRestore()
         rule.onNodeWithText("Second question").performScrollTo().assertIsDisplayed()
         rule.onNodeWithText("Beta").performScrollTo().performClick()
-        rule.onNode(hasText("Finish", substring = true) and hasClickAction()).reveal().performClick()
+        rule.onNodeWithText(context.getString(R.string.quiz_check)).reveal().performClick()
+        rule.onNodeWithText(context.getString(R.string.quiz_see_result)).reveal().performClick()
         rule.runOnIdle { assertEquals(2, score) }
     }
 

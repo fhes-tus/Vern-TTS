@@ -38,7 +38,7 @@
     <string name="iv_best_day">"Bester Tag"</string>
     <string name="iv_best_week">"Beste Woche"</string>
     <string name="iv_longest_run">"Längste Serie"</string>
-    <string name="ov_no_original">"Für dieses Buch ist kein Original gespeichert. Importiere die Datei erneut, um das Original zu sehen."</string>
+    <string name="ov_no_original">"Das Original dieses Buches fehlt. Importiere es erneut, um es zu sehen."</string>
     <string name="ov_slides_failed">"Die Folien konnten nicht geladen werden."</string>
     <string name="ov_epub_failed">"Dieses EPUB-Buch konnte nicht geöffnet werden."</string>
     <string name="ov_docx_failed">"Dieses Word-Dokument konnte nicht geöffnet werden."</string>

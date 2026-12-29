@@ -154,6 +154,15 @@ class MobileReadingRefinementUiTest {
     }
 
 
+    @Test fun aBookOpensWhereItIsReadAlthoughItsPagesAreCountedLater() {
+        var pages by mutableIntStateOf(1)
+        val turned = mutableListOf<Int>()
+        rule.setContent { OriginalPages(26, pages, "slide", false, false, false, { turned += it }) { page, _ -> Text("Page $page") } }
+        rule.runOnIdle { pages = 67 }
+        rule.onNodeWithText("Page 26").assertIsDisplayed()
+        rule.runOnIdle { assertEquals(emptyList<Int>(), turned) }
+    }
+
     @Test fun continuousReaderPreservesTablesSelectionSizingAndListenIsolation() {
         val raw = (1..3).joinToString("\n\n") { page ->
             if (page == 2) "[[VERITAS_PAGE:2]]\n\n" else

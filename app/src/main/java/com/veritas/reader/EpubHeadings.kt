@@ -11,13 +11,21 @@ internal object EpubHeadings {
         paragraph.length <= 24)
     private val generic = Regex("""(chapter|section|part|page)\d+""")
 
+    fun same(first: String, second: String): Boolean = fold(first) == fold(second)
+
+    /** Whether the page already begins with its [title], whole or in parts. */
+    fun says(title: String, paragraphs: List<String>): Boolean {
+        val lead = paragraphs.take(4).takeWhile(::isHeading)
+        val folded = fold(title)
+        return folded.isEmpty() || lead.any { fold(it).let { f -> f == folded || f.contains(folded) || (f.isNotEmpty() && folded.contains(f)) } } ||
+            (generic.matches(folded) && lead.isNotEmpty())
+    }
+
     /** The heading line (from the contents, when the page lacks it) followed by the paragraphs, without repeats. */
     fun withoutRepeats(title: String, paragraphs: List<String>): List<String> {
         val lead = paragraphs.take(4).takeWhile(::isHeading)
         val folded = fold(title)
-        val pageHasHeading = lead.isNotEmpty()
-        val titleRepeats = folded.isEmpty() || lead.any { fold(it).let { f -> f == folded || f.contains(folded) || (f.isNotEmpty() && folded.contains(f)) } } ||
-            (generic.matches(folded) && pageHasHeading)
+        val titleRepeats = says(title, paragraphs)
         val out = ArrayList<String>()
         if (!titleRepeats) out.add(if (title.startsWith("#")) title else "# $title")
         val kept = ArrayList<String>()

@@ -60,7 +60,7 @@ class SpeechTextMappingTest {
         val prose = ReadingSymbols.prepare("The result¹ was useful. See the note.²").text
         assertFalse(prose.contains("power"))
         assertFalse(prose.contains("squared"))
-        assertTrue(prose.contains("result¹"))
+        assertFalse(prose.contains("¹"))
         assertTrue(ReadingSymbols.prepare("x² and 10³; E=mc²").text.contains("squared"))
         assertTrue(ReadingSymbols.prepare("x² and 10³; E=mc²").text.contains("cubed"))
     }

@@ -2,6 +2,7 @@ package com.veritas.reader.ui
 
 import android.content.Context
 import android.graphics.Typeface
+import android.os.Build
 import androidx.compose.material3.Typography
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.Font
@@ -76,6 +77,14 @@ fun VeritasUiFont.bookFace(): FontFamily? = when (this) {
     else -> fontFamily()
 }
 
+/** The same face as a file, for pages drawn outside Compose; null for the phone's own serif. */
+internal fun VeritasUiFont.bookFontFile(): Int? = when (this) {
+    VeritasUiFont.CRISP, VeritasUiFont.SYSTEM -> R.font.literata
+    VeritasUiFont.GAZETTE -> R.font.bitter_variable
+    VeritasUiFont.ATKINSON -> R.font.atkinson_regular
+    VeritasUiFont.TYPEWRITER -> null
+}
+
 private data class TypefaceCacheKey(val fontId: String, val weight: Int, val isItalic: Boolean)
 private val typefaceCache = ConcurrentHashMap<TypefaceCacheKey, Typeface>()
 
@@ -94,22 +103,8 @@ fun VeritasUiFont.asTypeface(
             VeritasUiFont.SYSTEM -> Typeface.create(Typeface.SERIF, targetWeight, isItalic)
             // TYPEWRITER is wired to Times (Classic Serif) as requested
             VeritasUiFont.TYPEWRITER -> Typeface.create(Typeface.SERIF, targetWeight, isItalic)
-            VeritasUiFont.GAZETTE -> {
-                val base = try {
-                    ResourcesCompat.getFont(context, R.font.bitter_variable) ?: Typeface.SERIF
-                } catch (_: Exception) {
-                    Typeface.SERIF
-                }
-                Typeface.create(base, targetWeight, isItalic)
-            }
-            VeritasUiFont.CRISP -> {
-                val base = try {
-                    ResourcesCompat.getFont(context, R.font.outfit) ?: Typeface.SANS_SERIF
-                } catch (_: Exception) {
-                    Typeface.SANS_SERIF
-                }
-                Typeface.create(base, targetWeight, isItalic)
-            }
+            VeritasUiFont.GAZETTE -> variableTypeface(context, R.font.bitter_variable, Typeface.SERIF, targetWeight, isItalic)
+            VeritasUiFont.CRISP -> variableTypeface(context, R.font.outfit, Typeface.SANS_SERIF, targetWeight, isItalic)
             VeritasUiFont.ATKINSON -> {
                 val res = if (isBold || targetWeight >= 600) R.font.atkinson_bold else R.font.atkinson_regular
                 val base = try {
@@ -121,6 +116,18 @@ fun VeritasUiFont.asTypeface(
             }
         }
     }
+}
+
+/** One file holds every weight and opens at its thinnest: Typeface.create leaves it there, so the weight is set on the font itself. */
+private fun variableTypeface(context: Context, file: Int, fallback: Typeface, weight: Int, italic: Boolean): Typeface {
+    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) runCatching {
+        val font = android.graphics.fonts.Font.Builder(context.resources, file)
+            .setFontVariationSettings("'wght' $weight").setWeight(weight).build()
+        return Typeface.CustomFallbackBuilder(android.graphics.fonts.FontFamily.Builder(font).build())
+            .setStyle(android.graphics.fonts.FontStyle(weight, if (italic) android.graphics.fonts.FontStyle.FONT_SLANT_ITALIC else android.graphics.fonts.FontStyle.FONT_SLANT_UPRIGHT))
+            .setSystemFallback(if (fallback == Typeface.SERIF) "serif" else "sans-serif").build()
+    }
+    return Typeface.create(runCatching { ResourcesCompat.getFont(context, file) }.getOrNull() ?: fallback, weight, italic)
 }
 
 /** Shared app-chrome hierarchy. Reader text keeps its independent font settings. */

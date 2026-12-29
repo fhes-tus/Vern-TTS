@@ -6,6 +6,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import com.veritas.reader.OutlineTitles
 import com.veritas.reader.ReaderDocument
 import com.veritas.reader.ReaderTextIndex
 import com.veritas.reader.ReaderTextModel
@@ -49,7 +50,10 @@ internal data class SmartOutlineEntry(
     val isHeading: Boolean,
     val level: Int = 0,
     val pageNumber: Int? = null,
-    val source: String = "Smart outline"
+    /** Stands in the printed contents page of the document. */
+    val listed: Boolean = false,
+    /** Taken for a title by its capitals only. */
+    val weak: Boolean = false
 )
 
 private val WHITESPACE_REGEX = Regex("""\s+""")
@@ -59,28 +63,13 @@ private val TRAILING_DOTS_REGEX = Regex("""[.\s]{3,}$""")
 private val LEADER_DOTS_PAGE_REGEX = Regex("""(?:\.\s*){2,}\s*\d{1,4}""")
 private val STRUCTURAL_HEADING_WORD_REGEX = Regex("""^(chapter|part|section|book|adventure|volume)\b""", RegexOption.IGNORE_CASE)
 private val LEADING_NUMBER_PUNCT_REGEX = Regex("""^\d+[.)\s]""")
-private val DOTTED_LEVEL_4_REGEX = Regex("""^\d+\.\d+\.\d+\.\d+""")
-private val DOTTED_LEVEL_3_REGEX = Regex("""^\d+\.\d+\.\d+""")
-private val DOTTED_LEVEL_2_REGEX = Regex("""^\d+\.\d+""")
-private val DOTTED_LEVEL_1_REGEX = Regex("""^\d+\.""")
-private val CHAPTER_KEYWORD_REGEX = Regex("""^(CHAPTER|Chapter|PART|Part|BOOK|Book)\b""", RegexOption.IGNORE_CASE)
 private val UNNUMBERED_TOC_LINE_REGEX = Regex("""^(Introduction|Prologue|Preface|Part\s+[IVXLCDM\d]+|Chapter\s+[IVXLCDM\d]+|Book\s+[IVXLCDM\d]+|Conclusions?|Epilogue|Appendix|Notes|Index)\b.*""", RegexOption.IGNORE_CASE)
-private val MAJOR_SECTION_KEYWORD_REGEX = Regex("""^(CHAPTER|Chapter|PART|Part|BOOK|Book|INTRODUCTION|Introduction|CONCLUSION|Conclusion)\b""", RegexOption.IGNORE_CASE)
 private val LEADING_HASH_REGEX = Regex("""^#{1,6}\s*""")
 private val LEADING_PRINTED_PAGE_REGEX = Regex("""^(\d{1,4})\s+(\p{L}.*)$""")
 private val SCENE_BREAK_PATTERN = Regex("""^(\*[\s*]{2,}|\-{3,}|§{1,3}|#{3,}|_{3,}|~{3,})$""")
 private val LEADING_DIGITS_REGEX = Regex("""^\d+(\.\d+)*\s+""")
 private val NON_ALPHANUM_REGEX = Regex("""[^\p{L}\p{N} ]+""")
-private val HEADING_KEYWORD_REGEX = Regex(
-    pattern = "^(chapter|section|part|unit|lesson|module|book|article|introduction|conclusion|summary|abstract|contents|references|appendix|glossary|index|foreword|preface|prologue|epilogue|bibliography|afterword|notes|citations|sources)\\b",
-    option = RegexOption.IGNORE_CASE
-)
-private val ARABIC_HEADING_REGEX = Regex("""^\d+(\.\d+)*[.)\s:-]+""")
-private val ROMAN_HEADING_REGEX = Regex("""^(?!I\b)[IVXLCDM]{1,7}[.)\s:-]+""")
-private val LANDMARK_KEYWORD_REGEX = Regex(
-    pattern = "^(Task|Requirement|Exercise|Solution|Example|Definition|Theorem|Lemma|Proof|Corollary|Proposition|Remark|Case|Scenario|Feature|Instruction|Step|Goal|Outcome|Impact|Conclusion|Recommendation|Background|Methodology|Result|Discussion|Future Work)\\b",
-    option = RegexOption.IGNORE_CASE
-)
+private val ROMAN_HEADING_REGEX = Regex("""^([IVXLCDM]{1,7})(?:[.):-]+\s*|\s+)[\p{Lu}"“‘(]""")
 private val UUID_REGEX = Regex("""^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}""")
 private val ROMAN_NUMERAL_REGEX = Regex("""^[IVXLCDM]+$""", RegexOption.IGNORE_CASE)
 private val ARABIC_NUMERAL_REGEX = Regex("""^\d{1,4}$""")
@@ -125,8 +114,7 @@ internal fun resolveHumanDocumentTitle(title: String, sourceLabel: String = ""):
 }
 private val SENTENCE_LIKE_REGEX = Regex("""[.!?]\s+\p{Lu}""")
 
-private const val MAX_SMART_OUTLINE_SCAN_SENTENCES = 1200
-private const val MAX_SMART_OUTLINE_ENTRIES = 220
+private const val MAX_SMART_OUTLINE_ENTRIES = 1000
 /** How many leading sentences may hold a contents page. */
 private const val MAX_SMART_OUTLINE_TOC_SCAN = 400
 /** How far a contents listing may run past its heading. */
@@ -234,8 +222,7 @@ internal fun SmartOutlineDialog(
                                 .replace(WHITESPACE_REGEX, " ").trim().take(180),
                             isHeading = true,
                             level = outline.level,
-                            pageNumber = outline.pageNumber,
-                            source = outline.source
+                            pageNumber = outline.pageNumber
                         )
                     }.distinctBy { Triple(it.title, it.pageNumber, it.index) }
                 } else buildSmartOutline(document.chunks, readerModel)
@@ -245,7 +232,7 @@ internal fun SmartOutlineDialog(
         }
     }
     ReaderOutlineScreen(
-        title = if (documentOutline.isNotEmpty()) com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.ui_table_of_contents_1a42898) else com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.l10n_smart_outline),
+        title = menuString(com.veritas.reader.R.string.ui_table_of_contents_1a42898),
         documentTitle = resolveHumanDocumentTitle(document.title, document.sourceLabel),
         entries = entries.orEmpty(),
         currentIndex = currentIndex,
@@ -297,7 +284,7 @@ internal fun filterAndFormatNumberedOutlineEntries(entries: List<SmartOutlineEnt
 
     return entries.mapIndexedNotNull { i, entry ->
         if (isPureNumeral(entry.title)) {
-            if (i in validNumericSet || entry.source.contains("table of contents", ignoreCase = true)) {
+            if (i in validNumericSet || entry.listed) {
                 val cleanNum = entry.title.trim().trimEnd('.', ':', ')')
                 entry.copy(title = "Chapter $cleanNum")
             } else {
@@ -322,8 +309,9 @@ internal fun buildSmartOutline(
         readerModel.sentences.getOrNull(tocStart)?.pageNumber
     } else null
 
-    val tocEntries = extractTableOfContentsOutline(chunks, readerModel)
     val headingEntries = extractHeadingOutline(chunks, contentsRange, readerModel)
+    // Titles the file itself marks as such are better than those of a printed contents page.
+    val tocEntries = if (marksItsTitles(chunks)) emptyList() else extractTableOfContentsOutline(chunks, readerModel)
 
     val allCandidates = tocEntries + headingEntries
     val hasBodyPages = allCandidates.any { entry ->
@@ -338,27 +326,54 @@ internal fun buildSmartOutline(
             hasBodyPages && contentsRange != null && entry.index in contentsRange
         }
 
-    val deduplicated = dropRunningHeaders(validEntries)
-        .distinctBy { it.index to normalizeOutlineNeedle(it.title) }
-
-    val structuralEntries = deduplicated
+    val structuralEntries = validEntries
         .distinctBy { it.index }
+        .sortedBy { it.index }
+        .let { nameBareChapters(it, chunks) }
         .let(::dropRunningHeaders)
         .let(::filterAndFormatNumberedOutlineEntries)
-        .sortedBy { it.index }
+        .let(::tidyLevels)
         .take(MAX_SMART_OUTLINE_ENTRIES)
 
     if (structuralEntries.isNotEmpty()) return structuralEntries
 
-    // Layer 3: Narrative Scene Breaks (if headings are sparse)
     val sceneBreaks = extractSceneBreaks(chunks, readerModel)
-    if (sceneBreaks.size >= 2) {
-        return sceneBreaks.take(MAX_SMART_OUTLINE_ENTRIES)
-    }
-
-    // Layer 4: Page-Decade Milestones (Natural, 100% paginated)
+    if (sceneBreaks.size >= 2) return sceneBreaks.take(MAX_SMART_OUTLINE_ENTRIES)
     return extractPageMilestones(chunks, readerModel)
 }
+
+/** "Chapter V." and the line "The Island Come True" under it become one entry. */
+private fun nameBareChapters(entries: List<SmartOutlineEntry>, chunks: List<String>): List<SmartOutlineEntry> {
+    val named = mutableListOf<SmartOutlineEntry>()
+    for (entry in entries) {
+        val before = named.lastOrNull()
+        val follows = before != null && entry.index == before.index + 1 && '\n' !in chunks[before.index].trim() &&
+            OutlineTitles.isBare(before.title) && OutlineTitles.level(entry.title) == 0 && OutlineTitles.numberDepth(entry.title) == 0 && !isPureNumeral(entry.title)
+        if (follows) named[named.lastIndex] = before!!.copy(title = "${before.title.trimEnd('.', ':', ' ')}: ${entry.title}", preview = entry.preview, weak = false)
+        else named += entry
+    }
+    return named
+}
+
+/** Levels without gaps, with chapters under the parts of a book. */
+private fun tidyLevels(entries: List<SmartOutlineEntry>): List<SmartOutlineEntry> {
+    val parts = entries.filter { OutlineTitles.isPart(it.title) }
+    val chapters = entries.filter { OutlineTitles.level(it.title) == 2 }
+    val flat = parts.size > 1 && chapters.isNotEmpty() && chapters.minOf { it.level } <= parts.minOf { it.level }
+    val lastNumbered = entries.indexOfLast { OutlineTitles.isPart(it.title) || OutlineTitles.isChapter(it.title) }
+    val nested = if (!flat) entries else entries.mapIndexed { i, entry ->
+        // A preface before the first part and an epilogue after the last chapter belong to the whole book.
+        if (entry.index <= parts.first().index || OutlineTitles.isPart(entry.title) || i > lastNumbered && OutlineTitles.level(entry.title) == 2) entry
+        else entry.copy(level = entry.level + 1)
+    }
+    val levels = nested.map { it.level }.distinct().sorted()
+    return nested.map { it.copy(level = levels.indexOf(it.level)) }
+}
+
+/** The depth of a title whose document does not say it. */
+private fun levelOf(title: String): Int = OutlineTitles.level(title).takeIf { it > 0 }?.minus(1)
+    ?: OutlineTitles.numberDepth(title).takeIf { it > 0 }
+    ?: if (isPureNumeral(title)) 1 else 2
 
 /**
  * Removes running headers that repeat across the book.
@@ -366,20 +381,18 @@ internal fun buildSmartOutline(
  * A book title printed at the top of every page produces one identical candidate per
  * page — "The Hound of the Baskervilles" five times here — none of which is a section.
  *
- * Only the weak title-case and all-caps matches are filtered. Keyword and numbered
- * headings are left alone deliberately: "CHAPTER I." legitimately recurs once per
- * story in a collection, and frequency-filtering those would delete real entries.
+ * Titles with a word or number of their own are kept: "CHAPTER I." comes back once per story in a
+ * collection. Only when nothing else stands between two of them is the second a header of the next page.
  */
 internal fun dropRunningHeaders(entries: List<SmartOutlineEntry>): List<SmartOutlineEntry> {
     val counts = entries.groupingBy { normalizeOutlineNeedle(it.title) }.eachCount()
-    return entries.filter { entry ->
-        val key = normalizeOutlineNeedle(entry.title)
-        val repeats = counts[key] ?: 0
-        if (repeats < MAX_OUTLINE_TITLE_REPEATS) return@filter true
-        // Keep a repeated title only when it carries an explicit structural marker.
-        STRUCTURAL_HEADING_WORD_REGEX.containsMatchIn(entry.title.trim()) ||
-            LEADING_NUMBER_PUNCT_REGEX.containsMatchIn(entry.title.trim())
+    val kept = mutableListOf<SmartOutlineEntry>()
+    for (entry in entries) {
+        if (entry.weak && (counts[normalizeOutlineNeedle(entry.title)] ?: 0) >= MAX_OUTLINE_TITLE_REPEATS) continue
+        if (!entry.listed && kept.lastOrNull()?.let { !it.listed && it.title.equals(entry.title, ignoreCase = true) } == true) continue
+        kept += entry
     }
+    return kept
 }
 
 /**
@@ -438,9 +451,10 @@ internal fun extractTableOfContentsOutline(
         (tocStart..tocEnd).joinToString("") { index -> readerModel.sentences[index].separatorBefore + chunks[index] }
     } else (tocStart..tocEnd).joinToString("\n") { chunks[it] }
     val contentsLines = contentsText.lineSequence().map(String::trim).filter(String::isNotBlank).toList()
+    val titles = titleLines(chunks)
     val verifiedOffsets = contentsLines.mapNotNull { line ->
         val parsed = parseTocLine(line) ?: return@mapNotNull null
-        val target = locateOutlineTarget(chunks, cleanTocTitle(parsed.first), bodyStart) ?: return@mapNotNull null
+        val target = locateOutlineTarget(chunks, cleanTocTitle(parsed.first), bodyStart, titles) ?: return@mapNotNull null
         readerModel?.sentences?.getOrNull(target)?.pageNumber?.minus(parsed.second)
     }.groupingBy { it }.eachCount()
     val pageOffset = verifiedOffsets.entries.maxByOrNull { it.value }?.takeIf { it.value >= 2 }?.key
@@ -463,8 +477,8 @@ internal fun extractTableOfContentsOutline(
                 val key = normalizeOutlineNeedle(formattedTitle)
                 if (key.length < 2 || !seen.add(key)) return@forEach
 
-                var targetIndex: Int? = locateOutlineTarget(chunks, formattedTitle, bodyStart)
-                    ?: if (isNum) locateOutlineTarget(chunks, title, bodyStart) else null
+                var targetIndex: Int? = locateOutlineTarget(chunks, formattedTitle, bodyStart, titles)
+                    ?: if (isNum) locateOutlineTarget(chunks, title, bodyStart, titles) else null
                 var resolvedPage: Int? = targetIndex?.let { readerModel?.sentences?.getOrNull(it)?.pageNumber } ?: printedPage
 
                 if (targetIndex == null && pageOffset != null && readerModel != null) {
@@ -482,22 +496,15 @@ internal fun extractTableOfContentsOutline(
                 }
 
                 val clean = chunks.getOrNull(targetIndex).orEmpty().replace(WHITESPACE_REGEX, " ").trim()
-                val dottedLevel = when {
-                    DOTTED_LEVEL_4_REGEX.containsMatchIn(formattedTitle) -> 3
-                    DOTTED_LEVEL_3_REGEX.containsMatchIn(formattedTitle) -> 2
-                    DOTTED_LEVEL_2_REGEX.containsMatchIn(formattedTitle) -> 1
-                    DOTTED_LEVEL_1_REGEX.containsMatchIn(formattedTitle) -> 0
-                    else -> if (CHAPTER_KEYWORD_REGEX.containsMatchIn(formattedTitle) || isNum) 0 else 1
-                }
                 entries.add(
                     SmartOutlineEntry(
                         index = targetIndex,
                         title = formattedTitle.take(96),
                         preview = clean.take(180),
                         isHeading = true,
-                        level = dottedLevel,
+                        level = levelOf(formattedTitle),
                         pageNumber = resolvedPage,
-                        source = "Printed table of contents"
+                        listed = true
                     )
                 )
             }
@@ -519,10 +526,9 @@ internal fun extractTableOfContentsOutline(
                 val key = normalizeOutlineNeedle(title)
                 if (key.length < 3 || !seen.add(key)) return@forEach
 
-                val targetIndex = locateOutlineTarget(chunks, title, bodyStart) ?: return@forEach
+                val targetIndex = locateOutlineTarget(chunks, title, bodyStart, titles) ?: return@forEach
                 val resolvedPage = readerModel?.sentences?.getOrNull(targetIndex)?.pageNumber
                 val clean = chunks.getOrNull(targetIndex).orEmpty().replace(WHITESPACE_REGEX, " ").trim()
-                val isMajor = MAJOR_SECTION_KEYWORD_REGEX.containsMatchIn(title)
 
                 entries.add(
                     SmartOutlineEntry(
@@ -530,9 +536,9 @@ internal fun extractTableOfContentsOutline(
                         title = title.take(96),
                         preview = clean.take(180),
                         isHeading = true,
-                        level = if (isMajor) 0 else 1,
+                        level = levelOf(title),
                         pageNumber = resolvedPage,
-                        source = "Printed table of contents"
+                        listed = true
                     )
                 )
             }
@@ -678,7 +684,8 @@ internal fun extractHeadingOutline(
             }
         )
     }.toSet()
-    return chunks.mapIndexedNotNull { index, chunk ->
+    val marked = marksItsTitles(chunks)
+    val candidates = chunks.mapIndexedNotNull { index, chunk ->
         if (contentsRange != null && index in contentsRange) return@mapIndexedNotNull null
         if (index in listChunks) return@mapIndexedNotNull null
         if (looksLikeTableOfContentsRow(chunk)) return@mapIndexedNotNull null
@@ -706,23 +713,15 @@ internal fun extractHeadingOutline(
 
         val rawHashes = chunk.lineSequence().firstOrNull { it.trim().startsWith("#") }?.takeWhile { it == '#' }?.length ?: 0
         val clean = chunk.replace(WHITESPACE_REGEX, " ").trim()
+        // Where a document marks its titles, only a line that names itself a chapter needs no mark.
+        if (marked && !headingText.startsWith('#') && OutlineTitles.level(headingText) == 0) return@mapIndexedNotNull null
+        val weak = headingStrength(headingText) == WEAK_HEADING
+        val sentence = readerModel?.sentences?.takeIf { it.size == chunks.size }?.get(index)
+        if (weak && ('|' in headingText || sentence != null && index > 0 && '\n' !in sentence.separatorBefore)) return@mapIndexedNotNull null
         val pageNum = readerModel?.sentences?.getOrNull(index)?.pageNumber
-        val cleanTitle = outlineTitle(cleanTocTitle(com.veritas.reader.ReadingTextCleanup.withoutUnderlineMarkup(headingText)), index)
+        val cleanTitle = outlineTitle(cleanTocTitle(com.veritas.reader.ReadingTextCleanup.withoutUnderlineMarkup(headingText)))
+        if (cleanTitle.isBlank()) return@mapIndexedNotNull null
         if (isSelfReferentialTocHeading(cleanTitle) || isSelfReferentialTocHeading(headingText)) return@mapIndexedNotNull null
-
-        val dottedLevel = when {
-            DOTTED_LEVEL_4_REGEX.containsMatchIn(cleanTitle) -> 3
-            DOTTED_LEVEL_3_REGEX.containsMatchIn(cleanTitle) -> 2
-            DOTTED_LEVEL_2_REGEX.containsMatchIn(cleanTitle) -> 1
-            DOTTED_LEVEL_1_REGEX.containsMatchIn(cleanTitle) -> 0
-            else -> -1
-        }
-        val level = when {
-            rawHashes in 1..4 -> rawHashes - 1
-            dottedLevel >= 0 -> dottedLevel
-            CHAPTER_KEYWORD_REGEX.containsMatchIn(cleanTitle) -> 0
-            else -> 1
-        }
 
         SmartOutlineEntry(
             index = index,
@@ -731,12 +730,21 @@ internal fun extractHeadingOutline(
                 if (isRepaired || clean.startsWith(headingText)) clean.removePrefix(headingText).trim() else clean
             ).take(180),
             isHeading = true,
-            level = level,
+            level = if (rawHashes in 1..6) rawHashes - 1 else levelOf(cleanTitle),
             pageNumber = pageNum,
-            source = "Document heading"
+            weak = weak
         )
     }
+    // Lines of capitals one after another are a list of names or a title page.
+    val weakAt = candidates.filter { it.weak }.map { it.index }.toSet()
+    return candidates.filterNot { entry ->
+        entry.weak && (-2..0).any { from -> (from..from + 2).all { entry.index + it in weakAt } }
+    }
 }
+
+/** Whether the file itself says which lines are titles, as an EPUB or Word file does. */
+private fun marksItsTitles(chunks: List<String>): Boolean = chunks.asSequence()
+    .filter { chunk -> chunk.lineSequence().any { it.trimStart().startsWith('#') && looksLikeOutlineHeading(it) } }.take(3).count() == 3
 
 internal fun extractSceneBreaks(
     chunks: List<String>,
@@ -753,15 +761,15 @@ internal fun extractSceneBreaks(
             val pageNum = readerModel?.sentences?.getOrNull(index)?.pageNumber
             if (pageNum == null || seenPages.add(pageNum)) {
                 val nextChunk = chunks.getOrNull(index + 1)?.replace(WHITESPACE_REGEX, " ")?.trim().orEmpty()
+                if (nextChunk.none(Char::isLetterOrDigit)) return@forEachIndexed
                 entries.add(
                     SmartOutlineEntry(
                         index = index,
-                        title = "§ Scene Break",
+                        title = OutlineTitles.openingWords(nextChunk),
                         preview = nextChunk.take(180),
                         isHeading = false,
-                        level = 1,
-                        pageNumber = pageNum,
-                        source = "Scene break"
+                        level = 0,
+                        pageNumber = pageNum
                     )
                 )
             }
@@ -801,8 +809,7 @@ internal fun extractPageMilestones(
                 preview = preview,
                 isHeading = false,
                 level = 0,
-                pageNumber = page,
-                source = "Page milestone"
+                pageNumber = page
             )
         }
     }
@@ -820,12 +827,11 @@ internal fun extractPageMilestones(
         if (clean.isBlank()) return@mapNotNull null
         SmartOutlineEntry(
             index = index,
-            title = "Sentence ${index + 1}",
+            title = OutlineTitles.openingWords(clean),
             preview = clean.take(180),
             isHeading = false,
             level = 0,
-            pageNumber = null,
-            source = "Sentence milestone"
+            pageNumber = null
         )
     }.take(MAX_SMART_OUTLINE_ENTRIES)
 }
@@ -851,12 +857,10 @@ internal fun looksLikeTableOfContentsRow(chunk: String): Boolean {
  * the scan runs to the end of the document rather than stopping at a fixed window —
  * chapter headings in a long book sit far past any leading cap.
  */
-internal fun locateOutlineTarget(chunks: List<String>, title: String, from: Int = 0): Int? {
+internal fun locateOutlineTarget(chunks: List<String>, title: String, from: Int = 0, titles: Map<String, List<Int>> = titleLines(chunks)): Int? {
     val needle = normalizeOutlineNeedle(title)
     if (needle.length < 4) return null
-    for (index in from.coerceAtLeast(0)..chunks.lastIndex) {
-        if (chunks[index].lineSequence().any { normalizeOutlineNeedle(it) == needle }) return index
-    }
+    titles[needle]?.firstOrNull { it >= from }?.let { return it }
     val firstWord = needle.split(' ').firstOrNull { it.length >= 3 }
     for (index in from..chunks.lastIndex) {
         val chunk = chunks[index]
@@ -874,6 +878,16 @@ internal fun locateOutlineTarget(chunks: List<String>, title: String, from: Int 
     }
     return null
 }
+
+/** Where each short line of the document stands. */
+private fun titleLines(chunks: List<String>): Map<String, List<Int>> {
+    val found = HashMap<String, MutableList<Int>>()
+    chunks.forEachIndexed { index, chunk ->
+        chunk.lineSequence().filter { it.length <= 200 }.forEach { found.getOrPut(normalizeOutlineNeedle(it)) { mutableListOf() }.add(index) }
+    }
+    return found
+}
+
 internal fun normalizeOutlineNeedle(value: String): String {
     return value
         .replace(LEADING_DIGITS_REGEX, "")
@@ -883,58 +897,46 @@ internal fun normalizeOutlineNeedle(value: String): String {
         .lowercase(Locale.ROOT)
 }
 
-internal fun outlineTitle(source: String, index: Int): String {
+private fun outlineTitle(source: String): String {
     val clean = source.replace(WHITESPACE_REGEX, " ").trim()
-    if (clean.isBlank()) return "Sentence ${index + 1}"
-
     val sentenceEnd = clean.indexOfAny(charArrayOf('.', '!', '?'))
-    val title = if (sentenceEnd in 20..120) clean.take(sentenceEnd + 1) else clean.take(96)
-    return title.trim().ifBlank { "Sentence ${index + 1}" }
+    return when {
+        sentenceEnd in 20..120 -> clean.take(sentenceEnd + 1)
+        clean.length > 96 -> clean.take(96).substringBeforeLast(' ') + "…"
+        else -> clean
+    }.trim()
 }
 
-internal fun looksLikeOutlineHeading(firstLine: String): Boolean {
-    val trimmed = firstLine.trim()
-    if (Regex("^#{1,6}\\s+\\S").containsMatchIn(trimmed)) return trimmed.length <= 160
-    if (Regex("""^(?:[•●◦▪‣⁃*+-]|\[[ xX]\])\s+""").containsMatchIn(trimmed)) return false
+private val MARKED_TITLE_REGEX = Regex("""^#{1,6}\s+\S""")
+private val LIST_ITEM_REGEX = Regex("""^(?:[•●◦▪‣⁃*+-]|\[[ xX]\])\s+""")
+private val LIST_NUMBER_REGEX = Regex("""^(?:\d+|[IVXLCDM]+)[.)]\s+""")
+private const val NO_HEADING = 0
+private const val WEAK_HEADING = 1
+private const val STRONG_HEADING = 2
+
+internal fun looksLikeOutlineHeading(firstLine: String): Boolean = headingStrength(firstLine) != NO_HEADING
+
+/** Strong: a title by its mark, its words or its number. Weak: only by its capitals. */
+private fun headingStrength(line: String): Int {
+    val trimmed = line.trim()
+    if (MARKED_TITLE_REGEX.containsMatchIn(trimmed)) return if (trimmed.length <= 160) STRONG_HEADING else NO_HEADING
+    if (LIST_ITEM_REGEX.containsMatchIn(trimmed)) return NO_HEADING
 
     val clean = trimmed.trim(':', '-', '•', '#').trim()
-    val isNumeralCandidate = isPureNumeral(clean)
-    if (!isNumeralCandidate && clean.length !in 3..120) return false
-    if (clean.length > 120) return false
+    // A number alone counts only in a sequence (filterAndFormatNumberedOutlineEntries).
+    if (isPureNumeral(clean) || OutlineTitles.level(clean) > 0) return STRONG_HEADING
+    if (clean.length !in 3..90 || clean.none(Char::isLetter)) return NO_HEADING
+
+    // A heading is a label, not a sentence.
+    val sentenceLike = clean.last() in ".?!" || clean.count { it == ',' } > 1 ||
+        SENTENCE_LIKE_REGEX.containsMatchIn(clean.replace(LIST_NUMBER_REGEX, ""))
+    if (sentenceLike) return NO_HEADING
+    if (OutlineTitles.numberDepth(clean) > 0) return STRONG_HEADING
+    val roman = ROMAN_HEADING_REGEX.find(clean)?.groupValues?.get(1)
+    if (roman != null && (roman != "I" || clean.startsWith("I.")) && (romanToInt(roman) ?: 0) in 1..80) return STRONG_HEADING
 
     val words = clean.split(WHITESPACE_REGEX).filter { word -> word.any { it.isLetter() } }
-
-    val headingKeyword = HEADING_KEYWORD_REGEX.containsMatchIn(clean)
-    val arabicHeading = ARABIC_HEADING_REGEX.containsMatchIn(clean)
-    val romanHeading = ROMAN_HEADING_REGEX.containsMatchIn(clean)
-    val numberedHeading = arabicHeading || romanHeading || isNumeralCandidate
-
-    val landmarkKeyword = LANDMARK_KEYWORD_REGEX.containsMatchIn(clean)
-
-    val titleCaseWords =
-        words.count { word -> word.firstOrNull { it.isLetter() }?.isUpperCase() == true }
-    val mostlyTitleCase =
-        words.isNotEmpty() && titleCaseWords >= maxOf(1, (words.size * 0.70f).roundToInt())
-    val allCaps =
-        words.isNotEmpty() && words.all { word -> word.all { !it.isLetter() || it.isUpperCase() } }
-    val compactHeading = !clean.endsWith(".") && clean.count { it == ',' } <= 1 && clean.length < 90
-
-    // A heading is a label, not a sentence. Sentence-like punctuation disqualifies the
-    // weaker signals even when a keyword matched.
-    val structuralNumber = Regex("^(chapter|part|book|section|unit|lesson|module|volume)\\s+(?:[IVXLCDM]+|\\d+)[.:]?$", RegexOption.IGNORE_CASE).matches(clean)
-    val sentenceLike = (clean.endsWith(".") && !structuralNumber) || clean.endsWith("?") || clean.endsWith("!") || clean.length > 90 || clean.count { it == ',' } > 1 ||
-        SENTENCE_LIKE_REGEX.containsMatchIn(clean.replace(Regex("""^(?:\d+|[IVXLCDM]+)[.)]\s+"""), ""))
-    if (sentenceLike) return false
-
-    // A bare page number off a running header is not a heading (unless it is a candidate numeral evaluated in sequence)
-    if (!isNumeralCandidate && clean.none { it.isLetter() }) return false
-
-    // Neither is a one-word fragment such as the "CHAPT" left behind when a running
-    // header is split mid-word. Real one-word headings ("Introduction", "Appendix")
-    // come through the keyword rules instead. Numbered headings ("1. Introduction")
-    // are also valid with a single following word.
-    if (words.size < 2 && !headingKeyword && !landmarkKeyword && !numberedHeading) return false
-
-    return headingKeyword || numberedHeading || landmarkKeyword ||
-        ((mostlyTitleCase || allCaps) && compactHeading)
+    if (words.size < 2) return NO_HEADING
+    val capitals = words.count { word -> word.firstOrNull { it.isLetter() }?.isUpperCase() == true }
+    return if (capitals >= maxOf(1, (words.size * 0.70f).roundToInt())) WEAK_HEADING else NO_HEADING
 }

@@ -9,7 +9,7 @@
     <string name="bk_old">"Your last backup is old"</string>
     <string name="bk_failed">"The last backup didn’t work"</string>
     <string name="bk_weekly">"Every week, by itself"</string>
-    <string name="bk_weekly_detail">"Keeps the last 4 on this phone"</string>
+    <string name="bk_weekly_detail">"Keeps the last 4 on this phone, without the original files"</string>
     <string name="bk_earlier">"Earlier backups"</string>
     <string name="bk_manage">"Manage backups"</string>
     <string name="bk_manage_detail">"Restore, save or delete the backups kept on this phone."</string>
@@ -22,9 +22,11 @@
     <string name="bk_delete_message">"Your library stays as it is. Copies you saved elsewhere are not touched."</string>
     <string name="bk_delete_all">"Delete all"</string>
     <string name="bk_moving">"Save or restore"</string>
-    <string name="bk_save_detail">"Make a backup file"</string>
+    <string name="bk_save_file">"Save everything to a file"</string>
+    <string name="bk_save_detail">"Books, original files, notes, cards, progress and settings"</string>
     <string name="bk_bring">"Restore"</string>
-    <string name="bk_bring_detail">"Import a backup file"</string>
+    <string name="bk_restore_file">"Restore a backup file"</string>
+    <string name="bk_bring_detail">"From this phone, or from Vern on PC"</string>
     <string name="bk_moving_note">"If you remove Vern, the backups above go with it. A saved copy stays."</string>
     <string name="bk_two">"Sync two devices"</string>
     <string name="bk_folder_detail">"A folder both devices can open"</string>

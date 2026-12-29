@@ -33,8 +33,12 @@
     <string name="dict_downloading">डाउनलोड हो रहा है… %1$d%%</string>
     <string name="dict_download_pack">अंग्रेजी शब्दकोश डाउनलोड करें</string>
     <string name="dict_remove_pack">पैक हटाएं</string>
-    <string name="dict_pack_desc">अंग्रेजी · वैकल्पिक 9.2 MB डाउनलोड</string>
+    <string name="dict_pack_desc">अंग्रेजी · वैकल्पिक 9 MB डाउनलोड</string>
     <string name="dict_pack_installed">%1$s प्रविष्टियां · डिवाइस पर %2$s MB</string>
+    <string name="dict_pack_edition">अंग्रेजी शब्दकोश %1$s · ऑफ़लाइन काम करता है</string>
+    <string name="dict_update_ready">नया संस्करण उपलब्ध है: %1$s · %2$s MB</string>
+    <string name="dict_update">अपडेट करें</string>
+    <string name="dict_own_list">स्रोत: Vern की अपनी सूची</string>
     <string name="dict_browse_words">शब्द ब्राउज़ करें</string>
     <string name="dict_browse_hint">फ़िल्टर करने के लिए कोई अक्षर चुनें या ऊपर टाइप करें। परिभाषा देखने के लिए किसी शब्द पर टैप करें।</string>
     <string name="dict_all_letters">सभी</string>
@@ -45,9 +49,6 @@
     <string name="dict_previous">पिछला</string>
     <string name="dict_next">अगला</string>
     <string name="dict_page">पृष्ठ %1$d</string>
-    <string name="quote_sentence_label">वाक्य %1$d</string>
-    <string name="quote_text_subtraction">उद्धरण पाठ (केवल छोटा करें)</string>
-    <string name="quote_subtraction_hint">उद्धरण को छोटा करने के लिए पाठ हटाएं • लोप चिह्न (…) स्वचालित रूप से जुड़ जाते हैं</string>
     <string name="dict_save_vocabs">शब्दावली में सहेजें</string>
     <string name="dict_saved_vocabs">शब्दावली में सहेजा गया</string>
     <string name="dict_saving_vocabs">सहेजा जा रहा है…</string>

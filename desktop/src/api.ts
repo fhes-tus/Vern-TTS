@@ -25,6 +25,7 @@ import type {
   NoteMedia,
   ReadingHighlight,
   HighlightInput,
+  AutoBackupOverview,
   DictionaryEntry,
   DictionaryPackInfo,
   DictionaryWordPage,
@@ -32,6 +33,8 @@ import type {
   CloudVoiceConfig,
   CloudVoiceStatus,
   CatalogVoice,
+  AiStudyConfig,
+  AiStudyStatus,
 } from './types';
 import { defaultSettings, defaultCloudVoiceConfig } from './types';
 import classics from './data/classics.json';
@@ -90,6 +93,8 @@ export const api = {
   deleteNoteMedia: (id: string) => call<void>('delete_note_media', { id }),
   notebooks: () => (native ? call<Notebook[]>('list_notebooks') : Promise.resolve([])),
   savePersonalNote: (input: NoteInput) => call<PersonalNote>('save_personal_note', { input }),
+  updateNoteReminder: (id: string, reminderAt: number | null) =>
+    call<PersonalNote>('update_note_reminder', { id, reminderAt }),
   saveNotebook: (id: string | null, name: string) => call<void>('save_notebook', { id, name }),
   trashPersonalNote: (id: string, trashed: boolean) =>
     call<void>('trash_personal_note', { id, trashed }),
@@ -109,6 +114,14 @@ export const api = {
   saveClassic: (id: string, book: ParsedBook, file: ImportFile) =>
     call<Book>('save_classic', { id, book, file }),
   exportBackup: () => call<boolean>('export_backup'),
+  listAutoBackups: () =>
+    native
+      ? call<AutoBackupOverview>('list_auto_backups')
+      : Promise.resolve<AutoBackupOverview>({ files: [], lastStatus: null, lastRunAt: null }),
+  runAutoBackup: () => call<AutoBackupOverview>('run_auto_backup'),
+  checkAutoBackupDue: () => call<AutoBackupOverview | null>('check_auto_backup_due'),
+  previewAutoBackup: (name: string) => call<BackupPreview>('preview_auto_backup', { name }),
+  exportAutoBackup: (name: string) => call<boolean>('export_auto_backup', { name }),
   inspectBackup: () => call<BackupInspection | null>('inspect_backup'),
   androidBackupText: (token: string) =>
     call<AndroidIndexInput | null>('android_backup_text', { token }),
@@ -233,5 +246,14 @@ export const api = {
   listCloudCatalogVoices: () =>
     native ? call<CatalogVoice[]>('list_cloud_catalog_voices') : Promise.resolve([]),
   clearCloudVoiceUsage: (provider: string) => call<void>('clear_cloud_voice_usage', { provider }),
+  aiStudyStatus: () =>
+    native
+      ? call<AiStudyStatus>('get_ai_study_status')
+      : Promise.resolve<AiStudyStatus>({ config: defaultSettings.aiStudy, hasKey: false }),
+  /** `key: null` keeps the stored key; an empty string removes it. */
+  saveAiStudyConfig: (config: AiStudyConfig, key: string | null = null) =>
+    call<AiStudyStatus>('save_ai_study_config', { config, key }),
+  aiGenerate: (prompt: string, jsonOutput: boolean) =>
+    call<string>('ai_generate', { prompt, jsonOutput }),
 };
 export type Classic = (typeof classics)[number] & { bookId: string | null };

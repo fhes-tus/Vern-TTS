@@ -22,6 +22,7 @@ import com.veritas.reader.addAiPromptTemplate
 import com.veritas.reader.addPronunciationRule
 import com.veritas.reader.clearAiPromptHistory
 import com.veritas.reader.deleteAiPromptTemplate
+import com.veritas.reader.deliveryFor
 import com.veritas.reader.loadPronunciationRules
 import com.veritas.reader.removePronunciationRule
 import com.veritas.reader.sendPlaybackIntent
@@ -90,7 +91,7 @@ fun ReaderViewModel.reloadReaderSettings() {
 /** The PDF viewer saves voice, speed and pitch on its own; take them up on return, so they are not saved over. */
 fun ReaderViewModel.reloadVoiceSettings() {
     val revision = voiceSettingsSaveRevision
-    if (PlaybackStateStore.pendingVoiceSettings) return
+    if (voiceSettingsSaveJob?.isActive == true) return
     viewModelScope.launch(Dispatchers.IO) {
         val loaded = repository.loadVoiceSettings()
         withContext(Dispatchers.Main) {
@@ -189,43 +190,49 @@ fun ReaderViewModel.restartCurrentSectionIfPlaying() {
 fun ReaderViewModel.saveVoiceSettings(update: VoiceSettings) {
     val revision = ++voiceSettingsSaveRevision
     voiceSettingsSaveJob?.cancel()
-    PlaybackStateStore.pendingVoiceSettings = true
     // Show every gesture immediately; apply only the latest settled value to
     // speech, rather than flushing the sentence for each slider movement.
     _uiState.update { it.copy(voiceSettings = update) }
-    PlaybackStateStore.rate = update.preferredRate
-    PlaybackStateStore.pitch = update.preferredPitch
     voiceSettingsSaveJob = viewModelScope.launch {
-        try {
-            kotlinx.coroutines.delay(150)
-            val docId = uiState.value.activeDocument?.id
-            val saved = withContext(Dispatchers.IO) {
-                synchronized(DocumentRepository.LIBRARY_WRITE_LOCK) {
-                    if (revision != voiceSettingsSaveRevision) return@synchronized repository.loadVoiceSettings()
-                    val previousRate = repository.loadVoiceSettings().preferredRate
-                    val result = repository.saveVoiceSettings(update)
-                    if (docId != null) repository.saveDocVoiceMemory(docId, result.preferredRate, result.preferredPitch)
-                    if (previousRate != result.preferredRate) completeQuestSpeed()
-                    result
-                }
+        kotlinx.coroutines.delay(150)
+        val (saved, delivery) = withContext(Dispatchers.IO) {
+            synchronized(DocumentRepository.LIBRARY_WRITE_LOCK) {
+                if (revision != voiceSettingsSaveRevision) return@synchronized null
+                val previousRate = repository.loadVoiceSettings().preferredRate
+                val result = repository.saveVoiceSettings(update)
+                if (previousRate != result.preferredRate) completeQuestSpeed()
+                // A book with a speed of its own keeps it; the others take up the general one.
+                result to repository.deliveryFor(PlaybackStateStore.activeDocumentId)
             }
-            if (revision != voiceSettingsSaveRevision) return@launch
-            withContext(Dispatchers.Main) {
-                _uiState.update { it.copy(voiceSettings = saved) }
-                PlaybackStateStore.rate = saved.preferredRate
-                PlaybackStateStore.pitch = saved.preferredPitch
-                PlaybackStateStore.statusMessage = com.veritas.reader.AppText.get(getApplication(), com.veritas.reader.R.string.pb_voice_updated, saved.displayName)
-                sendPlaybackIntent(
-                    context = getApplication(),
-                    action = PlaybackActions.ACTION_UPDATE_PLAYBACK_SETTINGS,
-                    rate = saved.preferredRate,
-                    pitch = saved.preferredPitch
-                )
-            }
-        } finally {
-            if (revision == voiceSettingsSaveRevision) PlaybackStateStore.pendingVoiceSettings = false
+        } ?: return@launch
+        if (revision != voiceSettingsSaveRevision) return@launch
+        withContext(Dispatchers.Main) {
+            _uiState.update { it.copy(voiceSettings = saved) }
+            PlaybackStateStore.rate = delivery.first
+            PlaybackStateStore.pitch = delivery.second
+            PlaybackStateStore.statusMessage = com.veritas.reader.AppText.get(getApplication(), com.veritas.reader.R.string.pb_voice_updated, saved.displayName)
+            sendPlaybackIntent(
+                context = getApplication(),
+                action = PlaybackActions.ACTION_UPDATE_PLAYBACK_SETTINGS,
+                rate = delivery.first,
+                pitch = delivery.second
+            )
         }
     }
+}
+
+/** Speed and pitch belong to the open book; with none open they are the general ones. */
+internal fun ReaderViewModel.changeDelivery(profileName: String? = null, rate: Float? = null, pitch: Float? = null) {
+    val docId = uiState.value.activeDocument?.id
+    if (docId == null) {
+        val settings = uiState.value.voiceSettings
+        saveVoiceSettings(settings.copy(profileName = profileName ?: settings.profileName,
+            preferredRate = rate ?: settings.preferredRate, preferredPitch = pitch ?: settings.preferredPitch))
+        return
+    }
+    val (shownRate, shownPitch) = bookDelivery.of(docId)
+    bookDelivery.change(docId, rate ?: shownRate, pitch ?: shownPitch)
+    if (rate != null && rate != shownRate) completeQuestSpeed()
 }
 
 fun ReaderViewModel.saveNarrationSettings(update: NarrationSettings) {

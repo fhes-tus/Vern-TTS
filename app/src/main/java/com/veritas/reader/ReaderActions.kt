@@ -45,11 +45,9 @@ fun sendPlaybackIntent(
     documentId?.let { intent.putExtra(PlaybackActions.EXTRA_DOCUMENT_ID, it) }
     intent.putExtra(PlaybackActions.EXTRA_START_INDEX, startIndex)
     charOffset?.let { intent.putExtra(PlaybackActions.EXTRA_CHAR_OFFSET, it.coerceAtLeast(0)) }
-    // Ordinary Play restores that book's memory. Explicit controls and a just-made
-    // gesture override it, including the short period before settings are saved.
-    val pendingGesture = action == PlaybackActions.ACTION_PLAY && PlaybackStateStore.pendingVoiceSettings
-    (rate ?: PlaybackStateStore.rate.takeIf { pendingGesture })?.let { intent.putExtra(PlaybackActions.EXTRA_RATE, it) }
-    (pitch ?: PlaybackStateStore.pitch.takeIf { pendingGesture })?.let { intent.putExtra(PlaybackActions.EXTRA_PITCH, it) }
+    // Ordinary Play uses the book's own speed and pitch; explicit ones override them.
+    rate?.let { intent.putExtra(PlaybackActions.EXTRA_RATE, it) }
+    pitch?.let { intent.putExtra(PlaybackActions.EXTRA_PITCH, it) }
     if (action == PlaybackActions.ACTION_PLAY) {
         PlaybackStateStore.beginPreparing(documentId ?: PlaybackStateStore.activeDocumentId)
         try {

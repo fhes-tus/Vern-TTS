@@ -429,9 +429,8 @@ object CoverExtractor {
      */
     private fun extractDocxCover(context: Context, documentId: String, originalFile: File): String? {
         return try {
-            var imageBytes: ByteArray? = null
+            val entries = mutableMapOf<String, ByteArray>()
             BoundedZipInputStream(originalFile.inputStream().buffered()).use { zip ->
-                val entries = mutableMapOf<String, ByteArray>()
                 while (true) {
                     val entry = zip.nextEntry ?: break
                     val name = normalizeZipPath(entry.name.trimStart('/')).lowercase(Locale.getDefault())
@@ -439,11 +438,11 @@ object CoverExtractor {
                         entries[name] = zip.readBytes()
                     }
                 }
-                imageBytes = entries.entries.firstOrNull { it.key.startsWith("docprops/thumbnail") }?.value
-                    ?: entries.entries.firstOrNull { it.key.startsWith("word/media/image1") }?.value
             }
-            val bytes = imageBytes ?: return null
-            val fileName = saveCover(context, documentId, decodeCover(ImageDecoder.createSource(ByteBuffer.wrap(bytes))))
+            val cover = listOf("docprops/thumbnail", "word/media/image1").firstNotNullOfOrNull { prefix ->
+                entries.entries.firstOrNull { it.key.startsWith(prefix) }?.let { decodeUnlessBlank(it.value) }
+            } ?: return null
+            val fileName = saveCover(context, documentId, cover)
             Log.i(TAG, "Successfully extracted DOCX cover for $documentId")
             fileName
         } catch (e: Exception) {
@@ -469,8 +468,8 @@ object CoverExtractor {
                     }
                 }
             }
-            val bytes = imageBytes ?: return null
-            val fileName = saveCover(context, documentId, decodeCover(ImageDecoder.createSource(ByteBuffer.wrap(bytes))))
+            val cover = imageBytes?.let(::decodeUnlessBlank) ?: return null
+            val fileName = saveCover(context, documentId, cover)
             Log.i(TAG, "Successfully extracted PPTX cover for $documentId")
             fileName
         } catch (e: Exception) {
@@ -510,6 +509,14 @@ object CoverExtractor {
             )
             decoder.allocator = ImageDecoder.ALLOCATOR_SOFTWARE
         }
+
+    /** Null for an unreadable picture, and for the empty white page that some programs store as the thumbnail. */
+    private fun decodeUnlessBlank(bytes: ByteArray): Bitmap? {
+        val bitmap = runCatching { decodeCover(ImageDecoder.createSource(ByteBuffer.wrap(bytes))) }.getOrNull() ?: return null
+        if (evaluatePageScore(bitmap) > 0f || bitmap.getPixel(0, 0) != AndroidColor.WHITE) return bitmap
+        bitmap.recycle()
+        return null
+    }
 
     /** Writes [bitmap] as the document's WEBP cover and always recycles it. */
     private fun saveCover(context: Context, documentId: String, bitmap: Bitmap): String {

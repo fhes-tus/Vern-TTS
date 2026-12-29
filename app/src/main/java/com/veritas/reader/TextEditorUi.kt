@@ -59,7 +59,12 @@ import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.autofill.ContentDataType
+import androidx.compose.ui.autofill.FillableData
+import androidx.compose.ui.autofill.createFromText
 import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.contentDataType
+import androidx.compose.ui.semantics.fillableData
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextLayoutResult
@@ -117,10 +122,14 @@ private fun findSearchMatches(source: String, needle: String): List<Int> = build
     }
 }
 
-private val editorPagesSaver = androidx.compose.runtime.saveable.Saver<SnapshotStateMap<Int, String>, ArrayList<Any>>(
-    save = { pages -> ArrayList(pages.flatMap { listOf(it.key, it.value) }) },
-    restore = { saved -> mutableStateMapOf<Int, String>().apply { saved.chunked(2).forEach { put(it[0] as Int, it[1] as String) } } }
-)
+private val editorPagesSaver = InMemorySaver<SnapshotStateMap<Int, String>>()
+
+/** Android's autofill gets a copy of a field at every change and closes the app when it is above about 1 MB. A book has nothing to fill in. */
+private fun Modifier.hiddenFromAutofill(): Modifier = semantics {
+    contentDataType = ContentDataType.None
+    NothingToFill?.let { fillableData = it }
+}
+private val NothingToFill = FillableData.createFromText("")
 
 /**
  * Edits the text Vern took out of the file, one page at a time. Pages you change are kept while you
@@ -338,7 +347,7 @@ internal fun TextEditorDialog(
                         textStyle = MaterialTheme.typography.bodyLarge.copy(color = ink, lineHeight = (MaterialTheme.typography.bodyLarge.fontSize.value + 10).sp),
                         cursorBrush = SolidColor(VernMaterial.ink()),
                         modifier = Modifier.fillMaxWidth().weight(1f).focusRequester(focus).verticalScroll(scroll)
-                            .padding(horizontal = 20.dp, vertical = 8.dp).testTag("editor-text")
+                            .padding(horizontal = 20.dp, vertical = 8.dp).testTag("editor-text").hiddenFromAutofill()
                     )
                 }
                 EditorToolbar(isSaving, undo.isNotEmpty(), redo.isNotEmpty(), ::step, ::fixLines, ::format, ::recase)
@@ -373,7 +382,7 @@ private fun EditorToolbar(
             DropdownMenu(more, { more = false }) {
                 @Composable
                 fun choice(label: Int, action: () -> Unit) = DropdownMenuItem(text = { Text(menuString(label)) }, onClick = { more = false; action() })
-                choice(R.string.l10n_underline) { format { VeritasNoteEditing.toggleInlineMarker(it, "__") } }
+                choice(R.string.l10n_underline) { format(VeritasNoteEditing::toggleUnderline) }
                 choice(R.string.editor_strike) { format { VeritasNoteEditing.toggleInlineMarker(it, "~~") } }
                 choice(R.string.editor_quote) { format { VeritasNoteEditing.toggleLinePrefix(it, "> ") } }
                 choice(R.string.ui_bulleted_list) { format { VeritasNoteEditing.toggleLinePrefix(it, "- ") } }

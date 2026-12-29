@@ -1,10 +1,18 @@
 package com.veritas.reader
 
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class PdfTextCleanerTest {
+    @Test fun aLineToFillInIsNoHeading() {
+        val form = PdfTextCleaner.cleanPages(listOf("NAME : ……………………………\n\nSCHOOL : ..........................\n\nNUMBER : ____________\n\nABOUT THE COURSE")).text
+        assertFalse(form, "# NAME" in form || "# SCHOOL" in form || "# NUMBER" in form)
+        assertTrue(form, "# ABOUT THE COURSE" in form)
+        assertFalse("## SCHOOL" in "SCHOOL : ......................".smartFormatPdfContent())
+    }
+
     @Test fun wordSpacingDotsAreRepairedWithoutDeletingRealPunctuationOrLinks() {
         val original = """inTRODUcTiOn:
             |
@@ -263,5 +271,95 @@ class PdfTextCleanerTest {
 
         assertTrue("Subheading should be recognized as heading", text.contains("# Speaking of Attention and Effort"))
         assertTrue("Dialogue quote should start on a new paragraph below the heading", text.contains("\n\n“I had to turn my mind away"))
+    }
+
+    // ── With the look of each line ───────────────────────────────────────────
+
+    private fun line(text: String, size: Float = 10f, bold: Boolean = false, gap: Float = 1.2f, indent: Float = 0f, fill: Float = 1f) = PdfLineStyle(text, size, bold, gap, indent, fill)
+    private fun styled(vararg lines: PdfLineStyle): String = PdfTextCleaner.cleanPages(listOf(lines.joinToString("\n") { it.text }), listOf(1), PdfImportOptions(),
+        PdfPageContext(listOf(lines.toList()), 10f)).text.substringAfter('\n')
+
+    @Test fun aLineInTitleCaseIsAHeadingOnlyWhenItLooksLikeOne() {
+        assertEquals("We looked at them. The Results Of The Study Were Clear In All Cases.",
+            styled(line("We looked at them."), line("The Results Of The Study"), line("Were Clear In All Cases.")))
+        assertEquals("We looked at them.\n\n# The Results Of The Study\n\nWere Clear In All Cases.",
+            styled(line("We looked at them."), line("The Results Of The Study", size = 14f), line("Were Clear In All Cases.")))
+        assertEquals("# The Results Of The Study\n\nWere Clear In All Cases.", styled(line("The Results Of The Study", bold = true), line("Were Clear In All Cases.")))
+        assertEquals("# CHAPTER TWO\n\nIt rained.", styled(line("CHAPTER TWO"), line("It rained.")))
+    }
+
+    @Test fun aLargeLineIsAHeadingWhateverItsWords() {
+        assertEquals("# What we found out\n\nit rained all day.", styled(line("What we found out", size = 14f), line("it rained all day.")))
+        val long = "This line is set in large type because it introduces the chapter and it goes on for far too many letters to be a title"
+        assertEquals(long, styled(line(long, size = 14f)))
+    }
+
+    @Test fun aSentenceThatStartsWithANumberIsNoHeading() {
+        val text = styled(line("1 In this study we measured the yield of maize and"), line("beans."))
+        assertEquals("1 In this study we measured the yield of maize and beans.", text)
+        assertEquals("[[VERITAS_PAGE:1]]\n$text", "[[VERITAS_PAGE:1]]\n$text".smartFormatPdfContent())
+        val sentence = "2 In the second part of this study we measured the yield of maize and beans on forty farms in the north of the country."
+        assertEquals(sentence, sentence.smartFormatPdfContent())
+    }
+
+    @Test fun aTitleOverTwoLinesIsOneHeading() = assertEquals("# EFFECTS OF RAINFALL ON MAIZE YIELD\n\nIt rained.",
+        styled(line("EFFECTS OF RAINFALL ON", size = 16f), line("MAIZE YIELD", size = 16f), line("It rained.", gap = 2f)))
+
+    @Test fun aWiderGapOrAnIndentStartsAParagraph() {
+        assertEquals("One ends here.\n\nTwo starts here and goes on.", styled(line("One ends here."), line("Two starts here", gap = 1.8f), line("and goes on.")))
+        assertEquals("One ends here.\n\nTwo starts here and goes on.", styled(line("One ends here."), line("Two starts here", indent = 1.5f), line("and goes on.")))
+        assertEquals("a page set further in", "One ends here. Two starts here and goes on.",
+            styled(line("One ends here.", indent = 1.5f), line("Two starts here", indent = 1.5f), line("and goes on.", indent = 1.5f)))
+        assertEquals("the second line of a source hangs", "Mensah, K. Rainfall. In Journal of Farming, 12.", styled(line("Mensah, K. Rainfall."), line("In Journal of", indent = 2f), line("Farming, 12.", indent = 2f)))
+        assertEquals("a talk", "“Come in.”\n\n“I will.”\n\n“Now.”",
+            styled(line("“Come in.”", indent = 1.5f, fill = .3f), line("“I will.”", indent = 1.5f, fill = .3f), line("“Now.”", indent = 1.5f, fill = .3f)))
+    }
+
+    @Test fun linesThatEndWellBeforeTheMarginStayLines() {
+        assertEquals("1.1 The Forgotten Key\n1.2 The Ten Commandments\n1.3 Our Ally", styled(line("1.1 The Forgotten Key", fill = .4f), line("1.2 The Ten Commandments", fill = 1f), line("1.3 Our Ally", fill = .2f)))
+        assertEquals("a paragraph after a short last line", "It rained all day.\n\nThen the sun came out and", styled(line("It rained all day.", fill = .4f), line("Then the sun came out and")))
+        assertEquals("a picture beside the text", "The rain fell on the maize.", styled(line("The rain fell", fill = .4f), line("on the maize.", fill = .4f)))
+    }
+
+    @Test fun aStatementOnASlideIsNoTitle() {
+        assertEquals("Milk must be stored cold and warmed to the heat of the body.[3]", styled(line("Milk must be stored cold and warmed to the heat of the body.[3]", size = 14f)))
+        assertEquals("• HONOURARIUM", styled(line("• HONOURARIUM", bold = true)))
+    }
+
+    @Test fun bulletsOfSymbolFontsAreBullets() = assertEquals("• Heat\n• Cold", PdfTextCleaner.cleanPages(listOf("\uF0B7 Heat\n\uF0A7Cold")).text.substringAfter('\n'))
+
+    // ── With the rest of the file ────────────────────────────────────────────
+
+    private val first = PdfPageText("The most valuable people were not the ones with the best initial", emptyList())
+    private val second = PdfPageText("ideas but the ones who changed. Then more.", emptyList())
+    private fun joined(vararg pages: String, scan: PdfFileScan? = null) = PdfTextCleaner.cleanPages(pages.toList(), pages.indices.map { it + 1 }, PdfImportOptions(), PdfPageContext(scan = scan)).text
+        .split(Regex("\\s*\\[\\[VERITAS_PAGE:\\d+]]\\n")).drop(1)
+
+    @Test fun aWordKeepsTheHyphenItHasElsewhere() {
+        val scan = PdfFileScan(emptySet(), setOf("well-known"), 0f)
+        assertEquals(listOf("A well-known observation."), joined("A well-\nknown obser-\nvation.", scan = scan))
+        assertEquals("shown in the same batch", listOf("A well-known man.", "The well-known man."), joined("A well-\nknown man.", "The well-known man."))
+    }
+
+    @Test fun runningLinesOfTheFileAreRemovedFromASmallBatch() = assertEquals(listOf("It rained."),
+        joined("Rainfall and Maize 12\nIt rained.", scan = PdfFileScan(setOf("rainfall and maize #"), emptySet(), 0f)))
+
+    @Test fun aSentenceOverTwoPagesStandsWholeOnTheFirst() {
+        assertEquals(listOf("The most valuable people were not the ones with the best initial ideas but the ones who changed.", "Then more."), joined(first.text, second.text))
+        assertEquals("a word broken by the page", listOf("We made an observation.", "Then more."), joined("We made an obser-", "vation. Then more."))
+    }
+
+    @Test fun batchesAgreeOnTheSentenceBetweenThem() {
+        val options = PdfImportOptions()
+        val one = PdfTextCleaner.cleanPages(listOf(first.text), listOf(1), options, PdfPageContext(after = second)).text
+        val two = PdfTextCleaner.cleanPages(listOf(second.text), listOf(2), options, PdfPageContext(before = first)).text
+        assertEquals("[[VERITAS_PAGE:1]]\n${first.text} ideas but the ones who changed.", one)
+        assertEquals("[[VERITAS_PAGE:2]]\nThen more.", two)
+    }
+
+    @Test fun nothingElseMovesBetweenPages() {
+        for (next in listOf("# Methods\n\nWe looked.", "| a | b |\n| --- | --- |", "Ideas start here. Then more.", "“ideas,” she said. Then more.", "ideas that never end on this page", "ideas alone."))
+            assertEquals(next, 1, joined(first.text, next).first().lines().size.also { assertTrue(next, joined(first.text, next).first().endsWith("initial")) })
+        assertEquals(listOf("It rained.", "ideas grew. Then more."), joined("It rained.", "ideas grew. Then more."))
     }
 }

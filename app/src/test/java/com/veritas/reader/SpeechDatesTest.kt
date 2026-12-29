@@ -38,7 +38,7 @@ class SpeechDatesTest {
         assertEquals("April 3", expand("3 April"))
         assertEquals("April 3, 26", expand("03/04/26"))
         assertEquals("April 3, 06", expand("3 Apr 06"))
-        assertEquals("third of April, 26", NeuralSpeechText.prepare("03/04/26"))
+        assertEquals("third of April, twenty-six", NeuralSpeechText.prepare("03/04/26"))
         assertEquals("third of April, oh six", NeuralSpeechText.prepare("03/04/06"))
     }
 

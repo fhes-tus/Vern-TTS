@@ -3,14 +3,34 @@ import { Notice } from './Notice';
 import { api, native } from './api';
 import { inspectBackup } from './backup-conversion';
 import { Modal } from './WorkspacePages';
-import type { AndroidImportSummary, BackupPreview, Book } from './types';
+import type { AndroidImportSummary, AutoBackupOverview, BackupPreview, Book } from './types';
+
+function formatBytes(bytes: number): string {
+  if (bytes < 1024) return `${bytes} B`;
+  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
+  return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
+}
+
+// A malformed native reply must not take down the whole settings page.
+function normalizeAutoBackups(value: unknown): AutoBackupOverview {
+  const overview = (value ?? {}) as Partial<AutoBackupOverview>;
+  return {
+    files: Array.isArray(overview.files) ? overview.files : [],
+    lastStatus: typeof overview.lastStatus === 'string' ? overview.lastStatus : null,
+    lastRunAt: typeof overview.lastRunAt === 'number' ? overview.lastRunAt : null,
+  };
+}
 
 export function TransferPanel({
   books,
+  autoBackupWeekly = false,
+  onToggleAutoBackup,
   beforeAction,
   onRestored,
 }: {
   books: Book[];
+  autoBackupWeekly?: boolean;
+  onToggleAutoBackup?: (enabled: boolean) => Promise<boolean>;
   beforeAction: () => Promise<void>;
   onRestored: () => Promise<void>;
 }) {
@@ -25,12 +45,20 @@ export function TransferPanel({
   const [retained, setRetained] = useState<AndroidImportSummary[]>([]);
   const [retainedId, setRetainedId] = useState('');
   const [deletingRetained, setDeletingRetained] = useState('');
+  const [autoBackups, setAutoBackups] = useState<AutoBackupOverview>({
+    files: [],
+    lastStatus: null,
+    lastRunAt: null,
+  });
+  const [showAutoFiles, setShowAutoFiles] = useState(false);
   useEffect(() => {
     let mounted = true;
-    void api
-      .androidImports()
-      .then((items) => {
-        if (mounted) setRetained(items);
+    void Promise.all([api.androidImports(), api.listAutoBackups()])
+      .then(([items, auto]) => {
+        if (mounted) {
+          setRetained(items);
+          setAutoBackups(normalizeAutoBackups(auto));
+        }
       })
       .catch((e) => {
         if (mounted) setError(String(e));
@@ -168,6 +196,94 @@ export function TransferPanel({
           </button>
         </div>
       )}
+      <div className="auto-backup-card">
+        <div className="settings-toggle-row">
+          <label className="note-check">
+            <input
+              type="checkbox"
+              disabled={busy || !native || !onToggleAutoBackup}
+              checked={autoBackupWeekly}
+              onChange={(e) => {
+                if (onToggleAutoBackup) void onToggleAutoBackup(e.target.checked);
+              }}
+            />
+            Automatic weekly backups
+          </label>
+          <button
+            className="secondary small"
+            disabled={busy || !native}
+            onClick={() =>
+              void run(async () => {
+                const next = await api.runAutoBackup();
+                setAutoBackups(normalizeAutoBackups(next));
+                setMessage('Automatic backup saved locally.');
+              })
+            }
+          >
+            Back up now
+          </button>
+        </div>
+        <p className="muted">
+          Saves up to 4 weekly JSON copies inside Vern’s app-data folder (without original source
+          files or voice models).
+          {autoBackups.files[0]
+            ? ` Latest: ${autoBackups.files[0].date} (${formatBytes(autoBackups.files[0].size)}).`
+            : ' No automatic backups saved yet.'}
+          {autoBackups.lastStatus === 'failed' ? ' Last automatic run failed.' : ''}
+        </p>
+        {autoBackups.files.length > 0 && (
+          <>
+            <button
+              type="button"
+              className="text-button"
+              onClick={() => setShowAutoFiles((prev) => !prev)}
+            >
+              {showAutoFiles
+                ? 'Hide automatic backups'
+                : `Show automatic backups (${autoBackups.files.length})`}
+            </button>
+            {showAutoFiles && (
+              <div className="auto-backup-list">
+                {autoBackups.files.map((entry) => (
+                  <div className="auto-backup-row" key={entry.name}>
+                    <span>
+                      <strong>{entry.date}</strong> · {formatBytes(entry.size)}
+                    </span>
+                    <div className="action-row">
+                      <button
+                        className="secondary small"
+                        disabled={busy}
+                        onClick={() =>
+                          void run(async () => {
+                            const next = await api.previewAutoBackup(entry.name);
+                            setRestoreSettings(false);
+                            setPreview(next);
+                          })
+                        }
+                      >
+                        Review & restore
+                      </button>
+                      <button
+                        className="secondary small"
+                        disabled={busy}
+                        onClick={() =>
+                          void run(async () => {
+                            if (await api.exportAutoBackup(entry.name)) {
+                              setMessage(`Saved copy of ${entry.name}.`);
+                            }
+                          })
+                        }
+                      >
+                        Save copy…
+                      </button>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
+          </>
+        )}
+      </div>
       <h3>Export a book or its notes</h3>
       <div className="workspace-filters">
         <label>

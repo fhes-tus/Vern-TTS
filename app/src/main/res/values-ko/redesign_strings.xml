@@ -9,12 +9,14 @@
     <string name="bk_old">"마지막 백업이 오래됨"</string>
     <string name="bk_failed">"마지막 백업에 실패함"</string>
     <string name="bk_weekly">"매주 자동으로"</string>
-    <string name="bk_weekly_detail">"이 휴대폰에 최근 4개를 보관"</string>
+    <string name="bk_weekly_detail">"이 휴대폰에 최근 4개를 보관, 원본 파일 제외"</string>
     <string name="bk_earlier">"이전 백업"</string>
     <string name="bk_moving">"저장 또는 복원"</string>
-    <string name="bk_save_detail">"백업 파일 만들기"</string>
+    <string name="bk_save_file">"모두 파일로 저장"</string>
+    <string name="bk_save_detail">"책, 원본 파일, 노트, 카드, 진도, 설정"</string>
     <string name="bk_bring">"복원"</string>
-    <string name="bk_bring_detail">"백업 파일 가져오기"</string>
+    <string name="bk_restore_file">"백업 파일 복원"</string>
+    <string name="bk_bring_detail">"이 휴대폰 또는 PC용 Vern에서"</string>
     <string name="bk_moving_note">"Vern을 삭제하면 위의 백업도 사라집니다. 따로 저장한 사본은 남습니다."</string>
     <string name="bk_two">"두 기기 동기화"</string>
     <string name="bk_folder_detail">"두 기기에서 열 수 있는 폴더"</string>

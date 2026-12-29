@@ -45,7 +45,7 @@ internal fun VeritasPdfViewerActivity.buildLayout(title: String) {
         }
         toolbarChrome = toolbar
 
-        fragmentContainer = FrameLayout(this).apply {
+        fragmentContainer = PdfPaperLayout(this).apply {
             id = R.id.pdf_fragment_container
             // Paper starts white; applyPaperToneMode owns its single color filter.
             setBackgroundColor(Color.WHITE)

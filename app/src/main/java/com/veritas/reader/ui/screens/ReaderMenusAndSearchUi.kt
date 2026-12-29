@@ -402,6 +402,8 @@ internal fun SearchPanel(
     query: String,
     matchCount: Int,
     currentMatch: Int,
+    /** The word of the current match stands in a picture, not in the text. */
+    inPicture: Boolean = false,
     onQueryChange: (String) -> Unit,
     onPrevious: () -> Unit,
     onNext: () -> Unit,
@@ -490,7 +492,8 @@ internal fun SearchPanel(
                     modifier = Modifier.padding(horizontal = 2.dp)
                 ) {
                     Text(
-                        text = com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.l10n_dynamic_137, com.veritas.reader.ui.screens.localizedUiValue(currentMatch), com.veritas.reader.ui.screens.localizedUiValue(matchCount)),
+                        text = com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.l10n_dynamic_137, com.veritas.reader.ui.screens.localizedUiValue(currentMatch), com.veritas.reader.ui.screens.localizedUiValue(matchCount)) +
+                            if (inPicture) "\n" + com.veritas.reader.ui.screens.menuString(com.veritas.reader.R.string.picture_text_match) else "",
                         style = MaterialTheme.typography.labelSmall,
                         color = MaterialTheme.colorScheme.onPrimaryContainer,
                         modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)

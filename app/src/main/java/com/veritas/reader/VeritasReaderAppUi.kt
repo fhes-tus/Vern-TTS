@@ -1,5 +1,8 @@
 package com.veritas.reader
 import androidx.compose.runtime.SideEffect
+import com.veritas.reader.ui.restoreFlashcard
+import com.veritas.reader.ui.openPcBook
+import com.veritas.reader.ui.openBookPage
 import com.veritas.reader.ui.givesWayToPages
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.animation.core.animateFloat
@@ -45,6 +48,7 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -56,6 +60,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.unit.LayoutDirection
+import androidx.compose.ui.unit.dp
 import com.veritas.reader.ui.KeptScreen
 import com.veritas.reader.ui.VeritasMotion
 import com.veritas.reader.ui.rememberReaderUi
@@ -108,7 +113,9 @@ import com.veritas.reader.ui.moveToPreviousSearchMatch
 import com.veritas.reader.ui.openCurrentPageTextEditor
 import com.veritas.reader.ui.openDocumentNotes
 import com.veritas.reader.ui.openFileBrowser
+import com.veritas.reader.ui.addWordsOfPicture
 import com.veritas.reader.ui.openSelectionTextEditor
+import com.veritas.reader.ui.undoPictureText
 import com.veritas.reader.ui.prepareImport
 import com.veritas.reader.ui.queueDocuments
 import com.veritas.reader.ui.rateFlashcardRecall
@@ -118,11 +125,11 @@ import com.veritas.reader.ui.removeReadingHistoryEntry
 import com.veritas.reader.ui.removeVocabularyWord
 import com.veritas.reader.ui.refreshVocabularyMeaning
 import com.veritas.reader.ui.renameFlashcardSet
-import com.veritas.reader.ui.reorderDocuments
 import com.veritas.reader.ui.saveAskAiSettings
 import com.veritas.reader.ui.saveQuiz
 import com.veritas.reader.ui.saveReaderSettings
 import com.veritas.reader.ui.saveRecordedSoundFile
+import com.veritas.reader.ui.changeDelivery
 import com.veritas.reader.ui.saveVoiceSettings
 import com.veritas.reader.ui.screens.LibraryScreen
 import com.veritas.reader.ui.screens.OnboardingQuestChecklist
@@ -272,7 +279,9 @@ internal fun VeritasReaderApp(
                 androidx.compose.material3.Text(com.veritas.reader.ui.screens.menuString(R.string.ui_not_now)) } }
         )
     }
-    fun openOriginalView(metadata: SavedDocument) {
+    /** The table whose original is looked at, by its first sentence. The reader stays loaded under it and keeps its place. */
+    var originalTable by rememberSaveable(uiState.activeDocument?.id) { mutableStateOf<Int?>(null) }
+    fun openOriginalView(metadata: SavedDocument, table: Int? = null) {
         if (documentRepository.originalIsMissing(metadata)) {
             missingOriginal = metadata
             return
@@ -287,12 +296,13 @@ internal fun VeritasReaderApp(
                 }.getOrDefault(false)
             } == true
         if (isPdf) {
-            originalPdfLauncher.launch(VeritasPdfViewerActivity.intent(context, metadata.id, viewModel.currentReaderIndex))
+            originalPdfLauncher.launch(VeritasPdfViewerActivity.intent(context, metadata.id, table ?: viewModel.currentReaderIndex, atTable = table != null))
         } else {
+            originalTable = table
             viewModel.updateState { it.copy(showCanvasView = true) }
         }
     }
-    openOriginalAgain = ::openOriginalView
+    openOriginalAgain = { openOriginalView(it) }
 
     LaunchedEffect(uiState.recordMode, uiState.recordAwaitingDecision, uiState.recordStartedAt) {
         while (uiState.recordMode && !uiState.recordAwaitingDecision && uiState.recordStartedAt > 0L) {
@@ -379,13 +389,17 @@ internal fun VeritasReaderApp(
             // It is first built when it is first needed, so opening straight into a book costs nothing extra.
             // The library gives way a little as a book slides over it and comes back with it, so the two move as one stack.
             // Not when the Listen page rises out of the mini player: that opens over the library, not beside it.
-            val slides = remember(readerOpen) { com.veritas.reader.ui.PageOpenOrigin.fraction == null }
+            // Nor when the book opens behind a page, which then slides off it.
+            val slides = remember(readerOpen) { com.veritas.reader.ui.PageOpenOrigin.fraction == null && !com.veritas.reader.ui.pageCoversApp() }
             val pageMotion = VeritasMotion.scheme
             val behind = readerTransition.animateFloat({ pageMotion.page() }, label = "libraryBehind") { book ->
                 if (book != null && slides && !pageMotion.reduceMotion) 1f else 0f
             }
             var libraryNeeded by remember { mutableStateOf(false) }
-            if (!readerOpen) libraryNeeded = true
+            if (!readerOpen && uiState.libraryLoaded) libraryNeeded = true
+            // A slow start shows the plain paper, and the library comes up on it.
+            val arriving = remember { androidx.compose.animation.core.Animatable(if (libraryNeeded || readerOpen) 1f else 0f) }
+            LaunchedEffect(libraryNeeded) { if (libraryNeeded) if (pageMotion.reduceMotion) arriving.snapTo(1f) else arriving.animateTo(1f, pageMotion.page()) }
             if (libraryNeeded) KeptScreen(
                 covered = readerOpen || showSetup,
                 hidden = { readerTransition.currentState != null && readerTransition.targetState != null }
@@ -399,6 +413,8 @@ internal fun VeritasReaderApp(
                     val towardsStart = if (LocalLayoutDirection.current == LayoutDirection.Rtl) 1f else -1f
                     Box(modifier = Modifier.fillMaxSize().graphicsLayer {
                         translationX = towardsStart * com.veritas.reader.ui.PageGiveWay * size.width * behind.value
+                        alpha = arriving.value.coerceIn(0f, 1f)
+                        translationY = (1f - arriving.value) * 24.dp.toPx()
                     }) {
                         var chapterCardBounds by remember { mutableStateOf<Rect?>(null) }
                         var chapterSheetOpen by rememberSaveable { mutableStateOf(false) }
@@ -476,7 +492,8 @@ internal fun VeritasReaderApp(
                     onMoveQueueBy = { document, offset -> viewModel.moveQueueItem(document, offset) },
                     onRemoveFromQueue = { viewModel.toggleQueue(it) },
                     onClearQueue = { viewModel.clearQueue() },
-                    onReorderDocuments = { viewModel.reorderDocuments(it) },
+                    onOpenPcBook = { viewModel.openPcBook(it) },
+                    onHidePcBook = { SyncCenter.hide(context.applicationContext, it) },
                     onOpenSyncCenter = { viewModel.updateState { it.copy(showSyncCenter = true) } },
                     onOpenSettingsHub = { viewModel.updateState { it.copy(showSettingsHub = true) } },
                     onRefreshMainPage = { viewModel.refreshAll() },
@@ -510,7 +527,9 @@ internal fun VeritasReaderApp(
                     onDeleteGeneralNote = viewModel::deleteGeneralNote,
                     onRateFlashcardRecall = { id, recall, complete -> viewModel.rateFlashcardRecall(id, recall, complete) },
                     onDeleteFlashcard = viewModel::deleteFlashcard,
-                    onImportFlashcards = { name, cards -> viewModel.importFlashcards("pasted", name, cards) },
+                    onImportFlashcards = { viewModel.importFlashcards(it.documentId, it.name, it.cards, it.setId) },
+                    onRestoreFlashcard = viewModel::restoreFlashcard,
+                    onOpenBookPage = { id, page -> afterNote { viewModel.openBookPage(id, page) } },
                     onRenameFlashcardSet = viewModel::renameFlashcardSet,
                     onDeleteFlashcardSet = viewModel::deleteFlashcardSet,
                     onSaveReaderSettings = { viewModel.saveReaderSettings(it) },
@@ -591,6 +610,8 @@ internal fun VeritasReaderApp(
                             (scaleIn(motion.page(), initialScale = .6f, transformOrigin = TransformOrigin(origin.x, origin.y)) +
                                 fadeIn(tween(160, easing = LinearOutSlowInEasing))) togetherWith ExitTransition.None
                         }
+                        // Opened from a page, such as the book's details: it is already there when that page leaves.
+                        initialState == null && com.veritas.reader.ui.pageCoversApp() -> EnterTransition.None togetherWith ExitTransition.None
                         // The book slides over the library and off it again. Fading a whole page is slower to draw.
                         initialState == null -> slideInHorizontally(motion.page()) { it * fromEnd } togetherWith ExitTransition.None
                         else -> EnterTransition.None togetherWith slideOutHorizontally(motion.page()) { it * fromEnd }
@@ -608,7 +629,23 @@ internal fun VeritasReaderApp(
                 val activeMetadata = activeDocument.id?.let { activeId ->
                     uiState.documents.firstOrNull { it.id == activeId }
                 }
+                /** Whether the file of the book is there, and whether Vern can show it; null until that is known. */
+                val originalState by produceState<Pair<Boolean, Boolean>?>(null, activeMetadata?.id, activeMetadata?.originalFileName, activeMetadata?.originalMimeType) {
+                    value = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+                        val there = activeMetadata != null && documentRepository.originalUri(activeMetadata) != null
+                        there to (there && detectOriginalKind(activeMetadata, documentRepository, context) != OriginalKind.OTHER)
+                    }
+                }
+                val hasOriginal = originalState?.second == true
+                val realPages = remember(activeDocument.id) { com.veritas.reader.ui.screens.RealPagesKeeper() }
+                DisposableEffect(realPages) { onDispose { realPages.close() } }
+                if (!uiState.showCanvasView && activeMetadata != null && hasOriginal) com.veritas.reader.ui.screens.WarmRealPages(realPages, activeMetadata, documentRepository,
+                    activeDocument.rawText, readerIndex, !readerPlaying, uiState.readerSettings.uiFontId)
+                val visitedTable = originalTable.takeIf { uiState.showCanvasView && activeMetadata != null }
                 if (uiState.showCanvasView && activeMetadata != null) {
+                    val shownIndex = visitedTable ?: readerIndex
+                    // Looking around at a table's original never moves the reading place; reading from there does.
+                    fun turnTo(index: Int) { if (visitedTable != null) originalTable = index else viewModel.moveTo(index, autoPlay = false) }
                     // Same cache key ReaderScreen uses, so both views read one parse of the
                     // document rather than each deriving pages their own way.
                     val readerModel = remember(
@@ -623,31 +660,38 @@ internal fun VeritasReaderApp(
                         )
                     }
                     val activeSentence = readerModel.sentences
-                        .getOrNull(readerIndex)
+                        .getOrNull(shownIndex)
                     ActualDocumentView(
                         document = activeMetadata,
                         repository = documentRepository,
                         readerDocument = activeDoc,
+                        keeper = realPages,
                         readerSettings = uiState.readerSettings,
                         animatedVisibilityScope = this@AnimatedContent,
                         activeSentencePage = activeSentence?.pageNumber ?: 0,
                         activeSentenceText = activeSentence?.text.orEmpty(),
+                        activeSentenceIndex = shownIndex,
                         isPlaying = readerPlaying,
                         statusMessage = PlaybackStateStore.statusMessage,
                         queueCount = PlaybackStateStore.queueCount,
-                        rate = PlaybackStateStore.rate,
-                        pitch = PlaybackStateStore.pitch,
+                        rate = viewModel.bookDelivery.of(activeDocument.id).first,
+                        pitch = viewModel.bookDelivery.of(activeDocument.id).second,
                         fontSizeSp = uiState.readerSettings.fontSizeSp,
                         canGoPrevious = readerIndex > 0,
                         canGoNext = readerIndex < activeDocument.chunks.lastIndex || PlaybackStateStore.queueCount > 0,
                         onPrevious = {
+                            originalTable = null
                             viewModel.moveTo(
                                 (readerIndex - 1).coerceAtLeast(0),
                                 false
                             )
                         },
-                        onPlayPause = { viewModel.playOrPause() },
+                        onPlayPause = {
+                            if (!readerPlaying) originalTable = null
+                            viewModel.playOrPause()
+                        },
                         onNext = {
+                            originalTable = null
                             viewModel.moveTo(
                                 (readerIndex + 1).coerceAtMost(
                                     activeDocument.chunks.size - 1
@@ -665,7 +709,7 @@ internal fun VeritasReaderApp(
                                 val targetIndex = readerModel.sentences.indices.minByOrNull {
                                     kotlin.math.abs(readerModel.sentences[it].pageNumber - targetPageNumber)
                                 }
-                                if (targetIndex != null && targetIndex != readerIndex) viewModel.moveTo(targetIndex, autoPlay = false)
+                                if (targetIndex != null && targetIndex != shownIndex) turnTo(targetIndex)
                             }
                         },
                         onOpenExternal = {
@@ -675,20 +719,8 @@ internal fun VeritasReaderApp(
                                 activeMetadata
                             )
                         },
-                        onRateChange = {
-                            viewModel.saveVoiceSettings(
-                                uiState.voiceSettings.copy(
-                                    preferredRate = it
-                                )
-                            )
-                        },
-                        onPitchChange = {
-                            viewModel.saveVoiceSettings(
-                                uiState.voiceSettings.copy(
-                                    preferredPitch = it
-                                )
-                            )
-                        },
+                        onRateChange = { viewModel.changeDelivery(rate = it) },
+                        onPitchChange = { viewModel.changeDelivery(pitch = it) },
                         onFontSizeChange = {
                             viewModel.saveReaderSettings(
                                 uiState.readerSettings.copy(
@@ -732,6 +764,7 @@ internal fun VeritasReaderApp(
                             )
                         },
                         onSelectionAction = { action, text, page ->
+                            if (action == ReaderSelectionAction.READ_FROM_HERE) originalTable = null
                             viewModel.handleOriginalSelection(context, OriginalSelectionRequest(activeMetadata.id, action, text, page))
                         },
                         onReadFromSentence = { selectedText, selectionPage ->
@@ -747,9 +780,10 @@ internal fun VeritasReaderApp(
                                     selectedText = cleanText,
                                     model = readerModel,
                                     currentPage = selectionPage,
-                                    preferredSentenceIndex = readerIndex
+                                    preferredSentenceIndex = shownIndex
                                 )
                                 if (match != null) {
+                                    originalTable = null
                                     viewModel.moveTo(match.chunkIndex, autoPlay = true, forcePlaybackStart = true, charOffset = match.charOffset)
                                 } else android.widget.Toast.makeText(context, com.veritas.reader.AppText.get(context, com.veritas.reader.R.string.toast_selection_not_found), android.widget.Toast.LENGTH_SHORT).show()
                             }
@@ -761,24 +795,34 @@ internal fun VeritasReaderApp(
                             )
                         },
                         annotations = uiState.annotations,
-                        onJumpToSentence = { index -> viewModel.moveTo(index, false) },
+                        onJumpToSentence = { turnTo(it) },
                         onOpenBookNotes = { viewModel.openDocumentNotes() },
                         onReaderSettingsUpdate = { change -> viewModel.saveReaderSettings(uiState.readerSettings.change()) },
+                        search = ViewerSearch(uiState.searchQuery, uiState.searchMatches.size, if (uiState.searchMatches.isEmpty()) 0 else uiState.searchCursor + 1,
+                            uiState.searchCursor in uiState.searchInPictures, onQuery = viewModel::updateSearchQuery,
+                            onPrevious = { originalTable = null; viewModel.moveToPreviousSearchMatch() }, onNext = { originalTable = null; viewModel.moveToNextSearchMatch() }),
                         onListen = {
                             PlaybackStateStore.readerMode = ReaderMode.LISTEN
                             viewModel.updateState { it.copy(showCanvasView = false) }
                         },
+                        onText = {
+                            PlaybackStateStore.readerMode = ReaderMode.TEXT
+                            viewModel.updateState { it.copy(showCanvasView = false) }
+                        },
                         onClose = { viewModel.updateState { it.copy(showCanvasView = false) } }
                     )
-                } else {
+                    // The reader is still loaded below; without this its own Back would leave the book.
+                    if (visitedTable != null) androidx.activity.compose.BackHandler { viewModel.updateState { it.copy(showCanvasView = false) } }
+                }
+                if (!uiState.showCanvasView || activeMetadata == null || visitedTable != null) KeptScreen(visitedTable != null, { visitedTable != null }) {
                     ReaderScreen(
                         state = ReaderScreenState(
                             document = activeDocument,
                             currentIndex = readerIndex,
                             isPlaying = readerPlaying,
                             isBackgroundActive = readerOwnsAudio && PlaybackStateStore.isForegroundActive,
-                            rate = PlaybackStateStore.rate,
-                            pitch = PlaybackStateStore.pitch,
+                            rate = viewModel.bookDelivery.of(activeDocument.id).first,
+                            pitch = viewModel.bookDelivery.of(activeDocument.id).second,
                             statusMessage = PlaybackStateStore.statusMessage,
                             queueCount = PlaybackStateStore.queueCount,
                             isQueued = uiState.queuedDocuments.any { it.id == activeDocument.id },
@@ -791,6 +835,8 @@ internal fun VeritasReaderApp(
                             searchQuery = uiState.searchQuery,
                             searchMatches = uiState.searchMatches,
                             searchCursor = uiState.searchCursor,
+                            searchInPictures = uiState.searchInPictures,
+                            addedPicture = uiState.pictureTextUndo?.takeIf { it.documentId == activeDocument.id }?.let { it.page to it.picture },
                             outlineEntries = uiState.documentOutline,
                             hasCanvas = activeMetadata?.originalFileName?.isNotBlank() == true || activeDocument.chunks.any {
                                 it.trim().startsWith("[CANVAS")
@@ -804,7 +850,8 @@ internal fun VeritasReaderApp(
                                     .count { !it.archived }
                             } ?: 0,
                             voices = uiState.ttsVoices,
-                            readerMode = PlaybackStateStore.readerMode
+                            readerMode = PlaybackStateStore.readerMode,
+                            hasOriginal = originalState?.first != false
                         ),
                         sharedTransitionScope = null,
                         animatedVisibilityScope = this@AnimatedContent,
@@ -837,20 +884,8 @@ internal fun VeritasReaderApp(
                                 ), false
                             )
                         },
-                        onRateChange = {
-                            viewModel.saveVoiceSettings(
-                                uiState.voiceSettings.copy(
-                                    preferredRate = it
-                                )
-                            )
-                        },
-                        onPitchChange = {
-                            viewModel.saveVoiceSettings(
-                                uiState.voiceSettings.copy(
-                                    preferredPitch = it
-                                )
-                            )
-                        },
+                        onRateChange = { viewModel.changeDelivery(rate = it) },
+                        onPitchChange = { viewModel.changeDelivery(pitch = it) },
                         onFontSizeChange = {
                             viewModel.saveReaderSettings(
                                 uiState.readerSettings.copy(
@@ -894,7 +929,8 @@ internal fun VeritasReaderApp(
                         },
                         onOpenDocumentNotes = { viewModel.openDocumentNotes() },
                         onExportStudyGuidePdf = { viewModel.exportStudyGuidePdf() },
-                        onOpenCanvas = { activeMetadata?.let(::openOriginalView) },
+                        onOpenCanvas = { activeMetadata?.let { openOriginalView(it) } },
+                        onOpenOriginalTable = { sentence: Int -> activeMetadata?.let { openOriginalView(it, sentence) }; Unit }.takeIf { hasOriginal },
                         onOpenStudyTools = { viewModel.updateState { it.copy(showAiStudyTools = true) } },
                         onOpenTranslationTools = {
                             viewModel.openTranslation()
@@ -957,6 +993,8 @@ internal fun VeritasReaderApp(
                             }
                         },
                         onReadSelection = { sendSelectionSpeechIntent(context, it) },
+                        onAddPictureText = { page, picture -> viewModel.addWordsOfPicture(page, picture) },
+                        onUndoPictureText = { viewModel.undoPictureText() },
                         onEditExtractedSelection = { selection ->
                             viewModel.openSelectionTextEditor(
                                 selection.sentenceIndexes
@@ -995,8 +1033,11 @@ internal fun VeritasReaderApp(
                         onLoadVoices = { viewModel.loadVoicesForEngine() },
                         voicesLoading = uiState.voiceLoadInProgress,
                         onReaderModeChange = { mode ->
-                            if (mode == ReaderMode.ORIGINAL) activeMetadata?.let(::openOriginalView)
-                            else PlaybackStateStore.readerMode = mode
+                            // A file that was moved can be found again (openOriginalView asks); a book that never had one says so.
+                            if (mode == ReaderMode.ORIGINAL) {
+                                if (activeMetadata != null && (originalState?.first != false || documentRepository.originalIsMissing(activeMetadata))) openOriginalView(activeMetadata)
+                                else android.widget.Toast.makeText(context, com.veritas.reader.AppText.get(context, R.string.ov_no_original), android.widget.Toast.LENGTH_LONG).show()
+                            } else PlaybackStateStore.readerMode = mode
                         },
                         onPaperToneModeChange = { newTone ->
                             viewModel.saveReaderSettings(
@@ -1018,7 +1059,7 @@ internal fun VeritasReaderApp(
             uiState.activeDocument?.let { document ->
                 AudioExportOptions(
                     chunks = document.chunks,
-                    rate = PlaybackStateStore.rate,
+                    rate = viewModel.bookDelivery.of(document.id).first,
                     onExport = { format ->
                         showAudioExportOptions = false
                         viewModel.exportActiveDocumentToAudio(format)
@@ -1027,6 +1068,8 @@ internal fun VeritasReaderApp(
                 )
             }
         }
+
+        OldBookRefresh(viewModel, uiState.activeDocument?.id)
 
         if (uiState.recordMode || uiState.recordAwaitingDecision) {
             FloatingRecordOverlay(
@@ -1069,6 +1112,7 @@ internal fun VeritasReaderApp(
             onOpenFilePicker = { importFileLauncher.launch(readableImportMimeTypes()) }
         )
 
+        com.veritas.reader.ui.screens.StudyPdfHost()
         MainOnboardingAndTourHost(
             viewModel = viewModel,
             uiState = uiState

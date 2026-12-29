@@ -1,6 +1,7 @@
 package com.veritas.reader
 
 import android.content.ClipData
+import android.content.ContentValues
 import android.content.Context
 import android.content.Intent
 import android.graphics.Bitmap
@@ -9,6 +10,8 @@ import android.graphics.Paint
 import android.graphics.RectF
 import android.graphics.Typeface
 import android.net.Uri
+import android.os.Environment
+import android.provider.MediaStore
 import android.text.Layout
 import android.text.SpannableString
 import android.text.StaticLayout
@@ -44,13 +47,50 @@ internal object QuoteSelection {
 
     fun text(chunks: List<String>, selection: List<Int>): String {
         require(selection.size in 1..MAX_SENTENCES && selection.distinct().size == selection.size)
-        val sentences = selection.sorted().map { index ->
+        val order = selection.sorted()
+        val sentences = order.map { index ->
             if (index !in chunks.indices || chunks[index].length > MAX_CHARACTERS * 2) throw QuoteProblem(R.string.quote_problem_too_long)
             ReaderTextIndex.stripInternalMarkers(chunks[index]).trim()
         }
         if (sentences.any { it.isBlank() }) throw QuoteProblem(R.string.quote_problem_readable)
-        if (sentences.sumOf { it.length } + (sentences.size - 1) * 2 > MAX_CHARACTERS) throw QuoteProblem(R.string.quote_problem_too_long)
-        return sentences.joinToString("\n\n")
+        if (sentences.sumOf { it.length } + (sentences.size - 1) * 3 > MAX_CHARACTERS) throw QuoteProblem(R.string.quote_problem_too_long)
+        // Sentences that follow each other run on, as in the book; "…" stands where some between them were not chosen.
+        return sentences.withIndex().joinToString("") { (i, sentence) -> (if (i == 0) "" else if (order[i] == order[i - 1] + 1) " " else " … ") + sentence }
+    }
+
+    private class Word(val before: String, val text: String) { val key = text.filter(Char::isLetterOrDigit) }
+    private val marks = setOf("…", "...")
+    private val pieces = Regex("[\\p{IsHan}\\p{IsHiragana}\\p{IsKatakana}]|[^\\s\\p{IsHan}\\p{IsHiragana}\\p{IsKatakana}]+")
+    private fun words(text: String): List<Word> {
+        var end = 0
+        return pieces.findAll(text).map { Word(text.substring(end, it.range.first), it.value).also { _ -> end = it.range.last + 1 } }.toList()
+    }
+
+    /**
+     * [edited] with "…" wherever words of [original] were left out, or null when it says something the book does not:
+     * words may be left out of a quote, never added or changed.
+     */
+    fun shortened(original: String, edited: String): String? {
+        val said = mutableListOf<Word>()
+        val gaps = mutableSetOf<Int>()
+        words(original).forEach { if (it.key.isNotEmpty()) said += it else if (it.text in marks) gaps += said.size }
+        val kept = words(edited).filterNot { it.text in marks }
+        val keys = kept.map { it.key }.filter { it.isNotEmpty() }
+        if (keys.isEmpty()) return null
+        // Words that stand together in the book are matched together, so a repeated word is not found too early.
+        var next = (0..said.size - keys.size).firstOrNull { from -> keys.indices.all { said[from + it].key == keys[it] } } ?: 0
+        val out = StringBuilder()
+        var last = -1
+        for (word in kept) {
+            if (word.key.isEmpty()) { out.append(word.before).append(word.text); continue }
+            while (next < said.size && said[next].key != word.key) next++
+            if (next == said.size) return null
+            if (next != last + 1 || last >= 0 && next in gaps) out.append(if (out.isBlank()) "… " else " … ") else out.append(word.before)
+            out.append(word.text)
+            last = next++
+        }
+        if (last != said.lastIndex) out.append(" …")
+        return out.toString().trim()
     }
 }
 
@@ -83,7 +123,14 @@ internal val quotePalettes = listOf(
 )
 
 internal data class QuoteBookDetails(val title: String, val author: String, val cover: Bitmap?)
-internal data class QuoteCardSpec(val text: String, val title: String, val credit: String, val palette: QuotePalette, val cover: Bitmap?)
+/** The picture's shape: a phone's whole screen, a post, or a message. */
+internal enum class QuoteShape(@androidx.annotation.StringRes val label: Int, val width: Int, val height: Int) {
+    STORY(R.string.lines_story, 1080, 1920), SQUARE(R.string.lines_square, 1080, 1080), WIDE(R.string.lines_wide, 1800, 945)
+}
+
+/** [art] lies behind the words in place of the palette's plain colour. */
+internal data class QuoteCardSpec(val text: String, val title: String, val credit: String, val palette: QuotePalette, val cover: Bitmap?,
+    val shape: QuoteShape = QuoteShape.STORY, val art: Bitmap? = null)
 
 /** Resolve only local metadata; never invent an author or fetch book data from the network. */
 internal fun loadQuoteBookDetails(context: Context, documentId: String?, title: String, coverFile: File?): QuoteBookDetails {
@@ -129,79 +176,91 @@ private fun readQuoteAuthor(context: Context, original: File?, sourceLabel: Stri
 }.getOrDefault("")
 
 internal object QuoteCardRenderer {
-    fun render(context: Context, spec: QuoteCardSpec): Bitmap {
-        require(spec.text.isNotBlank() && spec.text.length <= QuoteSelection.MAX_CHARACTERS)
-        val width = 1080
-        val quotePaint = TextPaint(Paint.ANTI_ALIAS_FLAG).apply {
-            color = spec.palette.ink
-            typeface = Typeface.create(runCatching { ResourcesCompat.getFont(context, R.font.bitter_variable) }.getOrNull() ?: Typeface.SERIF, 500, false)
-        }
+    /** The picture, [scale] times its full size: small for the page where it is made, full when it is sent. */
+    fun render(context: Context, spec: QuoteCardSpec, scale: Float = 1f): Bitmap {
+        require(spec.text.isNotBlank() && spec.text.length <= QuoteSelection.MAX_CHARACTERS * 2)
+        val shape = spec.shape
+        val face = runCatching { ResourcesCompat.getFont(context, R.font.literata) }.getOrNull() ?: Typeface.SERIF
         val sans = runCatching { ResourcesCompat.getFont(context, R.font.outfit) }.getOrNull() ?: Typeface.DEFAULT
-        fun layout(text: CharSequence, paint: TextPaint, maxWidth: Int, maxLines: Int = Int.MAX_VALUE,
-            alignment: Layout.Alignment = Layout.Alignment.ALIGN_NORMAL): StaticLayout =
-            StaticLayout.Builder.obtain(text, 0, text.length, paint, maxWidth).setAlignment(alignment)
-                .setLineSpacing(8f, 1.12f).setIncludePad(false).setMaxLines(maxLines)
-                .apply { if (maxLines != Int.MAX_VALUE) setEllipsize(TextUtils.TruncateAt.END) }.build()
-        val formattedQuote = SpannableString(spec.text)
-        applyMarkdownFormatting(formattedQuote, spec.text, textColor = spec.palette.ink)
-        var size = 64f
-        var quoteLayout: StaticLayout
-        do {
-            quotePaint.textSize = size
-            quoteLayout = layout(formattedQuote, quotePaint, 888)
-            if (quoteLayout.height <= 900 || size <= 28f) break
-            size -= 2f
-        } while (true)
-        val creditPaint = TextPaint(Paint.ANTI_ALIAS_FLAG).apply {
-            color = spec.palette.ink; textSize = 32f; typeface = Typeface.create(sans, 500, false)
+        fun paint(font: Typeface, weight: Int, size: Float) = TextPaint(Paint.ANTI_ALIAS_FLAG).apply {
+            // These are variable fonts: the weight is one of their axes.
+            color = spec.palette.ink; textSize = size; typeface = font; fontVariationSettings = "'wght' $weight"
         }
-        val creditLayout = spec.credit.trim().take(140).takeIf { it.isNotBlank() }?.let {
-            layout("— $it", creditPaint, 888, 2, Layout.Alignment.ALIGN_OPPOSITE)
-        }
-        val creditHeight = creditLayout?.let { it.height + 28 } ?: 0
-        val height = maxOf(1350, quoteLayout.height + creditHeight + 580)
-        if (height > 1920) throw QuoteProblem(R.string.quote_problem_too_long)
-        val bitmap = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)
+        fun lay(text: CharSequence, paint: TextPaint, width: Float, lines: Int = Int.MAX_VALUE): StaticLayout =
+            StaticLayout.Builder.obtain(text, 0, text.length, paint, width.toInt()).setIncludePad(false).setMaxLines(lines)
+                .apply { if (lines != Int.MAX_VALUE) setEllipsize(TextUtils.TruncateAt.END) }.build()
+
+        val bitmap = Bitmap.createBitmap((shape.width * scale).toInt(), (shape.height * scale).toInt(), Bitmap.Config.ARGB_8888)
         try {
             val canvas = Canvas(bitmap)
+            canvas.scale(scale, scale)
+            val smooth = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG)
             canvas.drawColor(spec.palette.background)
-            val mark = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = spec.palette.accent; textSize = 180f; typeface = Typeface.SERIF }
-            canvas.drawText("“", 82f, 160f, mark)
-            val footerTop = height - 280f
-            val quoteTop = 170f + ((footerTop - 80f - 170f - quoteLayout.height - creditHeight) / 2f).coerceAtLeast(0f)
-            canvas.save()
-            canvas.translate(96f, quoteTop)
-            quoteLayout.draw(canvas)
-            canvas.restore()
-            if (creditLayout != null) {
-                canvas.save()
-                canvas.translate(96f, quoteTop + quoteLayout.height + 28f)
-                creditLayout.draw(canvas)
-                canvas.restore()
-            }
-            canvas.drawRect(96f, footerTop - 32f, 984f, footerTop - 29f, mark.apply { alpha = 100 })
-            val coverRect = RectF(96f, footerTop, 228f, footerTop + 190f)
+            spec.art?.let { canvas.drawBitmap(it, null, RectF(0f, 0f, shape.width.toFloat(), shape.height.toFloat()), smooth) }
+
+            val wide = shape == QuoteShape.WIDE
+            val edge = 96f
             val cover = spec.cover ?: BookCoverLoader.generated(context, spec.title, spec.title, "")
-            canvas.drawBitmap(cover, null, coverRect, Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG))
-            val titlePaint = TextPaint(Paint.ANTI_ALIAS_FLAG).apply {
-                color = spec.palette.ink; textSize = 36f
-                typeface = Typeface.create(sans, 600, false)
-            }
-            canvas.save()
-            canvas.translate(268f, footerTop + 12f)
-            layout(spec.title.take(240), titlePaint, 716, 3).draw(canvas)
-            canvas.restore()
-            titlePaint.textSize = 32f
-            val brandWidth = titlePaint.measureText("Vern")
-            val brandLeft = 984f - brandWidth
+            val coverHigh = when (shape) { QuoteShape.STORY -> 180f; QuoteShape.SQUARE -> 132f; QuoteShape.WIDE -> shape.height - edge * 2 }
+            // Beside the words of a wide picture the cover may be very broad: keep it to a third.
+            val coverWide = (coverHigh * cover.width / cover.height.coerceAtLeast(1)).coerceAtMost(shape.width / 3f)
+            val coverHeight = coverWide * cover.height / cover.width.coerceAtLeast(1)
+            // A story is shown with the app's own buttons over its foot.
+            val foot = shape.height - if (shape == QuoteShape.STORY) 190f else edge
+            val coverTop = if (wide) (shape.height - coverHeight) / 2 else foot - coverHeight
+            canvas.drawBitmap(cover, null, RectF(edge, coverTop, edge + coverWide, coverTop + coverHeight), smooth)
+
+            val left = if (wide) edge + coverWide + 80f else edge
+            val across = shape.width - edge - left
+            val top = if (shape == QuoteShape.STORY) 210f else edge
+            val credit = spec.credit.trim().take(140)
+            val small = paint(sans, 400, 30f).apply { alpha = 215 }
+            val brand = paint(sans, 600, 32f)
+            val brandWide = brand.measureText("Vern") + 62f
+            val creditAcross = if (wide) across else shape.width - edge * 2 - coverWide - 32f - brandWide - 32f
+            val name = lay(spec.title.take(240), paint(sans, 600, 34f), creditAcross, 2)
+            val author = credit.takeIf { it.isNotBlank() }?.let { lay(it, small, creditAcross, 1) }
+            val creditHigh = name.height + (author?.let { it.height + 8 } ?: 0)
+
+            // The words shrink until all of them fit; nothing is ever cut.
+            val room = if (wide) shape.height - edge * 2 - creditHigh - 44f else coverTop - 72f - top
+            val formatted = SpannableString(spec.text).also { applyMarkdownFormatting(it, spec.text) }
+            var size = when (shape) { QuoteShape.STORY -> 84f; QuoteShape.SQUARE -> 72f; QuoteShape.WIDE -> 66f }
+            var words = lay(formatted, paint(face, 500, size), across)
+            while (words.height > room && size > 10f) { size -= 1.5f; words = lay(formatted, paint(face, 500, size), across) }
+            fun put(block: StaticLayout, x: Float, y: Float) { canvas.save(); canvas.translate(x, y); block.draw(canvas); canvas.restore() }
+            val wordsTop = if (wide) (shape.height - words.height - 44f - creditHigh) / 2 else top + (room - words.height) / 2
+            put(words, left, wordsTop)
+
+            val creditLeft = if (wide) left else edge + coverWide + 32f
+            val creditTop = if (wide) wordsTop + words.height + 44f else coverTop + (coverHeight - creditHigh) / 2
+            put(name, creditLeft, creditTop)
+            author?.let { put(it, creditLeft, creditTop + name.height + 8f) }
+
+            val brandLeft = shape.width - edge - brandWide + 62f
+            val line = if (wide) shape.height - 44f else foot - coverHeight / 2 + 11f
             ContextCompat.getDrawable(context, R.drawable.vern_v_cream)?.mutate()?.apply {
                 setTint(spec.palette.ink)
-                setBounds((brandLeft - 58f).toInt(), height - 72, (brandLeft - 12f).toInt(), height - 37)
+                setBounds((brandLeft - 58f).toInt(), (line - 30f).toInt(), (brandLeft - 12f).toInt(), (line + 5f).toInt())
                 draw(canvas)
             }
-            canvas.drawText("Vern", brandLeft, height - 42f, titlePaint)
+            canvas.drawText("Vern", brandLeft, line, brand)
             return bitmap
         } catch (error: Throwable) { bitmap.recycle(); throw error }
+    }
+
+    /** Puts the picture with the phone's own pictures, in an album called Vern. Android 10 and later need no permission for it. */
+    @androidx.annotation.RequiresApi(android.os.Build.VERSION_CODES.Q)
+    fun keep(context: Context, bitmap: Bitmap) {
+        val resolver = context.contentResolver
+        val uri = checkNotNull(resolver.insert(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, ContentValues().apply {
+            put(MediaStore.Images.Media.DISPLAY_NAME, "Vern ${System.currentTimeMillis()}.png")
+            put(MediaStore.Images.Media.MIME_TYPE, "image/png")
+            put(MediaStore.Images.Media.RELATIVE_PATH, "${Environment.DIRECTORY_PICTURES}/Vern")
+        }))
+        try {
+            checkNotNull(resolver.openOutputStream(uri)).use { check(bitmap.compress(Bitmap.CompressFormat.PNG, 100, it)) }
+        } catch (error: Throwable) { resolver.delete(uri, null, null); throw error }
     }
 
     fun save(context: Context, bitmap: Bitmap): File {

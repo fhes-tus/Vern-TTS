@@ -56,6 +56,62 @@ class PdfColumnRegressionInstrumentedTest {
         }
     }
 
+    @Test fun aPictureCaptionDoesNotCutTheSentenceBesideIt() {
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        PDFBoxResourceLoader.init(context)
+        PDDocument().use { document ->
+            val page = PDPage()
+            document.addPage(page)
+            PDPageContentStream(document, page).use { stream ->
+                fun put(text: String, x: Float, y: Float) {
+                    stream.beginText(); stream.setFont(PDType1Font.COURIER, 10f); stream.newLineAtOffset(x, y); stream.showText(text); stream.endText()
+                }
+                put("The farmers met in the hall that evening and spoke for hours about water.", 55f, 720f)
+                listOf("Every field beside the river", "had been dry since the month", "of March, and the old pumps ", "could not lift enough water ").forEachIndexed { i, line -> put(line, 55f, 706f - i * 14f) }
+                put("to keep the seedlings alive,", 55f, 650f)
+                put("The river in March", 340f, 650f)
+                put("so they agreed to dig a second channel together before the next planting.", 55f, 636f)
+            }
+            val text = PdfTextCleaner.cleanPages(listOf(PdfPageTextExtractor.extractPage(document, 1))).text
+            assertTrue(text, "to keep the seedlings alive, so they agreed" in text)
+            assertTrue(text, text.trimEnd().endsWith("The river in March"))
+        }
+    }
+
+    /** A folded leaflet: two of its pages on one sheet, each with its own number, and the course's name up the side. */
+    @Test fun twoPagesOnOneSheetAreReadOneAfterTheOther() {
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        PDFBoxResourceLoader.init(context)
+        PDDocument().use { document ->
+            val page = PDPage(com.tom_roush.pdfbox.pdmodel.common.PDRectangle(842f, 595f))
+            document.addPage(page)
+            PDPageContentStream(document, page).use { stream ->
+                fun put(text: String, x: Float, y: Float) {
+                    stream.beginText(); stream.setFont(PDType1Font.HELVETICA, 11f); stream.newLineAtOffset(x, y); stream.showText(text); stream.endText()
+                }
+                repeat(24) { row ->
+                    // The two halves share most of their lines, as a table's rows would.
+                    put("Left line ${row + 1} tells how the harvest was gathered and kept dry in the old barn.", 26f, 550f - row * 18f)
+                    put("Right line ${row + 1} tells how the seed was chosen for the next planting season here.", 444f, 550f - row * 18f)
+                }
+                put("9", 215f, 20f)
+                put("14", 632f, 20f)
+                stream.beginText()
+                stream.setFont(PDType1Font.HELVETICA, 9f)
+                stream.setTextMatrix(com.tom_roush.pdfbox.util.Matrix.getRotateInstance(-Math.PI / 2, 424f, 480f))
+                stream.showText("Harvest Course | Lesson Two")
+                stream.endText()
+            }
+            val direct = PdfPageTextExtractor.extractPage(document, 1)
+            val text = PdfTextCleaner.cleanPages(listOf(direct)).text
+            assertFalse(text, text.lines().any { PdfTextCleaner.isPipeTableLine(it) })
+            assertTrue(text, text.indexOf("Left line 24") in 0 until text.indexOf("Right line 1 "))
+            assertTrue("The lines run on: $text", "old barn. Left line 2 tells" in text)
+            assertFalse("Page numbers are left out: $text", Regex("(?m)^#? ?(9|14|9 14)$").containsMatchIn(text))
+            assertTrue(text, text.trimEnd().endsWith("Harvest Course | Lesson Two"))
+        }
+    }
+
     @Test fun narrowGutterUsesColumnOrderAndPreservesDrawnUnderlines() {
         val context = InstrumentationRegistry.getInstrumentation().targetContext
         PDFBoxResourceLoader.init(context)

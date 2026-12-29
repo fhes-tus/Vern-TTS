@@ -1,0 +1,126 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="practice_open_page">"Abrir la página %1$s"</string>
+    <string name="practice_hear">"Escuchar"</string>
+    <string name="practice_no_voice">"Este teléfono aún no tiene voz para ese idioma."</string>
+    <string name="practice_now">"ahora"</string>
+    <string name="practice_remembered">"%1$s de %2$s recordadas"</string>
+    <string name="practice_due_tomorrow">"Las próximas tarjetas tocan mañana."</string>
+    <string name="practice_due_on">"Las próximas tarjetas tocan el %1$s."</string>
+    <string name="practice_to_go_over">"Para repasar"</string>
+    <string name="practice_look">"Aspecto de las tarjetas"</string>
+    <string name="practice_look_card">"Tarjeta"</string>
+    <string name="practice_card_theme">"Tema"</string>
+    <string name="practice_card_lined">"Ficha rayada"</string>
+    <string name="practice_size_medium">"Mediano"</string>
+    <string name="practice_look_side">"Texto"</string>
+    <string name="practice_side_start">"Al lado"</string>
+    <string name="practice_side_centre">"En el centro"</string>
+    <string name="quiz_question_of">"Pregunta %1$s de %2$s"</string>
+    <string name="quiz_check">"Comprobar"</string>
+    <string name="quiz_next">"Siguiente pregunta"</string>
+    <string name="quiz_see_result">"Ver el resultado"</string>
+    <string name="quiz_right">"Correcto."</string>
+    <string name="quiz_not_quite">"No del todo. La respuesta es: %1$s"</string>
+    <string name="quiz_make_card">"Hacer una tarjeta con esto"</string>
+    <string name="quiz_card_made">"Tarjeta creada"</string>
+    <string name="quiz_make_cards">"Crear tarjetas"</string>
+    <string name="quiz_result">"%1$s de %2$s bien"</string>
+    <string name="quiz_last_time">"La última vez: %1$s de %2$s"</string>
+    <string name="quiz_all_questions">"Todas las preguntas"</string>
+    <string name="quiz_skipped">"Omitida"</string>
+    <string name="quiz_share">"Acerté %1$s de %2$s en «%3$s»."</string>
+    <string name="paste_title">"Añadir tarjetas o un cuestionario"</string>
+    <string name="paste_about">"Vern lee lo que escribió una app de IA, listas de Anki y Quizlet, y tablas de una hoja de cálculo."</string>
+    <string name="paste_paste">"Pegar"</string>
+    <string name="paste_field">"O escribe aquí"</string>
+    <string name="paste_check">"Ver lo que encontró Vern"</string>
+    <string name="paste_open_file">"Abrir un archivo"</string>
+    <string name="paste_open_file_detail">"Texto o CSV"</string>
+    <string name="paste_write">"Escribir una tarjeta"</string>
+    <string name="paste_edit_card">"Editar tarjeta"</string>
+    <string name="paste_ask_ai">"Que las escriba una app de IA"</string>
+    <string name="paste_copy_request">"Copiar una petición: %1$s"</string>
+    <string name="paste_request_copied">"Copiado. Envíalo a la app con tu texto y pega aquí la respuesta."</string>
+    <string name="paste_nothing_found">"Vern no encontró tarjetas ni preguntas aquí. Cada tarjeta necesita una pregunta y una respuesta, como «Q: …» y «A: …»."</string>
+    <string name="paste_too_long">"Es demasiado largo para leerlo de una vez. Pégalo por partes."</string>
+    <string name="paste_file_failed">"Vern no pudo abrir este archivo."</string>
+    <string name="paste_clipboard_empty">"Aún no hay nada que pegar. Copia primero las tarjetas."</string>
+    <string name="paste_unread_line">"Línea %1$s: %2$s"</string>
+    <string name="paste_fix">"Corregirlas"</string>
+    <string name="paste_is_quiz">"Es un cuestionario"</string>
+    <string name="paste_add_to">"Añadir a"</string>
+    <string name="paste_new_deck">"Un mazo nuevo"</string>
+    <string name="paste_book">"Libro"</string>
+    <string name="paste_no_book">"Ningún libro"</string>
+    <string name="paste_quiz_name">"Nombre del cuestionario"</string>
+    <string name="paste_save_quiz">"Guardar y empezar"</string>
+    <string name="paste_leave_out">"Quitar"</string>
+    <string name="paste_left_out">"Quitada"</string>
+    <string name="paste_put_back">"Recuperar"</string>
+    <string name="study_pdf_title">"PDF de estudio"</string>
+    <string name="study_pdf_notes">"Mis notas"</string>
+    <string name="study_pdf_words">"Palabras"</string>
+    <string name="study_pdf_quiz">"Cuestionario, respuestas al final"</string>
+    <string name="study_pdf_book">"Como el libro"</string>
+    <string name="study_pdf_plain">"Sencillo para imprimir"</string>
+    <string name="study_pdf_cut">"Tarjetas para recortar"</string>
+    <string name="study_pdf_answers">"Respuestas"</string>
+    <string name="study_pdf_saved">"PDF guardado"</string>
+    <string name="study_pdf_save_failed">"No se pudo guardar el PDF ahí. Prueba otra carpeta."</string>
+    <string name="study_pdf_no_cards">"Este libro aún no tiene tarjetas."</string>
+    <string name="study_pdf_nothing">"Marca algo para incluirlo en el PDF."</string>
+    <string name="study_pdf_failed">"No se pudo crear el PDF. Libera espacio e inténtalo de nuevo."</string>
+    <string name="lines_choose">"Elige hasta %1$s líneas"</string>
+    <string name="lines_copied">"Copiado"</string>
+    <string name="lines_share">"Compartir líneas"</string>
+    <string name="lines_share_picture">"Compartir imagen"</string>
+    <string name="lines_story">"Historia"</string>
+    <string name="lines_square">"Cuadrado"</string>
+    <string name="lines_wide">"Ancho"</string>
+    <string name="lines_cover_colours">"Colores de la portada"</string>
+    <string name="lines_edit">"Cambiar las palabras"</string>
+    <string name="lines_words">"Líneas"</string>
+    <string name="lines_words_hint">"Quita palabras para acortarlo. Vern muestra … donde faltan."</string>
+    <string name="lines_words_changed">"Ya no son las palabras del libro. Se pueden quitar palabras, no añadirlas."</string>
+    <string name="lines_by">"Quién lo escribió o lo dijo"</string>
+    <string name="lines_saved">"Guardado con tus imágenes"</string>
+    <string name="lines_save_failed">"No se pudo guardar la imagen. Libera espacio e inténtalo de nuevo."</string>
+    <string name="quiz_attach">"Añadir una imagen o una grabación"</string>
+    <plurals name="practice_days">
+        <item quantity="one">"%1$s día"</item>
+        <item quantity="other">"%1$s días"</item>
+    </plurals>
+    <plurals name="practice_go_over_again">
+        <item quantity="one">"Repasar esta tarjeta otra vez"</item>
+        <item quantity="other">"Repasar estas %1$s otra vez"</item>
+    </plurals>
+    <plurals name="quiz_try_missed">
+        <item quantity="one">"Repetir la que fallé"</item>
+        <item quantity="other">"Repetir las %1$s que fallé"</item>
+    </plurals>
+    <plurals name="paste_add_cards">
+        <item quantity="one">"Añadir %1$s tarjeta"</item>
+        <item quantity="other">"Añadir %1$s tarjetas"</item>
+    </plurals>
+    <plurals name="paste_found_cards">
+        <item quantity="one">"%1$s tarjeta encontrada"</item>
+        <item quantity="other">"%1$s tarjetas encontradas"</item>
+    </plurals>
+    <plurals name="paste_found_questions">
+        <item quantity="one">"%1$s pregunta encontrada"</item>
+        <item quantity="other">"%1$s preguntas encontradas"</item>
+    </plurals>
+    <plurals name="paste_unread">
+        <item quantity="one">"No se pudo leer %1$s línea"</item>
+        <item quantity="other">"No se pudieron leer %1$s líneas"</item>
+    </plurals>
+    <plurals name="paste_repeated">
+        <item quantity="one">"Se quitó %1$s repetida."</item>
+        <item quantity="other">"Se quitaron %1$s repetidas."</item>
+    </plurals>
+    <plurals name="lines_chosen">
+        <item quantity="one">"%1$s línea"</item>
+        <item quantity="other">"%1$s líneas"</item>
+    </plurals>
+</resources>

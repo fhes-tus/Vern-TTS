@@ -9,12 +9,14 @@
     <string name="bk_old">"Votre dernière sauvegarde est ancienne"</string>
     <string name="bk_failed">"La dernière sauvegarde a échoué"</string>
     <string name="bk_weekly">"Chaque semaine, toute seule"</string>
-    <string name="bk_weekly_detail">"Garde les 4 dernières sur ce téléphone"</string>
+    <string name="bk_weekly_detail">"Garde les 4 dernières sur ce téléphone, sans les fichiers d’origine"</string>
     <string name="bk_earlier">"Sauvegardes précédentes"</string>
     <string name="bk_moving">"Enregistrer ou restaurer"</string>
-    <string name="bk_save_detail">"Créer un fichier de sauvegarde"</string>
+    <string name="bk_save_file">"Tout enregistrer dans un fichier"</string>
+    <string name="bk_save_detail">"Livres, fichiers d’origine, notes, cartes, progression et réglages"</string>
     <string name="bk_bring">"Restaurer"</string>
-    <string name="bk_bring_detail">"Importer un fichier de sauvegarde"</string>
+    <string name="bk_restore_file">"Restaurer un fichier de sauvegarde"</string>
+    <string name="bk_bring_detail">"De ce téléphone ou de Vern sur PC"</string>
     <string name="bk_moving_note">"Si vous supprimez Vern, les sauvegardes ci-dessus partent avec. Une copie enregistrée reste."</string>
     <string name="bk_two">"Synchroniser deux appareils"</string>
     <string name="bk_folder_detail">"Un dossier que les deux appareils peuvent ouvrir"</string>

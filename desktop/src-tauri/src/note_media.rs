@@ -257,6 +257,7 @@ mod tests {
                 pinned: false,
                 is_checklist: false,
                 label_ids: vec![],
+                reminder_at: None,
             })
             .unwrap();
         let bytes = include_bytes!("../../public/covers/classic_alice_wonderland.jpg").to_vec();

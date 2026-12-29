@@ -112,21 +112,6 @@
     <string name="notif_dictionary_title">英语词典</string>
     <string name="notif_dictionary_text">正在下载并准备离线释义</string>
     <string name="notif_channel_reminders">阅读提醒</string>
-    <string name="pdf_study_guide">Vern 学习指南</string>
-    <string name="pdf_vocabulary_guide">Vern 词汇指南</string>
-    <string name="pdf_bookmarks">Vern 书签</string>
-    <string name="pdf_study_notes">Vern 学习笔记</string>
-    <string name="pdf_footer">%1$s • 第 %2$s 页</string>
-    <string name="pdf_generated_on">创建于 %1$s</string>
-    <string name="pdf_section_document_note">图书笔记</string>
-    <string name="pdf_section_sentence_notes">句子笔记</string>
-    <string name="pdf_section_highlights">重点摘录</string>
-    <string name="pdf_section_bookmarks">书签和语音备忘</string>
-    <string name="pdf_sentence_page">第 %1$s 句 • 第 %2$s 页</string>
-    <string name="pdf_bookmark_sentence_page">书签位于第 %1$s 句 • 第 %2$s 页</string>
-    <string name="pdf_sentence">第 %1$s 句</string>
-    <string name="pdf_note">笔记：%1$s</string>
-    <string name="pdf_voice_memo">语音备忘（%1$s 秒）</string>
     <string name="pdf_share_title">分享 PDF</string>
     <string name="share_card_branding">分享自 Vern</string>
     <string name="share_card_vocabulary">Vern 词汇</string>
@@ -189,16 +174,7 @@
     <plurals name="notif_streak_text">
         <item quantity="other">今天读一读或听一听来保持记录。距离每日目标还差 %d 分钟。</item>
     </plurals>
-    <plurals name="pdf_count_marks">
-        <item quantity="other">%d 条高亮和书签</item>
-    </plurals>
-    <plurals name="pdf_count_words">
-        <item quantity="other">%d 个词</item>
-    </plurals>
-    <plurals name="pdf_count_bookmarks">
-        <item quantity="other">%d 个书签</item>
-    </plurals>
-    <plurals name="pdf_count_notes">
-        <item quantity="other">%d 条笔记</item>
-    </plurals>
+    <string name="library_sort_custom">"我的顺序"</string>
+    <string name="voice_speed_this_book">"此语速和音调仅用于本书。其他书的语速和音调在设置中。"</string>
+    <string name="voice_speed_all_books">"所有书的语速和音调，直到你在某本书中更改。"</string>
 </resources>

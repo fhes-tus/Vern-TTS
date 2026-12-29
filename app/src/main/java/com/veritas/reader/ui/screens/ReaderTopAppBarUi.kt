@@ -23,9 +23,9 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Headphones
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Description
-import androidx.compose.material.icons.outlined.Description
 import androidx.compose.material.icons.outlined.Pending
 import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material3.Icon
@@ -209,12 +209,12 @@ onOpenAskAi = onOpenAskAi,
                             onOpenBookmarks = onOpenBookmarks
                         )
                     }
-                    // Landscape only, set a little apart: the upright dock keeps Read | Listen and Play (owner, 22 December 2026).
+                    // Landscape only, set a little apart: the upright dock keeps Text | Original and Play (owner, 25 December 2026).
                     if (dockAsRail()) {
                         Spacer(Modifier.width(12.dp))
-                        TeachButton(VernTip.ORIGINAL_BUTTON, here = topBarVisible) {
-                            BarCircle(chrome, menuString(com.veritas.reader.R.string.ui_original), "reader-dock-original", { onReaderModeChange(ReaderMode.ORIGINAL) }) {
-                                Icon(Icons.Outlined.Description, null, Modifier.size(20.dp), tint = ink)
+                        TeachButton(VernTip.READ_LISTEN, here = topBarVisible) {
+                            BarCircle(chrome, menuString(com.veritas.reader.R.string.ui_listen), "reader-dock-mode-LISTEN", { onReaderModeChange(ReaderMode.LISTEN) }) {
+                                Icon(Icons.Filled.Headphones, null, Modifier.size(20.dp), tint = ink)
                             }
                         }
                         TeachButton(VernTip.TOOLS, VernTip.FONTS, VernTip.PAGE_EFFECTS, VernTip.SPEED_READER, here = topBarVisible) {

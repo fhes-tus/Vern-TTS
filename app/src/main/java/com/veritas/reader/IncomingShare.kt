@@ -17,8 +17,12 @@ internal data class IncomingShare(
         fun from(intent: Intent): IncomingShare {
             val sending = intent.action == Intent.ACTION_SEND || intent.action == Intent.ACTION_SEND_MULTIPLE
             val streams = mutableListOf<Uri>()
+            // A web page opened with Vern is an address to read, not a file to copy.
+            val webLink = intent.data?.takeIf {
+                intent.action == Intent.ACTION_VIEW && it.scheme?.lowercase() in setOf("http", "https")
+            }
             when (intent.action) {
-                Intent.ACTION_VIEW -> intent.data?.let(streams::add)
+                Intent.ACTION_VIEW -> if (webLink == null) intent.data?.let(streams::add)
                 Intent.ACTION_SEND -> {
                     val uri = if (Build.VERSION.SDK_INT >= 33) {
                         intent.getParcelableExtra(Intent.EXTRA_STREAM, Uri::class.java)
@@ -47,7 +51,7 @@ internal data class IncomingShare(
                         (0 until clip.itemCount).mapNotNull { clip.getItemAt(it).text?.toString() }.joinToString("\n")
                     }.orEmpty()
                 }
-            } else ""
+            } else webLink?.toString().orEmpty()
             return IncomingShare(text, streams.distinct(), intent.type,
                 intent.component?.className?.endsWith("ShareToNotesActivity") == true)
         }

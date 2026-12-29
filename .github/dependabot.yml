@@ -1,0 +1,45 @@
+# Proposes newer libraries once a month. A person reads, builds and tries each one on a phone before it is accepted;
+# nothing merges by itself. What Dependabot cannot see is listed in docs/parts-to-check.md.
+version: 2
+updates:
+  - package-ecosystem: gradle
+    directory: /
+    schedule:
+      interval: monthly
+    open-pull-requests-limit: 5
+    groups:
+      small:
+        patterns:
+          - "com.google.re2j:*"
+          - "org.apache.commons:*"
+          - "org.bouncycastle:*"
+          - "org.jsoup:*"
+          - "androidx.window:*"
+          - "androidx.activity:*"
+          - "androidx.palette:*"
+          - "io.github.kyant0:*"
+          - "com.google.mlkit:*"
+          - "com.google.android.gms:*"
+          - "com.google.android.play:*"
+      needs-a-check:
+        patterns:
+          - "com.squareup.okhttp3:*"
+          - "androidx.media3:*"
+          - "androidx.work:*"
+          - "androidx.lifecycle:*"
+          - "androidx.core:*"
+          - "androidx.appcompat:*"
+          - "androidx.glance:*"
+          - "androidx.pdf:*"
+      build-tools:
+        patterns:
+          - "androidx.compose*"
+          - "org.jetbrains.kotlin*"
+          - "org.jetbrains.compose*"
+          - "com.android.*"
+          - "gradle*"
+  - package-ecosystem: npm
+    directory: /tools/original-view
+    schedule:
+      interval: monthly
+    open-pull-requests-limit: 5
