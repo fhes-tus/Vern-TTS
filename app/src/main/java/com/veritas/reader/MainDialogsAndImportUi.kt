@@ -98,6 +98,7 @@ import com.veritas.reader.ui.screens.DocumentNotesDialog
 import com.veritas.reader.ui.screens.localizedReadTimeEstimate
 import com.veritas.reader.ui.screens.localizedUiPercent
 import com.veritas.reader.ui.setDocumentCollection
+import com.veritas.reader.ui.setImportDefaults
 import com.veritas.reader.ui.shareActiveDocumentNotes
 import com.veritas.reader.ui.shareLibrarySyncPack
 import java.util.Locale
@@ -182,11 +183,9 @@ internal fun MainDialogsHost(
             PdfImportOptionsDialog(
                 options = uiState.advancedPdfOptions,
                 textOptions = uiState.textImportOptions,
-                onOptionsChange = { opt -> viewModel.updateState { it.copy(advancedPdfOptions = opt) } },
-                onTextOptionsChange = { opt -> viewModel.updateState { it.copy(textImportOptions = opt) } },
-                onRestoreDefaults = {
-                    viewModel.updateState { it.copy(advancedPdfOptions = PdfImportOptions(), textImportOptions = TextImportOptions()) }
-                },
+                onOptionsChange = { opt -> viewModel.setImportDefaults(opt, uiState.textImportOptions) },
+                onTextOptionsChange = { opt -> viewModel.setImportDefaults(uiState.advancedPdfOptions, opt) },
+                onRestoreDefaults = { viewModel.setImportDefaults(PdfImportOptions(), TextImportOptions()) },
                 onPickPdf = {
                     viewModel.updateState { it.withVisibility(VeritasScreen.PDF_IMPORT_TOOLS, false) }
                     viewModel.openFileBrowser()

@@ -180,10 +180,6 @@ class DocumentImportWorker(
                 extractionMode = inputData.getString("pdf_extractionMode") ?: "HTML with images",
                 removeTopPageNoise = inputData.getBoolean("pdf_removeTopPageNoise", true),
                 removeBottomPageNoise = inputData.getBoolean("pdf_removeBottomPageNoise", true),
-                manualCropBeforeExtract = inputData.getBoolean("pdf_manualCropBeforeExtract", false),
-                minWordGap = inputData.getString("pdf_minWordGap") ?: "0.1",
-                separateWordsOnFontChange = inputData.getBoolean("pdf_separateWordsOnFontChange", true),
-                markPdfLinesForCanvas = inputData.getBoolean("pdf_markPdfLinesForCanvas", true),
                 forceFreshExtraction = inputData.getBoolean("pdf_forceFreshExtraction", false),
                 cropRect = cropRect
             )

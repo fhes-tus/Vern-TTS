@@ -44,7 +44,10 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
-/** "Refresh text" in a book's details: reads the book again and asks before the new text replaces the old one. */
+/**
+ * "Refresh text" in a book's details: reads the book again and asks before the new text replaces the old one. Only shown where it
+ * is of use (owner, 29 December 2026), as Vern reads older books again by itself, see [OldBookRefresh].
+ */
 @Composable
 internal fun RefreshTextAction(viewModel: ReaderViewModel, document: SavedDocument) {
     if (document.originalFileName.isBlank() || document.partial) return
@@ -59,6 +62,9 @@ internal fun RefreshTextAction(viewModel: ReaderViewModel, document: SavedDocume
     var asked by rememberSaveable(document.id) { mutableStateOf(false) }
     var preview by remember(document.id) { mutableStateOf<TextRefreshPreview?>(null) }
     LaunchedEffect(document.id, document.fileName, latest?.id, latest?.state) { preview = if (running) null else viewModel.waitingRefresh(document.id) }
+    val same = latest?.outputData?.getBoolean(TextRefreshWorker.SAME, false) == true
+    LaunchedEffect(asked, same) { if (asked && same) viewModel.repository.bookWasReadAgain(document.id, offer = false) }
+    val offered = remember(document.id, document.fileName, latest?.state, preview) { viewModel.repository.offersRefresh(document) }
     var findFailed by remember(document.id) { mutableStateOf(false) }
     val findFile = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri != null) scope.launch {
@@ -76,10 +82,10 @@ internal fun RefreshTextAction(viewModel: ReaderViewModel, document: SavedDocume
         running && total > 0 -> menuString(R.string.refresh_text_working) + " " + menuString(R.string.settings_page_position, done, total)
         running -> menuString(R.string.refresh_text_working)
         asked && latest?.state == WorkInfo.State.FAILED -> menuString(R.string.refresh_text_failed)
-        asked && latest?.outputData?.getBoolean(TextRefreshWorker.SAME, false) == true -> menuString(R.string.refresh_text_same)
+        asked && same -> menuString(R.string.refresh_text_same)
         else -> menuString(R.string.refresh_text_about)
     }
-    Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) {
+    if (offered || missing || running || asked) Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) {
         Text(about, Modifier.weight(1f), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         TextButton(enabled = !running, onClick = { if (missing) findFile.launch(arrayOf("*/*")) else { asked = true; viewModel.refreshText(document) } },
             modifier = Modifier.testTag("book-detail-refresh-text")) {
@@ -90,8 +96,8 @@ internal fun RefreshTextAction(viewModel: ReaderViewModel, document: SavedDocume
     preview?.let { waiting ->
         // A tap beside the window is no answer: the new text goes on waiting for the next visit.
         RefreshQuestion(waiting, onLater = { preview = null },
-            onUse = { preview = null; asked = false; viewModel.useRefreshedText(waiting); viewModel.repository.bookWasReadAgain(document.id) },
-            onKeep = { preview = null; asked = false; viewModel.keepOldText(document.id); viewModel.repository.bookWasReadAgain(document.id) })
+            onUse = { preview = null; asked = false; viewModel.useRefreshedText(waiting) },
+            onKeep = { preview = null; asked = false; viewModel.keepOldText(document.id) })
     }
 }
 
@@ -129,7 +135,6 @@ internal fun OldBookRefresh(viewModel: ReaderViewModel, documentId: String?) {
         val use = { waiting: TextRefreshPreview -> scope.launch {
             working = true
             viewModel.useRefreshedTextHere(waiting)
-            withContext(Dispatchers.IO) { viewModel.repository.bookWasReadAgain(documentId) }
             working = false
         } }
         LaunchedEffect(Unit) {
@@ -143,7 +148,7 @@ internal fun OldBookRefresh(viewModel: ReaderViewModel, documentId: String?) {
             lifecycle.withResumed { }
             when {
                 !done -> working = false
-                waiting == null -> { working = false; withContext(Dispatchers.IO) { viewModel.repository.bookWasReadAgain(documentId) } }
+                waiting == null -> { working = false; withContext(Dispatchers.IO) { viewModel.repository.bookWasReadAgain(documentId, offer = true) } }
                 later || isBeingRead(documentId) -> working = false
                 needsAnswer(waiting) -> { working = false; question = waiting }
                 else -> use(waiting)
@@ -173,7 +178,6 @@ internal fun OldBookRefresh(viewModel: ReaderViewModel, documentId: String?) {
             RefreshQuestion(waiting, menuString(R.string.old_book_ask), onLater = { question = null }, onUse = { question = null; use(waiting) }, onKeep = {
                 question = null
                 viewModel.keepOldText(documentId)
-                viewModel.repository.bookWasReadAgain(documentId)
             })
         }
     }

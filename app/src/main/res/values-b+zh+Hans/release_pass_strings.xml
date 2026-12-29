@@ -174,4 +174,7 @@
     <plurals name="notif_streak_text">
         <item quantity="other">今天读一读或听一听来保持记录。距离每日目标还差 %d 分钟。</item>
     </plurals>
+    <string name="library_sort_custom">"我的顺序"</string>
+    <string name="voice_speed_this_book">"此语速和音调仅用于本书。其他书的语速和音调在设置中。"</string>
+    <string name="voice_speed_all_books">"所有书的语速和音调，直到你在某本书中更改。"</string>
 </resources>

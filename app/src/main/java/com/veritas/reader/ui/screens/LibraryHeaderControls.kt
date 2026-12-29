@@ -143,7 +143,7 @@ internal fun LibrarySortControl(sort: String, onSort: (String) -> Unit) {
                 TextButton({ expanded = true }) { Text(menuString(com.veritas.reader.R.string.l10n_dynamic_090, localizedCatalogLabel(sort))) }
             }
             DropdownMenu(expanded, { expanded = false }) {
-                listOf("Updated", "Newest", "Title", "Progress", "Type").forEach { value ->
+                listOf("Updated", "Newest", "Title", "Progress", "Type", com.veritas.reader.CUSTOM_ORDER).forEach { value ->
                     DropdownMenuItem({ Text(localizedCatalogLabel(value)) }, { onSort(value); expanded = false })
                 }
             }

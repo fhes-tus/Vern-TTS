@@ -174,4 +174,7 @@
     <plurals name="notif_streak_text">
         <item quantity="other">기록을 이어가려면 오늘 읽거나 들어 보세요. 하루 목표까지 %d분 남았습니다.</item>
     </plurals>
+    <string name="library_sort_custom">"내 순서"</string>
+    <string name="voice_speed_this_book">"이 속도와 음높이는 이 책에만 적용됩니다. 다른 책의 값은 설정에 있습니다."</string>
+    <string name="voice_speed_all_books">"책 안에서 바꾸기 전까지 모든 책에 쓰이는 속도와 음높이입니다."</string>
 </resources>

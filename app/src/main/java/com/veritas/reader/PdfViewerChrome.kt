@@ -134,10 +134,10 @@ internal fun VeritasPdfViewerActivity.pdfDock(): ComposeView = ComposeView(this)
                 pageEffect = null,
                 onBookmarks = { openPdfPanel("bookmarks") },
                 onBookNotes = { openPdfPanel("notes") },
-                rate = PlaybackStateStore.rate,
-                pitch = PlaybackStateStore.pitch,
-                onRate = { adjustPlayback(rate = it, pitch = PlaybackStateStore.pitch) },
-                onPitch = { adjustPlayback(rate = PlaybackStateStore.rate, pitch = it) },
+                rate = bookDelivery.of(document?.id).first,
+                pitch = bookDelivery.of(document?.id).second,
+                onRate = { rate -> document?.let { bookDelivery.change(it.id, rate = rate) } },
+                onPitch = { pitch -> document?.let { bookDelivery.change(it.id, pitch = pitch) } },
                 onOpenVoices = { state.voices.value = PdfVoiceScreen.LIST }
             )) { state.showSettings.value = false }
             if (state.showMore.value) ViewerMoreSheet(listOf(

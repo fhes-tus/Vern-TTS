@@ -184,4 +184,7 @@
         <item quantity="many">اقرأ أو استمع اليوم لتحافظ عليها. بقيت %d دقيقة لهدفك اليومي.</item>
         <item quantity="other">اقرأ أو استمع اليوم لتحافظ عليها. بقيت %d دقيقة لهدفك اليومي.</item>
     </plurals>
+    <string name="library_sort_custom">"ترتيبي"</string>
+    <string name="voice_speed_this_book">"هذه السرعة وهذه الطبقة لهذا الكتاب. سرعة وطبقة بقية الكتب في الإعدادات."</string>
+    <string name="voice_speed_all_books">"سرعة وطبقة الصوت لكل الكتب، حتى تغيّرهما داخل كتاب."</string>
 </resources>

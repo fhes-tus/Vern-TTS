@@ -118,7 +118,8 @@ internal fun LibraryBooksTab(
     onSearchLibraryContent: (String) -> Unit,
     onRefreshMainPage: () -> Unit,
     isQueued: (SavedDocument) -> Boolean,
-    onReorderDocuments: (List<SavedDocument>) -> Unit = {},
+    customOrder: List<String> = emptyList(),
+    onCustomOrder: (List<String>) -> Unit = {},
     onVisibleDocumentIds: (List<String>) -> Unit = {},
     sharedTransitionScope: androidx.compose.animation.SharedTransitionScope? = null,
     animatedVisibilityScope: androidx.compose.animation.AnimatedVisibilityScope? = null,
@@ -141,8 +142,10 @@ internal fun LibraryBooksTab(
     PcBookProblem(syncState, askedPc) { askedPc = false }
     val hasActiveFilters = libraryQuery.isNotBlank() || statusFilter != "All" || sourceFilter != "All" ||
         collectionFilter != "All" || readingListFilter != "All"
+    // The first drag changes the sort to the reader's own order; the list stays where the book was dropped.
+    var sortedByDrag by remember { mutableStateOf(false) }
     LaunchedEffect(libraryQuery, statusFilter, sourceFilter, collectionFilter, readingListFilter, sortMode) {
-        libraryListState.requestScrollToItem(0)
+        if (sortedByDrag) sortedByDrag = false else libraryListState.requestScrollToItem(0)
     }
     val selectedHomeTab = VeritasHomeTab.LIBRARY
 
@@ -156,7 +159,7 @@ internal fun LibraryBooksTab(
         ).associateBy { it.definition.id }
     }
 
-    val visibleDocuments by remember(documents, queuedDocuments, libraryQuery, statusFilter, sourceFilter, collectionFilter, readingListFilter, sortMode, uiState.readingListCatalog) {
+    val visibleDocuments by remember(documents, queuedDocuments, libraryQuery, statusFilter, sourceFilter, collectionFilter, readingListFilter, sortMode, customOrder, uiState.readingListCatalog) {
         derivedStateOf {
             documents.asSequence()
                 .filter { doc ->
@@ -193,7 +196,8 @@ internal fun LibraryBooksTab(
                 .let { list ->
                     com.veritas.reader.sortLibraryDocuments(
                         list, sortMode,
-                        queueOrder = if (statusFilter == "Queued") queuedDocuments.map { it.id } else null
+                        queueOrder = if (statusFilter == "Queued") queuedDocuments.map { it.id } else null,
+                        customOrder = customOrder
                     )
                 }
         }
@@ -240,7 +244,16 @@ internal fun LibraryBooksTab(
                                                     if (from < 0 || to < 0 || !canReorderLibraryDocuments(localDocuments[from], localDocuments[to])) false
                                                     else { localDocuments = localDocuments.toMutableList().apply { add(to, removeAt(from)) }; true }
                                                 },
-                                                onDrop = { VernTips.markSeen(tipContext, VernTip.ARRANGE); onReorderDocuments(localDocuments) })
+                                                onDrop = { VernTips.markSeen(tipContext, VernTip.ARRANGE)
+                                                    // The queue has its own order, which is changed in the queue.
+                                                    if (statusFilter == "Queued") localDocuments = visibleDocuments
+                                                    else {
+                                                        sortedByDrag = sortMode != com.veritas.reader.CUSTOM_ORDER
+                                                        onCustomOrder(com.veritas.reader.libraryOrderAfterDrag(
+                                                            com.veritas.reader.sortLibraryDocuments(documents, sortMode, customOrder = customOrder).map { it.id },
+                                                            localDocuments.map { it.id }))
+                                                    }
+                                                })
                                             .pointerInput(libraryListState) {
                                                 var pullDistance = 0f
                                                 detectVerticalDragGestures(

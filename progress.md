@@ -2501,3 +2501,23 @@ From `UI reworks/` screenshots and the owner's notes. Library voice-picker style
 - One crash inside a test, not explained for certain: `KeptScreenUiTest.closingABook…` ended with an `ArrayIndexOutOfBoundsException` in Compose while its activity was taken down, just after a Truecaller window had covered it. 12 repeats passed; covering the test on purpose made it fail without that crash; in the app itself, opening a book, covering or leaving it and starting again 10 times in the debug build and 10 times in the release copy gave no crash.
 - Release copy (R8, own app id) on the phone: reading an old book again, Text and Original of a PDF and a Word file, play, pause, Listen, a flash card and a quiz.
 - Study by hand: pasted cards and a quiz, the deck, right and wrong answers, a card from a missed question, and the three styles of the study PDF. The PDF was not saved or shared.
+
+### 29 December, afternoon: six faults of the audit, and a speed for each book (branch `data-loss-fixes`)
+
+- Web links: "Open with Vern" on an http(s) address now imports the article.
+- PDF and import tools: what is chosen in Settings is remembered and used by every import, also of several files. A page range is used once and then cleared. The switches for noise at the top and bottom of pages work. Removed because nothing ever read them: three switches and the word-gap box.
+- Speed reader: no formatting marks or table lines as words.
+- Links in a PDF: the PDF view opens them itself. Jumps inside the file work; web and mail addresses open outside; anything else (tel: and the like) is blocked.
+- Library: dragging a book switches to the new order "My order", which is kept. New books come first, finished ones stay last.
+- Speed and pitch: changing them in a book is for that book only; Settings > Voice sets the general ones for all other books (`BookDelivery.kt`). Up to now every book that was heard got a speed of its own; at the first start those equal to the general one are let go.
+- "Refresh text" in a book's details shows only where it can still do something: text that may hold the reader's edits, or an old text that was kept.
+- Left out: better sentence ends after "a.m.", "U.S.", "Ph.D." It renumbers sentences and needs text index version 3, which Vern PC refuses in backups (`desktop/src/android-text-index.ts`, `desktop/src-tauri/src/android_backup.rs`). To be done together with a PC update.
+- Windows, Android Studio1 JBR: `:app:testDebugUnitTest`, 1,412 tests, 0 failed (the first run did not compile, a test used `JSONObject.keySet()`). `:app:assembleRelease` with `.artifacts/checks-release.gradle`, `:app:bundleRelease` and `:app:lintVitalRelease` passed.
+- By hand on the Samsung SM-A175F, Android 17, debug build under its own app id: all of the above. Speeds: a changed book kept 1.56 after a restart, in Text, Original and the player, after a change of the general speed, of the voice, and after the speed reader; an unchanged book followed Settings while it was playing.
+- Device tests on the same phone, final code: saved data 33 passed, 7 skipped; speed and pitch (`TechnicalDebtInstrumentedTest`) 6 passed; PDF 30 passed, 2 skipped; playback 37 passed, 11 skipped, 4 failed; reader 22 passed, 2 failed; selection and originals 11 passed, 1 failed; general app 38 passed, 6 failed at first. Failures:
+  - The older-design tests, the false alarm and B28 listed above.
+  - `aSelectionBorrowsTheSound`: looks once, a moment before the sound is let go; 5 repeats got past that point with the phone voice.
+  - Four general tests because the phone lay on its side; all passed with the screen held upright.
+  - `swipesReachStudy…`: its long user name makes the greeting two lines, so its swipe lands on the row of recent books. The same swipes by hand work.
+- Release copy (R8, own app id) on the phone: own order, a book with its own speed, play, Text and Original, a web link imported, Restore defaults; no crash.
+- Play bundle 3.2.0 (58) made from this code; id, version, signer and notes checked. Not installed from Play.

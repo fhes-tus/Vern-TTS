@@ -8,6 +8,7 @@ internal data class TextRefreshPreview(val documentId: String, val previousText:
 private const val TEXT_READER = 2
 private const val KEY_TEXT_READER = "text_reader_version"
 private const val KEY_READ_AGAIN = "books_to_read_again"
+private const val KEY_OFFER = "books_to_offer_refresh"
 
 /** The books that were added before the present [TEXT_READER] and were not read again since. */
 internal fun DocumentRepository.booksToReadAgain(): Set<String> = synchronized(DocumentRepository.LIBRARY_WRITE_LOCK) {
@@ -16,9 +17,16 @@ internal fun DocumentRepository.booksToReadAgain(): Set<String> = synchronized(D
     prefs.getStringSet(KEY_READ_AGAIN, emptySet()).orEmpty()
 }
 
-internal fun DocumentRepository.bookWasReadAgain(documentId: String) = synchronized(DocumentRepository.LIBRARY_WRITE_LOCK) {
-    prefs.edit().putStringSet(KEY_READ_AGAIN, booksToReadAgain() - documentId).apply()
+/** [offer]: the book still has its old text, so its details go on offering "Refresh text". */
+internal fun DocumentRepository.bookWasReadAgain(documentId: String, offer: Boolean) = synchronized(DocumentRepository.LIBRARY_WRITE_LOCK) {
+    val offered = prefs.getStringSet(KEY_OFFER, emptySet()).orEmpty()
+    prefs.edit().putStringSet(KEY_READ_AGAIN, booksToReadAgain() - documentId)
+        .putStringSet(KEY_OFFER, if (offer) offered + documentId else offered - documentId).apply()
 }
+
+/** Books are read again by themselves; the details offer it only where that left the old text, or where the text may hold edits. */
+internal fun DocumentRepository.offersRefresh(document: SavedDocument): Boolean =
+    mayHoldEdits(document.id, document.fileName) || document.id in prefs.getStringSet(KEY_OFFER, emptySet()).orEmpty()
 
 internal val TextRefreshPreview.muchShorter: Boolean get() = newText.length < previousText.length * .6
 

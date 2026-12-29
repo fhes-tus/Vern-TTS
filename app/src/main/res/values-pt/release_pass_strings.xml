@@ -178,4 +178,7 @@
         <item quantity="many">Leia ou ouça hoje para mantê-la. Faltam %d minutos para sua meta diária.</item>
         <item quantity="other">Leia ou ouça hoje para mantê-la. Faltam %d minutos para sua meta diária.</item>
     </plurals>
+    <string name="library_sort_custom">"Minha ordem"</string>
+    <string name="voice_speed_this_book">"Esta velocidade e este tom são deste livro. Os dos outros livros estão nas Configurações."</string>
+    <string name="voice_speed_all_books">"A velocidade e o tom de todos os livros, até você mudá-los dentro de um livro."</string>
 </resources>

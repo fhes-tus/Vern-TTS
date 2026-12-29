@@ -11,6 +11,8 @@ import androidx.work.WorkManager
 import androidx.work.workDataOf
 import androidx.core.content.edit
 import com.veritas.reader.DocumentImportWorker
+import com.veritas.reader.importOptionsData
+import com.veritas.reader.loadImportDefaults
 import com.veritas.reader.DocumentBatchQueueWorker
 import com.veritas.reader.BATCH_QUEUE_WORK_TAG
 import com.veritas.reader.IMPORT_ORDER_PREFIX
@@ -48,12 +50,15 @@ fun ReaderViewModel.importMultipleDocuments(uris: List<Uri>, queue: Boolean) {
             // entire selection: Back, rotation or process death cannot abandon a file.
             withContext(Dispatchers.IO + NonCancellable) {
                 val app = getApplication<Application>()
+                val (pdf, text) = repository.loadImportDefaults()
+                // A page range is for one file, and a batch never reads a book already in the library again.
+                val options = importOptionsData(pdf.copy(startPage = null, endPage = null, forceFreshExtraction = false), text)
                 val requests = sources.mapIndexed { index, uri ->
                     if (uri.scheme == "content") {
                         runCatching { app.contentResolver.takePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION) }
                     }
                     OneTimeWorkRequestBuilder<DocumentImportWorker>()
-                        .setInputData(workDataOf("uri" to uri.toString(), "batchImport" to true))
+                        .setInputData(workDataOf("uri" to uri.toString(), "batchImport" to true, *options))
                         .addTag(DOCUMENT_BATCH_TAG).addTag(group).addTag("$IMPORT_ORDER_PREFIX$index").build()
                 }
                 var chain = manager.beginUniqueWork("vern_document_batches", ExistingWorkPolicy.APPEND_OR_REPLACE, requests)

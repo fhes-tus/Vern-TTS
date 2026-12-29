@@ -10,8 +10,10 @@ import com.veritas.reader.WaitingText
 import com.veritas.reader.buildReaderDocument
 import com.veritas.reader.loadAnnotationCount
 import com.veritas.reader.loadAnnotations
+import com.veritas.reader.bookWasReadAgain
 import com.veritas.reader.booksToReadAgain
 import androidx.lifecycle.viewModelScope
+import androidx.work.WorkInfo
 import androidx.work.WorkManager
 import androidx.work.await
 import kotlinx.coroutines.CancellationException
@@ -28,7 +30,7 @@ internal fun ReaderViewModel.refreshText(document: SavedDocument) {
 
 /**
  * For a book from before the last improvement of imports: reads it again, unless its new text already waits, and returns true when
- * that is done. False when there is nothing to do for this book now.
+ * that is done and a new text waits. False when there is nothing to do for this book now.
  */
 internal suspend fun ReaderViewModel.readOldBookAgain(documentId: String): Boolean {
     val app = getApplication<Application>()
@@ -41,8 +43,13 @@ internal suspend fun ReaderViewModel.readOldBookAgain(documentId: String): Boole
     if (isBeingRead(documentId)) return false
     if (!ready) {
         TextRefreshWorker.enqueue(app, documentId).await()
-        WorkManager.getInstance(app).getWorkInfosForUniqueWorkFlow(TextRefreshWorker.uniqueName(documentId))
+        val work = WorkManager.getInstance(app).getWorkInfosForUniqueWorkFlow(TextRefreshWorker.uniqueName(documentId))
             .first { work -> work.isNotEmpty() && work.all { it.state.isFinished } }
+        val same = work.any { it.outputData.getBoolean(TextRefreshWorker.SAME, false) }
+        if (same || work.any { it.state != WorkInfo.State.SUCCEEDED }) {
+            withContext(Dispatchers.IO) { repository.bookWasReadAgain(documentId, offer = !same) }
+            return false
+        }
     }
     return true
 }
@@ -68,7 +75,10 @@ internal suspend fun ReaderViewModel.waitingRefresh(documentId: String): TextRef
     }.getOrNull()
 }
 
-internal fun ReaderViewModel.keepOldText(documentId: String) = WaitingText(getApplication(), documentId).discard()
+internal fun ReaderViewModel.keepOldText(documentId: String) {
+    WaitingText(getApplication(), documentId).discard()
+    repository.bookWasReadAgain(documentId, offer = true)
+}
 
 internal fun ReaderViewModel.useRefreshedText(preview: TextRefreshPreview): kotlinx.coroutines.Job {
     val id = preview.documentId
@@ -83,6 +93,7 @@ internal fun ReaderViewModel.useRefreshedText(preview: TextRefreshPreview): kotl
             null
         }
         WaitingText(getApplication(), id).discard()
+        withContext(Dispatchers.IO) { repository.bookWasReadAgain(id, offer = saved == null) }
         val say = { message: Int -> getApplication<Application>().getString(message) }
         if (saved == null) { _uiState.update { it.copy(importMessage = say(R.string.refresh_text_failed)) }; return@launch }
         pictureLines = emptyMap()

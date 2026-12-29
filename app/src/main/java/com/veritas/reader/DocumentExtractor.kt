@@ -45,10 +45,6 @@ data class PdfImportOptions(
     val extractionMode: String = "HTML with images",
     val removeTopPageNoise: Boolean = true,
     val removeBottomPageNoise: Boolean = true,
-    val manualCropBeforeExtract: Boolean = false,
-    val minWordGap: String = "0.1",
-    val separateWordsOnFontChange: Boolean = true,
-    val markPdfLinesForCanvas: Boolean = true,
     val forceFreshExtraction: Boolean = false,
     val cropRect: RectF? = null
 ) {
@@ -634,9 +630,6 @@ object DocumentExtractor {
             }
             if (normalizedOptions.extractionMode.isNotBlank()) {
                 diagnostics.add("Import mode: ${normalizedOptions.extractionMode}.")
-            }
-            if (normalizedOptions.markPdfLinesForCanvas) {
-                diagnostics.add("Canvas line marks are enabled for comparing extracted text with the original PDF view.")
             }
             if (normalizedOptions.cropRect != null) {
                 diagnostics.add("Manual crop applied to the extraction area.")

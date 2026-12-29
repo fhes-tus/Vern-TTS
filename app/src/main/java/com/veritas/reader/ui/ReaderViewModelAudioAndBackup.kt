@@ -70,8 +70,8 @@ fun ReaderViewModel.exportActiveDocumentToAudio(format: AudioExportFormat = Audi
             AudioExportManager(getApplication()).export(
                 title = doc.title,
                 chunks = doc.chunks,
-                rate = PlaybackStateStore.rate,
-                pitch = PlaybackStateStore.pitch,
+                rate = bookDelivery.of(doc.id).first,
+                pitch = bookDelivery.of(doc.id).second,
                 documentId = doc.id.orEmpty(),
                 pageNumbers = if (doc.sourceLabel.uppercase().contains("PPT")) com.veritas.reader.ReaderTextModelCache.get(doc.id, doc.rawText, doc.pageCount).sentences.map { it.pageNumber }.toIntArray() else null,
                 curatedLabels = doc.id?.let { repository.findDocument(it)?.catalogId?.substringBefore(':') in listOf("classic_pilgrims_progress") } == true,
@@ -139,8 +139,8 @@ fun ReaderViewModel.startRecordSoundFile() {
             AudioExportManager(getApplication()).exportToWav(
                 title = doc.title,
                 chunks = doc.chunks,
-                rate = PlaybackStateStore.rate,
-                pitch = PlaybackStateStore.pitch,
+                rate = bookDelivery.of(doc.id).first,
+                pitch = bookDelivery.of(doc.id).second,
                 documentId = doc.id.orEmpty(),
                 pageNumbers = if (doc.sourceLabel.uppercase().contains("PPT")) com.veritas.reader.ReaderTextModelCache.get(doc.id, doc.rawText, doc.pageCount).sentences.map { it.pageNumber }.toIntArray() else null,
                 curatedLabels = doc.id?.let { repository.findDocument(it)?.catalogId?.substringBefore(':') in listOf("classic_pilgrims_progress") } == true,

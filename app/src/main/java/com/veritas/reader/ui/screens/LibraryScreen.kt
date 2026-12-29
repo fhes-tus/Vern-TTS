@@ -192,7 +192,6 @@ fun LibraryScreen(
     onMoveQueueBy: (SavedDocument, Int) -> Unit,
     onRemoveFromQueue: (SavedDocument) -> Unit,
     onClearQueue: () -> Unit,
-    onReorderDocuments: (List<SavedDocument>) -> Unit = {},
     onOpenPcBook: (SavedDocument) -> Unit = {},
     onHidePcBook: (SavedDocument) -> Unit = {},
     onOpenSyncCenter: () -> Unit,
@@ -285,7 +284,6 @@ fun LibraryScreen(
         }
     }
     var manageListsDocument by remember { mutableStateOf<SavedDocument?>(null) }
-    var sortMode by rememberSaveable { mutableStateOf("Updated") }
     var showQueue by remember { mutableStateOf(false) }
     var viewerCards by remember { mutableStateOf<List<FlashcardProgress>?>(null) }
     var viewerSetName by remember { mutableStateOf("") }
@@ -324,6 +322,8 @@ fun LibraryScreen(
     var batchCollectionDraft by rememberSaveable { mutableStateOf("") }
     val context = LocalContext.current
     val libraryPrefs = remember { context.getSharedPreferences("veritas_library_settings", Context.MODE_PRIVATE) }
+    var sortMode by remember { mutableStateOf(libraryPrefs.getString("library_sort", null) ?: "Updated") }
+    var customOrder by remember { mutableStateOf(libraryPrefs.getString("library_custom_order", null).orEmpty().split('\n')) }
     var libraryViewMode by rememberSaveable {
         mutableStateOf(
             runCatching {
@@ -1037,7 +1037,7 @@ fun LibraryScreen(
                                     readingListFilter = readingListFilter,
                                     onReadingListFilterChange = { readingListFilter = it },
                                     sortMode = sortMode,
-                                    onSortModeChange = { sortMode = it },
+                                    onSortModeChange = { sortMode = it; libraryPrefs.edit().putString("library_sort", it).apply() },
                                     columnCount = columnCount,
                                     libraryViewMode = libraryViewMode,
                                     onLibraryViewModeChange = {
@@ -1073,7 +1073,13 @@ fun LibraryScreen(
                                     },
                                     onRefreshMainPage = onRefreshMainPage,
                                     isQueued = isQueued,
-                                    onReorderDocuments = onReorderDocuments,
+                                    customOrder = customOrder,
+                                    onCustomOrder = {
+                                        customOrder = it
+                                        sortMode = com.veritas.reader.CUSTOM_ORDER
+                                        libraryPrefs.edit().putString("library_custom_order", it.joinToString("\n"))
+                                            .putString("library_sort", sortMode).apply()
+                                    },
                                     onOpenPcBook = onOpenPcBook,
                                     onHidePcBook = onHidePcBook,
                                     sharedTransitionScope = sharedTransitionScope,

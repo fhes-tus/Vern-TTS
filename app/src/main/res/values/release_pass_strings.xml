@@ -176,4 +176,7 @@
         <item quantity="one">Read or listen today to keep it going. %d minute left toward your daily goal.</item>
         <item quantity="other">Read or listen today to keep it going. %d minutes left toward your daily goal.</item>
     </plurals>
+    <string name="library_sort_custom">"My order"</string>
+    <string name="voice_speed_this_book">"This speed and pitch are for this book. The ones for every other book are in Settings."</string>
+    <string name="voice_speed_all_books">"The speed and pitch of every book, until you change them inside a book."</string>
 </resources>

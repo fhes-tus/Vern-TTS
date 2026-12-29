@@ -180,4 +180,7 @@
         <item quantity="many">Читайте или слушайте сегодня, чтобы не прервать её. До дневной цели осталось %d минут.</item>
         <item quantity="other">Читайте или слушайте сегодня, чтобы не прервать её. До дневной цели осталось %d минуты.</item>
     </plurals>
+    <string name="library_sort_custom">"Мой порядок"</string>
+    <string name="voice_speed_this_book">"Эта скорость и высота голоса — для этой книги. Для остальных книг они заданы в настройках."</string>
+    <string name="voice_speed_all_books">"Скорость и высота голоса для всех книг, пока вы не измените их в самой книге."</string>
 </resources>

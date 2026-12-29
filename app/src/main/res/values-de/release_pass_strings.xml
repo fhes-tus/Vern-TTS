@@ -176,4 +176,7 @@
         <item quantity="one">Lies oder höre heute, um sie zu halten. Noch %d Minute bis zu deinem Tagesziel.</item>
         <item quantity="other">Lies oder höre heute, um sie zu halten. Noch %d Minuten bis zu deinem Tagesziel.</item>
     </plurals>
+    <string name="library_sort_custom">"Meine Reihenfolge"</string>
+    <string name="voice_speed_this_book">"Tempo und Tonhöhe gelten für dieses Buch. Die Werte für alle anderen Bücher stehen in den Einstellungen."</string>
+    <string name="voice_speed_all_books">"Tempo und Tonhöhe für jedes Buch, bis du sie in einem Buch änderst."</string>
 </resources>

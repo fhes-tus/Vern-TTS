@@ -105,7 +105,6 @@ object PlaybackStateStore {
         }
     var rate by mutableFloatStateOf(1.0f)
     var pitch by mutableFloatStateOf(1.0f)
-    @Volatile internal var pendingVoiceSettings = false
     var queueCount by mutableIntStateOf(0)
     var autoPlayQueue by mutableStateOf(true)
     var speechPosition by mutableStateOf<SpeechPosition?>(null)

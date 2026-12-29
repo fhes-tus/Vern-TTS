@@ -57,8 +57,6 @@ class PlaybackService : MediaSessionService() {
     // silence beats at slide transitions and after slide titles.
     internal var chunkPageNumbers: IntArray? = null
     internal var transientPlaybackSettings = false
-    internal var lastSavedRate = Float.NaN
-    internal var lastSavedPitch = Float.NaN
     internal var chunks: List<String> = emptyList()
     internal var speechContentRevision = ""
     private var narrationCues: List<NarrationCue> = emptyList()
@@ -472,9 +470,6 @@ class PlaybackService : MediaSessionService() {
             PlaybackStateStore.statusMessage = pbText(R.string.pb_settings_updated)
         }
         applyRequestedDelivery(extras)
-        if (!transientPlaybackSettings) activeDocument?.let { repository.saveDocVoiceMemory(it.id, PlaybackStateStore.rate, PlaybackStateStore.pitch) }
-        lastSavedRate = PlaybackStateStore.rate
-        lastSavedPitch = PlaybackStateStore.pitch
         veritasAudioBuffer?.flush()
         if (PlaybackStateStore.isPlaying) {
             speakCurrent()
@@ -555,8 +550,8 @@ class PlaybackService : MediaSessionService() {
             narrationCues = prepared?.cues ?: LiteraryDialogue.cues(readingModel.sentences)
             curatedSpeakerLabels = doc.catalogId.substringBefore(':') == "classic_pilgrims_progress" ||
                 (doc.sourceLabel.contains("classic", ignoreCase = true) && doc.title.contains("Pilgrim", ignoreCase = true))
-            // Restore this document's remembered narration pace (if any).
-            if (!transientPlaybackSettings) repository.loadDocVoiceMemory(doc.id)?.let { (rate, pitch) ->
+            // The book's own speed and pitch, or the general ones of Settings.
+            if (!transientPlaybackSettings) repository.deliveryFor(doc.id).let { (rate, pitch) ->
                 PlaybackStateStore.rate = rate
                 PlaybackStateStore.pitch = pitch
             }
@@ -938,12 +933,6 @@ class PlaybackService : MediaSessionService() {
             return
         }
 
-        // Persist the pace being used with this document, but only when it changes.
-        if (!transientPlaybackSettings && (PlaybackStateStore.rate != lastSavedRate || PlaybackStateStore.pitch != lastSavedPitch)) {
-            activeDocument?.let { repository.saveDocVoiceMemory(it.id, PlaybackStateStore.rate, PlaybackStateStore.pitch) }
-            lastSavedRate = PlaybackStateStore.rate
-            lastSavedPitch = PlaybackStateStore.pitch
-        }
         val narrationSettings = narration
         val segments = if (text.isBlank()) emptyList() else SpeechPlan.segments(activeDocument?.id.orEmpty(), speechContentRevision,
             index, rawChunkText, playbackVoiceSettings(), narrationSettings,

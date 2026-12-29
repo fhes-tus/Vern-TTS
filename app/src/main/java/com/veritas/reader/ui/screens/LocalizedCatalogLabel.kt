@@ -50,6 +50,7 @@ internal fun localizedCatalogLabel(label: String): String {
         "Last edited" -> R.string.settings_last_edited
         "Newest" -> R.string.settings_newest
         "Updated" -> R.string.filter_updated
+        com.veritas.reader.CUSTOM_ORDER -> R.string.library_sort_custom
         "Title" -> R.string.ui_title
         "Author" -> R.string.ui_author
         "Progress" -> R.string.ui_progress

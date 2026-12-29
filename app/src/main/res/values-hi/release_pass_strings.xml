@@ -176,4 +176,7 @@
         <item quantity="one">इसे जारी रखने के लिए आज पढ़ें या सुनें। दैनिक लक्ष्य के लिए %d मिनट बाकी है।</item>
         <item quantity="other">इसे जारी रखने के लिए आज पढ़ें या सुनें। दैनिक लक्ष्य के लिए %d मिनट बाकी हैं।</item>
     </plurals>
+    <string name="library_sort_custom">"मेरा क्रम"</string>
+    <string name="voice_speed_this_book">"यह गति और पिच इस किताब के लिए हैं। बाकी किताबों की गति और पिच सेटिंग्स में हैं।"</string>
+    <string name="voice_speed_all_books">"हर किताब की गति और पिच, जब तक आप उन्हें किसी किताब के अंदर न बदलें।"</string>
 </resources>

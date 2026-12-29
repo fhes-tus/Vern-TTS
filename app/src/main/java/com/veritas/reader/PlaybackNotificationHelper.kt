@@ -244,6 +244,7 @@ internal fun PlaybackService.setupMediaSession() {
             override fun setPlaybackParameters(rate: Float, pitch: Float) {
                 PlaybackStateStore.rate = rate
                 PlaybackStateStore.pitch = pitch
+                if (!transientPlaybackSettings) activeDocument?.let { repository.saveDocVoiceMemory(it.id, rate, pitch) }
                 if (PlaybackStateStore.isPlaying) speakCurrent()
                 updateMediaSessionState()
                 refreshForegroundNotification()

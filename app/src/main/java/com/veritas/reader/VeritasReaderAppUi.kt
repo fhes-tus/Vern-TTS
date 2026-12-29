@@ -125,11 +125,11 @@ import com.veritas.reader.ui.removeReadingHistoryEntry
 import com.veritas.reader.ui.removeVocabularyWord
 import com.veritas.reader.ui.refreshVocabularyMeaning
 import com.veritas.reader.ui.renameFlashcardSet
-import com.veritas.reader.ui.reorderDocuments
 import com.veritas.reader.ui.saveAskAiSettings
 import com.veritas.reader.ui.saveQuiz
 import com.veritas.reader.ui.saveReaderSettings
 import com.veritas.reader.ui.saveRecordedSoundFile
+import com.veritas.reader.ui.changeDelivery
 import com.veritas.reader.ui.saveVoiceSettings
 import com.veritas.reader.ui.screens.LibraryScreen
 import com.veritas.reader.ui.screens.OnboardingQuestChecklist
@@ -492,7 +492,6 @@ internal fun VeritasReaderApp(
                     onMoveQueueBy = { document, offset -> viewModel.moveQueueItem(document, offset) },
                     onRemoveFromQueue = { viewModel.toggleQueue(it) },
                     onClearQueue = { viewModel.clearQueue() },
-                    onReorderDocuments = { viewModel.reorderDocuments(it) },
                     onOpenPcBook = { viewModel.openPcBook(it) },
                     onHidePcBook = { SyncCenter.hide(context.applicationContext, it) },
                     onOpenSyncCenter = { viewModel.updateState { it.copy(showSyncCenter = true) } },
@@ -675,8 +674,8 @@ internal fun VeritasReaderApp(
                         isPlaying = readerPlaying,
                         statusMessage = PlaybackStateStore.statusMessage,
                         queueCount = PlaybackStateStore.queueCount,
-                        rate = PlaybackStateStore.rate,
-                        pitch = PlaybackStateStore.pitch,
+                        rate = viewModel.bookDelivery.of(activeDocument.id).first,
+                        pitch = viewModel.bookDelivery.of(activeDocument.id).second,
                         fontSizeSp = uiState.readerSettings.fontSizeSp,
                         canGoPrevious = readerIndex > 0,
                         canGoNext = readerIndex < activeDocument.chunks.lastIndex || PlaybackStateStore.queueCount > 0,
@@ -720,20 +719,8 @@ internal fun VeritasReaderApp(
                                 activeMetadata
                             )
                         },
-                        onRateChange = {
-                            viewModel.saveVoiceSettings(
-                                uiState.voiceSettings.copy(
-                                    preferredRate = it
-                                )
-                            )
-                        },
-                        onPitchChange = {
-                            viewModel.saveVoiceSettings(
-                                uiState.voiceSettings.copy(
-                                    preferredPitch = it
-                                )
-                            )
-                        },
+                        onRateChange = { viewModel.changeDelivery(rate = it) },
+                        onPitchChange = { viewModel.changeDelivery(pitch = it) },
                         onFontSizeChange = {
                             viewModel.saveReaderSettings(
                                 uiState.readerSettings.copy(
@@ -834,8 +821,8 @@ internal fun VeritasReaderApp(
                             currentIndex = readerIndex,
                             isPlaying = readerPlaying,
                             isBackgroundActive = readerOwnsAudio && PlaybackStateStore.isForegroundActive,
-                            rate = PlaybackStateStore.rate,
-                            pitch = PlaybackStateStore.pitch,
+                            rate = viewModel.bookDelivery.of(activeDocument.id).first,
+                            pitch = viewModel.bookDelivery.of(activeDocument.id).second,
                             statusMessage = PlaybackStateStore.statusMessage,
                             queueCount = PlaybackStateStore.queueCount,
                             isQueued = uiState.queuedDocuments.any { it.id == activeDocument.id },
@@ -897,20 +884,8 @@ internal fun VeritasReaderApp(
                                 ), false
                             )
                         },
-                        onRateChange = {
-                            viewModel.saveVoiceSettings(
-                                uiState.voiceSettings.copy(
-                                    preferredRate = it
-                                )
-                            )
-                        },
-                        onPitchChange = {
-                            viewModel.saveVoiceSettings(
-                                uiState.voiceSettings.copy(
-                                    preferredPitch = it
-                                )
-                            )
-                        },
+                        onRateChange = { viewModel.changeDelivery(rate = it) },
+                        onPitchChange = { viewModel.changeDelivery(pitch = it) },
                         onFontSizeChange = {
                             viewModel.saveReaderSettings(
                                 uiState.readerSettings.copy(
@@ -1084,7 +1059,7 @@ internal fun VeritasReaderApp(
             uiState.activeDocument?.let { document ->
                 AudioExportOptions(
                     chunks = document.chunks,
-                    rate = PlaybackStateStore.rate,
+                    rate = viewModel.bookDelivery.of(document.id).first,
                     onExport = { format ->
                         showAudioExportOptions = false
                         viewModel.exportActiveDocumentToAudio(format)

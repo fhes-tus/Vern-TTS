@@ -121,27 +121,14 @@ internal fun PdfImportOptionsDialog(
                 SheetSwitchItem(menuString(R.string.settings_repair_hyphenated_line_breaks), null, options.repairHyphenation) { onOptionsChange(options.copy(repairHyphenation = it)) }
                 SheetSwitchItem(menuString(R.string.settings_remove_top_page_noise), null, options.removeTopPageNoise) { onOptionsChange(options.copy(removeTopPageNoise = it)) }
                 SheetSwitchItem(menuString(R.string.settings_remove_bottom_page_noise), null, options.removeBottomPageNoise) { onOptionsChange(options.copy(removeBottomPageNoise = it)) }
-                SheetSwitchItem(menuString(R.string.settings_manual_crop_before_extract), null, options.manualCropBeforeExtract) { onOptionsChange(options.copy(manualCropBeforeExtract = it)) }
             }
         }
         SettingsSection(menuString(R.string.import_reading_text)) {
             SheetGroup {
-                SheetSwitchItem(menuString(R.string.settings_match_original_layout_where_possible), null, options.markPdfLinesForCanvas) { onOptionsChange(options.copy(markPdfLinesForCanvas = it)) }
-                SheetSwitchItem(menuString(R.string.settings_separate_words_when_font_changes), null, options.separateWordsOnFontChange) { onOptionsChange(options.copy(separateWordsOnFontChange = it)) }
                 SheetSwitchItem(menuString(R.string.settings_prefer_ocr_when_pdf_text_is_weak), null, options.preferOcrWhenLowText) { onOptionsChange(options.copy(preferOcrWhenLowText = it)) }
                 SheetSwitchItem(menuString(R.string.settings_force_ocr_for_pdf_import), null, options.forceOcr) { onOptionsChange(options.copy(forceOcr = it)) }
                 SheetSwitchItem(menuString(R.string.settings_force_fresh_extraction), null, options.forceFreshExtraction) { onOptionsChange(options.copy(forceFreshExtraction = it)) }
             }
-            OutlinedTextField(
-                value = options.minWordGap,
-                onValueChange = { value ->
-                    onOptionsChange(options.copy(minWordGap = value.filter { it.isDigit() || it == '.' }
-                        .take(6).ifBlank { "0.1" }))
-                },
-                modifier = Modifier.fillMaxWidth(),
-                label = { Text(menuString(R.string.ui_minimum_word_gap)) },
-                singleLine = true
-            )
         }
         Button(onClick = onPickPdf, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) { Text(menuString(R.string.ui_open_file_browser)) }
         RestorePageDefaults(onRestoreDefaults)
