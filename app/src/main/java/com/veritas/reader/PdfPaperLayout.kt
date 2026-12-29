@@ -74,7 +74,8 @@ internal class PdfPaperLayout(context: Context) : FrameLayout(context) {
         dimmed.rewind(); plain.rewind()
         val view = pdf ?: return
         if (view.pdfDocument == null) return
-        moved.set(0, 0, 0, 0)
+        // Android takes off the scroll of the viewer here, and the viewer has taken it off its points already.
+        moved.set(view.scrollX, view.scrollY, view.scrollX, view.scrollY)
         runCatching { offsetDescendantRectToMyCoords(view, moved) }.onFailure { return }
         val first = view.firstVisiblePage
         for (page in first..first + view.visiblePagesCount) {

@@ -28,7 +28,26 @@ class PdfIllustrationInstrumentedTest {
             assertEquals(5, found.size)
             assertEquals(6000 to 4000, found.last().width to found.last().height)
             assertTrue(found.last().bitmap.width in 600..720)
+            val color = found.last().bitmap.getPixel(300, 200)
+            assertTrue("the photo keeps its colour", android.graphics.Color.blue(color) > 200 && android.graphics.Color.red(color) < 60)
             assertEquals(6000, PdfIllustrationExtractor.extract(document, 1, 2_000, only = 4).single().width)
+        }
+    }
+
+    @Test fun aLargePhotoWithAMaskIsCutOutOfThePageAndTheOthersStay() {
+        PDFBoxResourceLoader.init(InstrumentationRegistry.getInstrumentation().targetContext)
+        PDDocument().use { document ->
+            val page = PDPage().also(document::addPage) // 612 x 792
+            val photo = Bitmap.createBitmap(3000, 2000, Bitmap.Config.ARGB_8888).apply { eraseColor(0x800000FF.toInt()) }
+            val small = Bitmap.createBitmap(120, 120, Bitmap.Config.RGB_565)
+            PDPageContentStream(document, page).use { stream ->
+                stream.drawImage(com.tom_roush.pdfbox.pdmodel.graphics.image.JPEGFactory.createFromImage(document, photo).also { assertNotNull(it.softMask) }, 60f, 200f, 300f, 200f)
+                stream.drawImage(com.tom_roush.pdfbox.pdmodel.graphics.image.JPEGFactory.createFromImage(document, small), 60f, 600f, 100f, 100f)
+            }
+            val asked = mutableListOf<PdfLineBox>()
+            assertEquals(2, PdfIllustrationExtractor.extract(document, 1) { box -> asked += box; Bitmap.createBitmap(10, 10, Bitmap.Config.RGB_565) }.size)
+            assertEquals(PdfLineBox(60f, 392f, 360f, 592f), asked.single())
+            assertEquals("without a way to cut it out only that one is missing", 1, PdfIllustrationExtractor.extract(document, 1).size)
         }
     }
 
