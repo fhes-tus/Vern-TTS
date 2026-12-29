@@ -16,14 +16,27 @@ import java.util.zip.ZipOutputStream
 class EmbeddedCoverBoundsInstrumentedTest {
     private val context = InstrumentationRegistry.getInstrumentation().targetContext
 
+    private fun png(color: Int) = ByteArrayOutputStream().also { output ->
+        val original = Bitmap.createBitmap(2400, 1600, Bitmap.Config.ARGB_8888)
+        try {
+            original.eraseColor(color)
+            assertTrue(original.compress(Bitmap.CompressFormat.PNG, 100, output))
+        } finally { original.recycle() }
+    }.toByteArray()
+
+    @Test fun anEmptyWhiteThumbnailIsNotACover() {
+        withArchive("white.pptx", "ppt/presentation.xml" to "<p:presentation/>".toByteArray(),
+            "docProps/thumbnail.png" to png(Color.WHITE)) { file, id ->
+            assertNull(CoverExtractor.extractCoverFromFile(context, id, file))
+        }
+        withArchive("white.docx", "word/document.xml" to "<w:document/>".toByteArray(),
+            "docProps/thumbnail.png" to png(Color.WHITE), "word/media/image1.png" to png(Color.BLUE)) { file, id ->
+            assertEquals("$id.cover.webp", CoverExtractor.extractCoverFromFile(context, id, file))
+        }
+    }
+
     @Test fun largeDocxThumbnailIsDownscaledLikePhotoCovers() {
-        val png = ByteArrayOutputStream().also { output ->
-            val original = Bitmap.createBitmap(2400, 1600, Bitmap.Config.ARGB_8888)
-            try {
-                original.eraseColor(Color.BLUE)
-                assertTrue(original.compress(Bitmap.CompressFormat.PNG, 100, output))
-            } finally { original.recycle() }
-        }.toByteArray()
+        val png = png(Color.BLUE)
         withArchive("large-thumbnail.docx", "word/document.xml" to "<w:document/>".toByteArray(),
             "docProps/thumbnail.png" to png) { file, id ->
             assertEquals("$id.cover.webp", CoverExtractor.extractCoverFromFile(context, id, file))
