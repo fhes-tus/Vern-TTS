@@ -341,13 +341,14 @@ fun LinearProgressIndicator(
     val phase = if (wavy && !still) androidx.compose.animation.core.rememberInfiniteTransition(label = "progressWave").animateFloat(0f, 1f,
         androidx.compose.animation.core.infiniteRepeatable(androidx.compose.animation.core.tween(1300, easing = androidx.compose.animation.core.LinearEasing)),
         label = "progressWavePhase").value else 0f
-    Canvas(
+    // Not a Canvas: that is 0 dp high, so nothing is drawn, where the caller gives no height.
+    Box(
         modifier.semantics(mergeDescendants = true) { progressBarRangeInfo = ProgressBarRangeInfo(value, 0f..1f) }
             .defaultMinSize(minWidth = 40.dp, minHeight = 5.dp)
             .then(if (VernMaterial.soft() && trackColor == Color.Unspecified) Modifier.softInset(CircleShape, track, 1.5.dp, VernMaterial.page())
                 else if (wavy && value > 0f && value < 1f) Modifier else Modifier.background(track, CircleShape))
-    ) {
-        if (value <= 0f) return@Canvas
+            .drawBehind {
+        if (value <= 0f) return@drawBehind
         if (wavy && value < 1f) {
             // Material's progress line: what is done is a wave, what is left is straight.
             val end = maxOf(size.width * value, size.height)
@@ -364,12 +365,12 @@ fun LinearProgressIndicator(
             drawPath(wave, color, style = Stroke(size.height * .8f, cap = StrokeCap.Round))
             val rest = end + 9.dp.toPx()
             if (rest < size.width) drawLine(track, Offset(x(rest), size.height / 2), Offset(x(size.width), size.height / 2), size.height * .8f, StrokeCap.Round)
-            return@Canvas
+            return@drawBehind
         }
         val filled = maxOf(size.width * value, size.height)
         drawRoundRect(color, Offset(if (layoutDirection == LayoutDirection.Rtl) size.width - filled else 0f, 0f),
             Size(filled, size.height), CornerRadius(size.height / 2))
-    }
+    })
 }
 
 @Composable
