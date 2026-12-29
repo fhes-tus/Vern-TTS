@@ -17,7 +17,7 @@ kotlin {
                 implementation(compose.materialIconsExtended)
                 implementation("org.jetbrains.kotlinx:kotlinx-coroutines-swing:1.8.0")
                 implementation("org.json:json:20240303")
-                implementation("org.apache.pdfbox:pdfbox:2.0.30")
+                implementation("org.apache.pdfbox:pdfbox:3.0.8")
                 implementation("net.java.dev.jna:jna:5.14.0")
                 implementation("net.java.dev.jna:jna-platform:5.14.0")
             }
