@@ -236,14 +236,7 @@ internal fun FlashcardViewerDialog(
             key(card.id) {
                 Card(
                     Modifier.fillMaxSize().padding(top = (10 * under).dp, bottom = 8.dp)
-                        .graphicsLayer {
-                            rotationY = turn; cameraDistance = 14f * density
-                            translationX = dragX.value; translationY = dragY.value
-                            rotationZ = (dragX.value / 60f).coerceIn(-8f, 8f)
-                        }
-                        .clickable(remember { MutableInteractionSource() }, null, onClickLabel = menuString(R.string.ui_tap_card_to_flip), role = Role.Button) {
-                            if (!moving) flipped = !flipped
-                        }
+                        // Before the turn: on the back of a turned card left and right are changed over.
                         .pointerInput(session, still) {
                             var x = 0f; var y = 0f
                             detectDragGestures(
@@ -266,6 +259,14 @@ internal fun FlashcardViewerDialog(
                                     }
                                 }
                             )
+                        }
+                        .graphicsLayer {
+                            rotationY = turn; cameraDistance = 14f * density
+                            translationX = dragX.value; translationY = dragY.value
+                            rotationZ = (dragX.value / 60f).coerceIn(-8f, 8f)
+                        }
+                        .clickable(remember { MutableInteractionSource() }, null, onClickLabel = menuString(R.string.ui_tap_card_to_flip), role = Role.Button) {
+                            if (!moving) flipped = !flipped
                         }.testTag("flashcard"),
                     shape = shape
                 ) {
