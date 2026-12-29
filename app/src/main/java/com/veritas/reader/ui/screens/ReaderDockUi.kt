@@ -165,132 +165,135 @@ internal fun ReaderDock(
     onNext: () -> Unit,
     onModeChange: (ReaderMode) -> Unit,
     onOpenTools: () -> Unit,
+    pageColor: androidx.compose.ui.graphics.Color,
     modifier: Modifier = Modifier,
     /** Landscape: the same buttons stand upright at the right edge (owner, 16 December 2026). */
     vertical: Boolean = false,
     /** Without its file a book has only its text: Original is faint, and says so when it is touched. */
     hasOriginal: Boolean = true
 ) {
-    val scheme = MaterialTheme.colorScheme
-    val chrome = rememberDockChrome()
-    val onDock = scheme.onSurface
-    val pill = @Composable { shape: Modifier ->
-        TextOriginalPill(false, {}, { onModeChange(ReaderMode.ORIGINAL) }, shape, chrome, hasOriginal, vertical, "reader-dock-mode-TEXT" to "reader-dock-original")
-    }
-    if (vertical) {
-        DockRail(
-            playing = isPlaying || isPreparing,
-            pageLabel = compactPageLabel(pageIndex, pageCount),
-            canGoPrevious = canGoPrevious, canGoNext = canGoNext, onPrevious = onPrevious, onNext = onNext,
-            chrome = chrome, modifier = modifier.testTag("reader-dock-rail")
-        ) {
-            // Owner, 25 December 2026: Text over Original, Play last; Listen and Tt are in the top bar (ReaderTopAppBar).
-            TeachButton(VernTip.ORIGINAL_BUTTON) { pill(Modifier.width(48.dp).height(112.dp)) }
-            TeachButton(VernTip.PLAY) { DockPlayButton(isPlaying, isPreparing, chrome, onPlayPause, Modifier.testTag("reader-dock-play")) }
+    OnPageGlass(pageColor) {
+        val scheme = MaterialTheme.colorScheme
+        val chrome = rememberDockChrome()
+        val onDock = scheme.onSurface
+        val pill = @Composable { shape: Modifier ->
+            TextOriginalPill(false, {}, { onModeChange(ReaderMode.ORIGINAL) }, shape, chrome, hasOriginal, vertical, "reader-dock-mode-TEXT" to "reader-dock-original")
         }
-        return
-    }
-    val safeInsets = WindowInsets.navigationBars.union(
-        WindowInsets.displayCutout.only(WindowInsetsSides.Bottom + WindowInsetsSides.Horizontal)
-    )
-
-    Box(
-        modifier = modifier
-            .fillMaxWidth()
-            .windowInsetsPadding(safeInsets)
-            .padding(horizontal = 16.dp, vertical = 10.dp),
-        contentAlignment = Alignment.Center
-    ) {
-        Column(
-            modifier = Modifier.widthIn(max = 440.dp).fillMaxWidth(),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(8.dp)
-        ) {
-            AnimatedVisibility(
-                visible = isPlaying || isPreparing,
-                enter = fadeIn(VeritasMotion.effectsFast()) + slideInVertically(VeritasMotion.spatialFast()) { it / 2 } +
-                    androidx.compose.animation.scaleIn(VeritasMotion.spatialFast(), initialScale = .92f),
-                exit = fadeOut(VeritasMotion.effectsFast()) + slideOutVertically(VeritasMotion.spatialFast()) { it / 2 } +
-                    androidx.compose.animation.scaleOut(VeritasMotion.spatialFast(), targetScale = .92f)
+        if (vertical) {
+            DockRail(
+                playing = isPlaying || isPreparing,
+                pageLabel = compactPageLabel(pageIndex, pageCount),
+                canGoPrevious = canGoPrevious, canGoNext = canGoNext, onPrevious = onPrevious, onNext = onNext,
+                chrome = chrome, modifier = modifier.testTag("reader-dock-rail")
             ) {
-                Box(
-                    modifier = Modifier.fillMaxWidth(0.62f).height(40.dp)
-                        .dockSurface(CircleShape, chrome)
-                        .testTag("reader-playback-bar")
+                // Owner, 25 December 2026: Text over Original, Play last; Listen and Tt are in the top bar (ReaderTopAppBar).
+                TeachButton(VernTip.ORIGINAL_BUTTON) { pill(Modifier.width(48.dp).height(112.dp)) }
+                TeachButton(VernTip.PLAY) { DockPlayButton(isPlaying, isPreparing, chrome, onPlayPause, Modifier.testTag("reader-dock-play")) }
+            }
+            return@OnPageGlass
+        }
+        val safeInsets = WindowInsets.navigationBars.union(
+            WindowInsets.displayCutout.only(WindowInsetsSides.Bottom + WindowInsetsSides.Horizontal)
+        )
+
+        Box(
+            modifier = modifier
+                .fillMaxWidth()
+                .windowInsetsPadding(safeInsets)
+                .padding(horizontal = 16.dp, vertical = 10.dp),
+            contentAlignment = Alignment.Center
+        ) {
+            Column(
+                modifier = Modifier.widthIn(max = 440.dp).fillMaxWidth(),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                AnimatedVisibility(
+                    visible = isPlaying || isPreparing,
+                    enter = fadeIn(VeritasMotion.effectsFast()) + slideInVertically(VeritasMotion.spatialFast()) { it / 2 } +
+                        androidx.compose.animation.scaleIn(VeritasMotion.spatialFast(), initialScale = .92f),
+                    exit = fadeOut(VeritasMotion.effectsFast()) + slideOutVertically(VeritasMotion.spatialFast()) { it / 2 } +
+                        androidx.compose.animation.scaleOut(VeritasMotion.spatialFast(), targetScale = .92f)
                 ) {
-                    Row(
-                        modifier = Modifier.fillMaxSize().padding(horizontal = 4.dp),
-                        verticalAlignment = Alignment.CenterVertically
+                    Box(
+                        modifier = Modifier.fillMaxWidth(0.62f).height(40.dp)
+                            .dockSurface(CircleShape, chrome)
+                            .testTag("reader-playback-bar")
                     ) {
-                        IconButton(onClick = onPrevious, enabled = canGoPrevious) {
-                            Icon(
-                                painterResource(R.drawable.ic_m3_chevron_left),
-                                contentDescription = menuString(R.string.ui_previous),
-                                tint = onDock.copy(alpha = if (canGoPrevious) 1f else .35f),
-                                modifier = Modifier.size(20.dp)
-                            )
-                        }
-                        // Page position, plus the sleep timer's time left while one is running.
-                        var now by remember { mutableStateOf(System.currentTimeMillis()) }
-                        LaunchedEffect(sleepTimer) {
-                            while (sleepTimer != null && sleepTimer.isActive(now)) {
-                                kotlinx.coroutines.delay(1_000)
-                                now = System.currentTimeMillis()
+                        Row(
+                            modifier = Modifier.fillMaxSize().padding(horizontal = 4.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            IconButton(onClick = onPrevious, enabled = canGoPrevious) {
+                                Icon(
+                                    painterResource(R.drawable.ic_m3_chevron_left),
+                                    contentDescription = menuString(R.string.ui_previous),
+                                    tint = onDock.copy(alpha = if (canGoPrevious) 1f else .35f),
+                                    modifier = Modifier.size(20.dp)
+                                )
                             }
-                        }
-                        val pageLabel = menuString(R.string.reader_dock_page, localizedUiValue(pageIndex + 1), localizedUiValue(pageCount.coerceAtLeast(1)))
-                        val timerLabel = when {
-                            sleepTimer == null || !sleepTimer.isActive(now) -> null
-                            sleepTimer.stopAtEndOfSection -> menuString(R.string.reader_dock_timer_end_of_section)
-                            else -> menuString(
-                                R.string.reader_dock_timer_left,
-                                com.veritas.reader.VeritasSleepTimerFormatter.formatRemaining(androidx.compose.ui.platform.LocalContext.current, sleepTimer.remainingMillis(now))
+                            // Page position, plus the sleep timer's time left while one is running.
+                            var now by remember { mutableStateOf(System.currentTimeMillis()) }
+                            LaunchedEffect(sleepTimer) {
+                                while (sleepTimer != null && sleepTimer.isActive(now)) {
+                                    kotlinx.coroutines.delay(1_000)
+                                    now = System.currentTimeMillis()
+                                }
+                            }
+                            val pageLabel = menuString(R.string.reader_dock_page, localizedUiValue(pageIndex + 1), localizedUiValue(pageCount.coerceAtLeast(1)))
+                            val timerLabel = when {
+                                sleepTimer == null || !sleepTimer.isActive(now) -> null
+                                sleepTimer.stopAtEndOfSection -> menuString(R.string.reader_dock_timer_end_of_section)
+                                else -> menuString(
+                                    R.string.reader_dock_timer_left,
+                                    com.veritas.reader.VeritasSleepTimerFormatter.formatRemaining(androidx.compose.ui.platform.LocalContext.current, sleepTimer.remainingMillis(now))
+                                )
+                            }
+                            Text(
+                                listOfNotNull(pageLabel, timerLabel).joinToString("  ·  "),
+                                style = MaterialTheme.typography.labelMedium,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                                textAlign = TextAlign.Center,
+                                color = onDock.copy(alpha = .85f),
+                                modifier = Modifier.weight(1f).padding(horizontal = 4.dp).testTag("reader-playback-label")
                             )
-                        }
-                        Text(
-                            listOfNotNull(pageLabel, timerLabel).joinToString("  ·  "),
-                            style = MaterialTheme.typography.labelMedium,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                            textAlign = TextAlign.Center,
-                            color = onDock.copy(alpha = .85f),
-                            modifier = Modifier.weight(1f).padding(horizontal = 4.dp).testTag("reader-playback-label")
-                        )
-                        IconButton(onClick = onNext, enabled = canGoNext) {
-                            Icon(
-                                painterResource(R.drawable.ic_m3_chevron_right),
-                                contentDescription = menuString(R.string.ui_next),
-                                tint = onDock.copy(alpha = if (canGoNext) 1f else .35f),
-                                modifier = Modifier.size(20.dp)
-                            )
+                            IconButton(onClick = onNext, enabled = canGoNext) {
+                                Icon(
+                                    painterResource(R.drawable.ic_m3_chevron_right),
+                                    contentDescription = menuString(R.string.ui_next),
+                                    tint = onDock.copy(alpha = if (canGoNext) 1f else .35f),
+                                    modifier = Modifier.size(20.dp)
+                                )
+                            }
                         }
                     }
                 }
-            }
 
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(48.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                // Play is the dock's own circle with the icon in the theme's accent (owner, 15 December 2026;
-                // it was an accent circle with a light icon).
-                TeachButton(VernTip.PLAY) { DockPlayButton(isPlaying, isPreparing, chrome, onPlayPause, Modifier.testTag("reader-dock-play")) }
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(48.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    // Play is the dock's own circle with the icon in the theme's accent (owner, 15 December 2026;
+                    // it was an accent circle with a light icon).
+                    TeachButton(VernTip.PLAY) { DockPlayButton(isPlaying, isPreparing, chrome, onPlayPause, Modifier.testTag("reader-dock-play")) }
 
-                TeachButton(VernTip.ORIGINAL_BUTTON, modifier = Modifier.weight(1f).fillMaxHeight()) { pill(Modifier.fillMaxSize()) }
+                    TeachButton(VernTip.ORIGINAL_BUTTON, modifier = Modifier.weight(1f).fillMaxHeight()) { pill(Modifier.fillMaxSize()) }
 
-                TeachButton(VernTip.READ_LISTEN) { ListenCircle({ onModeChange(ReaderMode.LISTEN) }, chrome, Modifier.testTag("reader-dock-mode-LISTEN")) }
+                    TeachButton(VernTip.READ_LISTEN) { ListenCircle({ onModeChange(ReaderMode.LISTEN) }, chrome, Modifier.testTag("reader-dock-mode-LISTEN")) }
 
-                TeachButton(VernTip.TOOLS, VernTip.FONTS, VernTip.PAGE_EFFECTS, VernTip.SPEED_READER) {
-                    DockCircle(
-                        onClick = onOpenTools,
-                        chrome = chrome,
-                        contentDescription = menuString(R.string.reader_dock_tools),
-                        modifier = Modifier.testTag("reader-dock-tools")
-                    ) {
-                        Icon(Icons.Outlined.TextFields, contentDescription = null, tint = onDock, modifier = Modifier.size(20.dp))
+                    TeachButton(VernTip.TOOLS, VernTip.FONTS, VernTip.PAGE_EFFECTS, VernTip.SPEED_READER) {
+                        DockCircle(
+                            onClick = onOpenTools,
+                            chrome = chrome,
+                            contentDescription = menuString(R.string.reader_dock_tools),
+                            modifier = Modifier.testTag("reader-dock-tools")
+                        ) {
+                            Icon(Icons.Outlined.TextFields, contentDescription = null, tint = onDock, modifier = Modifier.size(20.dp))
+                        }
                     }
                 }
             }

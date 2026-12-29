@@ -109,49 +109,51 @@ internal fun ViewerTopBar(
     /** The page's colour; in Liquid Glass the bar is glass tinted from it (see [tintedGlassBar]). */
     pageColor: Color = Color.Unspecified
 ) {
-    val glassBar = tintedGlassBar(pageColor)
-    val base = MaterialTheme.colorScheme
-    val scheme = if (glassBar == null) base else base.copy(onSurface = glassBar.second, onSurfaceVariant = glassBar.second.copy(alpha = .72f))
-    val chrome = rememberDockChrome()
-    Surface(modifier.fillMaxWidth().testTag("viewer-top-bar"), color = glassBar?.first ?: com.veritas.reader.VeritasPackStyle.headerColor(scheme),
-        shadowElevation = if (glassBar == null) 3.dp else 0.dp) {
-        Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.TopCenter) {
-            Row(Modifier.widthIn(max = 760.dp).fillMaxWidth()
-                .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal))
-                .padding(horizontal = 12.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                BarCircle(chrome, menuString(R.string.ui_back), "viewer-back", onBack) {
-                    Icon(Icons.AutoMirrored.Filled.ArrowBack, null, Modifier.size(20.dp), tint = scheme.onSurface)
-                }
-                BarCircle(chrome, menuString(R.string.ui_contents), "viewer-contents", onContents) {
-                    Icon(painterResource(R.drawable.ic_m3_toc), null, Modifier.size(20.dp), tint = scheme.onSurface)
-                }
-                Column(Modifier.weight(1f).padding(horizontal = 2.dp)) {
-                    Text(title, style = MaterialTheme.typography.titleMedium, color = scheme.onSurface, maxLines = 1, overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier.testTag("viewer-title"))
-                    if (subtitle.isNotBlank()) Text(subtitle, style = MaterialTheme.typography.labelMedium, color = scheme.onSurfaceVariant,
-                        maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.testTag("viewer-subtitle"))
-                }
-                // Orientation sits in the top bar and Tt in the dock, as in the reader (owner, 21 December 2026).
-                BarCircle(chrome, menuString(if (isLandscape) R.string.ui_switch_to_portrait else R.string.ui_switch_to_landscape),
-                    "viewer-orientation", onToggleOrientation) {
-                    Icon(if (isLandscape) Icons.Filled.StayCurrentPortrait else Icons.Filled.StayCurrentLandscape, null,
-                        Modifier.size(20.dp), tint = scheme.onSurface)
-                }
-                if (onSearch != null) BarCircle(chrome, menuString(R.string.ui_search), "viewer-search", onSearch) {
-                    Icon(Icons.Outlined.Search, null, Modifier.size(20.dp), tint = scheme.onSurface)
-                }
-                BarCircle(chrome, menuString(R.string.ui_more), "viewer-more", onMore) {
-                    Icon(Icons.Outlined.Pending, null, Modifier.size(20.dp), tint = scheme.onSurface)
-                }
-                // Landscape only, set a little apart, as in the reader (owner, 23 December 2026).
-                if (isLandscape) {
-                    androidx.compose.foundation.layout.Spacer(Modifier.width(4.dp))
-                    BarCircle(chrome, menuString(R.string.ui_listen), "viewer-mode-listen", onListen) {
-                        Icon(Icons.Filled.Headphones, null, Modifier.size(20.dp), tint = scheme.onSurface)
+    OnPageGlass(pageColor) {
+        val glassBar = tintedGlassBar(pageColor)
+        val base = MaterialTheme.colorScheme
+        val scheme = if (glassBar == null) base else base.copy(onSurface = glassBar.second, onSurfaceVariant = glassBar.second.copy(alpha = .72f))
+        val chrome = rememberDockChrome()
+        Surface(modifier.fillMaxWidth().testTag("viewer-top-bar"), color = glassBar?.first ?: com.veritas.reader.VeritasPackStyle.headerColor(scheme),
+            shadowElevation = if (glassBar == null) 3.dp else 0.dp) {
+            Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.TopCenter) {
+                Row(Modifier.widthIn(max = 760.dp).fillMaxWidth()
+                    .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal))
+                    .padding(horizontal = 12.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    BarCircle(chrome, menuString(R.string.ui_back), "viewer-back", onBack) {
+                        Icon(Icons.AutoMirrored.Filled.ArrowBack, null, Modifier.size(20.dp), tint = scheme.onSurface)
                     }
-                    BarCircle(chrome, menuString(R.string.reader_dock_tools), "viewer-tt", onTextSettings) {
-                        Icon(Icons.Outlined.TextFields, null, Modifier.size(20.dp), tint = scheme.onSurface)
+                    BarCircle(chrome, menuString(R.string.ui_contents), "viewer-contents", onContents) {
+                        Icon(painterResource(R.drawable.ic_m3_toc), null, Modifier.size(20.dp), tint = scheme.onSurface)
+                    }
+                    Column(Modifier.weight(1f).padding(horizontal = 2.dp)) {
+                        Text(title, style = MaterialTheme.typography.titleMedium, color = scheme.onSurface, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.testTag("viewer-title"))
+                        if (subtitle.isNotBlank()) Text(subtitle, style = MaterialTheme.typography.labelMedium, color = scheme.onSurfaceVariant,
+                            maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.testTag("viewer-subtitle"))
+                    }
+                    // Orientation sits in the top bar and Tt in the dock, as in the reader (owner, 21 December 2026).
+                    BarCircle(chrome, menuString(if (isLandscape) R.string.ui_switch_to_portrait else R.string.ui_switch_to_landscape),
+                        "viewer-orientation", onToggleOrientation) {
+                        Icon(if (isLandscape) Icons.Filled.StayCurrentPortrait else Icons.Filled.StayCurrentLandscape, null,
+                            Modifier.size(20.dp), tint = scheme.onSurface)
+                    }
+                    if (onSearch != null) BarCircle(chrome, menuString(R.string.ui_search), "viewer-search", onSearch) {
+                        Icon(Icons.Outlined.Search, null, Modifier.size(20.dp), tint = scheme.onSurface)
+                    }
+                    BarCircle(chrome, menuString(R.string.ui_more), "viewer-more", onMore) {
+                        Icon(Icons.Outlined.Pending, null, Modifier.size(20.dp), tint = scheme.onSurface)
+                    }
+                    // Landscape only, set a little apart, as in the reader (owner, 23 December 2026).
+                    if (isLandscape) {
+                        androidx.compose.foundation.layout.Spacer(Modifier.width(4.dp))
+                        BarCircle(chrome, menuString(R.string.ui_listen), "viewer-mode-listen", onListen) {
+                            Icon(Icons.Filled.Headphones, null, Modifier.size(20.dp), tint = scheme.onSurface)
+                        }
+                        BarCircle(chrome, menuString(R.string.reader_dock_tools), "viewer-tt", onTextSettings) {
+                            Icon(Icons.Outlined.TextFields, null, Modifier.size(20.dp), tint = scheme.onSurface)
+                        }
                     }
                 }
             }
@@ -171,6 +173,20 @@ internal fun tintedGlassBar(pageColor: Color): Pair<Color, Color>? {
     val tint = androidx.compose.ui.graphics.lerp(pageColor.copy(alpha = 1f), MaterialTheme.colorScheme.primary, .10f)
     val ink = if (tint.luminance() > .45f) Color(0xFF1B1B1F) else Color(0xFFF2F1F6)
     return tint.copy(alpha = .86f) to ink
+}
+
+/**
+ * Liquid Glass shows the page through it, so what floats over a light page in a dark theme (or the other way round) takes
+ * the page's colours: grey glass with pale words on it could hardly be read.
+ */
+@Composable
+internal fun OnPageGlass(pageColor: Color, content: @Composable () -> Unit) {
+    val scheme = MaterialTheme.colorScheme
+    val ink = tintedGlassBar(pageColor)?.second
+    val page = pageColor.copy(alpha = 1f)
+    val matches = ink == null || (page.luminance() > .45f) == (scheme.surface.luminance() > .45f)
+    MaterialTheme(if (matches) scheme else scheme.copy(background = page, surface = page, onSurface = ink!!, onSurfaceVariant = ink.copy(alpha = .8f)),
+        content = content)
 }
 
 /** A header button: the dock's round button in the active look (raised, glass or tonal), a little smaller. */
@@ -201,51 +217,54 @@ internal fun ViewerDock(
     /** Landscape: the dock stands upright at the right edge, with Listen and Tt in the top bar ([ViewerTopBar]). */
     vertical: Boolean = false,
     /** "12/40" for the upright dock's narrow page capsule. */
-    compactPageLabel: String = pageLabel
+    compactPageLabel: String = pageLabel,
+    pageColor: Color = Color.Unspecified
 ) {
-    val scheme = MaterialTheme.colorScheme
-    val chrome = rememberDockChrome()
-    val onDock = scheme.onSurface
-    var original by rememberOriginalMark()
-    val pill = @Composable { shape: Modifier ->
-        TextOriginalPill(original, { original = false; onText() }, {}, shape, chrome, vertical = vertical, tags = "viewer-text" to "viewer-mode-original")
-    }
-    if (vertical) {
-        DockRail(isPlaying || isPreparing, compactPageLabel, canGoPrevious, canGoNext, onPrevious, onNext, chrome,
-            modifier.testTag("viewer-dock")) {
-            pill(Modifier.width(48.dp).height(112.dp))
-            DockPlayButton(isPlaying, isPreparing, chrome, onPlayPause, Modifier.testTag("viewer-play"))
+    OnPageGlass(pageColor) {
+        val scheme = MaterialTheme.colorScheme
+        val chrome = rememberDockChrome()
+        val onDock = scheme.onSurface
+        var original by rememberOriginalMark()
+        val pill = @Composable { shape: Modifier ->
+            TextOriginalPill(original, { original = false; onText() }, {}, shape, chrome, vertical = vertical, tags = "viewer-text" to "viewer-mode-original")
         }
-        return
-    }
-    val insets = WindowInsets.navigationBars.union(WindowInsets.displayCutout.only(WindowInsetsSides.Bottom + WindowInsetsSides.Horizontal))
-    Box(modifier.fillMaxWidth().windowInsetsPadding(insets).padding(horizontal = 16.dp, vertical = 10.dp).testTag("viewer-dock"),
-        contentAlignment = Alignment.Center) {
-        Column(Modifier.widthIn(max = 440.dp).fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            AnimatedVisibility(isPlaying || isPreparing,
-                enter = fadeIn(VeritasMotion.effectsFast()) + slideInVertically(VeritasMotion.spatialFast()) { it / 2 },
-                exit = fadeOut(VeritasMotion.effectsFast()) + slideOutVertically(VeritasMotion.spatialFast()) { it / 2 }) {
-                Row(Modifier.fillMaxWidth(.62f).height(40.dp).dockSurface(CircleShape, chrome).padding(horizontal = 4.dp),
-                    verticalAlignment = Alignment.CenterVertically) {
-                    IconButton(onClick = onPrevious, enabled = canGoPrevious) {
-                        Icon(painterResource(R.drawable.ic_m3_chevron_left), menuString(R.string.ui_previous),
-                            tint = onDock.copy(alpha = if (canGoPrevious) 1f else .35f), modifier = Modifier.size(20.dp))
-                    }
-                    Text(pageLabel, Modifier.weight(1f), style = MaterialTheme.typography.labelMedium, color = onDock.copy(alpha = .85f),
-                        maxLines = 1, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
-                    IconButton(onClick = onNext, enabled = canGoNext) {
-                        Icon(painterResource(R.drawable.ic_m3_chevron_right), menuString(R.string.ui_next),
-                            tint = onDock.copy(alpha = if (canGoNext) 1f else .35f), modifier = Modifier.size(20.dp))
+        if (vertical) {
+            DockRail(isPlaying || isPreparing, compactPageLabel, canGoPrevious, canGoNext, onPrevious, onNext, chrome,
+                modifier.testTag("viewer-dock")) {
+                pill(Modifier.width(48.dp).height(112.dp))
+                DockPlayButton(isPlaying, isPreparing, chrome, onPlayPause, Modifier.testTag("viewer-play"))
+            }
+            return@OnPageGlass
+        }
+        val insets = WindowInsets.navigationBars.union(WindowInsets.displayCutout.only(WindowInsetsSides.Bottom + WindowInsetsSides.Horizontal))
+        Box(modifier.fillMaxWidth().windowInsetsPadding(insets).padding(horizontal = 16.dp, vertical = 10.dp).testTag("viewer-dock"),
+            contentAlignment = Alignment.Center) {
+            Column(Modifier.widthIn(max = 440.dp).fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                AnimatedVisibility(isPlaying || isPreparing,
+                    enter = fadeIn(VeritasMotion.effectsFast()) + slideInVertically(VeritasMotion.spatialFast()) { it / 2 },
+                    exit = fadeOut(VeritasMotion.effectsFast()) + slideOutVertically(VeritasMotion.spatialFast()) { it / 2 }) {
+                    Row(Modifier.fillMaxWidth(.62f).height(40.dp).dockSurface(CircleShape, chrome).padding(horizontal = 4.dp),
+                        verticalAlignment = Alignment.CenterVertically) {
+                        IconButton(onClick = onPrevious, enabled = canGoPrevious) {
+                            Icon(painterResource(R.drawable.ic_m3_chevron_left), menuString(R.string.ui_previous),
+                                tint = onDock.copy(alpha = if (canGoPrevious) 1f else .35f), modifier = Modifier.size(20.dp))
+                        }
+                        Text(pageLabel, Modifier.weight(1f), style = MaterialTheme.typography.labelMedium, color = onDock.copy(alpha = .85f),
+                            maxLines = 1, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
+                        IconButton(onClick = onNext, enabled = canGoNext) {
+                            Icon(painterResource(R.drawable.ic_m3_chevron_right), menuString(R.string.ui_next),
+                                tint = onDock.copy(alpha = if (canGoNext) 1f else .35f), modifier = Modifier.size(20.dp))
+                        }
                     }
                 }
-            }
-            Row(Modifier.fillMaxWidth().height(48.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                DockPlayButton(isPlaying, isPreparing, chrome, onPlayPause, Modifier.testTag("viewer-play"))
-                pill(Modifier.weight(1f).fillMaxHeight())
-                ListenCircle(onListen, chrome, Modifier.testTag("viewer-mode-listen"))
-                DockCircle(onTextSettings, chrome, menuString(R.string.reader_dock_tools), Modifier.testTag("viewer-tt")) {
-                    Icon(Icons.Outlined.TextFields, null, tint = onDock, modifier = Modifier.size(20.dp))
+                Row(Modifier.fillMaxWidth().height(48.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    DockPlayButton(isPlaying, isPreparing, chrome, onPlayPause, Modifier.testTag("viewer-play"))
+                    pill(Modifier.weight(1f).fillMaxHeight())
+                    ListenCircle(onListen, chrome, Modifier.testTag("viewer-mode-listen"))
+                    DockCircle(onTextSettings, chrome, menuString(R.string.reader_dock_tools), Modifier.testTag("viewer-tt")) {
+                        Icon(Icons.Outlined.TextFields, null, tint = onDock, modifier = Modifier.size(20.dp))
+                    }
                 }
             }
         }

@@ -1041,7 +1041,8 @@ internal fun ActualDocumentView(
             modifier = if (isLandscape) Modifier.align(Alignment.CenterEnd).viewerBarSlide(bottomBarVisible && !showSearch, fromTop = false, fromEnd = true)
                 else Modifier.align(Alignment.BottomCenter).viewerBarSlide(bottomBarVisible && !showSearch, fromTop = false),
             vertical = isLandscape,
-            compactPageLabel = com.veritas.reader.ui.screens.compactPageLabel(shownNumber - 1, shownCount)
+            compactPageLabel = com.veritas.reader.ui.screens.compactPageLabel(shownNumber - 1, shownCount),
+            pageColor = getCanvasColors(paperToneMode).first
         )
         if (showViewerSettings) ViewerTextSheet(ViewerSettings(
             paperTone = paperToneMode,

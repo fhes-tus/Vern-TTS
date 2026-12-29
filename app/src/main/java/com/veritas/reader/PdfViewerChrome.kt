@@ -122,7 +122,8 @@ internal fun VeritasPdfViewerActivity.pdfDock(): ComposeView = ComposeView(this)
                 },
                 onTextSettings = { state.showSettings.value = true },
                 vertical = state.landscape.value,
-                compactPageLabel = if (count > 0) localNumber(state.page.intValue + 1) + "/" + localNumber(count) else ""
+                compactPageLabel = if (count > 0) localNumber(state.page.intValue + 1) + "/" + localNumber(count) else "",
+                pageColor = com.veritas.reader.getCanvasColors(state.tone.value).first
             )
             if (state.showSettings.value) ViewerTextSheet(ViewerSettings(
                 paperTone = state.tone.value,

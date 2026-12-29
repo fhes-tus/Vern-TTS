@@ -941,6 +941,7 @@ fun ReaderScreen(
                 ReturnToPlacePill(
                     targetPageLabel = returnTarget?.let { localizedUiValue((pageItems.getOrNull(it)?.pageNumber ?: (it + 1))) },
                     modifier = Modifier.align(Alignment.TopCenter).padding(top = animatedTopPadding + 12.dp).zIndex(5f),
+                    pageColor = canvasBg,
                     onReturn = returnToPlace
                 )
 
@@ -1073,6 +1074,7 @@ fun ReaderScreen(
                             onNext = onNext,
                             onModeChange = onReaderModeChange,
                             onOpenTools = { showControlsSheet = true },
+                            pageColor = canvasBg,
                             vertical = dockRail,
                             hasOriginal = state.hasOriginal
                         )
@@ -1133,6 +1135,7 @@ fun ReaderScreen(
                         showShareToAiSheet = true
                         clearSpan()
                     },
+                    pageColor = canvasBg,
                     modifier = Modifier.align(Alignment.BottomCenter).navigationBarsPadding().padding(12.dp).zIndex(6f)
                 )
 
