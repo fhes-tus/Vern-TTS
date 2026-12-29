@@ -27,6 +27,11 @@ class TextRefreshTest {
         assertEquals(RefreshOutcome.NEW, refreshOutcome("Words here.", "Words there."))
     }
 
+    @Test fun theReaderIsAskedOnlyWhenSomethingCouldBeLost() {
+        val safe = TextRefreshPreview("book", "x".repeat(100), "y".repeat(90), 1, matched = 3, unmatched = 0, mayHoldEdits = false)
+        assertEquals(listOf(false, true, true, true), listOf(safe, safe.copy(unmatched = 1), safe.copy(mayHoldEdits = true), safe.copy(newText = "y".repeat(50))).map(::needsAnswer))
+    }
+
     @Test fun onlyABodyUnderItsOwnNameIsSureToHoldNoEdits() {
         assertEquals(listOf(false, false, true), listOf("id.txt", "fresh-1.txt", "a1b2.txt").map { mayHoldEdits("id", it) })
     }

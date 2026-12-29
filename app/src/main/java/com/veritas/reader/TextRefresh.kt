@@ -4,6 +4,28 @@ package com.veritas.reader
 internal data class TextRefreshPreview(val documentId: String, val previousText: String, val newText: String, val pageCount: Int,
     val matched: Int, val unmatched: Int, val mayHoldEdits: Boolean, val tableLayouts: String = "")
 
+/** Raise it when imports get better: every book of the library is then read again once, when it is next opened. */
+private const val TEXT_READER = 2
+private const val KEY_TEXT_READER = "text_reader_version"
+private const val KEY_READ_AGAIN = "books_to_read_again"
+
+/** The books that were added before the present [TEXT_READER] and were not read again since. */
+internal fun DocumentRepository.booksToReadAgain(): Set<String> = synchronized(DocumentRepository.LIBRARY_WRITE_LOCK) {
+    if (prefs.getInt(KEY_TEXT_READER, 1) < TEXT_READER)
+        prefs.edit().putInt(KEY_TEXT_READER, TEXT_READER).putStringSet(KEY_READ_AGAIN, loadDocuments().map { it.id }.toSet()).apply()
+    prefs.getStringSet(KEY_READ_AGAIN, emptySet()).orEmpty()
+}
+
+internal fun DocumentRepository.bookWasReadAgain(documentId: String) = synchronized(DocumentRepository.LIBRARY_WRITE_LOCK) {
+    prefs.edit().putStringSet(KEY_READ_AGAIN, booksToReadAgain() - documentId).apply()
+}
+
+internal val TextRefreshPreview.muchShorter: Boolean get() = newText.length < previousText.length * .6
+
+/** The reader decides when the new text could cost them something: their own edits, the place of a note, or a good part of the book. */
+internal fun needsAnswer(preview: TextRefreshPreview): Boolean =
+    preview.mayHoldEdits || preview.unmatched > 0 || preview.muchShorter
+
 internal enum class RefreshOutcome { NEW, SAME, EMPTY }
 
 internal fun refreshOutcome(previousText: String, newText: String): RefreshOutcome = when {

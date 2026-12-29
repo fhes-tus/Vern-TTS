@@ -54,4 +54,9 @@
     <string name="ov_hidden_slide">"Hidden slide"</string>
     <string name="ov_step">"Step %1$s of %2$s"</string>
     <string name="ov_finding_place">"Finding your place…"</string>
+    <string name="old_book_title">"Improving this book"</string>
+    <string name="old_book_about">"You added this book before the update. Vern is reading it again to improve its text, tables and pictures. Your place and notes are kept.\n\nIf you start reading now, the new text will be there next time you open it."</string>
+    <string name="old_book_read_now">"Read now"</string>
+    <string name="old_book_ask">"You added this book before the update, and Vern has read it again to improve it."</string>
+    <string name="refresh_text_shorter">"The new text is much shorter than the old one."</string>
 </resources>

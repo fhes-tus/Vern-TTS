@@ -12,6 +12,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -22,17 +23,24 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.withResumed
 import androidx.work.WorkInfo
 import androidx.work.WorkManager
 import com.veritas.reader.ui.ReaderViewModel
+import com.veritas.reader.ui.isBeingRead
 import com.veritas.reader.ui.keepOldText
 import com.veritas.reader.ui.kit.Button
+import com.veritas.reader.ui.kit.LinearProgressIndicator
 import com.veritas.reader.ui.kit.TextButton
+import com.veritas.reader.ui.readOldBookAgain
 import com.veritas.reader.ui.refreshText
 import com.veritas.reader.ui.screens.menuString
 import com.veritas.reader.ui.useRefreshedText
+import com.veritas.reader.ui.useRefreshedTextHere
 import com.veritas.reader.ui.waitingRefresh
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
@@ -50,7 +58,7 @@ internal fun RefreshTextAction(viewModel: ReaderViewModel, document: SavedDocume
     // What became of a refresh is told to whoever asked for it, not on every later visit.
     var asked by rememberSaveable(document.id) { mutableStateOf(false) }
     var preview by remember(document.id) { mutableStateOf<TextRefreshPreview?>(null) }
-    LaunchedEffect(document.id, document.fileName, latest?.id, latest?.state) { preview = if (running) null else viewModel.waitingRefresh(document) }
+    LaunchedEffect(document.id, document.fileName, latest?.id, latest?.state) { preview = if (running) null else viewModel.waitingRefresh(document.id) }
     var findFailed by remember(document.id) { mutableStateOf(false) }
     val findFile = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri != null) scope.launch {
@@ -80,21 +88,93 @@ internal fun RefreshTextAction(viewModel: ReaderViewModel, document: SavedDocume
     }
 
     preview?.let { waiting ->
-        val keep = { preview = null; asked = false; viewModel.keepOldText(document) }
-        VernAlertDialog(
-            // A tap beside the window is no answer: the new text goes on waiting for the next visit.
-            onDismissRequest = { preview = null },
-            title = { Text(menuString(R.string.refresh_text_ask)) },
-            text = {
-                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                    if (waiting.matched + waiting.unmatched > 0) Text(menuString(R.string.refresh_text_matched, waiting.matched, waiting.matched + waiting.unmatched))
-                    if (waiting.unmatched > 0) Text(menuString(R.string.refresh_text_unmatched, waiting.unmatched))
-                    if (waiting.mayHoldEdits) Text(menuString(R.string.refresh_text_edited))
-                    if (waiting.matched + waiting.unmatched == 0 && !waiting.mayHoldEdits) Text(menuString(R.string.refresh_text_about))
-                }
-            },
-            confirmButton = { Button(onClick = { preview = null; asked = false; viewModel.useRefreshedText(waiting) }, modifier = Modifier.testTag("refresh-text-use")) { Text(menuString(R.string.refresh_text_use)) } },
-            dismissButton = { TextButton(onClick = keep, modifier = Modifier.testTag("refresh-text-keep")) { Text(menuString(R.string.refresh_text_keep)) } }
-        )
+        // A tap beside the window is no answer: the new text goes on waiting for the next visit.
+        RefreshQuestion(waiting, onLater = { preview = null },
+            onUse = { preview = null; asked = false; viewModel.useRefreshedText(waiting); viewModel.repository.bookWasReadAgain(document.id) },
+            onKeep = { preview = null; asked = false; viewModel.keepOldText(document.id); viewModel.repository.bookWasReadAgain(document.id) })
+    }
+}
+
+@Composable
+private fun RefreshQuestion(waiting: TextRefreshPreview, about: String = menuString(R.string.refresh_text_about), onLater: () -> Unit, onUse: () -> Unit, onKeep: () -> Unit) = VernAlertDialog(
+    onDismissRequest = onLater,
+    title = { Text(menuString(R.string.refresh_text_ask)) },
+    text = {
+        Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Text(about)
+            if (waiting.muchShorter) Text(menuString(R.string.refresh_text_shorter))
+            if (waiting.matched + waiting.unmatched > 0) Text(menuString(R.string.refresh_text_matched, waiting.matched, waiting.matched + waiting.unmatched))
+            if (waiting.unmatched > 0) Text(menuString(R.string.refresh_text_unmatched, waiting.unmatched))
+            if (waiting.mayHoldEdits) Text(menuString(R.string.refresh_text_edited))
+        }
+    },
+    confirmButton = { Button(onClick = onUse, modifier = Modifier.testTag("refresh-text-use")) { Text(menuString(R.string.refresh_text_use)) } },
+    dismissButton = { TextButton(onClick = onKeep, modifier = Modifier.testTag("refresh-text-keep")) { Text(menuString(R.string.refresh_text_keep)) } }
+)
+
+/**
+ * A book from before the last improvement of imports is read again by itself when it is opened (owner, 29 December 2026). A window
+ * says why and holds the page, so that nothing is marked or edited in the old text meanwhile. Whoever starts reading first gets
+ * the new text at the next opening.
+ */
+@Composable
+internal fun OldBookRefresh(viewModel: ReaderViewModel, documentId: String?) {
+    if (documentId != null) key(documentId) {
+        val context = LocalContext.current
+        val scope = rememberCoroutineScope()
+        val lifecycle = LocalLifecycleOwner.current.lifecycle
+        var later by rememberSaveable { mutableStateOf(false) }
+        var working by remember { mutableStateOf(false) }
+        var question by remember { mutableStateOf<TextRefreshPreview?>(null) }
+        val use = { waiting: TextRefreshPreview -> scope.launch {
+            working = true
+            viewModel.useRefreshedTextHere(waiting)
+            withContext(Dispatchers.IO) { viewModel.repository.bookWasReadAgain(documentId) }
+            working = false
+        } }
+        LaunchedEffect(Unit) {
+            if (later) return@LaunchedEffect
+            // A short book is ready before anybody could read the window.
+            val window = launch { delay(500); working = documentId in withContext(Dispatchers.IO) { viewModel.repository.booksToReadAgain() } && !isBeingRead(documentId) }
+            val done = viewModel.readOldBookAgain(documentId)
+            window.cancel()
+            val waiting = if (done) viewModel.waitingRefresh(documentId) else null
+            // The PDF viewer may lie over the reader with the old text in it.
+            lifecycle.withResumed { }
+            when {
+                !done -> working = false
+                waiting == null -> { working = false; withContext(Dispatchers.IO) { viewModel.repository.bookWasReadAgain(documentId) } }
+                later || isBeingRead(documentId) -> working = false
+                needsAnswer(waiting) -> { working = false; question = waiting }
+                else -> use(waiting)
+            }
+        }
+        if (working && !later) {
+            val progress = remember { WorkManager.getInstance(context).getWorkInfosForUniqueWorkFlow(TextRefreshWorker.uniqueName(documentId)) }
+                .collectAsState(emptyList()).value.firstOrNull()?.progress
+            val total = progress?.getInt(TextRefreshWorker.TOTAL, 0) ?: 0
+            val page = progress?.getInt(TextRefreshWorker.DONE, 0) ?: 0
+            VernAlertDialog(
+                onDismissRequest = { later = true },
+                modifier = Modifier.testTag("old-book-refresh"),
+                title = { Text(menuString(R.string.old_book_title)) },
+                text = {
+                    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                        Text(menuString(R.string.old_book_about))
+                        Text(menuString(R.string.refresh_text_working) + if (total > 0) " " + menuString(R.string.settings_page_position, page, total) else "",
+                            style = MaterialTheme.typography.bodySmall)
+                        if (total > 0) LinearProgressIndicator({ page / total.toFloat() }, Modifier.fillMaxWidth())
+                    }
+                },
+                confirmButton = { TextButton(onClick = { later = true }, modifier = Modifier.testTag("old-book-later")) { Text(menuString(R.string.old_book_read_now)) } }
+            )
+        }
+        question?.let { waiting ->
+            RefreshQuestion(waiting, menuString(R.string.old_book_ask), onLater = { question = null }, onUse = { question = null; use(waiting) }, onKeep = {
+                question = null
+                viewModel.keepOldText(documentId)
+                viewModel.repository.bookWasReadAgain(documentId)
+            })
+        }
     }
 }

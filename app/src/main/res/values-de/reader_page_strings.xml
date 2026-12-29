@@ -54,4 +54,9 @@
     <string name="ov_hidden_slide">"Ausgeblendete Folie"</string>
     <string name="ov_step">"Schritt %1$s von %2$s"</string>
     <string name="ov_finding_place">"Deine Stelle wird gesucht…"</string>
+    <string name="old_book_title">"Dieses Buch wird verbessert"</string>
+    <string name="old_book_about">"Du hast dieses Buch vor dem Update hinzugefügt. Vern liest es noch einmal ein, damit Text, Tabellen und Bilder besser werden. Deine Lesestelle und deine Notizen bleiben erhalten.\n\nWenn du jetzt schon liest, ist der neue Text beim nächsten Öffnen da."</string>
+    <string name="old_book_read_now">"Jetzt lesen"</string>
+    <string name="old_book_ask">"Du hast dieses Buch vor dem Update hinzugefügt, und Vern hat es noch einmal eingelesen, um es zu verbessern."</string>
+    <string name="refresh_text_shorter">"Der neue Text ist viel kürzer als der alte."</string>
 </resources>

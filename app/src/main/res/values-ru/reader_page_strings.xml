@@ -54,4 +54,9 @@
     <string name="ov_hidden_slide">"Скрытый слайд"</string>
     <string name="ov_step">"Шаг %1$s из %2$s"</string>
     <string name="ov_finding_place">"Ищем место, где вы остановились…"</string>
+    <string name="old_book_title">"Книга улучшается"</string>
+    <string name="old_book_about">"Вы добавили эту книгу до обновления. Vern читает её заново, чтобы улучшить текст, таблицы и рисунки. Место чтения и заметки сохранятся.\n\nЕсли начать читать сейчас, новый текст появится при следующем открытии."</string>
+    <string name="old_book_read_now">"Читать сейчас"</string>
+    <string name="old_book_ask">"Вы добавили эту книгу до обновления, и Vern прочитал её заново, чтобы улучшить."</string>
+    <string name="refresh_text_shorter">"Новый текст намного короче старого."</string>
 </resources>

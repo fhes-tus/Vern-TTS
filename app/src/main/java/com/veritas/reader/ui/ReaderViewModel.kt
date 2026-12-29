@@ -10,6 +10,7 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
+import com.veritas.reader.booksToReadAgain
 import com.veritas.reader.CoverExtractor
 import com.veritas.reader.DocumentPageImageLoader
 import com.veritas.reader.migrateClassicProvenance
@@ -165,6 +166,7 @@ class ReaderViewModel(application: Application) : AndroidViewModel(application) 
             checkForUpdates()
         }
         viewModelScope.launch(Dispatchers.IO) {
+            runCatching { repository.booksToReadAgain() }.onFailure { android.util.Log.w("ReaderViewModel", "Could not note the older books", it) }
             runCatching { showInstalledReleaseNotes() }
                 .onFailure { android.util.Log.w("ReaderViewModel", "Could not check installed release notes", it) }
         }
@@ -766,7 +768,7 @@ class ReaderViewModel(application: Application) : AndroidViewModel(application) 
      * once and the outline populates when it is ready; until then the Outline sheet
      * falls back to its heuristics, exactly as it does for files with no bookmarks.
      */
-    private fun loadOutlineInBackground(document: SavedDocument, chunks: List<String>) {
+    internal fun loadOutlineInBackground(document: SavedDocument, chunks: List<String>) {
         outlineJob?.cancel()
         outlineJob = viewModelScope.launch(Dispatchers.IO) {
             val outline = runCatching { repository.loadDocumentOutline(document, chunks) }

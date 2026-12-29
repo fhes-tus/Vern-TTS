@@ -54,4 +54,9 @@
     <string name="ov_hidden_slide">"Diapositiva oculta"</string>
     <string name="ov_step">"Paso %1$s de %2$s"</string>
     <string name="ov_finding_place">"Buscando tu lugar…"</string>
+    <string name="old_book_title">"Mejorando este libro"</string>
+    <string name="old_book_about">"Añadiste este libro antes de la actualización. Vern lo está leyendo de nuevo para mejorar su texto, sus tablas y sus imágenes. Se conservan tu lugar y tus notas.\n\nSi empiezas a leer ahora, el texto nuevo estará la próxima vez que lo abras."</string>
+    <string name="old_book_read_now">"Leer ahora"</string>
+    <string name="old_book_ask">"Añadiste este libro antes de la actualización y Vern lo ha leído de nuevo para mejorarlo."</string>
+    <string name="refresh_text_shorter">"El texto nuevo es mucho más corto que el anterior."</string>
 </resources>

@@ -1094,6 +1094,8 @@ internal fun VeritasReaderApp(
             }
         }
 
+        OldBookRefresh(viewModel, uiState.activeDocument?.id)
+
         if (uiState.recordMode || uiState.recordAwaitingDecision) {
             FloatingRecordOverlay(
                 inProgress = uiState.exportInProgress,
