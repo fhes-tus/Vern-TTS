@@ -3,6 +3,7 @@ import { api, type Classic } from '../api';
 import { addClassic, read, removeBooks, toggleFavorite, toggleQueue } from '../app/books';
 import { count, progressOf, through } from '../app/format';
 import { play } from '../app/player';
+import { syncReady } from '../app/sync';
 import { bookPane, Screen, SettingsButton } from '../app/shell';
 import { change, changeUi, fail, go, refreshLists, say, set, useApp } from '../app/store';
 import { useLoaded } from '../app/use-loaded';
@@ -244,7 +245,7 @@ function PhoneShelf() {
   const version = useApp((s) => s.syncVersion);
   const books = useApp((s) => s.books);
   const [again, setAgain] = useState(0);
-  const there = useLoaded(() => api.remoteBooks(), [version, books.length, again]);
+  const there = useLoaded(() => (syncReady ? api.remoteBooks() : Promise.resolve([])), [version, books.length, again]);
   if (!there?.length) return null;
   const act = (work: Promise<void>) => void work.then(() => setAgain((n) => n + 1), fail);
   return (

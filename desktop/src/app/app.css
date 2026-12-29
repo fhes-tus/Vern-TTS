@@ -69,18 +69,18 @@
 
 /* Home */
 .home-top { display: grid; grid-template-columns: minmax(0, 1.55fr) minmax(300px, 1fr); gap: 24px; align-items: stretch; margin-top: 10px; }
-.hero { position: relative; display: grid; grid-template-columns: clamp(130px, 14vw, 172px) minmax(0, 1fr); gap: 26px; padding: 22px; border-radius: var(--radius-card); background: var(--hero); box-shadow: var(--raised); }
+.hero { position: relative; display: grid; grid-template-columns: clamp(110px, 32%, 172px) minmax(0, 1fr); gap: 26px; padding: 22px; border-radius: var(--radius-card); background: var(--hero); box-shadow: var(--raised); }
 .hero.colour { background: linear-gradient(135deg, var(--primary), color-mix(in srgb, var(--primary) 78%, #000)); color: var(--on-primary); }
 .hero.colour .hero-label, .hero.colour .hero-quiet { color: inherit; opacity: .85; }
 .hero.colour .btn.main { background: var(--on-primary); color: var(--primary); }
 .hero.colour .key { color: var(--on-surface); }
 .hero.colour .progress { background: rgb(255 255 255 / .25); } .hero.colour .progress > span { background: currentColor; }
-.hero-text { display: flex; flex-direction: column; gap: 7px; padding: 6px 34px 4px 0; min-width: 0; }
-.hero-label { font-size: 14px; font-weight: 600; color: var(--accent-ink); }
+.hero-text { display: flex; flex-direction: column; gap: 7px; padding: 6px 0 4px; min-width: 0; }
+.hero-label { padding-right: 28px; font-size: 14px; font-weight: 600; color: var(--accent-ink); }
 .hero-title { font-size: 25px; line-height: 1.25; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
 .hero-quiet { color: var(--on-surface-variant); }
-.hero-actions { display: flex; gap: 14px; margin-top: 10px; }
-.hero-actions .btn { min-width: 170px; }
+.hero-actions { display: flex; flex-wrap: wrap; gap: 14px; margin-top: 10px; }
+.hero-actions .btn { min-width: min(170px, 100% - 56px); }
 .hero-close { position: absolute; top: 10px; right: 10px; width: 34px; height: 34px; }
 .hero.week { margin-top: 20px; max-width: 760px; }
 .rhythm { display: flex; flex-direction: column; gap: 6px; min-height: 230px; }
@@ -103,6 +103,8 @@ div.today b { color: var(--on-surface); } div.today .progress { width: 84px; } d
 .shelf-book .book-title, .book-text .book-title { font-size: 15px; line-height: 1.3; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; overflow-wrap: anywhere; }
 .shelf-book .cover { margin-bottom: 7px; }
 .home-links { margin-top: 28px; }
+/* Beside an open book there is no room for two cards in a row. */
+@media (min-width: 1081px) and (max-width: 1300px) { .with-pane .home-top { grid-template-columns: minmax(0, 1fr); } }
 .first { display: grid; grid-template-columns: minmax(240px, 380px) minmax(0, 1fr); gap: 40px; align-items: center; margin: 20px 0 10px; }
 .first img { border-radius: var(--radius-card); }
 .first > div { display: grid; gap: 12px; justify-items: start; }

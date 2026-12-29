@@ -80,6 +80,8 @@ impl AppState {
         })
     }
 }
+/// Sync is held back until a later version: a phone paired before finds no open door here. Goes with `syncReady` in sync.ts.
+const SYNC_READY: bool = false;
 #[derive(serde::Serialize)]
 struct SyncStatus {
     devices: Vec<sync::Device>,
@@ -1817,7 +1819,7 @@ pub fn run() {
             let db = Storage::open(&root.join("vern.sqlite3"))?;
             let state = AppState::new(root, db)?;
             let state = Arc::new(state);
-            if !state.db.lock().map_err(error)?.sync_devices()?.is_empty() {
+            if SYNC_READY && !state.db.lock().map_err(error)?.sync_devices()?.is_empty() {
                 let _ = sync_link::Link::start(&state, app.handle());
             }
             app.manage(state);

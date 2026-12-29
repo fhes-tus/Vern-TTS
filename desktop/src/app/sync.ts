@@ -4,6 +4,9 @@ import { addBytes, read } from './books';
 import { player } from './player';
 import { app, fail, load, message, refreshBooks, savesDone, say, set } from './store';
 
+/** Sync is not finished: the owner holds it back until a later version. SYNC_READY in lib.rs goes with it. */
+export const syncReady: boolean = false;
+
 let bringing = false;
 /** Files that came from the phone become books here, one after another. */
 async function bringArrived() {

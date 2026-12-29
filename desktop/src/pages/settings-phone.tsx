@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react';
 import { api, type PairingCode } from '../api';
 import { ago } from '../app/format';
-import { fail, refreshBooks, refreshLists, notesChanged, say, useApp } from '../app/store';
+import { fail, go, refreshBooks, refreshLists, notesChanged, say, useApp } from '../app/store';
+import { syncReady } from '../app/sync';
 import { useLoaded } from '../app/use-loaded';
 import { Button, Confirm, Group, Icon, Row, Section } from '../kit/kit';
 
@@ -65,7 +66,13 @@ export function PhoneSettings() {
   };
   return (
     <>
-      {paired ? (
+      {!syncReady ? (
+        <div className="card stack phone-start">
+          <p className="book-title">Coming in a later update</p>
+          <p>Sync between Vern on your phone and on this PC is not ready yet. Until then you can move your library with a backup file.</p>
+          <Button kind="main" onClick={() => go('settings', { tab: 'backup' })}>Open Backup</Button>
+        </div>
+      ) : paired ? (
         <div className="card backup-state">
           <Icon name="check_circle" size={34} />
           <div className="grow"><p className="book-title">{paired.name}</p><p className="quiet small">{paired.lastAt ? `Last synced ${ago(paired.lastAt)}` : 'Not synced yet. Finish on your phone.'}</p></div>
@@ -80,7 +87,7 @@ export function PhoneSettings() {
           <Button kind="main" onClick={() => void api.startPairing().then(setCode, fail)}>Show the code</Button>
         </div>
       )}
-      <Section title="How it works">
+      {syncReady && <Section title="How it works">
         <ul className="plain">
           {paired && <li>Your phone starts the sync when you open Vern there, close a book or press Sync now. Keep Vern open on this PC.</li>}
           <li>Everything goes straight between your phone and this PC over your own Wi-Fi, locked with a key only the two of them have.</li>
@@ -88,7 +95,7 @@ export function PhoneSettings() {
           <li>Campus and hotel Wi-Fi often keeps devices apart. Connecting this PC to your phone’s hotspot works there.</li>
           <li>Pictures and recordings in notes stay on the device you added them on.</li>
         </ul>
-      </Section>
+      </Section>}
       {gone.length > 0 && (
         <Section title="Removed by sync" note="Kept for 30 days." action={gone.length > 5 ? (showGone ? 'Show fewer' : `Show all ${gone.length}`) : undefined} onAction={() => setShowGone(!showGone)}>
           <Group>{(showGone ? gone : gone.slice(0, 5)).map((one) => <Row key={one.key} title={one.text || kinds[one.kind] || 'Item'} detail={`${kinds[one.kind] ?? 'Item'} · ${ago(one.at)}`} end={<Button kind="text" onClick={() => void putBack(one.key)}>Put back</Button>} />)}</Group>

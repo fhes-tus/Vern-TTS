@@ -73,7 +73,7 @@ function Rail() {
             <div className="card group">
               <Row icon="insights" hue="violet" title="Reading Insights" onClick={() => visit('insights')} />
               <Row icon="history" hue="teal" title="Reading History" onClick={() => visit('insights', 'history')} />
-              <Row icon="sync" hue="pink" title="Sync & Backup" onClick={() => visit('settings', 'backup')} />
+              <Row icon="cloud_upload" hue="pink" title="Backup" onClick={() => visit('settings', 'backup')} />
               <Row icon="settings" hue="blue" title="Settings" onClick={() => visit('settings')} />
             </div>
             <Rhythm onInsights={() => visit('insights')} />

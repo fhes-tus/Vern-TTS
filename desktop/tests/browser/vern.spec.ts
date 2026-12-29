@@ -160,3 +160,19 @@ test('a quiz is answered with mouse and keyboard together, and nothing is skippe
   await page.getByRole('button', { name: 'See the result' }).click();
   await expect(page.getByText('2 of 2 right')).toBeVisible();
 });
+
+test('the home card holds its buttons beside an open book at every window width', async ({ page }) => {
+  for (const width of [860, 1000, 1081, 1200, 1300, 1301, 1344, 1361, 1600, 1920]) {
+    await page.setViewportSize({ width, height: 760 });
+    for (const open of [false, true]) {
+      await rail(page, 'Home');
+      if (open) await page.locator('.hero .cover').click();
+      const outside = await page.locator('.hero').evaluate((card) => {
+        const edge = card.getBoundingClientRect().right - 10;
+        return [...card.querySelectorAll('.hero-actions > *')].filter((one) => one.getBoundingClientRect().right > edge).length;
+      });
+      expect(outside, `${width} wide, book ${open ? 'open' : 'closed'}`).toBe(0);
+      if (open) await page.getByRole('button', { name: 'Close details' }).click();
+    }
+  }
+});

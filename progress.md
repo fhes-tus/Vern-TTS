@@ -2442,3 +2442,9 @@ From `UI reworks/` screenshots and the owner's notes. Library voice-picker style
 - In the real window, with a library of its own: a file became a book; cards and a quiz were pasted, reviewed, taken back, answered; the study PDF opened Windows' print window; the pairing page showed its code, answered a greeting and a search on port 47823, and turned an unknown phone away. Nothing was printed.
 - Faults only the real window showed, fixed and looked at again in the final build: after a click on "Next question" Enter skipped the next one; the print window put the date and title on every page; a book with only a quiz was missing under "Study a book". New browser test for the first: passed.
 - Not checked: a real phone, a real network, the Windows firewall question, the camera scan.
+
+## 29 December 2026: Vern PC 0.3.0 for the 3.2.0 release (branch `vern-pc`)
+
+- Home: with a book open beside it, the "Continue reading" card was too narrow for its buttons and Listen stood outside it. The cover now takes a third of the card at most, the buttons shrink or wrap, and in windows of 1081 to 1300 points with an open book Reading Rhythm goes under the card.
+- Sync with the phone is held back at the owner's wish: their try with a real phone went badly. `syncReady` in `src/app/sync.ts` and `SYNC_READY` in `lib.rs` turn it on again. Until then the page says it comes later, the phone shelf is hidden, and no port is opened at start, also not for a phone that was paired before. What a sync removed can still be put back.
+- Run on Windows 11: `npx tsc --noEmit` and `npx eslint src tests`: no errors. `npx vitest run --dir src`: 68 passed. Playwright with Edge and the pretend backend: 10 of 10, one of them new (the card at ten window widths).
