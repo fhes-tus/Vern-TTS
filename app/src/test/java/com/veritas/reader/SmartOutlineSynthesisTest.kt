@@ -52,8 +52,8 @@ class SmartOutlineSynthesisTest {
         val breaks = extractSceneBreaks(chunks, textModel)
 
         assertEquals(2, breaks.size)
-        assertEquals("§ Scene Break", breaks[0].title)
-        assertEquals("§ Scene Break", breaks[1].title)
+        assertEquals("The morning sun broke over Baker Street.", breaks[0].title)
+        assertEquals("Three days later, news arrived.", breaks[1].title)
     }
 
     @Test

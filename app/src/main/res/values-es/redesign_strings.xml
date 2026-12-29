@@ -9,12 +9,14 @@
     <string name="bk_old">"Tu última copia es antigua"</string>
     <string name="bk_failed">"La última copia no funcionó"</string>
     <string name="bk_weekly">"Cada semana, sola"</string>
-    <string name="bk_weekly_detail">"Guarda las últimas 4 en este teléfono"</string>
+    <string name="bk_weekly_detail">"Guarda las últimas 4 en este teléfono, sin los archivos originales"</string>
     <string name="bk_earlier">"Copias anteriores"</string>
     <string name="bk_moving">"Guardar o restaurar"</string>
-    <string name="bk_save_detail">"Crear un archivo de copia"</string>
+    <string name="bk_save_file">"Guardar todo en un archivo"</string>
+    <string name="bk_save_detail">"Libros, archivos originales, notas, tarjetas, progreso y ajustes"</string>
     <string name="bk_bring">"Restaurar"</string>
-    <string name="bk_bring_detail">"Importar un archivo de copia"</string>
+    <string name="bk_restore_file">"Restaurar un archivo de copia"</string>
+    <string name="bk_bring_detail">"De este teléfono o de Vern en el PC"</string>
     <string name="bk_moving_note">"Si quitas Vern, las copias de arriba se borran. Una copia guardada se queda."</string>
     <string name="bk_two">"Sincronizar dos dispositivos"</string>
     <string name="bk_folder_detail">"Una carpeta que ambos pueden abrir"</string>

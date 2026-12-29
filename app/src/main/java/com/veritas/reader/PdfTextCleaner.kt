@@ -164,7 +164,8 @@ object PdfTextCleaner {
                     line.takeWhile { it == ' ' }.take(12) + body.replace(WHITESPACE_REGEX, " ")
                 }
                 when {
-                    options.cleanupRepeatedLines && !tableLine && (lineIndex < 3 || lineIndex >= lines.size - 3) &&
+                    options.cleanupRepeatedLines && !tableLine && (options.removeTopPageNoise && lineIndex < 3 ||
+                        options.removeBottomPageNoise && lineIndex >= lines.size - 3) &&
                         normalizedLineKey(cleanLine) in repeatedKeys -> removedRepeated++
                     options.removePageNumbers && isStandalonePageNumber(cleanLine) -> removedPageNumbers++
                     else -> {

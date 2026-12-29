@@ -155,11 +155,8 @@ object WebArticleExtractor {
     private fun normalizeUrl(text: String): String {
         val trimmed = text.trim()
         require(looksLikeUrl(trimmed)) { "Enter a valid web article link." }
-        return if (trimmed.startsWith("http://", true) || trimmed.startsWith("https://", true)) {
-            trimmed
-        } else {
-            "https://$trimmed"
-        }
+        // Android refuses plain http, and almost every site answers on https too.
+        return "https://" + trimmed.replaceFirst(Regex("^https?://", RegexOption.IGNORE_CASE), "")
     }
 
     private fun extractCharsetFromHeader(contentType: String): Charset? {
@@ -191,7 +188,7 @@ object WebArticleExtractor {
             .find(html)
             ?.groupValues
             ?.getOrNull(1)
-            ?.let(::decodeEntities)
+            ?.let(HtmlEntities::decode)
             ?.replace(Regex("\\s+"), " ")
             ?.trim()
             .orEmpty()
@@ -226,7 +223,7 @@ object WebArticleExtractor {
             .replace(Regex("(?i)<br\\s*/?>"), "\n")
             .replace(Regex("(?i)</(p|div|section|article|blockquote|li|h[1-6])>"), "\n\n")
             .replace(Regex("<[^>]+>"), " ")
-            .let(::decodeEntities)
+            .let(HtmlEntities::decode)
             .lines()
             .map { it.replace(Regex("\\s+"), " ").trim() }
             .filter(::isReadableArticleLine)
@@ -235,12 +232,12 @@ object WebArticleExtractor {
             .trim()
     }
 
+    /** The labels around an article. "Privacy law changed in 2024" begins like one and is a sentence of it. */
+    private val siteLabel = Regex("^(?:cookies?|privacy|advertisement|subscribe|sign in|sign up|log in|menu|navigation|contents|table of contents)\\b", RegexOption.IGNORE_CASE)
+
     private fun isReadableArticleLine(line: String): Boolean {
         if (line.length <= 1) return false
-        val lower = line.lowercase(Locale.getDefault())
-        if (lower.matches(Regex("^(cookie|privacy|advertisement|subscribe|sign in|sign up|log in|menu|navigation|contents|table of contents).*$"))) {
-            return false
-        }
+        if (siteLabel.containsMatchIn(line) && line.last() !in ".!?" && line.split(' ').size <= 3) return false
         if (line.contains("{{") || line.contains("}}") || line.contains("\\n") || line.contains("\\\"")) return false
         if (Regex("\"(wt|function|params|i)\"\\s*:").containsMatchIn(line)) return false
         if (Regex("[{}\\[\\]<>]{3,}").containsMatchIn(line)) return false
@@ -249,16 +246,5 @@ object WebArticleExtractor {
         if (letterCount < 8 && line.length > 24) return false
         if (symbolCount > letterCount && line.length > 32) return false
         return true
-    }
-
-    private fun decodeEntities(text: String): String {
-        return text
-            .replace("&nbsp;", " ")
-            .replace("&amp;", "&")
-            .replace("&quot;", "\"")
-            .replace("&#39;", "'")
-            .replace("&apos;", "'")
-            .replace("&lt;", "<")
-            .replace("&gt;", ">")
     }
 }

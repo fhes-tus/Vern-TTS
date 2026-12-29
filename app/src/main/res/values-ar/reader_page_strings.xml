@@ -54,4 +54,9 @@
     <string name="ov_hidden_slide">"شريحة مخفية"</string>
     <string name="ov_step">"الخطوة %1$s من %2$s"</string>
     <string name="ov_finding_place">"جارٍ البحث عن موضعك…"</string>
+    <string name="old_book_title">"تحسين هذا الكتاب"</string>
+    <string name="old_book_about">"أضفت هذا الكتاب قبل التحديث. يقرأه Vern من جديد لتحسين نصه وجداوله وصوره. سيبقى موضعك وملاحظاتك كما هي.\n\nإذا بدأت القراءة الآن، فستجد النص الجديد عند فتح الكتاب في المرة القادمة."</string>
+    <string name="old_book_read_now">"القراءة الآن"</string>
+    <string name="old_book_ask">"أضفت هذا الكتاب قبل التحديث، وقد قرأه Vern من جديد لتحسينه."</string>
+    <string name="refresh_text_shorter">"النص الجديد أقصر بكثير من القديم."</string>
 </resources>

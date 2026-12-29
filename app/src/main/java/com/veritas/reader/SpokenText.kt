@@ -145,6 +145,7 @@ object ReadingSymbols {
     private val subscripts = "₀₁₂₃₄₅₆₇₈₉"
     private val elements = "H:hydrogen He:helium Li:lithium Be:beryllium B:boron C:carbon N:nitrogen O:oxygen F:fluorine Ne:neon Na:sodium Mg:magnesium Al:aluminium Si:silicon P:phosphorus S:sulfur Cl:chlorine Ar:argon K:potassium Ca:calcium Sc:scandium Ti:titanium V:vanadium Cr:chromium Mn:manganese Fe:iron Co:cobalt Ni:nickel Cu:copper Zn:zinc Ga:gallium Ge:germanium As:arsenic Se:selenium Br:bromine Kr:krypton Rb:rubidium Sr:strontium Y:yttrium Zr:zirconium Nb:niobium Mo:molybdenum Tc:technetium Ru:ruthenium Rh:rhodium Pd:palladium Ag:silver Cd:cadmium In:indium Sn:tin Sb:antimony Te:tellurium I:iodine Xe:xenon Cs:caesium Ba:barium La:lanthanum Ce:cerium Pr:praseodymium Nd:neodymium Pm:promethium Sm:samarium Eu:europium Gd:gadolinium Tb:terbium Dy:dysprosium Ho:holmium Er:erbium Tm:thulium Yb:ytterbium Lu:lutetium Hf:hafnium Ta:tantalum W:tungsten Re:rhenium Os:osmium Ir:iridium Pt:platinum Au:gold Hg:mercury Tl:thallium Pb:lead Bi:bismuth Po:polonium At:astatine Rn:radon Fr:francium Ra:radium Ac:actinium Th:thorium Pa:protactinium U:uranium Np:neptunium Pu:plutonium Am:americium Cm:curium Bk:berkelium Cf:californium Es:einsteinium Fm:fermium Md:mendelevium No:nobelium Lr:lawrencium Rf:rutherfordium Db:dubnium Sg:seaborgium Bh:bohrium Hs:hassium Mt:meitnerium Ds:darmstadtium Rg:roentgenium Cn:copernicium Nh:nihonium Fl:flerovium Mc:moscovium Lv:livermorium Ts:tennessine Og:oganesson"
         .split(' ').associate { it.substringBefore(':') to it.substringAfter(':') }
+    private val pluralLetters = Regex("[A-Z]+s")
     private val canonicalRoman = Regex("M{0,3}(CM|CD|D?C{0,3})(XC|XL|L?X{0,3})(IX|IV|V?I{0,3})")
     fun romanValue(value: String): Int? {
         if (value.isEmpty() || !canonicalRoman.matches(value)) return null
@@ -153,6 +154,22 @@ object ReadingSymbols {
         value.reversed().forEach { char -> val current = values.getValue(char); total += if (current < previous) -current else current; previous = current }
         return total
     }
+
+    /**
+     * "Part I" or "the part I liked": the words around an "I" tell the numeral from the pronoun. [heading] is true where
+     * the word before it has a capital, as in "Chapter I The Beginning".
+     */
+    private fun isNumeralOne(text: String, at: IntRange, heading: Boolean): Boolean {
+        val after = text.substring(at.last + 1)
+        if (Regex("^[’'](?:m|d|ll|ve)\\b", RegexOption.IGNORE_CASE).containsMatchIn(after)) return false
+        val next = Regex("^[ \\t]+(\\p{L}+)").find(after)?.groupValues?.get(1) ?: return true
+        if (next in afterNumeral) return true
+        return heading && next !in afterPronoun && !next.endsWith("ed") &&
+            !Regex("\\b(?:the|a|this|that|every|each|only|first|last)\\s+$", RegexOption.IGNORE_CASE).containsMatchIn(text.substring(0, at.first))
+    }
+    private val afterNumeral = setOf("of", "and", "ruled", "reigned", "succeeded", "died", "became")
+    private val afterPronoun = ("read gave wrote have had am like love want saw bought got need know knew think thought found took made did do can could would " +
+        "will should must may might just really never always still ever once also most lost left chose play hate remember use keep kept mean meant").split(' ').toSet()
 
     fun prepare(source: String, english: Boolean = true): SpokenText =
         SpeechDecoration.withoutCodeMarks(expand(SpokenText.identity(source), english).sanitize())
@@ -168,18 +185,25 @@ object ReadingSymbols {
         spoken = SpeechDates.expand(spoken)
         spoken = spoken.replace(Regex("\\b(?:chapter|part|book|section|volume|act|world war)\\s+([IVXLCDM]+)\\b", RegexOption.IGNORE_CASE)) { match ->
             val numeral = match.groupValues[1]
-            romanValue(numeral.uppercase(Locale.ROOT))?.let { match.value.dropLast(numeral.length) + it } ?: match.value
+            // "Section C" is a letter and "part mix" a word; longer numerals in small letters stop at xxxix.
+            val numbered = if (numeral.all { it in "ivxIVX" }) !numeral.equals("i", true) || match.value.startsWith("world", true) ||
+                isNumeralOne(spoken.text, match.range, match.value[0].isUpperCase())
+            else numeral.length > 1 && numeral.none(Char::isLowerCase)
+            if (!numbered) match.value else romanValue(numeral.uppercase(Locale.ROOT))?.let { match.value.dropLast(numeral.length) + it } ?: match.value
         }
-        spoken = spoken.replace(Regex("\\b(?:Henry|Edward|Louis|George|Elizabeth|Charles|Pope [A-Z][a-z]+)\\s+([IVXLCDM]+)\\b")) { match ->
-            val numeral = match.groupValues[1]; val number = romanValue(numeral)
-            if (number == null) match.value else match.value.dropLast(numeral.length) + "the " + ordinal(number)
+        spoken = spoken.replace(Regex("\\b((?:King|Queen|Emperor|Pope) )?(?:Henry|Edward|Louis|George|Elizabeth|Charles|(?<=Pope )[A-Z][a-z]+)\\s+([IVXLCDM]+)\\b")) { match ->
+            val numeral = match.groupValues[2]; val number = romanValue(numeral)
+            if (number == null || numeral == "I" && match.groupValues[1].isEmpty() && !isNumeralOne(spoken.text, match.range, false)) match.value else match.value.dropLast(numeral.length) + "the " + ordinal(number)
         }
         val elementIntroducer = Regex("\\b(?:element|(?:chemical |atomic )?symbol|formula)\\s+(?:is\\s+)?$", RegexOption.IGNORE_CASE)
         spoken = spoken.replace(Regex("(?<![\\p{L}\\p{N}_])(?:[A-Z][a-z]?[0-9₀-₉]*)+(?![\\p{L}\\p{N}_])")) { match ->
             val formula = match.value
             val tokens = Regex("([A-Z][a-z]?)([0-9₀-₉]*)").findAll(formula).toList()
             val explicitElement = elementIntroducer.containsMatchIn(spoken.text.substring(0, match.range.first))
-            val signal = explicitElement || formula.any { it.isDigit() || it in subscripts } || (tokens.size > 1 && formula.any { it.isLowerCase() })
+            // "vitamin B12", "PS5" and "PCs" are no chemistry; "O2", "CO2" and "NaCl" are.
+            val signal = explicitElement || formula.any { it in subscripts } || if (formula.any(Char::isDigit)) {
+                if (tokens.size > 1) tokens.any { it.groupValues[1] in setOf("H", "C", "N", "O", "Cl") } else formula in setOf("H2", "N2", "O2", "F2", "I2", "Cl2", "Br2", "O3")
+            } else tokens.size > 1 && formula.any(Char::isLowerCase) && !pluralLetters.matches(formula)
             if (!signal || tokens.any { it.groupValues[1] !in elements }) formula else tokens.joinToString(" ") {
                 val count = it.groupValues[2].map { c -> subscripts.indexOf(c).takeIf { n -> n >= 0 }?.digitToChar() ?: c }.joinToString("")
                 elements.getValue(it.groupValues[1]) + if (count.isNotEmpty()) " $count" else ""
@@ -195,6 +219,9 @@ object ReadingSymbols {
         spoken = spoken.replace(bibleReference) { match ->
             val bookKey = citationSpacing.replace(match.groupValues[1].lowercase(Locale.ROOT), " ")
             val bookName = bibleBooks[bookKey] ?: return@replace match.value
+            // "the value is 3.5" and "10 am 5:30" are no citations.
+            val point = '.' in match.value.substring(match.groups[2]!!.range.last + 1 - match.range.first, match.groups[3]!!.range.first - match.range.first)
+            if (match.groupValues[1].none(Char::isUpperCase) || point && bookKey.count(Char::isLetter) < 4) return@replace match.value
             val chapter = match.groupValues[2]
             val startVerse = match.groupValues[3]
             val endVerse = match.groupValues[4]
@@ -207,6 +234,8 @@ object ReadingSymbols {
         spoken = SpeechAmounts.expand(spoken)
 
         val rangeContext = Regex("\\b(pages?|years?|between|from|range|aged?|ages?|through|dates?|chapters?|verses?)\\b", RegexOption.IGNORE_CASE).containsMatchIn(input.text)
+        // "2-3 tablets" is a range; "2-3=-1" and "5 - 2" are sums.
+        val sum = Regex("[=+×÷≤≥≠√∑∏∫]").containsMatchIn(input.text)
         spoken = spoken.replace(Regex("(?<=\\d)\\s*[-–]\\s*(?=\\d)")) { match ->
             val before = spoken.text.substring(0, match.range.first).takeLastWhile(Char::isDigit)
             val after = spoken.text.substring(match.range.last + 1).takeWhile(Char::isDigit)
@@ -214,7 +243,7 @@ object ReadingSymbols {
             val following = spoken.text.getOrNull(match.range.last + 1 + after.length)
             val shortYear = before.length == 4 && before[0] in "12" && after.length == 2 && after.toInt() > before.takeLast(2).toInt()
             if (preceding == '-' || following == '-') match.value
-            else if (match.value.contains('–') || rangeContext || shortYear || (before.length == 4 && after.length == 4 && !match.value.contains(' '))) " to " else " minus "
+            else if (match.value.contains('–') || rangeContext || shortYear || (match.value == "-" && (!sum || before.length == 4 && after.length == 4))) " to " else " minus "
         }
         spoken = spoken.replace(Regex("(?<![\\p{L}\\p{N}])-(?=\\d)")) { "minus " }
         spoken = spoken.replace(Regex("[α-ωΑ-Ωϑϕς]|[−×÷±∓≤≥≠≈≡∞√∑∏∫∂∇∝∈∉∪∩⊂⊆∀∃∠⊥∥°‰⁄µΩℏ]")) { match ->
@@ -259,7 +288,7 @@ object ReadingSymbols {
             }
         }
         spoken = spoken.replace(Regex("\\bSt\\.\\s*(?=[A-Z])")) { "Saint " }
-        spoken = spoken.replace(Regex("\\bvs\\.\\b", RegexOption.IGNORE_CASE)) { "versus " }
+        spoken = spoken.replace(Regex("\\bvs\\.(?=\\s)", RegexOption.IGNORE_CASE)) { "versus" }
 
         return spoken
     }
@@ -278,9 +307,9 @@ object ReadingSymbols {
     private val bibleBooks = mapOf(
         "gen" to "Genesis", "ge" to "Genesis", "genesis" to "Genesis",
         "ex" to "Exodus", "exod" to "Exodus", "exodus" to "Exodus",
-        "lev" to "Leviticus", "le" to "Leviticus", "leviticus" to "Leviticus",
+        "lev" to "Leviticus", "leviticus" to "Leviticus",
         "num" to "Numbers", "nu" to "Numbers", "numbers" to "Numbers",
-        "deut" to "Deuteronomy", "de" to "Deuteronomy", "deuteronomy" to "Deuteronomy",
+        "deut" to "Deuteronomy", "deuteronomy" to "Deuteronomy",
         "josh" to "Joshua", "jos" to "Joshua", "joshua" to "Joshua",
         "judg" to "Judges", "jdg" to "Judges", "judges" to "Judges",
         "ruth" to "Ruth", "ru" to "Ruth",
@@ -298,21 +327,21 @@ object ReadingSymbols {
         "1ch" to "First Chronicles", "2ch" to "Second Chronicles",
         "i chron" to "First Chronicles", "ii chron" to "Second Chronicles",
         "ezra" to "Ezra", "ezr" to "Ezra",
-        "neh" to "Nehemiah", "ne" to "Nehemiah", "nehemiah" to "Nehemiah",
-        "esth" to "Esther", "es" to "Esther", "esther" to "Esther",
+        "neh" to "Nehemiah", "nehemiah" to "Nehemiah",
+        "esth" to "Esther", "esther" to "Esther",
         "job" to "Job", "jb" to "Job",
         "ps" to "Psalm", "psa" to "Psalm", "psalm" to "Psalm", "psalms" to "Psalms",
         "prov" to "Proverbs", "pr" to "Proverbs", "proverbs" to "Proverbs",
         "eccles" to "Ecclesiastes", "eccl" to "Ecclesiastes", "ecclesiastes" to "Ecclesiastes",
         "song" to "Song of Solomon", "song of solomon" to "Song of Solomon",
-        "isa" to "Isaiah", "is" to "Isaiah", "isaiah" to "Isaiah",
-        "jer" to "Jeremiah", "je" to "Jeremiah", "jeremiah" to "Jeremiah",
+        "isa" to "Isaiah", "isaiah" to "Isaiah",
+        "jer" to "Jeremiah", "jeremiah" to "Jeremiah",
         "lam" to "Lamentations", "lamentations" to "Lamentations",
         "ezek" to "Ezekiel", "eze" to "Ezekiel", "ezekiel" to "Ezekiel",
-        "dan" to "Daniel", "da" to "Daniel", "daniel" to "Daniel",
+        "dan" to "Daniel", "daniel" to "Daniel",
         "hos" to "Hosea", "hosea" to "Hosea",
-        "joel" to "Joel", "joe" to "Joel",
-        "amos" to "Amos", "am" to "Amos",
+        "joel" to "Joel",
+        "amos" to "Amos",
         "obad" to "Obadiah", "obadiah" to "Obadiah",
         "jonah" to "Jonah", "jon" to "Jonah",
         "mic" to "Micah", "micah" to "Micah",
@@ -334,7 +363,7 @@ object ReadingSymbols {
         "1 corinthians" to "First Corinthians", "2 corinthians" to "Second Corinthians",
         "i corinthians" to "First Corinthians", "ii corinthians" to "Second Corinthians",
         "gal" to "Galatians", "ga" to "Galatians", "galatians" to "Galatians",
-        "eph" to "Ephesians", "ep" to "Ephesians", "ephesians" to "Ephesians",
+        "eph" to "Ephesians", "ephesians" to "Ephesians",
         "phil" to "Philippians", "php" to "Philippians", "philippians" to "Philippians",
         "col" to "Colossians", "colossians" to "Colossians",
         "1 thess" to "First Thessalonians", "2 thess" to "Second Thessalonians",
@@ -347,7 +376,7 @@ object ReadingSymbols {
         "1 timothy" to "First Timothy", "2 timothy" to "Second Timothy",
         "titus" to "Titus", "tit" to "Titus",
         "philem" to "Philemon", "phm" to "Philemon", "philemon" to "Philemon",
-        "heb" to "Hebrews", "he" to "Hebrews", "hebrews" to "Hebrews",
+        "heb" to "Hebrews", "hebrews" to "Hebrews",
         "james" to "James", "jas" to "James", "jm" to "James",
         "1 pet" to "First Peter", "2 pet" to "Second Peter",
         "1pe" to "First Peter", "2pe" to "Second Peter",
@@ -357,7 +386,7 @@ object ReadingSymbols {
         "1jn" to "First John", "2jn" to "Second John", "3jn" to "Third John",
         "i john" to "First John", "ii john" to "Second John", "iii john" to "Third John",
         "jude" to "Jude", "jud" to "Jude",
-        "rev" to "Revelation", "re" to "Revelation", "revelation" to "Revelation", "revelations" to "Revelation"
+        "rev" to "Revelation", "revelation" to "Revelation", "revelations" to "Revelation"
     )
 
     internal fun hasExponentBase(text: String, offset: Int): Boolean {

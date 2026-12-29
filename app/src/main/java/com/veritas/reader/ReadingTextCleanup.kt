@@ -47,6 +47,9 @@ internal object ReadingTextCleanup {
 
     fun forDisplay(source: String): String = markdown(SpokenText.identity(source)).text.trim()
 
+    /** What the page shows, with each character's place in [source]. */
+    fun displayed(source: String): SpokenText = markdown(SpokenText.identity(source))
+
     fun forSpeech(input: SpokenText): SpokenText = markdown(input).applyRules(listOf(citations))
 
     /** Remove display markup before the angle brackets can be expanded as arithmetic. */

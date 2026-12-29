@@ -17,6 +17,12 @@ fun ReaderViewModel.finishTutorial() {
     finishOnboarding(uiState.value.userName)
 }
 
+/** The name Home greets; empty for a greeting without one. */
+fun ReaderViewModel.saveUserName(name: String) {
+    repository.saveUserName(name)
+    _uiState.update { it.copy(userName = name.trim()) }
+}
+
 fun ReaderViewModel.finishOnboarding(name: String) {
     val cleanName = name.trim().ifBlank { "Reader" }
     viewModelScope.launch(Dispatchers.IO) {

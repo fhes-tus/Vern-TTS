@@ -57,20 +57,22 @@ internal fun ReaderPillButton(label: String, tag: String, onClick: () -> Unit) {
  * once they settle somewhere new.
  */
 @Composable
-internal fun ReturnToPlacePill(targetPageLabel: String?, modifier: Modifier = Modifier, onReturn: () -> Unit) {
-    AnimatedVisibility(targetPageLabel != null, modifier,
-        enter = fadeIn(VeritasMotion.effectsFast()) + scaleIn(VeritasMotion.spatialFast(), initialScale = .9f),
-        exit = fadeOut(VeritasMotion.effectsFast()) + scaleOut(VeritasMotion.spatialFast(), targetScale = .9f)) {
-        // Solid glass: sampling the page from inside it can make the page draw itself without end (see SelectionActionBar).
-        androidx.compose.runtime.CompositionLocalProvider(com.veritas.reader.LocalVeritasBackdrop provides null) {
-        val chrome = rememberDockChrome()
-        val ink = MaterialTheme.colorScheme.onSurface
-        Row(Modifier.clip(CircleShape).dockSurface(CircleShape, chrome).clickable(onClick = onReturn)
-            .padding(horizontal = 16.dp, vertical = 9.dp).testTag("reader-return-to-place"),
-            verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Icon(Icons.AutoMirrored.Filled.Undo, null, Modifier.size(18.dp), tint = ink)
-            Text(menuString(R.string.reader_return_to_place, targetPageLabel.orEmpty()), style = MaterialTheme.typography.labelLarge, color = ink)
-        }
+internal fun ReturnToPlacePill(targetPageLabel: String?, pageColor: androidx.compose.ui.graphics.Color, modifier: Modifier = Modifier, onReturn: () -> Unit) {
+    OnPageGlass(pageColor) {
+        AnimatedVisibility(targetPageLabel != null, modifier,
+            enter = fadeIn(VeritasMotion.effectsFast()) + scaleIn(VeritasMotion.spatialFast(), initialScale = .9f),
+            exit = fadeOut(VeritasMotion.effectsFast()) + scaleOut(VeritasMotion.spatialFast(), targetScale = .9f)) {
+            // Solid glass: sampling the page from inside it can make the page draw itself without end (see SelectionActionBar).
+            androidx.compose.runtime.CompositionLocalProvider(com.veritas.reader.LocalVeritasBackdrop provides null) {
+            val chrome = rememberDockChrome()
+            val ink = MaterialTheme.colorScheme.onSurface
+            Row(Modifier.clip(CircleShape).dockSurface(CircleShape, chrome).clickable(onClick = onReturn)
+                .padding(horizontal = 16.dp, vertical = 9.dp).testTag("reader-return-to-place"),
+                verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Icon(Icons.AutoMirrored.Filled.Undo, null, Modifier.size(18.dp), tint = ink)
+                Text(menuString(R.string.reader_return_to_place, targetPageLabel.orEmpty()), style = MaterialTheme.typography.labelLarge, color = ink)
+            }
+            }
         }
     }
 }

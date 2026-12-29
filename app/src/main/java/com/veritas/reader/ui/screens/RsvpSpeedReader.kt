@@ -61,6 +61,8 @@ import com.veritas.reader.PlaybackStateStore
 import com.veritas.reader.RsvpPlaybackSession
 import com.veritas.reader.RsvpTransport
 import com.veritas.reader.SpeechPositionTiming
+import com.veritas.reader.ReadingTextCleanup
+import com.veritas.reader.SpeechSanitizer
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
@@ -164,6 +166,8 @@ internal fun RsvpSpeedReaderContent(document: ReaderDocument, initialSentenceInd
     }
     val currentToken = tokens.getOrNull(currentWordIndex)
     val activeSentenceIndex = currentToken?.sentenceIndex ?: initialSentenceIndex
+    // The phone's Back keeps the place, as the arrow does.
+    androidx.activity.compose.BackHandler { onClose(activeSentenceIndex) }
     val timingLabel = when (speechPosition?.takeIf { it.documentId == document.id }?.timing) {
         SpeechPositionTiming.WORD_RANGE -> "Audio · word timing"
         SpeechPositionTiming.ESTIMATED_PCM -> "Audio · estimated word timing"
@@ -454,17 +458,27 @@ internal fun RsvpSpeedReaderContent(document: ReaderDocument, initialSentenceInd
     }
 }
 
+private val ANY_WORD = Regex("\\S+")
+private val TABLE_WORD = Regex("[^\\s|]+")
+/** Bold marks whose pair stands in another sentence, and the marks of inline code. */
+private val LEFT_MARKS = Regex("^\\*\\*|\\*\\*(?=\\p{P}*$)|`")
+private val MARKS_ONLY = Regex("#{1,6}|[|]+|:?[-_*=~]{2,}:?|[•▪◦‣·]")
+
+/** The words as the page shows them, without heading, bold and table marks, each with its place in the sentence. */
 internal fun buildRsvpWordTokens(chunks: List<String>): List<RsvpWordToken> = buildList {
     chunks.forEachIndexed { sentence, chunk ->
-        Regex("\\S+").findAll(chunk).forEach { match ->
-            val word = match.value
+        val shown = ReadingTextCleanup.displayed(chunk)
+        val table = SpeechSanitizer.isTableRow(chunk) || SpeechSanitizer.isTableSeparatorLine(chunk)
+        (if (table) TABLE_WORD else ANY_WORD).findAll(shown.text).forEach { match ->
+            val word = match.value.replace(LEFT_MARKS, "")
+            if (word.isEmpty() || MARKS_ONLY.matches(word)) return@forEach
             val multiplier = when {
                 word.endsWith(".") || word.endsWith("!") || word.endsWith("?") -> 2f
                 word.endsWith(",") || word.endsWith(";") || word.endsWith(":") -> 1.4f
                 word.length >= 10 -> 1.25f
                 else -> 1f
             }
-            add(RsvpWordToken(word, sentence, calculateOrpIndex(word), multiplier, match.range.first, match.range.last + 1))
+            add(RsvpWordToken(word, sentence, calculateOrpIndex(word), multiplier, shown.sourceOffset(match.range.first), shown.sourceEndOffset(match.range.last + 1)))
         }
     }
 }

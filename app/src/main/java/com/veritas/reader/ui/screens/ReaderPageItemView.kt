@@ -3,7 +3,6 @@ package com.veritas.reader.ui.screens
 import com.veritas.reader.readerTextFontId
 import com.veritas.reader.isWarmPaper
 
-import android.annotation.SuppressLint
 import android.graphics.Paint
 import android.view.GestureDetector
 import android.view.MotionEvent
@@ -101,14 +100,6 @@ import androidx.compose.foundation.gestures.animateScrollBy
 import com.veritas.reader.ui.kit.Card
 import com.veritas.reader.ui.kit.Surface
 import com.veritas.reader.ui.kit.VernMaterial
-
-@SuppressLint("WrongConstant")
-private fun TextView.useJustifiedText() {
-    // Once, when the view is made: setting it again, even to the same value, lays the text out anew and ends a selection.
-    // Justified like a printed book (owner, 21 December 2026; it was left-aligned before). Inter-word justification
-    // only widens spaces, so the line breaks, and therefore the pages, stay the same as the left-aligned measure.
-    justificationMode = android.text.Layout.JUSTIFICATION_MODE_INTER_WORD
-}
 
 private class TextViewHolder(
     var touchInProgress: Boolean = false,
@@ -569,7 +560,11 @@ internal fun ReaderPageItemView(
                                 val line = layout.getLineForOffset(offset.coerceIn(0, view.text.length))
                                 val top = IntArray(2).also(view::getLocationInWindow)[1] + view.totalPaddingTop
                                 val (areaTop, areaBottom) = latestReadingArea()
-                                val step = SelectionEdge.scrollBy(top + layout.getLineTop(line).toFloat(), top + layout.getLineBottom(line).toFloat(), areaTop, areaBottom)
+                                val lineTop = top + layout.getLineTop(line).toFloat()
+                                val lineBottom = top + layout.getLineBottom(line).toFloat()
+                                val atEnd = offset >= view.text.trimEnd().length
+                                val step = if (continuous && (atEnd || offset == 0)) SelectionEdge.scrollPast(lineTop, lineBottom, areaTop, areaBottom, atEnd)
+                                    else SelectionEdge.scrollBy(lineTop, lineBottom, areaTop, areaBottom)
                                 if (step == 0f) return
                                 if (continuous) onScrollPages(step)
                                 else selectionScope.launch { pageScrollState.followSelection(step) }
@@ -1258,7 +1253,6 @@ private fun ReaderProseBlock(
                     })
                     val delegator = DelegatingActionModeCallback()
                     customSelectionActionModeCallback = delegator
-                    useJustifiedText()
                     if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.Q) {
                         breakStrategy = android.graphics.text.LineBreaker.BREAK_STRATEGY_BALANCED
                         hyphenationFrequency = android.text.Layout.HYPHENATION_FREQUENCY_NONE

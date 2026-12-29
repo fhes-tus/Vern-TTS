@@ -134,11 +134,11 @@ internal suspend fun ReaderViewModel.showChangedText(saved: com.veritas.reader.S
     val fresh = withContext(Dispatchers.IO) { buildReaderDocument(saved, text, repository.readTableLayouts(saved)) }
     val annotations = withContext(Dispatchers.IO) { repository.loadAnnotations(saved.id) }
     val count = withContext(Dispatchers.IO) { repository.loadAnnotationCount() }
-    val outline = withContext(Dispatchers.IO) { repository.loadDocumentOutline(saved, fresh.chunks) }
     if (uiState.value.activeDocument?.id != saved.id) return
-    _uiState.update { it.copy(activeDocument = fresh, annotations = annotations, annotationCount = count, documentOutline = outline)
+    _uiState.update { it.copy(activeDocument = fresh, annotations = annotations, annotationCount = count, documentOutline = emptyList())
         .withHits(buildSearchHits(fresh, it.searchQuery)) }
     syncPlaybackStateForDocument(fresh, place(fresh))
+    loadOutlineInBackground(saved, fresh.chunks) // Reading the contents of a long PDF takes too long to wait for.
 }
 
 /** Opens the page being read. One page at a time keeps typing quick in a long book. */

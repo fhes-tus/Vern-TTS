@@ -264,6 +264,11 @@ internal fun menuString(@StringRes id: Int, vararg formatArgs: Any): String {
         template?.format(translated, LocalConfiguration.current.locales[0], formatArgs) ?: original
 }
 
+/** A counted phrase. Machine-translated menus keep the English one, as plural rules differ by language. */
+@Composable
+internal fun menuPlural(@androidx.annotation.PluralsRes id: Int, count: Int, vararg formatArgs: Any): String =
+    androidx.compose.ui.res.pluralStringResource(id, count, *formatArgs)
+
 @Composable
 internal fun SettingsTranslationStatus(showBadge: Boolean = true) {
     val session = LocalSettingsTranslation.current

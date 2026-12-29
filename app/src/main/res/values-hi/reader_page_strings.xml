@@ -54,4 +54,9 @@
     <string name="ov_hidden_slide">"छिपी हुई स्लाइड"</string>
     <string name="ov_step">"चरण %1$s / %2$s"</string>
     <string name="ov_finding_place">"आपकी जगह ढूँढी जा रही है…"</string>
+    <string name="old_book_title">"इस किताब को बेहतर बनाया जा रहा है"</string>
+    <string name="old_book_about">"आपने यह किताब अपडेट से पहले जोड़ी थी। Vern इसका पाठ, तालिकाएँ और तस्वीरें बेहतर करने के लिए इसे फिर पढ़ रहा है। आपकी जगह और नोट बने रहेंगे।\n\nअभी पढ़ना शुरू करने पर नया पाठ अगली बार किताब खोलने पर मिलेगा।"</string>
+    <string name="old_book_read_now">"अभी पढ़ें"</string>
+    <string name="old_book_ask">"आपने यह किताब अपडेट से पहले जोड़ी थी, और Vern ने इसे बेहतर करने के लिए फिर पढ़ा है।"</string>
+    <string name="refresh_text_shorter">"नया पाठ पुराने पाठ से बहुत छोटा है।"</string>
 </resources>

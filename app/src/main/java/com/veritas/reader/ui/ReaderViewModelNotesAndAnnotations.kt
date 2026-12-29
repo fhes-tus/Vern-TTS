@@ -58,16 +58,34 @@ import java.util.Date
 import java.util.Locale
 import java.util.UUID
 
+/** [indexes] with every sentence of each group they touch, so a group is changed or removed as one. */
+internal fun List<ReaderAnnotation>.wholeGroups(indexes: List<Int>, type: AnnotationType): List<Int> {
+    val groups = filter { it.type == type && it.chunkIndex in indexes }.mapNotNullTo(HashSet()) { it.selectionGroupId?.ifBlank { null } }
+    return (indexes + filter { it.type == type && it.selectionGroupId in groups }.map { it.chunkIndex }).distinct().sorted()
+}
+
+/** What the note window opens for [indexes]: the sentences it covers, and the words and recordings already on them. */
+internal fun List<ReaderAnnotation>.noteFor(indexes: List<Int>): NoteForSentences {
+    val sentences = wholeGroups(indexes, AnnotationType.NOTE)
+    val notes = filter { it.type == AnnotationType.NOTE && it.chunkIndex in sentences }.sortedBy { it.chunkIndex }
+    val recordings = notes.filter { it.audioPaths.isNotEmpty() }.distinctBy { it.audioPath }
+    return NoteForSentences(sentences, notes.map { it.note.trim() }.filter { it.isNotEmpty() }.distinct().joinToString("\n\n"),
+        recordings.flatMap { it.audioPaths }.distinct().joinToString("||").ifEmpty { null }, recordings.sumOf { it.audioDurationSeconds })
+}
+
+internal data class NoteForSentences(val indexes: List<Int>, val text: String, val audioPath: String?, val audioSeconds: Int)
+
 fun ReaderViewModel.addBookmarkGroup(indexes: List<Int>, colorHex: String) {
     val docId = uiState.value.activeDocument?.id ?: return
     viewModelScope.launch(Dispatchers.IO) {
         val now = System.currentTimeMillis()
         val groupId = UUID.randomUUID().toString()
         repository.mutateAnnotations { existing ->
-        val keysToRemove = indexes.map { "$docId:$it:${AnnotationType.BOOKMARK.name}" }.toSet()
+        val whole = existing.filter { it.documentId == docId }.wholeGroups(indexes, AnnotationType.BOOKMARK)
+        val keysToRemove = whole.map { "$docId:$it:${AnnotationType.BOOKMARK.name}" }.toSet()
         val filtered = existing.filterNot { it.stableKey in keysToRemove }.toMutableList()
 
-        indexes.forEach { idx ->
+        whole.forEach { idx ->
             filtered.add(
                 ReaderAnnotation(
                     documentId = docId,
@@ -99,6 +117,13 @@ fun ReaderViewModel.addBookmarkGroup(indexes: List<Int>, colorHex: String) {
             completeQuestBookmark()
         }
     }
+}
+
+/** Takes the bookmarks on these sentences away, each with its whole group. */
+fun ReaderViewModel.removeBookmarks(indexes: List<Int>) {
+    val here = uiState.value.annotations
+    val whole = here.wholeGroups(indexes, AnnotationType.BOOKMARK)
+    deleteAnnotations(here.filter { it.type == AnnotationType.BOOKMARK && it.chunkIndex in whole }.mapTo(HashSet()) { it.stableKey })
 }
 
 fun ReaderViewModel.toggleBookmark(index: Int = currentReaderIndex) {
@@ -136,13 +161,13 @@ fun ReaderViewModel.toggleBookmark(index: Int = currentReaderIndex) {
 fun ReaderViewModel.beginSentenceNote(indexes: List<Int>) {
     uiState.value.activeDocument?.id ?: return
     if (indexes.isEmpty()) return
-    val existing = uiState.value.annotations.firstOrNull { it.chunkIndex == indexes.first() && it.type == AnnotationType.NOTE }
+    val existing = uiState.value.annotations.noteFor(indexes)
     _uiState.update {
         it.copy(
-            noteTargetIndexes = indexes,
-            noteDraft = existing?.note ?: "",
-            noteAudioPath = existing?.audioPath,
-            noteAudioDuration = existing?.audioDurationSeconds ?: 0
+            noteTargetIndexes = existing.indexes,
+            noteDraft = existing.text,
+            noteAudioPath = existing.audioPath,
+            noteAudioDuration = existing.audioSeconds
         )
     }
 }

@@ -54,4 +54,9 @@
     <string name="ov_hidden_slide">"隐藏的幻灯片"</string>
     <string name="ov_step">"第 %1$s 步，共 %2$s 步"</string>
     <string name="ov_finding_place">"正在查找您的阅读位置…"</string>
+    <string name="old_book_title">"正在改进本书"</string>
+    <string name="old_book_about">"你在更新之前添加了本书。Vern 正在重新读取它，以改进文字、表格和图片。你的阅读位置和笔记会保留。\n\n如果现在开始阅读，下次打开时会使用新文字。"</string>
+    <string name="old_book_read_now">"现在阅读"</string>
+    <string name="old_book_ask">"你在更新之前添加了本书，Vern 已重新读取它以作改进。"</string>
+    <string name="refresh_text_shorter">"新文字比旧文字短很多。"</string>
 </resources>

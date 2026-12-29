@@ -8,12 +8,9 @@ import kotlin.math.roundToInt
 data class Flashcard(
     val front: String,
     val back: String,
-    /** Page the AI took this from. Shown to the reader by [withPage]; not stored on its own. */
+    /** Page this was taken from, so the card can open the book there. */
     val page: Int? = null
-) {
-    fun withPage(label: (Int) -> String): Flashcard =
-        if (page == null) this else Flashcard(front, "$back\n\n${label(page)}")
-}
+)
 
 data class QuizQuestion(
     val question: String,
@@ -21,12 +18,9 @@ data class QuizQuestion(
     val options: List<String>,
     val explanation: String = "",
     val attachments: List<ManagedAttachment> = emptyList(),
-    /** Page the AI took this from. Shown to the reader by [withPage]; not stored on its own. */
+    /** Page this was taken from, so the answer can open the book there. */
     val page: Int? = null
 ) {
-    fun withPage(label: (Int) -> String): QuizQuestion =
-        if (page == null) this else copy(explanation = "$explanation\n\n${label(page)}".trim(), page = null)
-
     val isPlayable: Boolean get() = question.isNotBlank() && options.size >= 2 &&
         options.all { it.isNotBlank() } && options.distinct().size == options.size && answer in options
 
@@ -36,6 +30,7 @@ data class QuizQuestion(
         .put("options", JSONArray(options))
         .put("explanation", explanation)
         .put("attachments", JSONArray().apply { attachments.forEach { put(it.toJson()) } })
+        .apply { if (page != null) put("page", page) }
 
     companion object {
         fun fromJson(json: JSONObject): QuizQuestion {
@@ -49,11 +44,15 @@ data class QuizQuestion(
                 answer = json.optString("answer", ""),
                 options = opts,
                 explanation = json.optString("explanation", ""),
-                attachments = ManagedAttachment.list(json.optJSONArray("attachments"))
+                attachments = ManagedAttachment.list(json.optJSONArray("attachments")),
+                page = json.optInt("page", 0).takeIf { it > 0 }
             )
         }
     }
 }
+
+/** One finished go at a quiz. */
+data class QuizTry(val score: Int, val total: Int, val at: Long)
 
 data class QuizSet(
     val id: String = UUID.randomUUID().toString(),
@@ -61,7 +60,8 @@ data class QuizSet(
     val documentId: String = "",
     val questions: List<QuizQuestion>,
     val bestScore: Int = -1,
-    val createdAtTimestamp: Long = System.currentTimeMillis()
+    val createdAtTimestamp: Long = System.currentTimeMillis(),
+    val tries: List<QuizTry> = emptyList()
 ) {
     // Stored totals in older imports can disagree with the actual question list.
     val totalQuestions: Int get() = questions.size
@@ -87,6 +87,9 @@ data class QuizSet(
             .put("bestScore", calibratedBestScore)
             .put("totalQuestions", totalQuestions)
             .put("createdAtTimestamp", createdAtTimestamp)
+            .put("tries", JSONArray().apply {
+                tries.forEach { put(JSONObject().put("score", it.score).put("total", it.total).put("at", it.at)) }
+            })
     }
 
     companion object {
@@ -103,7 +106,10 @@ data class QuizSet(
                 documentId = json.optString("documentId", ""),
                 questions = qList,
                 bestScore = json.optInt("bestScore", -1),
-                createdAtTimestamp = json.optLong("createdAtTimestamp", System.currentTimeMillis())
+                createdAtTimestamp = json.optLong("createdAtTimestamp", System.currentTimeMillis()),
+                tries = json.optJSONArray("tries")?.let { all ->
+                    (0 until all.length()).mapNotNull { all.optJSONObject(it) }.map { QuizTry(it.optInt("score"), it.optInt("total"), it.optLong("at")) }
+                }.orEmpty()
             )
         }
     }
@@ -179,13 +185,8 @@ object SpacedRepetitionScheduler {
         return card.recall.isBlank() || card.nextReviewDueTimestamp <= now
     }
 
-    fun previewNextInterval(card: FlashcardProgress, rating: String): String {
-        val rated = rateCard(card, rating)
-        return when {
-            rated.intervalDays <= 1 -> "1d"
-            else -> "${rated.intervalDays}d"
-        }
-    }
+    /** Days until the card would come back if it were rated like this. */
+    fun daysAfter(card: FlashcardProgress, rating: String): Int = rateCard(card, rating).intervalDays
 }
 
 /**
@@ -200,9 +201,13 @@ object AiResultParser {
 
     private val frontMarkers = listOf("q:", "front:", "question:", "term:", "concept:", "prompt:")
     private val backMarkers = listOf("a:", "back:", "answer:", "definition:", "meaning:", "explanation:")
-    private val optionRegex = Regex("""^([A-Da-d0-9])[).:\-]\s*(.+)$""")
+    private val optionRegex = Regex("""^\(?([A-Ha-h0-9])[).:\-]\s*(.+)$""")
     private val answerLineRegex = Regex("""^(?:correct\s*)?answer(?:\s*key)?\s*[:\-]?\s*(.+)$""", RegexOption.IGNORE_CASE)
     private val explanationRegex = Regex("""^(?:explanation|reason|why)\s*[:\-]?\s*(.+)$""", RegexOption.IGNORE_CASE)
+    private val pageLineRegex = Regex("""^\(?(?:page|p\.)\s*:?\s*(\d{1,5})\)?$""", RegexOption.IGNORE_CASE)
+    private val listLineRegex = Regex("""^(?:[-*•]|\d+[.)])\s+(?!\*\*Q|Q:).+""")
+    private val answerHeading = Regex("""^\W*(?:answers?|answer key|correct answers|key|solutions)\W*$""", RegexOption.IGNORE_CASE)
+    private val answerInList = Regex("""(?:^|[\s,;])(\d{1,3})\s*[.):\-–]?\s*\(?([A-Ha-h]|true|false)\b\)?""", RegexOption.IGNORE_CASE)
     private val boldDefRegex = Regex("""^\s*(?:\d+[.)]|[-*•])\s*\*\*([^*]+)\*\*[:\s—–-]+(.+)$""")
 
     /** Strips markdown emphasis, list numbering, and stray bullets from a line. */
@@ -264,6 +269,9 @@ object AiResultParser {
 
         // Strategy 1: JSON array or object detection
         parseFlashcardsFromJson(trimmed)?.let { if (it.isNotEmpty()) return it }
+
+        // Tabs between two columns: Anki, Quizlet and anything copied out of a spreadsheet.
+        DelimitedCards.read(trimmed, '\t')?.let { return it }
 
         // If the snippet is formatted as multiple choice options, it is a quiz, not flashcards
         if (isLikelyQuiz(trimmed)) return emptyList()
@@ -353,17 +361,20 @@ object AiResultParser {
         var front: String? = null
         var back = StringBuilder()
         var inBack = false
+        var page: Int? = null
 
         fun flush() {
             val f = front?.trim().orEmpty()
             val b = back.toString().trim()
-            if (f.isNotBlank() && b.isNotBlank()) cards.add(Flashcard(f, b))
+            if (f.isNotBlank() && b.isNotBlank()) cards.add(Flashcard(f, b, page))
             front = null
+            page = null
             back = StringBuilder()
             inBack = false
         }
 
-        text.lineSequence().forEach { rawLine ->
+        val lines = text.lines()
+        lines.forEachIndexed { at, rawLine ->
             val line = rawLine.trim()
             val frontContent = markerContent(line, frontMarkers)
             val backContent = markerContent(line, backMarkers)
@@ -376,8 +387,10 @@ object AiResultParser {
                     inBack = true
                     back.append(backContent)
                 }
-                line.isBlank() -> if (inBack) flush()
-                inBack -> back.append(' ').append(cleanLine(line))
+                // A list inside an answer may have empty lines around it; prose after one is the AI talking.
+                line.isBlank() -> if (inBack && lines.drop(at + 1).firstOrNull { it.isNotBlank() }?.trim()?.matches(listLineRegex) != true) flush()
+                inBack -> pageLineRegex.matchEntire(line)?.let { page = it.groupValues[1].toIntOrNull() }
+                    ?: back.append('\n').append(line.replace(Regex("""\*\*|__|`"""), ""))
                 front != null && markerContent(line, backMarkers) == null && line.isNotBlank() ->
                     front = "${front} ${cleanLine(line)}".trim()
             }
@@ -394,7 +407,14 @@ object AiResultParser {
         parseQuizFromJson(trimmed)?.let { if (it.isNotEmpty()) return it }
 
         // Strategy 2: Structured line parser
-        return parseQuizFromText(trimmed)
+        // The answers may stand in a list of their own at the end.
+        val lines = trimmed.lines()
+        val heading = lines.indexOfLast { answerHeading.matches(it) }.takeIf { it > 0 }
+        val section = if (heading != null) lines.drop(heading + 1).joinToString("\n")
+            else lines.last().takeIf { answerInList.findAll(it).count() > 1 }?.substringAfter(':')
+        val key = section?.let { answerInList.findAll(it).associate { found -> found.groupValues[1].toInt() to found.groupValues[2] } }.orEmpty()
+        val asked = if (key.isEmpty()) trimmed else lines.take(heading ?: lines.lastIndex).joinToString("\n")
+        return parseQuizFromText(asked, key)
     }
 
     private fun JSONObject.pageOrNull(): Int? = optInt("page", 0).takeIf { it > 0 }
@@ -426,7 +446,7 @@ object AiResultParser {
                     } else {
                         val optObj = obj.optJSONObject("options")
                         if (optObj != null) {
-                            listOf("A", "B", "C", "D", "a", "b", "c", "d").forEach { key ->
+                            optObj.keys().asSequence().filter { it.length == 1 }.sorted().forEach { key ->
                                 if (optObj.has(key)) optionsByLabel[key.uppercase()] = optObj.optString(key).trim()
                             }
                         }
@@ -447,8 +467,14 @@ object AiResultParser {
         }.getOrNull()
     }
 
-    private fun parseQuizFromText(text: String): List<QuizQuestion> {
+    /** [key] holds the answers of a list at the end, by question number. */
+    private fun parseQuizFromText(text: String, key: Map<Int, String>): List<QuizQuestion> {
         val questions = mutableListOf<QuizQuestion>()
+        var asked = 0
+        var number: Int? = null
+        // True or false is a quiz only when the whole text is one; a deck may well have a card answered "True".
+        var trueOrFalse = 0
+        var open = 0
         var question: String? = null
         val options = linkedMapOf<String, String>()
         var answerKeyOrText: String? = null
@@ -456,8 +482,15 @@ object AiResultParser {
 
         fun flush() {
             val q = question?.trim().orEmpty()
-            val answerRaw = answerKeyOrText?.trim().orEmpty()
-            val answerText = resolveQuizAnswer(answerRaw, options)
+            if (q.isNotBlank()) asked++
+            val answerRaw = (answerKeyOrText ?: key[number ?: asked]).orEmpty().trim()
+            if (q.isNotBlank() && options.isEmpty()) {
+                if (answerRaw.trimEnd('.').lowercase() in setOf("true", "false")) {
+                    trueOrFalse++
+                    options["T"] = "True"; options["F"] = "False"
+                } else open++
+            }
+            val answerText = resolveQuizAnswer(answerRaw.trimEnd('.'), options) ?: resolveQuizAnswer(answerRaw, options)
             val values = options.values.toList()
             if (q.isNotBlank() && values.size >= 2 && values.all { it.isNotBlank() } && values.distinct().size == values.size && answerText != null) {
                 questions.add(
@@ -473,24 +506,32 @@ object AiResultParser {
             options.clear()
             answerKeyOrText = null
             explanation = ""
+            number = null
         }
+        val numberRegex = Regex("""^\W*(?:Q(?:uestion)?\s*)?(\d{1,3})[.):]\s+(.+)$""", RegexOption.IGNORE_CASE)
+        val quizLines = text.lines()
 
-        text.lineSequence().forEach { rawLine ->
+        quizLines.forEachIndexed { at, rawLine ->
             val line = cleanLine(rawLine)
             val questionContent = markerContent(rawLine.trim(), listOf("q:", "question:"))
             val optionMatch = optionRegex.matchEntire(cleanQuizLine(rawLine))
             val answerMatch = answerLineRegex.matchEntire(line)
             val explanationMatch = explanationRegex.matchEntire(line)
-            val numberedQuestion = rawLine.trim().matches(Regex("""^\d+[.)]\s+.+\?$"""))
+            val numbered = numberRegex.matchEntire(rawLine.trim().replace("**", ""))
+            // A numbered line asks something when it ends that way, when its choices follow, or when the list at the end answers it.
+            val numberedQuestion = numbered != null && (line.endsWith('?') ||
+                quizLines.drop(at + 1).firstOrNull { it.isNotBlank() }?.let { cleanQuizLine(it) }?.matches(Regex("""^\(?[Aa][).:]\s*.+""")) == true ||
+                key.containsKey(numbered.groupValues[1].toInt()) && optionRegex.matchEntire(cleanQuizLine(rawLine)) == null)
 
             when {
                 questionContent != null -> {
                     flush()
                     question = questionContent
                 }
-                numberedQuestion && (question == null || answerKeyOrText != null) -> {
+                numberedQuestion && (question == null || answerKeyOrText != null || options.isNotEmpty() || key.isNotEmpty()) -> {
                     flush()
-                    question = cleanLine(rawLine)
+                    number = numbered?.groupValues?.get(1)?.toInt()
+                    question = cleanLine(numbered!!.groupValues[2])
                 }
                 answerMatch != null && question != null -> {
                     answerKeyOrText = answerMatch.groupValues[1]
@@ -510,10 +551,11 @@ object AiResultParser {
                 question != null && options.isEmpty() && answerKeyOrText == null && line.isNotBlank() -> {
                     question = "${question} $line".trim()
                 }
+                explanation.isNotBlank() && line.isNotBlank() && quizLines[at - 1].isNotBlank() -> explanation += " $line"
             }
         }
         flush()
-        return questions
+        return if (open > 0 && trueOrFalse > 0) questions.filterNot { it.options == listOf("True", "False") } else questions
     }
 
     private fun extractJsonSubstring(text: String): String {

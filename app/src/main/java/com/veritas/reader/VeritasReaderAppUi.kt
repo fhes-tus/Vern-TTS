@@ -1,5 +1,8 @@
 package com.veritas.reader
 import androidx.compose.runtime.SideEffect
+import com.veritas.reader.ui.restoreFlashcard
+import com.veritas.reader.ui.openPcBook
+import com.veritas.reader.ui.openBookPage
 import com.veritas.reader.ui.givesWayToPages
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.animation.core.animateFloat
@@ -122,11 +125,11 @@ import com.veritas.reader.ui.removeReadingHistoryEntry
 import com.veritas.reader.ui.removeVocabularyWord
 import com.veritas.reader.ui.refreshVocabularyMeaning
 import com.veritas.reader.ui.renameFlashcardSet
-import com.veritas.reader.ui.reorderDocuments
 import com.veritas.reader.ui.saveAskAiSettings
 import com.veritas.reader.ui.saveQuiz
 import com.veritas.reader.ui.saveReaderSettings
 import com.veritas.reader.ui.saveRecordedSoundFile
+import com.veritas.reader.ui.changeDelivery
 import com.veritas.reader.ui.saveVoiceSettings
 import com.veritas.reader.ui.screens.LibraryScreen
 import com.veritas.reader.ui.screens.OnboardingQuestChecklist
@@ -489,7 +492,8 @@ internal fun VeritasReaderApp(
                     onMoveQueueBy = { document, offset -> viewModel.moveQueueItem(document, offset) },
                     onRemoveFromQueue = { viewModel.toggleQueue(it) },
                     onClearQueue = { viewModel.clearQueue() },
-                    onReorderDocuments = { viewModel.reorderDocuments(it) },
+                    onOpenPcBook = { viewModel.openPcBook(it) },
+                    onHidePcBook = { SyncCenter.hide(context.applicationContext, it) },
                     onOpenSyncCenter = { viewModel.updateState { it.copy(showSyncCenter = true) } },
                     onOpenSettingsHub = { viewModel.updateState { it.copy(showSettingsHub = true) } },
                     onRefreshMainPage = { viewModel.refreshAll() },
@@ -523,7 +527,9 @@ internal fun VeritasReaderApp(
                     onDeleteGeneralNote = viewModel::deleteGeneralNote,
                     onRateFlashcardRecall = { id, recall, complete -> viewModel.rateFlashcardRecall(id, recall, complete) },
                     onDeleteFlashcard = viewModel::deleteFlashcard,
-                    onImportFlashcards = { name, cards -> viewModel.importFlashcards("pasted", name, cards) },
+                    onImportFlashcards = { viewModel.importFlashcards(it.documentId, it.name, it.cards, it.setId) },
+                    onRestoreFlashcard = viewModel::restoreFlashcard,
+                    onOpenBookPage = { id, page -> afterNote { viewModel.openBookPage(id, page) } },
                     onRenameFlashcardSet = viewModel::renameFlashcardSet,
                     onDeleteFlashcardSet = viewModel::deleteFlashcardSet,
                     onSaveReaderSettings = { viewModel.saveReaderSettings(it) },
@@ -668,8 +674,8 @@ internal fun VeritasReaderApp(
                         isPlaying = readerPlaying,
                         statusMessage = PlaybackStateStore.statusMessage,
                         queueCount = PlaybackStateStore.queueCount,
-                        rate = PlaybackStateStore.rate,
-                        pitch = PlaybackStateStore.pitch,
+                        rate = viewModel.bookDelivery.of(activeDocument.id).first,
+                        pitch = viewModel.bookDelivery.of(activeDocument.id).second,
                         fontSizeSp = uiState.readerSettings.fontSizeSp,
                         canGoPrevious = readerIndex > 0,
                         canGoNext = readerIndex < activeDocument.chunks.lastIndex || PlaybackStateStore.queueCount > 0,
@@ -713,20 +719,8 @@ internal fun VeritasReaderApp(
                                 activeMetadata
                             )
                         },
-                        onRateChange = {
-                            viewModel.saveVoiceSettings(
-                                uiState.voiceSettings.copy(
-                                    preferredRate = it
-                                )
-                            )
-                        },
-                        onPitchChange = {
-                            viewModel.saveVoiceSettings(
-                                uiState.voiceSettings.copy(
-                                    preferredPitch = it
-                                )
-                            )
-                        },
+                        onRateChange = { viewModel.changeDelivery(rate = it) },
+                        onPitchChange = { viewModel.changeDelivery(pitch = it) },
                         onFontSizeChange = {
                             viewModel.saveReaderSettings(
                                 uiState.readerSettings.copy(
@@ -827,8 +821,8 @@ internal fun VeritasReaderApp(
                             currentIndex = readerIndex,
                             isPlaying = readerPlaying,
                             isBackgroundActive = readerOwnsAudio && PlaybackStateStore.isForegroundActive,
-                            rate = PlaybackStateStore.rate,
-                            pitch = PlaybackStateStore.pitch,
+                            rate = viewModel.bookDelivery.of(activeDocument.id).first,
+                            pitch = viewModel.bookDelivery.of(activeDocument.id).second,
                             statusMessage = PlaybackStateStore.statusMessage,
                             queueCount = PlaybackStateStore.queueCount,
                             isQueued = uiState.queuedDocuments.any { it.id == activeDocument.id },
@@ -890,20 +884,8 @@ internal fun VeritasReaderApp(
                                 ), false
                             )
                         },
-                        onRateChange = {
-                            viewModel.saveVoiceSettings(
-                                uiState.voiceSettings.copy(
-                                    preferredRate = it
-                                )
-                            )
-                        },
-                        onPitchChange = {
-                            viewModel.saveVoiceSettings(
-                                uiState.voiceSettings.copy(
-                                    preferredPitch = it
-                                )
-                            )
-                        },
+                        onRateChange = { viewModel.changeDelivery(rate = it) },
+                        onPitchChange = { viewModel.changeDelivery(pitch = it) },
                         onFontSizeChange = {
                             viewModel.saveReaderSettings(
                                 uiState.readerSettings.copy(
@@ -1077,7 +1059,7 @@ internal fun VeritasReaderApp(
             uiState.activeDocument?.let { document ->
                 AudioExportOptions(
                     chunks = document.chunks,
-                    rate = PlaybackStateStore.rate,
+                    rate = viewModel.bookDelivery.of(document.id).first,
                     onExport = { format ->
                         showAudioExportOptions = false
                         viewModel.exportActiveDocumentToAudio(format)
@@ -1086,6 +1068,8 @@ internal fun VeritasReaderApp(
                 )
             }
         }
+
+        OldBookRefresh(viewModel, uiState.activeDocument?.id)
 
         if (uiState.recordMode || uiState.recordAwaitingDecision) {
             FloatingRecordOverlay(
@@ -1128,6 +1112,7 @@ internal fun VeritasReaderApp(
             onOpenFilePicker = { importFileLauncher.launch(readableImportMimeTypes()) }
         )
 
+        com.veritas.reader.ui.screens.StudyPdfHost()
         MainOnboardingAndTourHost(
             viewModel = viewModel,
             uiState = uiState

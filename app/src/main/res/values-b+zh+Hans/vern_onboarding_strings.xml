@@ -49,4 +49,8 @@
     <string name="vern_setup_kind_books">"书籍和小说"</string>
     <string name="vern_setup_kind_web">"网页文章"</string>
     <string name="vern_setup_kind_study">"学习资料"</string>
+    <string name="vern_setup_kind_faith">"信仰与沉思"</string>
+    <string name="vern_setup_kind_mix">"什么都看一点"</string>
+    <string name="settings_your_name">"你的名字，显示在首页"</string>
+    <string name="reminder_needs_notifications">"请在手机设置中允许 Vern 的通知，否则此提醒不会响。"</string>
 </resources>

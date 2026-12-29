@@ -1,6 +1,7 @@
 package com.veritas.reader
 
 import android.graphics.Bitmap
+import android.graphics.BitmapFactory
 import android.graphics.Path
 import android.graphics.PointF
 import android.graphics.RectF
@@ -9,13 +10,15 @@ import com.tom_roush.pdfbox.cos.COSName
 import com.tom_roush.pdfbox.pdmodel.PDDocument
 import com.tom_roush.pdfbox.pdmodel.PDPage
 import com.tom_roush.pdfbox.pdmodel.graphics.image.PDImage
+import com.tom_roush.pdfbox.pdmodel.graphics.image.PDImageXObject
 import com.tom_roush.pdfbox.text.PDFTextStripperByArea
 
 /** [width] and [height] are the size of the picture in the file; [bitmap] can be smaller. */
 internal data class PdfIllustration(val bitmap: Bitmap, val followingText: String?, val width: Int, val height: Int)
 
 /** Use drawn image positions (including Form XObjects), not resource enumeration order. */
-internal class PdfIllustrationExtractor(private val sourcePage: PDPage, private val longest: Int, private val only: Int?, columnLayout: () -> PdfColumnLayout?) : PDFGraphicsStreamEngine(sourcePage) {
+internal class PdfIllustrationExtractor(private val sourcePage: PDPage, private val longest: Int, private val only: Int?,
+    private val draw: ((PdfLineBox) -> Bitmap?)?, columnLayout: () -> PdfColumnLayout?) : PDFGraphicsStreamEngine(sourcePage) {
     private val columns by lazy(columnLayout)
     val illustrations = mutableListOf<PdfIllustration>()
     private var found = 0
@@ -36,10 +39,25 @@ internal class PdfIllustrationExtractor(private val sourcePage: PDPage, private 
         // A scan of the whole page under its own words is no illustration; small ones were always shown.
         if (right - left > box.width * .9f && bottom - top > box.height * .9f && image.width.toLong() * image.height > 4_000_000L) return
         if (found++ != (only ?: found - 1)) return
-        val step = (maxOf(image.width, image.height) + longest - 1) / longest
-        val bitmap = image.getImage(null, step.coerceAtLeast(1)) ?: return
+        val bitmap = decoded(image) ?: draw?.invoke(PdfLineBox(left, top, right, bottom)) ?: return
         illustrations.add(PdfIllustration(bitmap, followingText(left, right, bottom), image.width, image.height))
     }
+
+    /** Null when it cannot be read, so that one such picture does not take the others of the page with it. */
+    private fun decoded(image: PDImage): Bitmap? = try {
+        val step = (maxOf(image.width, image.height) + longest - 1) / longest
+        when {
+            step <= 1 || image.suffix != "jpg" -> image.getImage(null, step.coerceAtLeast(1))
+            // PDFBox leaves a JPEG packed and, asked to shrink it, takes the packed bytes for pixels. Android reads it instead, but not its mask.
+            (image as? PDImageXObject)?.let { it.softMask != null || it.mask != null } == true -> null
+            else -> {
+                val size = DecodeSize.toFit(image.width, image.height, longest, longest)
+                val read = image.createInputStream().use { BitmapFactory.decodeStream(it, null, BitmapFactory.Options().apply { inSampleSize = size.sample }) }
+                if (read == null || read.width <= size.width) read
+                else Bitmap.createScaledBitmap(read, size.width, size.height, true).also { read.recycle() }
+            }
+        }
+    } catch (_: Exception) { null } catch (_: OutOfMemoryError) { null }
 
     /** The first line below, in the same column. */
     private fun followingText(left: Float, right: Float, bottom: Float): String? {
@@ -105,12 +123,12 @@ internal class PdfIllustrationExtractor(private val sourcePage: PDPage, private 
         private const val MOST = 12
         private const val MOST_PATHS = 50_000
 
-        /** The pictures of a page, at most [longest] pixels long, or only picture [only] of them. Drawn figures come last, when [draw] can cut them out. */
+        /** The pictures of a page, at most [longest] pixels long, or only picture [only] of them. Drawn figures come last, when [draw] can cut them out; it also cuts out a picture that cannot be read. */
         fun extract(document: PDDocument, pageNumber: Int, longest: Int = 720, only: Int? = null, draw: ((PdfLineBox) -> Bitmap?)? = null): List<PdfIllustration> {
             val page = document.getPage(pageNumber - 1)
             val box = page.cropBox
             val probe by lazy { PdfLayoutProbeStripper.extract(document, pageNumber) }
-            return PdfIllustrationExtractor(page, longest, only) {
+            return PdfIllustrationExtractor(page, longest, only, draw.takeIf { page.rotation == 0 }) {
                 if (page.rotation == 0) PdfColumnDetector.detect(probe.segments, box.width, box.height) else null
             }.apply {
                 processPage(page)

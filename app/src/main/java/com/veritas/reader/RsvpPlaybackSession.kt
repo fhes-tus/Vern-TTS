@@ -14,7 +14,7 @@ internal interface RsvpTransport {
 internal class RsvpPlaybackSession(context: Context, private val documentId: String?) : RsvpTransport {
     private val context = context.applicationContext
     private val memory = if (PlaybackStateStore.activeDocumentId != documentId)
-        documentId?.let { DocumentRepository(this.context).loadDocVoiceMemory(it) } else null
+        documentId?.let { DocumentRepository(this.context).deliveryFor(it) } else null
     private val originalRate = memory?.first ?: PlaybackStateStore.rate
     private val originalPitch = memory?.second ?: PlaybackStateStore.pitch
     private val originalQueue = PlaybackStateStore.autoPlayQueue

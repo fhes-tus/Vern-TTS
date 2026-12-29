@@ -102,23 +102,10 @@ internal object VocabularyLookup {
     }
 
     private fun definitionText(html: String): String {
-        val named = mapOf("amp" to "&", "lt" to "<", "gt" to ">", "quot" to "\"",
-            "apos" to "'", "nbsp" to " ", "ndash" to "–", "mdash" to "—",
-            "lsquo" to "‘", "rsquo" to "’", "ldquo" to "“", "rdquo" to "”", "hellip" to "…")
         val plain = html.replace(Regex("(?is)<(?:script|style)\\b[^>]*>.*?</(?:script|style)>"), " ")
             .replace(Regex("(?i)<br\\s*/?>"), " ")
             .replace(Regex("<[^>]*>"), "")
-        return Regex("&(#x[0-9a-fA-F]+|#[0-9]+|[a-zA-Z]+);").replace(plain) { match ->
-            val entity = match.groupValues[1]
-            val code = when {
-                entity.startsWith("#x") -> entity.drop(2).toIntOrNull(16)
-                entity.startsWith("#") -> entity.drop(1).toIntOrNull()
-                else -> null
-            }
-            if (code != null && Character.isValidCodePoint(code) && code !in 0xD800..0xDFFF) {
-                String(Character.toChars(code))
-            } else named[entity] ?: match.value
-        }.replace(Regex("\\s+"), " ").trim()
+        return HtmlEntities.decode(plain).replace(Regex("\\s+"), " ").trim()
     }
 
     fun fetch(selection: String): VocabularyDefinition? {

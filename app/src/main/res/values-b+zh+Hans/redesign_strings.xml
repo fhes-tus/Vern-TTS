@@ -9,12 +9,14 @@
     <string name="bk_old">"上次备份已过时"</string>
     <string name="bk_failed">"上次备份未成功"</string>
     <string name="bk_weekly">"每周自动备份"</string>
-    <string name="bk_weekly_detail">"在这部手机上保留最近 4 份"</string>
+    <string name="bk_weekly_detail">"在这部手机上保留最近 4 份，不含原始文件"</string>
     <string name="bk_earlier">"以前的备份"</string>
     <string name="bk_moving">"保存或恢复"</string>
-    <string name="bk_save_detail">"生成备份文件"</string>
+    <string name="bk_save_file">"将全部内容存为文件"</string>
+    <string name="bk_save_detail">"图书、原始文件、笔记、卡片、进度和设置"</string>
     <string name="bk_bring">"恢复"</string>
-    <string name="bk_bring_detail">"导入备份文件"</string>
+    <string name="bk_restore_file">"恢复备份文件"</string>
+    <string name="bk_bring_detail">"来自这部手机，或电脑版 Vern"</string>
     <string name="bk_moving_note">"卸载 Vern 会同时删除上面的备份，另存的副本会保留。"</string>
     <string name="bk_two">"同步两台设备"</string>
     <string name="bk_folder_detail">"两台设备都能打开的文件夹"</string>

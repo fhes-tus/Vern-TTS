@@ -256,7 +256,7 @@ internal fun ReaderOutlineScreen(
                                     Text(entry.title, Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge,
                                         fontWeight = if (row.hasChildren || active) FontWeight.SemiBold else FontWeight.Normal,
                                         color = ink)
-                                    Text(entry.pageNumber?.let { "p. $it" } ?: "§ ${entry.index + 1}",
+                                    if (entry.pageNumber != null) Text("p. ${entry.pageNumber}",
                                         style = MaterialTheme.typography.bodySmall,
                                         color = if (active) ink else MaterialTheme.colorScheme.onSurfaceVariant)
                                 }

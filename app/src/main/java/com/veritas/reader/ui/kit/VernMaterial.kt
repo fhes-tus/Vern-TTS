@@ -15,6 +15,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.CacheDrawScope
 import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.geometry.Offset
@@ -25,6 +26,7 @@ import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.asAndroidPath
 import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.graphics.drawOutline
+import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.luminance
@@ -175,6 +177,9 @@ internal fun radiusOf(shape: Shape): Dp? {
 private class Relief(val light: Int, val dark: Int)
 
 private fun reliefFor(clay: Color): Relief {
+    // On a strongly coloured card, such as a warning, white and grey look like dirt: its own colour is lit and shaded.
+    if (maxOf(clay.red, clay.green, clay.blue) - minOf(clay.red, clay.green, clay.blue) > .3f)
+        return Relief(lerp(clay, Color.White, .35f).copy(alpha = .8f).toArgb(), lerp(clay, Color.Black, .5f).copy(alpha = .45f).toArgb())
     val night = clay.luminance() < .3f
     // A full white light from the top left and a cool blue-grey shade, the classic soft-UI pair (design-refs/neumorphic).
     return if (night) Relief(Color.White.copy(alpha = .085f).toArgb(), Color.Black.copy(alpha = .66f).toArgb())
@@ -199,6 +204,32 @@ internal fun Outline.toNativePath(): NativePath = when (this) {
  * across the face so it reads as a shape rather than two blurs. Draws its own fill.
  */
 internal fun Modifier.softRaised(shape: Shape, fill: Color, lift: Dp = 5.dp, clay: Color = fill): Modifier = drawWithCache {
+    val raised = raised(shape, fill, lift, clay)
+    onDrawBehind { raised(1f) }
+}
+
+/** Pressed into the page: the shadow falls inside the top-left edge. Draws its own fill. */
+internal fun Modifier.softInset(shape: Shape, fill: Color, depth: Dp = 3.dp, clay: Color = fill): Modifier = drawWithCache {
+    val inset = inset(shape, fill, depth, clay)
+    onDrawBehind { inset(1f) }
+}
+
+/**
+ * A key that goes from standing out (0) to pressed in (1). The two reliefs fade into each other: the shadows of each are
+ * still drawn only once, where a changing height needed new ones for every frame.
+ */
+internal fun Modifier.softKey(shape: Shape, fill: Color, lift: Dp, clay: Color, sunk: () -> Float): Modifier = drawWithCache {
+    val raised = raised(shape, fill, lift, clay)
+    // Most keys on a page are never pressed, so theirs is made when it is first needed.
+    val inset by lazy(LazyThreadSafetyMode.NONE) { inset(shape, fill, 3.dp, clay) }
+    onDrawBehind {
+        val down = sunk().coerceIn(0f, 1f)
+        if (down < 1f) raised(1f - down)
+        if (down > 0f) inset(down)
+    }
+}
+
+private fun CacheDrawScope.raised(shape: Shape, fill: Color, lift: Dp, clay: Color): DrawScope.(Float) -> Unit {
     val outline = shape.createOutline(size, layoutDirection, this)
     val path = outline.toNativePath()
     val relief = reliefFor(clay)
@@ -225,16 +256,15 @@ internal fun Modifier.softRaised(shape: Shape, fill: Color, lift: Dp = 5.dp, cla
     // The face is the clay itself with only a breath of sheen; a strong gradient read as plastic.
     val face = Brush.linearGradient(listOf(
         lerp(fill, Color.White, if (night || accent) .04f else .08f), fill, lerp(fill, Color.Black, if (night) .06f else if (accent) .04f else .02f)))
-    onDrawBehind {
-        drawImage(darkMask, topLeft = Offset(-reach.toFloat(), -reach.toFloat()), colorFilter = darkTint)
-        drawImage(lightMask, topLeft = Offset(-reach.toFloat(), -reach.toFloat()), colorFilter = lightTint)
+    return { amount ->
+        drawImage(darkMask, topLeft = Offset(-reach.toFloat(), -reach.toFloat()), alpha = amount, colorFilter = darkTint)
+        drawImage(lightMask, topLeft = Offset(-reach.toFloat(), -reach.toFloat()), alpha = amount, colorFilter = lightTint)
         drawOutline(outline, solid)
-        drawOutline(outline, face)
+        drawOutline(outline, face, alpha = amount)
     }
 }
 
-/** Pressed into the page: the shadow falls inside the top-left edge. Draws its own fill. */
-internal fun Modifier.softInset(shape: Shape, fill: Color, depth: Dp = 3.dp, clay: Color = fill): Modifier = drawWithCache {
+private fun CacheDrawScope.inset(shape: Shape, fill: Color, depth: Dp, clay: Color): DrawScope.(Float) -> Unit {
     val outline = shape.createOutline(size, layoutDirection, this)
     val path = outline.toNativePath()
     val relief = reliefFor(clay)
@@ -259,10 +289,10 @@ internal fun Modifier.softInset(shape: Shape, fill: Color, depth: Dp = 3.dp, cla
     val darkMask = mask(offset)
     val darkTint = androidx.compose.ui.graphics.ColorFilter.tint(Color(relief.dark))
     val lightTint = androidx.compose.ui.graphics.ColorFilter.tint(Color(relief.light))
-    onDrawBehind {
-        drawOutline(outline, fill)
-        drawImage(lightMask, colorFilter = lightTint)
-        drawImage(darkMask, colorFilter = darkTint)
+    return { amount ->
+        drawOutline(outline, fill, alpha = amount)
+        drawImage(lightMask, alpha = amount, colorFilter = lightTint)
+        drawImage(darkMask, alpha = amount, colorFilter = darkTint)
     }
 }
 

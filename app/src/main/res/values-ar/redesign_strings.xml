@@ -9,12 +9,14 @@
     <string name="bk_old">"نسختك الأخيرة قديمة"</string>
     <string name="bk_failed">"لم تنجح النسخة الأخيرة"</string>
     <string name="bk_weekly">"كل أسبوع تلقائيًا"</string>
-    <string name="bk_weekly_detail">"يحتفظ بآخر 4 نسخ على هذا الهاتف"</string>
+    <string name="bk_weekly_detail">"يحتفظ بآخر 4 نسخ على هذا الهاتف، دون الملفات الأصلية"</string>
     <string name="bk_earlier">"النسخ السابقة"</string>
     <string name="bk_moving">"حفظ أو استعادة"</string>
-    <string name="bk_save_detail">"أنشئ ملف نسخة احتياطية"</string>
+    <string name="bk_save_file">"احفظ كل شيء في ملف"</string>
+    <string name="bk_save_detail">"الكتب والملفات الأصلية والملاحظات والبطاقات والتقدم والإعدادات"</string>
     <string name="bk_bring">"استعادة"</string>
-    <string name="bk_bring_detail">"استورد ملف نسخة احتياطية"</string>
+    <string name="bk_restore_file">"استعادة ملف نسخة احتياطية"</string>
+    <string name="bk_bring_detail">"من هذا الهاتف أو من Vern على الكمبيوتر"</string>
     <string name="bk_moving_note">"إذا أزلت Vern فستُحذف النسخ أعلاه معه. أما النسخة المحفوظة فتبقى."</string>
     <string name="bk_two">"مزامنة جهازين"</string>
     <string name="bk_folder_detail">"مجلد يمكن للجهازين فتحه"</string>

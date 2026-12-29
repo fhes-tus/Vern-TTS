@@ -1,0 +1,126 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="practice_open_page">"Open page %1$s"</string>
+    <string name="practice_hear">"Hear it"</string>
+    <string name="practice_no_voice">"This phone has no voice for that language yet."</string>
+    <string name="practice_now">"now"</string>
+    <string name="practice_remembered">"%1$s of %2$s remembered"</string>
+    <string name="practice_due_tomorrow">"The next cards are due tomorrow."</string>
+    <string name="practice_due_on">"The next cards are due on %1$s."</string>
+    <string name="practice_to_go_over">"To go over"</string>
+    <string name="practice_look">"How cards look"</string>
+    <string name="practice_look_card">"Card"</string>
+    <string name="practice_card_theme">"Theme"</string>
+    <string name="practice_card_lined">"Index card"</string>
+    <string name="practice_size_medium">"Medium"</string>
+    <string name="practice_look_side">"Words"</string>
+    <string name="practice_side_start">"From the side"</string>
+    <string name="practice_side_centre">"In the middle"</string>
+    <string name="quiz_question_of">"Question %1$s of %2$s"</string>
+    <string name="quiz_check">"Check answer"</string>
+    <string name="quiz_next">"Next question"</string>
+    <string name="quiz_see_result">"See the result"</string>
+    <string name="quiz_right">"That is right."</string>
+    <string name="quiz_not_quite">"Not quite. The answer is: %1$s"</string>
+    <string name="quiz_make_card">"Make a card of this"</string>
+    <string name="quiz_card_made">"Card made"</string>
+    <string name="quiz_make_cards">"Make cards"</string>
+    <string name="quiz_result">"%1$s of %2$s right"</string>
+    <string name="quiz_last_time">"Last time: %1$s of %2$s"</string>
+    <string name="quiz_all_questions">"All questions"</string>
+    <string name="quiz_skipped">"Skipped"</string>
+    <string name="quiz_share">"I got %1$s of %2$s right in “%3$s”."</string>
+    <string name="paste_title">"Add cards or a quiz"</string>
+    <string name="paste_about">"Vern reads what an AI app wrote, Anki and Quizlet lists, and tables from a spreadsheet."</string>
+    <string name="paste_paste">"Paste"</string>
+    <string name="paste_field">"Or type here"</string>
+    <string name="paste_check">"See what Vern found"</string>
+    <string name="paste_open_file">"Open a file"</string>
+    <string name="paste_open_file_detail">"Text or CSV"</string>
+    <string name="paste_write">"Write a card yourself"</string>
+    <string name="paste_edit_card">"Edit card"</string>
+    <string name="paste_ask_ai">"Let an AI app write them"</string>
+    <string name="paste_copy_request">"Copy a request: %1$s"</string>
+    <string name="paste_request_copied">"Copied. Send it to the app with your text, then paste the reply here."</string>
+    <string name="paste_nothing_found">"Vern found no cards or questions in this. Each card needs a question and an answer, such as “Q: …” and “A: …”."</string>
+    <string name="paste_too_long">"This is too long to read at once. Paste it in parts."</string>
+    <string name="paste_file_failed">"Vern could not open this file."</string>
+    <string name="paste_clipboard_empty">"There is nothing to paste yet. Copy the cards first."</string>
+    <string name="paste_unread_line">"Line %1$s: %2$s"</string>
+    <string name="paste_fix">"Fix them"</string>
+    <string name="paste_is_quiz">"This is a quiz"</string>
+    <string name="paste_add_to">"Add to"</string>
+    <string name="paste_new_deck">"A new deck"</string>
+    <string name="paste_book">"Book"</string>
+    <string name="paste_no_book">"No book"</string>
+    <string name="paste_quiz_name">"Name of the quiz"</string>
+    <string name="paste_save_quiz">"Save and start"</string>
+    <string name="paste_leave_out">"Leave out"</string>
+    <string name="paste_left_out">"Left out"</string>
+    <string name="paste_put_back">"Put back"</string>
+    <plurals name="practice_days">
+        <item quantity="one">"%1$s day"</item>
+        <item quantity="other">"%1$s days"</item>
+    </plurals>
+    <plurals name="practice_go_over_again">
+        <item quantity="one">"Go over this card again"</item>
+        <item quantity="other">"Go over these %1$s again"</item>
+    </plurals>
+    <plurals name="quiz_try_missed">
+        <item quantity="one">"Try the one I missed"</item>
+        <item quantity="other">"Try the %1$s I missed"</item>
+    </plurals>
+    <plurals name="paste_add_cards">
+        <item quantity="one">"Add %1$s card"</item>
+        <item quantity="other">"Add %1$s cards"</item>
+    </plurals>
+    <plurals name="paste_found_cards">
+        <item quantity="one">"%1$s card found"</item>
+        <item quantity="other">"%1$s cards found"</item>
+    </plurals>
+    <plurals name="paste_found_questions">
+        <item quantity="one">"%1$s question found"</item>
+        <item quantity="other">"%1$s questions found"</item>
+    </plurals>
+    <plurals name="paste_unread">
+        <item quantity="one">"%1$s line could not be read"</item>
+        <item quantity="other">"%1$s lines could not be read"</item>
+    </plurals>
+    <plurals name="paste_repeated">
+        <item quantity="one">"%1$s repeated one was left out."</item>
+        <item quantity="other">"%1$s repeated ones were left out."</item>
+    </plurals>
+    <string name="study_pdf_title">Study PDF</string>
+    <string name="study_pdf_notes">My notes</string>
+    <string name="study_pdf_words">Words</string>
+    <string name="study_pdf_quiz">Quiz, answers at the end</string>
+    <string name="study_pdf_book">Like the book</string>
+    <string name="study_pdf_plain">Plain for printing</string>
+    <string name="study_pdf_cut">Cards to cut</string>
+    <string name="study_pdf_answers">Answers</string>
+    <string name="study_pdf_saved">PDF saved</string>
+    <string name="study_pdf_save_failed">The PDF could not be saved there. Try another folder.</string>
+    <string name="study_pdf_no_cards">This book has no flashcards yet.</string>
+    <string name="study_pdf_nothing">Tick something to put in the PDF.</string>
+    <string name="study_pdf_failed">The PDF could not be made. Free some space and try again.</string>
+    <string name="lines_choose">Choose up to %1$s lines</string>
+    <plurals name="lines_chosen">
+        <item quantity="one">%1$s line</item>
+        <item quantity="other">%1$s lines</item>
+    </plurals>
+    <string name="lines_copied">Copied</string>
+    <string name="lines_share">Share lines</string>
+    <string name="lines_share_picture">Share picture</string>
+    <string name="lines_story">Story</string>
+    <string name="lines_square">Square</string>
+    <string name="lines_wide">Wide</string>
+    <string name="lines_cover_colours">Colours of the cover</string>
+    <string name="lines_edit">Change the words</string>
+    <string name="lines_words">Lines</string>
+    <string name="lines_words_hint">Take words out to make it shorter. Vern shows … where some are missing.</string>
+    <string name="lines_words_changed">These are no longer the words of the book. Words can be taken out, not added.</string>
+    <string name="lines_by">Who wrote or said it</string>
+    <string name="lines_saved">Saved with your pictures</string>
+    <string name="lines_save_failed">The picture could not be saved. Free some space and try again.</string>
+    <string name="quiz_attach">Add a picture or a recording</string>
+</resources>

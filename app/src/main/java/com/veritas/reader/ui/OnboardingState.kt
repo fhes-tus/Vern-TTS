@@ -39,6 +39,16 @@ val ReadingInterestOptions = listOf(
         id = "study",
         label = "Study & Learning",
         shown = R.string.vern_setup_kind_study
+    ),
+    ReadingInterestOption(
+        id = "faith",
+        label = "Faith & Reflection",
+        shown = R.string.vern_setup_kind_faith
+    ),
+    ReadingInterestOption(
+        id = "mix",
+        label = "A Bit of Everything",
+        shown = R.string.vern_setup_kind_mix
     )
 )
 

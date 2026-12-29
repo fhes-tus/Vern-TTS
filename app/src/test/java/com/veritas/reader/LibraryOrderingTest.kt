@@ -26,6 +26,13 @@ class LibraryOrderingTest {
         assertEquals("A finished", books.first().id)
     }
 
+    @Test fun theDraggedOrderIsKeptAndANewBookComesFirst() {
+        val order = libraryOrderAfterDrag(listOf("a", "b", "c", "d", "e"), listOf("d", "b"))
+        assertEquals(listOf("a", "d", "c", "b", "e"), order)
+        val library = listOf("e", "new", "c", "b", "a", "d").map { book(it, 0) }
+        assertEquals(listOf("new", "a", "d", "c", "b", "e"), sortLibraryDocuments(library, CUSTOM_ORDER, customOrder = order).map { it.id })
+    }
+
     @Test fun queuedLibraryResultsGroupCompletionWithoutMutatingThePlaybackQueue() {
         val queue = listOf("B finished", "C reading", "A finished", "D unread")
         assertEquals(listOf("C reading", "D unread", "B finished", "A finished"),

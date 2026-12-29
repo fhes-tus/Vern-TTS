@@ -455,7 +455,6 @@ private fun DocumentRepository.restoreValidatedBackupWithMap(
     expected: BackupRestoreInspection? = null,
     stageAssets: (RestoreFileTransaction, Map<String, String>, List<SavedDocument>) -> Unit = { _, _, _ -> }
 ): Pair<BackupRestoreResult, Map<String, String>> = synchronized(DocumentRepository.LIBRARY_WRITE_LOCK) {
-    val previousPreferences = prefs.all.toMap()
     val previousDocuments = loadDocuments()
     require(expected?.allowSettings != false || !containsBackupDeviceSettings(root)) {
         "A shared snapshot cannot change device settings."
@@ -465,29 +464,36 @@ private fun DocumentRepository.restoreValidatedBackupWithMap(
         throw BackupReviewChangedException()
     }
     val weeklyBefore = loadReaderSettings().autoBackupWeekly
+    val result = allOrNothing { files -> applyBackupJsonWithMap(root, replaceExisting, files, stageAssets) }
+    val weeklyAfter = loadReaderSettings().autoBackupWeekly
+    if (weeklyBefore != weeklyAfter) {
+        runCatching { AutoBackupWorker.configure(appContext, weeklyAfter) }
+            .onFailure { android.util.Log.w("AutoBackupWorker", "Could not update weekly backup scheduling after restore.", it) }
+    }
+    // Old assets remain available throughout restore. Only obsolete text is
+    // cleaned up after a successful commit; originals may still be referenced.
+    val retainedFiles = loadDocuments().map { it.fileName }.toSet()
+    previousDocuments.filter { it.fileName !in retainedFiles }.forEach {
+        TableLayoutFile.deleteBoth(File(docsDir, it.fileName))
+    }
+    result
+}
+
+/** Runs [work] on the settings file, the database and staged files in one piece: when it fails or Vern is ended, all is as before. */
+internal fun <T> DocumentRepository.allOrNothing(work: (RestoreFileTransaction) -> T): T = synchronized(DocumentRepository.LIBRARY_WRITE_LOCK) {
+    val previousPreferences = prefs.all.toMap()
     val database = dbHelper.writableDatabase
     RestoreFileTransaction(appContext.filesDir).use { files ->
         RestoreRecoveryJournal.prepare(files, previousPreferences, database)
         var metadataCommitted = false
         database.beginTransaction()
         try {
-            val result = applyBackupJsonWithMap(root, replaceExisting, files, stageAssets)
+            val result = work(files)
             RestoreRecoveryJournal.markCommitted(files, prefs, database)
             database.setTransactionSuccessful()
             database.endTransaction()
             metadataCommitted = true
             files.commit()
-            val weeklyAfter = loadReaderSettings().autoBackupWeekly
-            if (weeklyBefore != weeklyAfter) {
-                runCatching { AutoBackupWorker.configure(appContext, weeklyAfter) }
-                    .onFailure { android.util.Log.w("AutoBackupWorker", "Could not update weekly backup scheduling after restore.", it) }
-            }
-            // Old assets remain available throughout restore. Only obsolete text is
-            // cleaned up after a successful commit; originals may still be referenced.
-            val retainedFiles = loadDocuments().map { it.fileName }.toSet()
-            previousDocuments.filter { it.fileName !in retainedFiles }.forEach {
-                TableLayoutFile.deleteBoth(File(docsDir, it.fileName))
-            }
             result
         } catch (error: Throwable) {
             if (metadataCommitted) throw error

@@ -54,4 +54,9 @@
     <string name="ov_hidden_slide">"숨겨진 슬라이드"</string>
     <string name="ov_step">"%2$s단계 중 %1$s단계"</string>
     <string name="ov_finding_place">"읽던 위치를 찾는 중…"</string>
+    <string name="old_book_title">"책을 개선하는 중"</string>
+    <string name="old_book_about">"업데이트 전에 추가한 책입니다. Vern이 텍스트, 표, 그림을 개선하기 위해 책을 다시 읽고 있습니다. 읽던 위치와 메모는 그대로 유지됩니다.\n\n지금 읽기 시작하면 다음에 열 때 새 텍스트가 표시됩니다."</string>
+    <string name="old_book_read_now">"지금 읽기"</string>
+    <string name="old_book_ask">"업데이트 전에 추가한 책이라 Vern이 개선하기 위해 다시 읽었습니다."</string>
+    <string name="refresh_text_shorter">"새 텍스트가 이전 텍스트보다 훨씬 짧습니다."</string>
 </resources>

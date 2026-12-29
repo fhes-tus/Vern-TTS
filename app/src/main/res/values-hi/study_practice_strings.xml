@@ -1,0 +1,126 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="practice_open_page">"पेज %1$s खोलें"</string>
+    <string name="practice_hear">"सुनें"</string>
+    <string name="practice_no_voice">"इस फ़ोन में अभी उस भाषा की आवाज़ नहीं है।"</string>
+    <string name="practice_now">"अभी"</string>
+    <string name="practice_remembered">"%2$s में से %1$s याद रहे"</string>
+    <string name="practice_due_tomorrow">"अगले कार्ड कल देखने हैं।"</string>
+    <string name="practice_due_on">"अगले कार्ड %1$s को देखने हैं।"</string>
+    <string name="practice_to_go_over">"दोहराने के लिए"</string>
+    <string name="practice_look">"कार्ड का रूप"</string>
+    <string name="practice_look_card">"कार्ड"</string>
+    <string name="practice_card_theme">"थीम"</string>
+    <string name="practice_card_lined">"लाइन वाला कार्ड"</string>
+    <string name="practice_size_medium">"मध्यम"</string>
+    <string name="practice_look_side">"शब्द"</string>
+    <string name="practice_side_start">"किनारे से"</string>
+    <string name="practice_side_centre">"बीच में"</string>
+    <string name="quiz_question_of">"%2$s में से सवाल %1$s"</string>
+    <string name="quiz_check">"जवाब जाँचें"</string>
+    <string name="quiz_next">"अगला सवाल"</string>
+    <string name="quiz_see_result">"नतीजा देखें"</string>
+    <string name="quiz_right">"यह सही है।"</string>
+    <string name="quiz_not_quite">"बिल्कुल नहीं। जवाब है: %1$s"</string>
+    <string name="quiz_make_card">"इसका कार्ड बनाएँ"</string>
+    <string name="quiz_card_made">"कार्ड बन गया"</string>
+    <string name="quiz_make_cards">"कार्ड बनाएँ"</string>
+    <string name="quiz_result">"%2$s में से %1$s सही"</string>
+    <string name="quiz_last_time">"पिछली बार: %2$s में से %1$s"</string>
+    <string name="quiz_all_questions">"सभी सवाल"</string>
+    <string name="quiz_skipped">"छोड़ा गया"</string>
+    <string name="quiz_share">"“%3$s” में मेरे %2$s में से %1$s सही हुए।"</string>
+    <string name="paste_title">"कार्ड या क्विज़ जोड़ें"</string>
+    <string name="paste_about">"Vern किसी AI ऐप का लिखा, Anki और Quizlet की सूचियाँ, और स्प्रेडशीट की तालिकाएँ पढ़ता है।"</string>
+    <string name="paste_paste">"चिपकाएँ"</string>
+    <string name="paste_field">"या यहाँ लिखें"</string>
+    <string name="paste_check">"देखें Vern को क्या मिला"</string>
+    <string name="paste_open_file">"फ़ाइल खोलें"</string>
+    <string name="paste_open_file_detail">"टेक्स्ट या CSV"</string>
+    <string name="paste_write">"खुद एक कार्ड लिखें"</string>
+    <string name="paste_edit_card">"कार्ड बदलें"</string>
+    <string name="paste_ask_ai">"किसी AI ऐप से लिखवाएँ"</string>
+    <string name="paste_copy_request">"अनुरोध कॉपी करें: %1$s"</string>
+    <string name="paste_request_copied">"कॉपी हो गया। इसे अपने टेक्स्ट के साथ ऐप को भेजें, फिर जवाब यहाँ चिपकाएँ।"</string>
+    <string name="paste_nothing_found">"Vern को इसमें कोई कार्ड या सवाल नहीं मिला। हर कार्ड में एक सवाल और एक जवाब चाहिए, जैसे “Q: …” और “A: …”।"</string>
+    <string name="paste_too_long">"यह एक बार में पढ़ने के लिए बहुत लंबा है। इसे हिस्सों में चिपकाएँ।"</string>
+    <string name="paste_file_failed">"Vern यह फ़ाइल नहीं खोल सका।"</string>
+    <string name="paste_clipboard_empty">"अभी चिपकाने को कुछ नहीं है। पहले कार्ड कॉपी करें।"</string>
+    <string name="paste_unread_line">"लाइन %1$s: %2$s"</string>
+    <string name="paste_fix">"इन्हें ठीक करें"</string>
+    <string name="paste_is_quiz">"यह एक क्विज़ है"</string>
+    <string name="paste_add_to">"इसमें जोड़ें"</string>
+    <string name="paste_new_deck">"नई गड्डी"</string>
+    <string name="paste_book">"किताब"</string>
+    <string name="paste_no_book">"कोई किताब नहीं"</string>
+    <string name="paste_quiz_name">"क्विज़ का नाम"</string>
+    <string name="paste_save_quiz">"सेव करें और शुरू करें"</string>
+    <string name="paste_leave_out">"हटाएँ"</string>
+    <string name="paste_left_out">"हटाया गया"</string>
+    <string name="paste_put_back">"वापस रखें"</string>
+    <string name="study_pdf_title">"पढ़ाई की PDF"</string>
+    <string name="study_pdf_notes">"मेरे नोट"</string>
+    <string name="study_pdf_words">"शब्द"</string>
+    <string name="study_pdf_quiz">"क्विज़, जवाब अंत में"</string>
+    <string name="study_pdf_book">"किताब जैसी"</string>
+    <string name="study_pdf_plain">"छपाई के लिए सादी"</string>
+    <string name="study_pdf_cut">"काटने के कार्ड"</string>
+    <string name="study_pdf_answers">"जवाब"</string>
+    <string name="study_pdf_saved">"PDF सेव हो गई"</string>
+    <string name="study_pdf_save_failed">"PDF वहाँ सेव नहीं हो सकी। दूसरा फ़ोल्डर आज़माएँ।"</string>
+    <string name="study_pdf_no_cards">"इस किताब के अभी कोई फ़्लैशकार्ड नहीं हैं।"</string>
+    <string name="study_pdf_nothing">"PDF में रखने के लिए कुछ चुनें।"</string>
+    <string name="study_pdf_failed">"PDF नहीं बन सकी। थोड़ी जगह खाली करें और फिर कोशिश करें।"</string>
+    <string name="lines_choose">"%1$s तक लाइनें चुनें"</string>
+    <string name="lines_copied">"कॉपी हो गया"</string>
+    <string name="lines_share">"लाइनें शेयर करें"</string>
+    <string name="lines_share_picture">"तस्वीर शेयर करें"</string>
+    <string name="lines_story">"स्टोरी"</string>
+    <string name="lines_square">"चौकोर"</string>
+    <string name="lines_wide">"चौड़ी"</string>
+    <string name="lines_cover_colours">"कवर के रंग"</string>
+    <string name="lines_edit">"शब्द बदलें"</string>
+    <string name="lines_words">"लाइनें"</string>
+    <string name="lines_words_hint">"छोटा करने के लिए शब्द हटाएँ। जहाँ शब्द कम हैं वहाँ Vern … दिखाता है।"</string>
+    <string name="lines_words_changed">"ये अब किताब के शब्द नहीं हैं। शब्द हटाए जा सकते हैं, जोड़े नहीं जा सकते।"</string>
+    <string name="lines_by">"किसने लिखा या कहा"</string>
+    <string name="lines_saved">"आपकी तस्वीरों के साथ सेव हुई"</string>
+    <string name="lines_save_failed">"तस्वीर सेव नहीं हो सकी। थोड़ी जगह खाली करें और फिर कोशिश करें।"</string>
+    <string name="quiz_attach">"तस्वीर या रिकॉर्डिंग जोड़ें"</string>
+    <plurals name="practice_days">
+        <item quantity="one">"%1$s दिन"</item>
+        <item quantity="other">"%1$s दिन"</item>
+    </plurals>
+    <plurals name="practice_go_over_again">
+        <item quantity="one">"यह कार्ड फिर से देखें"</item>
+        <item quantity="other">"ये %1$s फिर से देखें"</item>
+    </plurals>
+    <plurals name="quiz_try_missed">
+        <item quantity="one">"जो गलत हुआ उसे फिर करें"</item>
+        <item quantity="other">"जो %1$s गलत हुए उन्हें फिर करें"</item>
+    </plurals>
+    <plurals name="paste_add_cards">
+        <item quantity="one">"%1$s कार्ड जोड़ें"</item>
+        <item quantity="other">"%1$s कार्ड जोड़ें"</item>
+    </plurals>
+    <plurals name="paste_found_cards">
+        <item quantity="one">"%1$s कार्ड मिला"</item>
+        <item quantity="other">"%1$s कार्ड मिले"</item>
+    </plurals>
+    <plurals name="paste_found_questions">
+        <item quantity="one">"%1$s सवाल मिला"</item>
+        <item quantity="other">"%1$s सवाल मिले"</item>
+    </plurals>
+    <plurals name="paste_unread">
+        <item quantity="one">"%1$s लाइन पढ़ी नहीं जा सकी"</item>
+        <item quantity="other">"%1$s लाइनें पढ़ी नहीं जा सकीं"</item>
+    </plurals>
+    <plurals name="paste_repeated">
+        <item quantity="one">"%1$s दोहराया हुआ हटा दिया गया।"</item>
+        <item quantity="other">"%1$s दोहराए हुए हटा दिए गए।"</item>
+    </plurals>
+    <plurals name="lines_chosen">
+        <item quantity="one">"%1$s लाइन"</item>
+        <item quantity="other">"%1$s लाइनें"</item>
+    </plurals>
+</resources>

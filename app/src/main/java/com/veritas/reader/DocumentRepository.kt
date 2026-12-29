@@ -923,6 +923,8 @@ class DocumentRepository(context: Context, internal val dbHelper: VeritasDatabas
         return prefs.getString(KEY_USER_NAME, "")?.trim().orEmpty()
     }
 
+    fun saveUserName(name: String) = prefs.edit { putString(KEY_USER_NAME, name.trim().take(48)) }
+
     fun loadReadingInterest(): String {
         return prefs.getString(KEY_READING_INTEREST, "Books & Novels") ?: "Books & Novels"
     }
@@ -1024,12 +1026,13 @@ class DocumentRepository(context: Context, internal val dbHelper: VeritasDatabas
                     ReaderTextModelCache.get(document.id, readText(document), pdf.numberOfPages)
                 }.getOrNull()
                 val sentencesByPage = textModel?.sentences?.groupBy { it.pageNumber }
-                val entries = mutableListOf<VeritasDocumentOutlineEntry>()
+                val all = mutableListOf<VeritasDocumentOutlineEntry>()
                 var child = outline.firstChild
                 while (child != null) {
-                    collectPdfOutlineEntries(pdf, child, chunks, 0, entries, textModel, pageToIndexMap, sentencesByPage)
+                    collectPdfOutlineEntries(pdf, child, chunks, 0, all, textModel, pageToIndexMap, sentencesByPage)
                     child = child.nextSibling
                 }
+                val entries = OutlineTitles.usefulBookmarks(all, pdf.numberOfPages, { it.title }, { it.pageNumber })
                 if (!docId.isNullOrBlank() && !document.partial) {
                     outlineCache[docId] = entries
                 }
@@ -1059,8 +1062,7 @@ class DocumentRepository(context: Context, internal val dbHelper: VeritasDatabas
                     title = title.take(120),
                     targetIndex = outlineTargetIndex(pageIndex, pdf.numberOfPages, chunks, textModel, title, sentencesByPage),
                     pageNumber = pageIndex?.plus(1),
-                    level = level.coerceIn(0, 6),
-                    source = "PDF table of contents"
+                    level = level.coerceIn(0, 6)
                 )
             )
         }

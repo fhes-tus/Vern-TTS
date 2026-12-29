@@ -1,31 +1,36 @@
 package com.veritas.reader.ui.screens
 
-import androidx.compose.material.icons.outlined.Restore
 import android.content.Intent
 import android.graphics.Bitmap
+import android.os.Build
+import android.widget.Toast
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.automirrored.filled.Undo
-import androidx.compose.material.icons.automirrored.filled.Redo
-import androidx.compose.material.icons.filled.Share
 import androidx.compose.material.icons.filled.Check
-import androidx.compose.material.icons.outlined.ContentCut
+import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.veritas.reader.VernDialog as Dialog
 import androidx.compose.ui.window.DialogProperties
@@ -37,106 +42,30 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import com.veritas.reader.ui.kit.Button
-import com.veritas.reader.ui.kit.FilterChip
+import com.veritas.reader.ui.kit.ContentWidth
+import com.veritas.reader.ui.kit.FilledTonalButton
 import com.veritas.reader.ui.kit.OutlinedTextField
 import com.veritas.reader.ui.kit.Surface
+import com.veritas.reader.ui.kit.VernSegments
 
-private data class QuotePreview(val spec: QuoteCardSpec, val image: Bitmap?, val error: String? = null)
+private class QuotePreview(val spec: QuoteCardSpec, val image: Bitmap?)
 
+/** The Listen background as a choice beside the plain colours; its words are white. */
+private val coverPalette = QuotePalette("cover", "Cover", 0xFF15151A.toInt(), 0xFFFFFFFF.toInt(), 0xFFFFFFFF.toInt())
+
+/** Lines of a book as a picture: its shape, what lies behind the words, and the picture itself, large. */
 @Composable
 internal fun QuoteShareDialog(visible: Boolean, quote: String, title: String, documentId: String?, coverFile: File?,
-    onDismiss: () -> Unit, onShareReady: ((File) -> Unit)? = null) {
+    backdrop: ListenBackdropStyle, onDismiss: () -> Unit, onShareReady: ((File) -> Unit)? = null) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
-    var paletteId by rememberSaveable(documentId, title) { mutableStateOf("cream") }
-    var credit by rememberSaveable(documentId, title) { mutableStateOf("") }
-    var creditEdited by rememberSaveable(documentId, title) { mutableStateOf(false) }
-    var activeQuote by rememberSaveable(quote) { mutableStateOf(quote) }
-    var history by remember(quote) { mutableStateOf(listOf(quote)) }
-    var historyIndex by remember(quote) { mutableIntStateOf(0) }
-    var sharing by remember { mutableStateOf(false) }
-    var shareError by remember { mutableStateOf<String?>(null) }
-
-    fun pushEdit(newText: String) {
-        val clean = newText.trim()
-        if (clean == activeQuote || clean.isEmpty()) return
-        val trimmed = history.take(historyIndex + 1)
-        history = trimmed + clean
-        historyIndex = history.size - 1
-        activeQuote = clean
-        shareError = null
-    }
-
-    fun undo() {
-        if (historyIndex > 0) {
-            historyIndex--
-            activeQuote = history[historyIndex]
-            shareError = null
-        }
-    }
-
-    fun redo() {
-        if (historyIndex < history.size - 1) {
-            historyIndex++
-            activeQuote = history[historyIndex]
-            shareError = null
-        }
-    }
-
-    fun reset() {
-        pushEdit(quote)
-    }
-
-    val initialSentences = remember(quote) {
-        com.veritas.reader.tts.SentenceSplitter.splitIntoSentences(quote)
-            .map { it.text.trim() }
-            .filter { it.isNotEmpty() }
-    }
-
-    fun omitSentence(sentence: String) {
-        val current = activeQuote
-        val idx = current.indexOf(sentence)
-        if (idx < 0) return
-        val before = current.substring(0, idx).trimEnd()
-        val after = current.substring(idx + sentence.length).trimStart()
-
-        val result = when {
-            before.isEmpty() && after.isNotEmpty() -> {
-                val cleanAfter = after.removePrefix("...").removePrefix("…").trimStart()
-                "... $cleanAfter"
-            }
-            before.isNotEmpty() && after.isEmpty() -> {
-                val cleanBefore = before.removeSuffix("...").removeSuffix("…").trimEnd()
-                "$cleanBefore..."
-            }
-            before.isNotEmpty() && after.isNotEmpty() -> {
-                val cleanBefore = before.removeSuffix("...").removeSuffix("…").trimEnd()
-                val cleanAfter = after.removePrefix("...").removePrefix("…").trimStart()
-                "$cleanBefore ... $cleanAfter"
-            }
-            else -> current
-        }
-        pushEdit(result)
-    }
-
-    fun onTextEdited(input: String) {
-        val nonEllipsisInput = input.replace("...", "").replace("…", "").trim()
-        val nonEllipsisActive = activeQuote.replace("...", "").replace("…", "").trim()
-        if (nonEllipsisInput.length > nonEllipsisActive.length) {
-            return
-        }
-        var formatted = input
-        val rawOriginal = quote.trim()
-        val rawNew = formatted.trim().removePrefix("...").removePrefix("…").trimStart()
-        if (rawNew.isNotEmpty() && !rawOriginal.startsWith(rawNew) && !formatted.startsWith("...") && !formatted.startsWith("…")) {
-            formatted = "... $formatted"
-        }
-        val rawEnd = formatted.trim().removeSuffix("...").removeSuffix("…").trimEnd()
-        if (rawEnd.isNotEmpty() && !rawOriginal.endsWith(rawEnd) && !formatted.endsWith("...") && !formatted.endsWith("…")) {
-            formatted = "$formatted..."
-        }
-        pushEdit(formatted)
-    }
+    var shape by rememberSaveable { mutableStateOf(QuoteShape.STORY) }
+    // It starts with what the reader is listening to; a page in the theme's own look starts with plain paper.
+    var paletteId by rememberSaveable(documentId, title) { mutableStateOf(if (backdrop.onArtwork) "cover" else "cream") }
+    var credit by rememberSaveable(documentId, title) { mutableStateOf<String?>(null) }
+    var words by rememberSaveable(quote) { mutableStateOf(quote) }
+    var editing by remember { mutableStateOf(false) }
+    var busy by remember { mutableStateOf(false) }
 
     val book by produceState<QuoteBookDetails?>(null, documentId, title, coverFile) {
         value = withContext(Dispatchers.IO) {
@@ -144,127 +73,132 @@ internal fun QuoteShareDialog(visible: Boolean, quote: String, title: String, do
                 .getOrElse { QuoteBookDetails(getBookAndAuthor(title).first, "", null) }
         }
     }
-    LaunchedEffect(book?.author) {
-        if (!creditEdited) credit = book?.author.orEmpty()
+    val cover = book?.cover
+    val art by produceState<Bitmap?>(null, cover, shape, backdrop) {
+        value = cover?.let { withContext(Dispatchers.Default) { runCatching { listenPicture(it, backdrop, title.hashCode(), shape.width / shape.height.toFloat()) }.getOrNull() } }
     }
     if (!visible) return
-    val palette = quotePalettes.firstOrNull { it.id == paletteId } ?: quotePalettes.first()
-    val quoteTransformation = remember { RichTextVisualTransformation(Color.Unspecified) }
-    val displayedQuote = remember(activeQuote) { RichTextFormatter.transform(activeQuote).text.text }
-    val spec = QuoteCardSpec(activeQuote, book?.title ?: getBookAndAuthor(title).first, credit, palette, book?.cover)
-    val preview by produceState<QuotePreview?>(null, spec) {
-        // While the text is being edited, draw once it settles instead of a full-size picture per key press.
-        if (value != null) kotlinx.coroutines.delay(150)
+    val palettes = remember(cover) { if (cover == null) quotePalettes else listOf(coverPalette) + quotePalettes }
+    val palette = palettes.firstOrNull { it.id == paletteId } ?: palettes.first()
+    val name = credit ?: book?.author.orEmpty()
+    val spec = QuoteCardSpec(words, book?.title ?: getBookAndAuthor(title).first, name, palette, cover, shape, art.takeIf { palette === coverPalette })
+    val ready = book != null && (palette !== coverPalette || art != null)
+    val preview by produceState<QuotePreview?>(null, spec, ready) {
+        if (!ready) return@produceState
         value = try {
-            QuotePreview(spec, withContext(Dispatchers.IO) { QuoteCardRenderer.render(context, spec) })
+            // The same picture, smaller, so that each choice shows at once.
+            QuotePreview(spec, withContext(Dispatchers.IO) { QuoteCardRenderer.render(context, spec, .5f) })
         } catch (cancelled: CancellationException) {
             throw cancelled
         } catch (error: Exception) {
-            QuotePreview(spec, null, AppText.get(context, (error as? com.veritas.reader.QuoteProblem)?.messageRes ?: R.string.quote_problem_image))
+            android.util.Log.w("QuoteShare", "Could not draw the lines", error)
+            QuotePreview(spec, null)
         }
     }
-    val current = preview?.takeIf { it.spec == spec }
-    Dialog(onDismissRequest = { if (!sharing) onDismiss() },
+    val usable = ready && preview?.image != null && !busy
+
+    fun finish(failure: Int, use: suspend (Bitmap) -> Unit) {
+        busy = true
+        scope.launch {
+            try {
+                val image = withContext(Dispatchers.IO) { QuoteCardRenderer.render(context, spec) }
+                try { use(image) } finally { image.recycle() }
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (error: Exception) {
+                android.util.Log.w("QuoteShare", "Could not send or save the lines", error)
+                Toast.makeText(context, AppText.get(context, failure), Toast.LENGTH_LONG).show()
+            } finally { busy = false }
+        }
+    }
+
+    Dialog(onDismissRequest = { if (!busy) onDismiss() },
         properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
         Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
-            Column(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing).imePadding().padding(horizontal = PageMargin, vertical = 8.dp),
-                verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                    IconButton(onClick = onDismiss, enabled = !sharing) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = menuString(R.string.ui_back_to_sentence_selection))
-                    }
-                    Text(menuString(R.string.ui_share_quote), style = MaterialTheme.typography.titleLarge, modifier = Modifier.weight(1f))
-                    IconButton(onClick = { undo() }, enabled = historyIndex > 0 && !sharing, modifier = Modifier.testTag("quote-undo")) {
-                        Icon(Icons.AutoMirrored.Filled.Undo, contentDescription = menuString(R.string.ui_undo))
-                    }
-                    IconButton(onClick = { redo() }, enabled = historyIndex < history.size - 1 && !sharing, modifier = Modifier.testTag("quote-redo")) {
-                        Icon(Icons.AutoMirrored.Filled.Redo, contentDescription = menuString(R.string.ui_redo))
-                    }
-                    IconButton(onClick = { reset() }, enabled = activeQuote != quote && !sharing, modifier = Modifier.testTag("quote-reset")) {
-                        Icon(Icons.Outlined.Restore, contentDescription = menuString(R.string.ui_reset))
-                    }
-                }
-                Box(Modifier.weight(1f, fill = false).fillMaxWidth().heightIn(min = 120.dp), contentAlignment = Alignment.Center) {
-                    if (current?.image != null) Image(current.image.asImageBitmap(),
-                        contentDescription = menuString(R.string.quote_preview_description, displayedQuote, credit.ifBlank { spec.title }),
-                        modifier = Modifier.fillMaxSize().testTag("quote-image-preview"), contentScale = ContentScale.Fit)
-                    else if (current?.error != null) Text(current.error, color = MaterialTheme.colorScheme.error)
-                    else CircularProgressIndicator()
-                }
-                Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    quotePalettes.forEach { option ->
-                        // Each chip shows its colour, with a tick in the card's own ink on the one chosen.
-                        FilterChip(selected = palette.id == option.id, enabled = !sharing,
-                            onClick = { paletteId = option.id; shareError = null },
-                            label = { Text(menuString(option.label)) }, modifier = Modifier.testTag("quote-color-${option.id}"),
-                            leadingIcon = { PaletteSwatch(option, palette.id == option.id) })
-                    }
-                }
-                if (initialSentences.size > 1) {
-                    Row(
-                        Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
-                        horizontalArrangement = Arrangement.spacedBy(6.dp)
-                    ) {
-                        initialSentences.forEachIndexed { i, s ->
-                            val isPresent = activeQuote.contains(s)
-                            FilterChip(
-                                selected = isPresent,
-                                enabled = !sharing,
-                                onClick = {
-                                    if (isPresent) {
-                                        omitSentence(s)
-                                    } else {
-                                        reset()
-                                    }
-                                },
-                                label = { Text(menuString(R.string.quote_sentence_label, i + 1), maxLines = 1) },
-                                leadingIcon = if (!isPresent) {
-                                    { Icon(Icons.Outlined.ContentCut, contentDescription = null, modifier = Modifier.size(14.dp)) }
-                                } else null
-                            )
+            Box(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing), contentAlignment = Alignment.TopCenter) {
+                Column(Modifier.widthIn(max = ContentWidth).fillMaxSize().padding(vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+                    Row(Modifier.fillMaxWidth().padding(horizontal = PageMargin), verticalAlignment = Alignment.CenterVertically) {
+                        IconButton(onDismiss, Modifier.offset(x = (-12).dp), enabled = !busy) {
+                            Icon(Icons.AutoMirrored.Filled.ArrowBack, menuString(R.string.ui_back_to_sentence_selection))
+                        }
+                        Text(menuString(R.string.lines_share), style = MaterialTheme.typography.titleLarge, modifier = Modifier.weight(1f))
+                        IconButton({ editing = true }, Modifier.offset(x = 12.dp).testTag("quote-edit"), enabled = !busy) {
+                            Icon(Icons.Filled.Edit, menuString(R.string.lines_edit))
                         }
                     }
-                }
-                OutlinedTextField(
-                    value = activeQuote,
-                    onValueChange = { onTextEdited(it) },
-                    visualTransformation = quoteTransformation,
-                    label = { Text(menuString(R.string.quote_text_subtraction)) },
-                    supportingText = { Text(menuString(R.string.quote_subtraction_hint)) },
-                    maxLines = 3,
-                    enabled = !sharing,
-                    modifier = Modifier.fillMaxWidth().testTag("quote-text-edit")
-                )
-                OutlinedTextField(value = credit, onValueChange = {
-                    creditEdited = true; credit = it.replace('\n', ' ').take(140); shareError = null
-                }, label = { Text(menuString(R.string.ui_quote_source)) }, placeholder = { Text(menuString(R.string.ui_author_or_character_name)) },
-                    supportingText = { Text(menuString(R.string.ui_credit_the_author_narrator_or_character_who_said_it)) },
-                    singleLine = true, enabled = !sharing, modifier = Modifier.fillMaxWidth().testTag("quote-source"))
-                shareError?.let { Text(it, color = MaterialTheme.colorScheme.error) }
-                Button(onClick = {
-                    val image = current?.image ?: return@Button
-                    sharing = true
-                    shareError = null
-                    scope.launch {
-                        try {
-                            val file = withContext(Dispatchers.IO) { QuoteCardRenderer.save(context, image) }
-                            if (onShareReady != null) onShareReady(file)
-                            else context.startActivity(Intent.createChooser(quoteShareIntent(context, file), AppText.get(context, R.string.ui_share_quote)))
-                        } catch (cancelled: CancellationException) {
-                            throw cancelled
-                        } catch (error: Exception) {
-                            android.util.Log.w("QuoteShare", "Could not share the quote image", error)
-                            shareError = AppText.get(context, R.string.toast_share_failed)
+                    Box(Modifier.weight(1f).fillMaxWidth().padding(horizontal = PageMargin), contentAlignment = Alignment.Center) {
+                        val shown = preview
+                        when {
+                            shown?.image != null -> Image(shown.image.asImageBitmap(),
+                                menuString(R.string.quote_preview_description, remember(words) { RichTextFormatter.transform(words).text.text }, name.ifBlank { spec.title }),
+                                Modifier.aspectRatio(shown.image.width / shown.image.height.toFloat(), matchHeightConstraintsFirst = shown.spec.shape == QuoteShape.STORY)
+                                    .clip(RoundedCornerShape(16.dp)).border(.5.dp, MaterialTheme.colorScheme.onSurface.copy(alpha = .15f), RoundedCornerShape(16.dp))
+                                    .testTag("quote-image-preview"), contentScale = ContentScale.Fit)
+                            shown != null -> SheetNote(menuString(R.string.quote_problem_image), error = true)
+                            else -> CircularProgressIndicator()
                         }
-                        finally { sharing = false }
                     }
-                }, enabled = book != null && current?.image != null && !sharing, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
-                    Icon(Icons.Filled.Share, contentDescription = null)
-                    Spacer(Modifier.width(8.dp))
-                    Text(if (sharing) menuString(R.string.ui_preparing_image) else menuString(R.string.ui_share_image))
+                    Column(Modifier.padding(horizontal = PageMargin)) {
+                        VernSegments(QuoteShape.entries, shape, { shape = it }) { Text(menuString(it.label), maxLines = 1) }
+                    }
+                    Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = PageMargin - 6.dp)) {
+                        palettes.forEach { option ->
+                            val label = menuString(if (option === coverPalette) R.string.lines_cover_colours else option.label)
+                            LinesBackground(option, art.takeIf { option === coverPalette }, option.id == palette.id,
+                                Modifier.selectable(option.id == palette.id, enabled = !busy, role = Role.RadioButton) { paletteId = option.id }
+                                    .semantics { contentDescription = label }.testTag("quote-color-${option.id}"))
+                        }
+                    }
+                    Row(Modifier.fillMaxWidth().padding(horizontal = PageMargin), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        // Before Android 10 this needs a permission Vern does not ask for; the share menu can save there.
+                        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) FilledTonalButton({
+                            finish(R.string.lines_save_failed) { image ->
+                                withContext(Dispatchers.IO) { QuoteCardRenderer.keep(context, image) }
+                                Toast.makeText(context, AppText.get(context, R.string.lines_saved), Toast.LENGTH_SHORT).show()
+                            }
+                        }, Modifier.weight(1f).heightIn(min = 52.dp), enabled = usable) { Text(menuString(R.string.ui_save)) }
+                        Button({
+                            finish(R.string.toast_share_failed) { image ->
+                                val file = withContext(Dispatchers.IO) { QuoteCardRenderer.save(context, image) }
+                                if (onShareReady != null) onShareReady(file)
+                                else context.startActivity(Intent.createChooser(quoteShareIntent(context, file), AppText.get(context, R.string.lines_share)))
+                            }
+                        }, Modifier.weight(2f).heightIn(min = 52.dp), enabled = usable) { Text(menuString(R.string.lines_share_picture)) }
+                    }
                 }
             }
         }
+        if (editing) LinesEditSheet(quote, words, name, onDone = { newWords, newName -> words = newWords; credit = newName; editing = false }, onDismiss = { editing = false })
+    }
+}
+
+/** The words may be made shorter, never changed, and "…" shows where some were left out. */
+@Composable
+private fun LinesEditSheet(quote: String, words: String, credit: String, onDone: (String, String) -> Unit, onDismiss: () -> Unit) =
+    PagedSheet("lines-edit-sheet", Unit, onBack = null, onDismiss = onDismiss) {
+        var text by rememberSaveable { mutableStateOf(words) }
+        var name by rememberSaveable { mutableStateOf(credit) }
+        val kept = remember(text) { QuoteSelection.shortened(quote, text) }
+        val formatting = remember { RichTextVisualTransformation(Color.Unspecified) }
+        SheetHeader(menuString(R.string.lines_edit))
+        OutlinedTextField(text, { text = it }, Modifier.fillMaxWidth().testTag("quote-text-edit"), label = { Text(menuString(R.string.lines_words)) },
+            supportingText = { Text(menuString(if (kept == null) R.string.lines_words_changed else R.string.lines_words_hint)) },
+            isError = kept == null, visualTransformation = formatting, maxLines = 8)
+        OutlinedTextField(name, { name = it.replace('\n', ' ').take(140) }, Modifier.fillMaxWidth().testTag("quote-source"),
+            label = { Text(menuString(R.string.lines_by)) }, singleLine = true)
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            FilledTonalButton({ text = quote }, Modifier.weight(1f).heightIn(min = 52.dp), enabled = text != quote) { Text(menuString(R.string.ui_reset)) }
+            Button({ kept?.let { onDone(it, name.trim()) } }, Modifier.weight(2f).heightIn(min = 52.dp), enabled = kept != null) { Text(menuString(R.string.ui_done)) }
+        }
+    }
+
+/** A round sample of what lies behind the words; the one in use stands inside a ring. */
+@Composable
+private fun LinesBackground(palette: QuotePalette, art: Bitmap?, chosen: Boolean, modifier: Modifier) {
+    val scheme = MaterialTheme.colorScheme
+    Box(modifier.size(56.dp).padding(4.dp).border(2.dp, if (chosen) scheme.onSurface else Color.Transparent, CircleShape).padding(5.dp)
+        .clip(CircleShape).background(Color(palette.background)).border(1.dp, scheme.onSurface.copy(alpha = .2f), CircleShape)) {
+        if (art != null) Image(art.asImageBitmap(), null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
     }
 }
 

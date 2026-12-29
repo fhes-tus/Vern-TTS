@@ -502,8 +502,7 @@ data class VeritasDocumentOutlineEntry(
     val title: String,
     val targetIndex: Int,
     val pageNumber: Int? = null,
-    val level: Int = 0,
-    val source: String = "Smart outline"
+    val level: Int = 0
 )
 
 data class ReaderTrackerDay(

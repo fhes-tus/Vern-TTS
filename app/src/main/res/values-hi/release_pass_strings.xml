@@ -112,21 +112,6 @@
     <string name="notif_dictionary_title">अंग्रेज़ी शब्दकोश</string>
     <string name="notif_dictionary_text">ऑफ़लाइन परिभाषाएँ डाउनलोड और तैयार हो रही हैं</string>
     <string name="notif_channel_reminders">पढ़ने की याद</string>
-    <string name="pdf_study_guide">Vern अध्ययन गाइड</string>
-    <string name="pdf_vocabulary_guide">Vern शब्दावली गाइड</string>
-    <string name="pdf_bookmarks">Vern बुकमार्क</string>
-    <string name="pdf_study_notes">Vern अध्ययन नोट्स</string>
-    <string name="pdf_footer">%1$s • पृष्ठ %2$s</string>
-    <string name="pdf_generated_on">%1$s को बनाया गया</string>
-    <string name="pdf_section_document_note">किताब का नोट</string>
-    <string name="pdf_section_sentence_notes">वाक्य नोट्स</string>
-    <string name="pdf_section_highlights">मुख्य हाइलाइट</string>
-    <string name="pdf_section_bookmarks">बुकमार्क और वॉइस मेमो</string>
-    <string name="pdf_sentence_page">वाक्य %1$s • पृष्ठ %2$s</string>
-    <string name="pdf_bookmark_sentence_page">वाक्य %1$s पर बुकमार्क • पृष्ठ %2$s</string>
-    <string name="pdf_sentence">वाक्य %1$s</string>
-    <string name="pdf_note">नोट: %1$s</string>
-    <string name="pdf_voice_memo">वॉइस मेमो (%1$s से.)</string>
     <string name="pdf_share_title">PDF साझा करें</string>
     <string name="share_card_branding">Vern से साझा किया गया</string>
     <string name="share_card_vocabulary">Vern शब्दावली</string>
@@ -191,20 +176,7 @@
         <item quantity="one">इसे जारी रखने के लिए आज पढ़ें या सुनें। दैनिक लक्ष्य के लिए %d मिनट बाकी है।</item>
         <item quantity="other">इसे जारी रखने के लिए आज पढ़ें या सुनें। दैनिक लक्ष्य के लिए %d मिनट बाकी हैं।</item>
     </plurals>
-    <plurals name="pdf_count_marks">
-        <item quantity="one">%d हाइलाइट या बुकमार्क</item>
-        <item quantity="other">%d हाइलाइट और बुकमार्क</item>
-    </plurals>
-    <plurals name="pdf_count_words">
-        <item quantity="one">%d शब्द</item>
-        <item quantity="other">%d शब्द</item>
-    </plurals>
-    <plurals name="pdf_count_bookmarks">
-        <item quantity="one">%d बुकमार्क</item>
-        <item quantity="other">%d बुकमार्क</item>
-    </plurals>
-    <plurals name="pdf_count_notes">
-        <item quantity="one">%d नोट</item>
-        <item quantity="other">%d नोट</item>
-    </plurals>
+    <string name="library_sort_custom">"मेरा क्रम"</string>
+    <string name="voice_speed_this_book">"यह गति और पिच इस किताब के लिए हैं। बाकी किताबों की गति और पिच सेटिंग्स में हैं।"</string>
+    <string name="voice_speed_all_books">"हर किताब की गति और पिच, जब तक आप उन्हें किसी किताब के अंदर न बदलें।"</string>
 </resources>

@@ -670,8 +670,10 @@ fun DocumentRepository.saveQuiz(quiz: QuizSet): List<QuizSet> = synchronized(Doc
     val all = loadAllQuizzes()
     val previous = all.firstOrNull { it.id == quiz.id }
     val current = all.filterNot { it.id == quiz.id }.toMutableList()
-    val saved = if (previous?.questions == quiz.questions) quiz.copy(bestScore = maxOf(previous.calibratedBestScore, quiz.calibratedBestScore))
-        else quiz.copy(bestScore = quiz.calibratedBestScore)
+    // A screen may hand back an older copy of the quiz: the tries made since then stay.
+    val tries = (previous?.tries.orEmpty() + quiz.tries).distinct().sortedBy { it.at }
+    val saved = if (previous?.questions == quiz.questions) quiz.copy(bestScore = maxOf(previous.calibratedBestScore, quiz.calibratedBestScore), tries = tries)
+        else quiz.copy(bestScore = quiz.calibratedBestScore, tries = tries)
     current.add(0, saved)
     saveAllQuizzes(current)
     current

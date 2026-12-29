@@ -49,4 +49,8 @@
     <string name="vern_setup_kind_books">"Книги и романы"</string>
     <string name="vern_setup_kind_web">"Статьи из сети"</string>
     <string name="vern_setup_kind_study">"Учебные материалы"</string>
+    <string name="vern_setup_kind_faith">"Вера и размышления"</string>
+    <string name="vern_setup_kind_mix">"Всего понемногу"</string>
+    <string name="settings_your_name">"Ваше имя на главной"</string>
+    <string name="reminder_needs_notifications">"Разрешите уведомления Vern в настройках телефона, иначе напоминание не появится."</string>
 </resources>

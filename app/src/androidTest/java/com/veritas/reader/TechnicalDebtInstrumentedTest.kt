@@ -11,7 +11,7 @@ import com.veritas.reader.ui.saveVoiceSettings
 class TechnicalDebtInstrumentedTest {
     private val context get() = InstrumentationRegistry.getInstrumentation().targetContext.also { check(it.packageName.endsWith(".checks")) }
 
-    @Test fun playRestoresBookPitchAndHonorsPendingOrExplicitControls() {
+    @Test fun playRestoresBookPitchAndHonorsExplicitControls() {
         val repository = DocumentRepository(context)
         val first = repository.createDocument("Remembered pitch", "This is a long test sentence for remembered voice parameters and normal playback initialization.", "TXT")
         val second = repository.createDocument("Manual pitch", "This is another long test sentence for immediate manual voice changes before persistence finishes.", "TXT")
@@ -27,21 +27,17 @@ class TechnicalDebtInstrumentedTest {
             repository.saveVoiceSettings(VoiceSettings())
             repository.saveDocVoiceMemory(first.id, .85f, .75f)
             repository.saveDocVoiceMemory(second.id, .8f, .7f)
-            PlaybackStateStore.pendingVoiceSettings = false
             PlaybackStateStore.pitch = 1f
             sendPlaybackIntent(context, PlaybackActions.ACTION_PLAY, first.id, 0)
             awaitPitch(first.id, .75f)
             assertEquals(.85f, PlaybackStateStore.rate, .001f)
-            PlaybackStateStore.pitch = 1.25f
-            PlaybackStateStore.pendingVoiceSettings = true
+            // The other book has a pitch of its own, whatever the one before it was read with.
             sendPlaybackIntent(context, PlaybackActions.ACTION_PLAY, second.id, 0)
-            awaitPitch(second.id, 1.25f)
-            PlaybackStateStore.pendingVoiceSettings = false
+            awaitPitch(second.id, .7f)
             sendPlaybackIntent(context, PlaybackActions.ACTION_PLAY, first.id, 0, rate = 1.2f, pitch = 1.3f)
             awaitPitch(first.id, 1.3f)
             assertEquals(1.2f, PlaybackStateStore.rate, .001f)
         } finally {
-            PlaybackStateStore.pendingVoiceSettings = false
             sendPlaybackIntent(context, PlaybackActions.ACTION_STOP)
             repository.saveVoiceSettings(previous)
             repository.deleteDocument(first.id); repository.deleteDocument(second.id)

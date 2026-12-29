@@ -1,11 +1,15 @@
 {
   "3.2.0": [
+    "Text and Original side by side: see the real pages of Word, PowerPoint and EPUB files, and go back to plain text with one tap.",
+    "Books come in cleaner: tables look like tables, large photos show, and lines keep their order. Books you already have are read again the first time you open them.",
+    "Selecting text is exact: words are caught where you touch them, also in justified text.",
+    "A new Listen page with moving backgrounds, a voice list, and lines you can share as a picture. Pressing Play no longer freezes Vern, and reading stops when headphones are pulled out.",
+    "Each book keeps the speed you give it. The speed in Settings is for all the others. Books you drag into your own order stay there.",
+    "Study redesign: a flash card deck to swipe through, quizzes that keep every try, and a study guide as PDF.",
     "Reading insights rebuilt: a clearer Overview, your books with the time you gave each, and a history you can add to and correct.",
     "Tablets and phones on their side: a side rail, book details and notes beside the list, and two pages at once like an open book.",
-    "A new welcome, a short tour of the app, and small tips that point at buttons you may have missed. Settings, Help brings them back.",
-    "Smoother motion: things answer as you touch them, and Liquid Glass lights up and stretches under your finger.",
-    "Text, Markdown, web page and subtitle files open again. They failed to import in 3.1.0.",
-    "The system voice no longer stops at the end of a page, and PDFs let you change the voice without closing the book."
+    "A new welcome, a short tour of the app, new widgets, and small tips that point at buttons you may have missed.",
+    "Text, Markdown, web page and subtitle files open again. They failed to import in 3.1.0."
   ],
   "3.1.0": [
     "A redesigned app: one look on every screen, with Neumorphic, Liquid Glass, Material You and One UI theme packs.",

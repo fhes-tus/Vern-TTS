@@ -509,7 +509,9 @@ data class FlashcardProgress(
     val nextReviewDueTimestamp: Long = 0L,
     val intervalDays: Int = 0,
     val repetitionCount: Int = 0,
-    val easeFactor: Float = 2.5f
+    val easeFactor: Float = 2.5f,
+    /** Page of the book this was taken from; 0 when nobody said. */
+    val page: Int = 0
 ) {
     fun isDue(nowTimestamp: Long = System.currentTimeMillis()): Boolean =
         recall.isBlank() || nextReviewDueTimestamp <= nowTimestamp
@@ -526,6 +528,7 @@ data class FlashcardProgress(
         .put("intervalDays", intervalDays)
         .put("repetitionCount", repetitionCount)
         .put("easeFactor", easeFactor.toDouble())
+        .put("page", page)
 
     companion object {
         val RECALL_BUCKETS = listOf("again", "hard", "good", "easy")
@@ -542,7 +545,8 @@ data class FlashcardProgress(
                 nextReviewDueTimestamp = json.optLong("nextReviewDueTimestamp", 0L),
                 intervalDays = json.optInt("intervalDays", 0),
                 repetitionCount = json.optInt("repetitionCount", 0),
-                easeFactor = json.optDouble("easeFactor", 2.5).toFloat()
+                easeFactor = json.optDouble("easeFactor", 2.5).toFloat(),
+                page = json.optInt("page", 0)
             )
         }
     }

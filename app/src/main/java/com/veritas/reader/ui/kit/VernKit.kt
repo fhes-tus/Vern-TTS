@@ -14,7 +14,6 @@ import androidx.compose.animation.core.Animatable
 import androidx.compose.material3.LocalRippleConfiguration
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.animation.animateColorAsState
-import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
@@ -132,12 +131,11 @@ internal fun VernPanel(
     // A control answers the moment it is touched: glass swells towards the finger, clay sinks (below), the rest give a little.
     val still = VeritasMotion.scheme.reduceMotion
     val held = animateFloatAsState(if (pressed && !still) 1f else 0f, VeritasMotion.spatialFast(), label = "vernPanelHeld")
-    val height by animateDpAsState(if (pressed) 1.dp else lift, VeritasMotion.effectsFast(), label = "vernPanelLift")
+    // A soft key is pushed into the clay while it is held, and a chosen one stays there.
+    val down = animateFloatAsState(if (sunk || pressed) 1f else 0f, VeritasMotion.effectsFast(), label = "vernPanelDown")
     val clay = VernMaterial.page()
     val surface = when {
-        // A soft key is pushed into the clay while it is held, and a chosen one stays there.
-        relief && (sunk || pressed) -> Modifier.softInset(shape, face, if (sunk) 3.dp else 2.5.dp, clay)
-        relief -> Modifier.softRaised(shape, face, height, clay)
+        relief -> Modifier.softKey(shape, face, lift, clay) { down.value }
         glass && floating -> Modifier.windowGlass(shape)
         glass -> Modifier.glassPane(shape, face, lift = if (shadow > 0.dp) 7.dp else lift)
         shape === RectangleShape && shadow == 0.dp -> Modifier.pageBackground(face)
@@ -294,7 +292,9 @@ private fun VernButton(
 ) {
     val source = rememberSource(interactionSource)
     VernPanel(
-        modifier, shape, fill, ink, border, lift = 4.dp, source = source,
+        // Clay that cannot be used is still clay: it keeps a low relief, and only its text fades.
+        modifier, shape, if (!enabled && fill.alpha > 0f && VernMaterial.soft()) VernMaterial.card() else fill, ink, border,
+        lift = if (enabled) 4.dp else 2.dp, source = source,
         click = Modifier.clickable(source, ripple(), enabled, role = Role.Button, onClick = onClick)
     ) {
         CompositionLocalProvider(LocalTextStyle provides MaterialTheme.typography.labelLarge) {
@@ -332,7 +332,7 @@ fun dangerTextColors(): ButtonColors = ButtonDefaults.textButtonColors(contentCo
 
 @Composable
 private fun quietFill(requested: Color, enabled: Boolean): Color = when {
-    !enabled -> VernMaterial.card().copy(alpha = .5f)
+    !enabled -> VernMaterial.card().let { if (VernMaterial.soft()) it else it.copy(alpha = .5f) }
     requested.alpha == 0f -> VernMaterial.card()
     else -> cardFill(requested)
 }
@@ -390,7 +390,8 @@ private fun VernIconButton(
 ) {
     val source = rememberSource(interactionSource)
     VernPanel(
-        modifier, shape, fill, ink, lift = 3.dp, source = source,
+        modifier, shape, if (!enabled && fill.alpha > 0f && VernMaterial.soft()) VernMaterial.card() else fill, ink,
+        lift = if (enabled) 3.dp else 1.5.dp, source = source,
         click = Modifier.clickable(source, ripple(), enabled, role = Role.Button, onClick = onClick)
     ) { Box(Modifier.defaultMinSize(40.dp, 40.dp), contentAlignment = Alignment.Center) { content() } }
 }
@@ -447,8 +448,8 @@ private fun VernChip(
     val ink = if (selected) (if (soft) VernMaterial.ink() else scheme.onPrimary) else scheme.onSurface
     val haptics = com.veritas.reader.ui.rememberVeritasHaptics()
     VernPanel(
-        modifier, shape, if (enabled) fill else fill.copy(alpha = .5f), if (enabled) ink else ink.copy(alpha = .38f),
-        lift = 3.dp, source = source, sunk = soft && selected,
+        modifier, shape, if (enabled || soft) fill else fill.copy(alpha = .5f), if (enabled) ink else ink.copy(alpha = .38f),
+        lift = if (enabled) 3.dp else 1.5.dp, source = source, sunk = soft && selected,
         click = if (role == Role.Button) Modifier.clickable(source, ripple(), enabled, role = role, onClick = onClick)
             else Modifier.selectable(selected, source, ripple(), enabled, role) { haptics.select(); onClick() }
     ) {

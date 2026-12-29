@@ -103,7 +103,8 @@ fun VoiceStudioDialog(
     onAddLanguageVoice: () -> Unit,
     onOpenSystemTtsSettings: () -> Unit,
     onDismiss: () -> Unit,
-    onVoiceShapingChange: (Boolean) -> Unit = {}
+    onVoiceShapingChange: (Boolean) -> Unit = {},
+    forBook: Boolean = false
 ) {
     val downloadContext = LocalContext.current
     val downloadScope = rememberCoroutineScope()
@@ -226,6 +227,7 @@ fun VoiceStudioDialog(
             onSample = onPreviewActiveVoiceWithPreset,
             onChange = onPresetSelected
         )
+        SettingsNote(menuString(if (forBook) R.string.voice_speed_this_book else R.string.voice_speed_all_books))
         Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Box(Modifier.weight(1f)) { SettingsHubSectionTitle(menuString(R.string.voice_choose_individual)) }

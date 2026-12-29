@@ -32,6 +32,8 @@ class RsvpAudioTimingUiTest {
         rule.mainClock.autoAdvance = false
         rule.setContent { MaterialTheme { RsvpSpeedReaderContent(document, 0, {}, transport) } }
         rule.onNode(isToggleable()).performClick()
+        // The audio line appears and moves Play up; with the clock stopped, a tap would land where Play was.
+        rule.mainClock.advanceTimeBy(64)
         rule.onNodeWithContentDescription("Play").performClick()
         rule.mainClock.advanceTimeBy(3000)
         rule.onNodeWithText("One").assertIsDisplayed()

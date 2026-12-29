@@ -25,6 +25,7 @@ import com.veritas.reader.ui.checkForUpdates
 import com.veritas.reader.ui.cleanupOriginals
 import com.veritas.reader.ui.clearAppCache
 import com.veritas.reader.ui.computeStorage
+import com.veritas.reader.ui.saveUserName
 import com.veritas.reader.ui.createWelcomeDocumentSilently
 import com.veritas.reader.ui.loadVoicesForEngine
 import com.veritas.reader.ui.openCurrentPageTextEditor
@@ -40,6 +41,7 @@ import com.veritas.reader.ui.selectVoice
 import com.veritas.reader.ui.removePronunciationRule
 import com.veritas.reader.ui.resetQuestProgress
 import com.veritas.reader.ui.saveReaderSettings
+import com.veritas.reader.ui.changeDelivery
 import com.veritas.reader.ui.saveVoiceSettings
 import com.veritas.reader.ui.screens.AccessibilitySettingsDialog
 import com.veritas.reader.ui.screens.PronunciationSheet
@@ -183,8 +185,10 @@ internal fun MainSettingsDialogsHost(
         }
 
         if (uiState.showVoiceStudio) {
+            val openBook = uiState.activeDocument?.id
             VoiceStudioDialog(
-                settings = uiState.voiceSettings,
+                settings = if (openBook == null) uiState.voiceSettings else uiState.voiceSettings.withDelivery(viewModel.bookDelivery.of(openBook)),
+                forBook = openBook != null,
                 onVoiceShapingChange = { enabled -> viewModel.saveVoiceSettings(uiState.voiceSettings.copy(voiceShaping = enabled)) },
                 engines = uiState.ttsEngines,
                 voices = uiState.ttsVoices,
@@ -214,15 +218,7 @@ internal fun MainSettingsDialogsHost(
                 onVoiceSelected = { voice -> viewModel.selectVoice(voice) },
                 onPreviewVoice = { voice -> viewModel.previewVoice(voice) },
                 onPreviewActiveVoiceWithPreset = { rate, pitch -> viewModel.previewActiveVoiceWithPreset(rate, pitch) },
-                onPresetSelected = { name, rate, pitch ->
-                    viewModel.saveVoiceSettings(
-                        uiState.voiceSettings.copy(
-                            profileName = name,
-                            preferredRate = rate,
-                            preferredPitch = pitch
-                        )
-                    )
-                },
+                onPresetSelected = { name, rate, pitch -> viewModel.changeDelivery(name, rate, pitch) },
                 onAddLanguageVoice = { viewModel.openTtsDataInstaller() },
                 onOpenSystemTtsSettings = { viewModel.openSystemTtsSettings() },
                 onDismiss = { viewModel.updateState { it.withVisibility(VeritasScreen.VOICE_STUDIO, false) } }
@@ -237,6 +233,8 @@ internal fun MainSettingsDialogsHost(
 
             ReaderSettingsDialog(
                 settings = uiState.readerSettings,
+                userName = uiState.userName,
+                onUserNameChange = viewModel::saveUserName,
                 onReadingSettingsChange = { viewModel.saveReaderSettings(it) },
                 onToggleGlassFloatingControls = {
                     viewModel.saveReaderSettings(uiState.readerSettings.copy(glassFloatingControls = !uiState.readerSettings.glassFloatingControls))

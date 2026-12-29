@@ -72,10 +72,9 @@ class TextRefreshWorker(context: Context, parameters: WorkerParameters) : Corout
 
         fun uniqueName(documentId: String) = "refresh-text-$documentId"
 
-        fun enqueue(context: Context, documentId: String) {
+        fun enqueue(context: Context, documentId: String): androidx.work.Operation =
             WorkManager.getInstance(context).enqueueUniqueWork(uniqueName(documentId), ExistingWorkPolicy.KEEP,
                 OneTimeWorkRequestBuilder<TextRefreshWorker>().setInputData(workDataOf(DOCUMENT to documentId)).build())
-        }
     }
 }
 

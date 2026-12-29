@@ -33,7 +33,7 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
 import androidx.pdf.PdfRect
-import androidx.pdf.view.Highlight
+import androidx.pdf.Highlight
 import androidx.pdf.view.PdfView
 import androidx.pdf.viewer.fragment.PdfViewerFragment
 import com.veritas.reader.ui.VeritasSleekSliderView
@@ -48,6 +48,7 @@ class VeritasPdfViewerActivity : AppCompatActivity() {
     internal val activity: VeritasPdfViewerActivity get() = this
     internal lateinit var repository: DocumentRepository
     internal var document: SavedDocument? = null
+    internal val bookDelivery by lazy { BookDelivery(applicationContext, repository, lifecycleScope) }
     internal var fragmentContainer: PdfPaperLayout? = null
     internal var pdfChromeSettings by androidx.compose.runtime.mutableStateOf(ReaderSettings())
     internal var viewerFragment: PdfViewerFragment? = null
@@ -164,6 +165,7 @@ class VeritasPdfViewerActivity : AppCompatActivity() {
 
     private fun openViewer(metadata: SavedDocument, uri: android.net.Uri) {
         document = metadata
+        bookDelivery.opened(metadata.id)
         buildLayout(metadata.title.ifBlank { getString(R.string.app_name) })
         applyPaperToneMode()
         loadHighlightTextAsync(metadata)
@@ -444,6 +446,10 @@ class VeritasPdfViewerActivity : AppCompatActivity() {
     @Synchronized
     private fun pageMarks(uri: android.net.Uri): PdfPageChars = pageChars ?: PdfPageChars(applicationContext, uri).also { pageChars = it }
 
+    /** The printed letters of a page and their places. Reads the file: call it away from the main thread. */
+    internal fun pageLetters(page: Int): List<PdfPageChar>? =
+        runCatching { document?.let(repository::originalUri)?.let(::pageMarks)?.chars(page) }.getOrNull()?.takeIf { it.isNotEmpty() }
+
     internal fun applyPaperToneMode() {
         when (paperToneMode) {
             PaperToneMode.ACTIVE_THEME -> {
@@ -565,6 +571,11 @@ class VeritasPdfViewerActivity : AppCompatActivity() {
                             focusPdfPage(pdfFocusRequest ?: pdfNavigationPage)
                         }
                     }
+                    // Web and mail links open; anything else a file asks for is left alone.
+                    found.setLinkClickListener(object : PdfView.LinkClickListener {
+                        override fun onLinkClicked(externalLink: androidx.pdf.content.ExternalLink): Boolean =
+                            externalLink.uri.scheme?.lowercase() !in setOf("http", "https", "mailto")
+                    })
                     found.setOnTouchListener { _, event ->
                         handleDocumentChromeTouch(found, event)
                         false
@@ -685,7 +696,7 @@ class VeritasPdfViewerActivity : AppCompatActivity() {
                 val moved = tapMoved || (dx * dx + dy * dy) > (slop * slop)
                 // A clean tap anywhere on the document checks links or toggles chrome.
                 if (!moved && quickTap) {
-                    if (!handleLinkTap(view, event.x, event.y)) {
+                    if (!isLinkAt(event.x, event.y)) {
                         toggleChromeFromDocumentTap()
                     }
                 }

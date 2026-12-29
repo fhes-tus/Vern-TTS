@@ -48,8 +48,10 @@ import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Language
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Stop
+import androidx.compose.material.icons.outlined.Interests
 import androidx.compose.material.icons.outlined.PictureAsPdf
 import androidx.compose.material.icons.outlined.School
+import androidx.compose.material.icons.outlined.SelfImprovement
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -69,6 +71,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.graphicsLayer
@@ -287,6 +290,8 @@ private fun SetupPageFrame(page: SetupPage, wide: Boolean, foot: androidx.compos
     fun Modifier.rises(order: Int) = graphicsLayer {
         val far = away()
         alpha = (1f - far * (1f + order * .45f)).coerceIn(0f, 1f)
+        // A faded layer is cut at its edge, which held the shadows of the cards in until the page stood still.
+        compositingStrategy = CompositingStrategy.ModulateAlpha
         if (!reduceMotion) translationY = far * (18 + order * 26).dp.toPx()
     }
     val art = @Composable { room: Modifier ->
@@ -310,7 +315,8 @@ private fun SetupPageFrame(page: SetupPage, wide: Boolean, foot: androidx.compos
             Column(Modifier.weight(1f).fillMaxHeight().padding(top = SetupTopBar, bottom = foot).verticalScroll(rememberScrollState(), enabled = active)
                 .padding(horizontal = SetupGutter), Arrangement.Center, Alignment.CenterHorizontally) { words() }
         } else {
-            val artHeight = (maxHeight - SetupTopBar - foot) * .46f
+            // Six kinds of reading need more of the page than the other choices.
+            val artHeight = (maxHeight - SetupTopBar - foot) * if (page == SetupPage.READING) .36f else .46f
             val artWidth = minOf(maxWidth, artHeight * SetupArtRatio)
             Column(Modifier.fillMaxSize().padding(top = SetupTopBar, bottom = foot).verticalScroll(rememberScrollState(), enabled = active),
                 horizontalAlignment = Alignment.CenterHorizontally) {
@@ -376,12 +382,14 @@ private fun InterestTile(option: ReadingInterestOption, selected: Boolean, activ
     val ink by animateColorAsState(if (selected) colors.onPrimaryContainer else colors.onSurface, VeritasMotion.effects(), label = "Setup choice text")
     Surface(selected, onClick, modifier.pressScale(source, .95f).semantics { role = Role.RadioButton }, enabled = active,
         shape = VeritasPackStyle.cardShape(), color = fill, contentColor = ink, interactionSource = source) {
-        Column(Modifier.fillMaxSize().heightIn(min = 88.dp).padding(12.dp), Arrangement.spacedBy(8.dp, Alignment.CenterVertically), Alignment.CenterHorizontally) {
+        Column(Modifier.fillMaxSize().heightIn(min = 76.dp).padding(horizontal = 12.dp, vertical = 8.dp), Arrangement.spacedBy(6.dp, Alignment.CenterVertically), Alignment.CenterHorizontally) {
             Icon(
                 when (option.id) {
                     "pdf" -> Icons.Outlined.PictureAsPdf
                     "books" -> Icons.AutoMirrored.Filled.MenuBook
                     "web" -> Icons.Default.Language
+                    "faith" -> Icons.Outlined.SelfImprovement
+                    "mix" -> Icons.Outlined.Interests
                     else -> Icons.Outlined.School
                 }, null, Modifier.size(26.dp))
             Text(menuString(option.shown), style = MaterialTheme.typography.titleSmall, textAlign = TextAlign.Center)

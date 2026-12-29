@@ -57,42 +57,45 @@ internal fun ReaderSpanBar(
     onTranslate: (ReaderTextSelection) -> Unit,
     onShare: (ReaderTextSelection) -> Unit,
     onAskAi: (ReaderTextSelection) -> Unit,
+    pageColor: androidx.compose.ui.graphics.Color,
     modifier: Modifier = Modifier
 ) {
-    // Solid: glass here would sample the page it sits on (see ReturnToPlacePill).
-    CompositionLocalProvider(LocalVeritasBackdrop provides null) {
-        val chrome = rememberDockChrome()
-        Column(
-            modifier.widthIn(max = 560.dp).fillMaxWidth().dockSurface(RoundedCornerShape(22.dp), chrome)
-                .padding(start = 16.dp, end = 8.dp, top = 6.dp, bottom = 10.dp).testTag("reader-span-bar")
-        ) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(
-                    if (span == null) menuString(R.string.reader_select_last_sentence) else spanLabel(model, span),
-                    Modifier.weight(1f).semantics { liveRegion = LiveRegionMode.Polite },
-                    color = MaterialTheme.colorScheme.onSurface,
-                    style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold
-                )
-                if (span == null) TextButton(onClick = onClose) { Text(menuString(R.string.ui_cancel)) }
-                else IconButton(onClick = onClose) {
-                    Icon(Icons.Filled.Close, menuString(R.string.ui_close), tint = MaterialTheme.colorScheme.onSurface)
+    OnPageGlass(pageColor) {
+        // Solid: glass here would sample the page it sits on (see ReturnToPlacePill).
+        CompositionLocalProvider(LocalVeritasBackdrop provides null) {
+            val chrome = rememberDockChrome()
+            Column(
+                modifier.widthIn(max = 560.dp).fillMaxWidth().dockSurface(RoundedCornerShape(22.dp), chrome)
+                    .padding(start = 16.dp, end = 8.dp, top = 6.dp, bottom = 10.dp).testTag("reader-span-bar")
+            ) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(
+                        if (span == null) menuString(R.string.reader_select_last_sentence) else spanLabel(model, span),
+                        Modifier.weight(1f).semantics { liveRegion = LiveRegionMode.Polite },
+                        color = MaterialTheme.colorScheme.onSurface,
+                        style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold
+                    )
+                    if (span == null) TextButton(onClick = onClose) { Text(menuString(R.string.ui_cancel)) }
+                    else IconButton(onClick = onClose) {
+                        Icon(Icons.Filled.Close, menuString(R.string.ui_close), tint = MaterialTheme.colorScheme.onSurface)
+                    }
                 }
-            }
-            if (span != null) {
-                val short = span.sentenceIndexes.size <= SentenceSpan.MAX_FOR_ACTIONS
-                if (!short) Text(menuString(R.string.reader_span_too_long), Modifier.padding(end = 8.dp, bottom = 6.dp),
-                    style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    SpanAction(R.string.ui_copy) { onCopy(span) }
-                    if (short) {
-                        SpanAction(R.string.reader_highlight) { onHighlight(span) }
-                        SpanAction(R.string.ui_note) { onNote(span) }
-                        SpanAction(R.string.ui_listen) { onListen(span) }
-                        var more by remember { mutableStateOf(false) }
-                        SpanAction(R.string.ui_more) { more = true }
-                        DropdownMenu(more, { more = false }) {
-                            for ((label, action) in listOf(R.string.translate_title to onTranslate, R.string.ui_share to onShare, R.string.ui_ask_ai to onAskAi))
-                                DropdownMenuItem({ Text(menuString(label)) }, { more = false; action(span) })
+                if (span != null) {
+                    val short = span.sentenceIndexes.size <= SentenceSpan.MAX_FOR_ACTIONS
+                    if (!short) Text(menuString(R.string.reader_span_too_long), Modifier.padding(end = 8.dp, bottom = 6.dp),
+                        style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                        SpanAction(R.string.ui_copy) { onCopy(span) }
+                        if (short) {
+                            SpanAction(R.string.reader_highlight) { onHighlight(span) }
+                            SpanAction(R.string.ui_note) { onNote(span) }
+                            SpanAction(R.string.ui_listen) { onListen(span) }
+                            var more by remember { mutableStateOf(false) }
+                            SpanAction(R.string.ui_more) { more = true }
+                            DropdownMenu(more, { more = false }) {
+                                for ((label, action) in listOf(R.string.translate_title to onTranslate, R.string.ui_share to onShare, R.string.ui_ask_ai to onAskAi))
+                                    DropdownMenuItem({ Text(menuString(label)) }, { more = false; action(span) })
+                            }
                         }
                     }
                 }

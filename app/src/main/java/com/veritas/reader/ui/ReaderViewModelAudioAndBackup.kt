@@ -18,7 +18,6 @@ import com.veritas.reader.ReaderTextIndex
 import com.veritas.reader.SavedDocument
 import com.veritas.reader.SharedBackupFolder
 import com.veritas.reader.SharedBackupFolderEntry
-import com.veritas.reader.StudyGuidePdfExporter
 import com.veritas.reader.buildBackupJson
 import com.veritas.reader.buildSharedSyncJson
 import com.veritas.reader.buildDocumentNotesExport
@@ -71,8 +70,8 @@ fun ReaderViewModel.exportActiveDocumentToAudio(format: AudioExportFormat = Audi
             AudioExportManager(getApplication()).export(
                 title = doc.title,
                 chunks = doc.chunks,
-                rate = PlaybackStateStore.rate,
-                pitch = PlaybackStateStore.pitch,
+                rate = bookDelivery.of(doc.id).first,
+                pitch = bookDelivery.of(doc.id).second,
                 documentId = doc.id.orEmpty(),
                 pageNumbers = if (doc.sourceLabel.uppercase().contains("PPT")) com.veritas.reader.ReaderTextModelCache.get(doc.id, doc.rawText, doc.pageCount).sentences.map { it.pageNumber }.toIntArray() else null,
                 curatedLabels = doc.id?.let { repository.findDocument(it)?.catalogId?.substringBefore(':') in listOf("classic_pilgrims_progress") } == true,
@@ -140,8 +139,8 @@ fun ReaderViewModel.startRecordSoundFile() {
             AudioExportManager(getApplication()).exportToWav(
                 title = doc.title,
                 chunks = doc.chunks,
-                rate = PlaybackStateStore.rate,
-                pitch = PlaybackStateStore.pitch,
+                rate = bookDelivery.of(doc.id).first,
+                pitch = bookDelivery.of(doc.id).second,
                 documentId = doc.id.orEmpty(),
                 pageNumbers = if (doc.sourceLabel.uppercase().contains("PPT")) com.veritas.reader.ReaderTextModelCache.get(doc.id, doc.rawText, doc.pageCount).sentences.map { it.pageNumber }.toIntArray() else null,
                 curatedLabels = doc.id?.let { repository.findDocument(it)?.catalogId?.substringBefore(':') in listOf("classic_pilgrims_progress") } == true,
@@ -290,49 +289,7 @@ fun ReaderViewModel.shareActiveDocumentNotes() {
 
 fun ReaderViewModel.exportStudyGuidePdf(document: SavedDocument? = null) {
     val active = uiState.value.activeDocument
-    val documentId = document?.id ?: active?.id ?: return
-    val title = document?.title ?: active?.title ?: return
-    val context = getApplication<Application>()
-    viewModelScope.launch(Dispatchers.IO) {
-        try {
-            val rawText = document?.let { repository.readText(it) } ?: active?.rawText.orEmpty()
-            val sentences = ReaderTextIndex.build(rawText, document?.pageCount ?: active?.pageCount ?: 0).sentences
-            val generalNote = repository.loadDocumentNote(documentId)
-            val file = StudyGuidePdfExporter.generateStudyGuidePdf(
-                context = context,
-                documentTitle = title,
-                documentId = documentId,
-                annotations = repository.loadAnnotations(documentId),
-                generalNote = generalNote,
-                sentences = sentences
-            )
-            if (file != null && file.exists()) {
-                val uri = com.veritas.reader.SafeFileSharing.uri(
-                    context,
-                    "${context.packageName}.fileprovider",
-                    file
-                )
-                val shareIntent = Intent(Intent.ACTION_SEND).apply {
-                    type = "application/pdf"
-                    putExtra(Intent.EXTRA_SUBJECT, "Study Guide - $title")
-                    putExtra(Intent.EXTRA_STREAM, uri)
-                    addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
-                }
-                withContext(Dispatchers.Main) {
-                    context.startActivity(
-                        Intent.createChooser(shareIntent, "Share Study Guide PDF").apply {
-                            flags = Intent.FLAG_ACTIVITY_NEW_TASK
-                        }
-                    )
-                }
-            }
-            else error("The study guide could not be created.")
-        } catch (cancelled: CancellationException) {
-            throw cancelled
-        } catch (error: Exception) {
-            _uiState.update { it.copy(importMessage = "Could not export study guide: ${error.message ?: "Please try again."}") }
-        }
-    }
+    com.veritas.reader.ui.screens.StudyPdf.open(document?.id ?: active?.id ?: return, document?.title ?: active?.title.orEmpty())
 }
 
 fun ReaderViewModel.exportLibraryBackup(uri: Uri) {
@@ -557,6 +514,7 @@ private fun ReaderViewModel.mergeLibraryBackup(review: BackupRestoreInspection) 
             val queuedDocuments = repository.loadQueueDocuments()
             val tracker = repository.loadReaderTrackerSnapshot()
             val generalNotes = repository.loadGeneralNotes()
+            com.veritas.reader.NoteReminderScheduler.scheduleAll(getApplication(), generalNotes)
             val pronunciationRules = repository.loadPronunciationRules()
             val notesSettings = NotesSettingsStore.load(getApplication())
             val readerSettings = repository.loadReaderSettings()

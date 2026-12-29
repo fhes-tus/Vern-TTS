@@ -471,6 +471,9 @@ internal fun applyMarkdownLine(
     applyInlineMarkdown(spannable, text, lineStart, lineEnd, boldTypeface)
 }
 
+/** A star or underscore between two letters or digits belongs to the word: my_var_name, 2*3*4. Scripts without spaces have no such edge. */
+private fun String.isWordAt(index: Int): Boolean = getOrNull(index)?.let { it.isLetterOrDigit() && it.code < 0x2E80 } == true
+
 internal fun applyInlineMarkdown(
     spannable: SpannableString,
     text: String,
@@ -508,8 +511,9 @@ internal fun applyInlineMarkdown(
                 }
             }
             // __bold__
-            c == '_' && i + 1 < end && text[i + 1] == '_' -> {
-                val close = text.indexOf("__", i + 2)
+            c == '_' && i + 1 < end && text[i + 1] == '_' && !text.isWordAt(i - 1) -> {
+                var close = text.indexOf("__", i + 2)
+                while (close != -1 && text.isWordAt(close + 2)) close = text.indexOf("__", close + 2)
                 if (close != -1 && close + 2 <= end && close > i + 2) {
                     spannable.styleRange(VeritasBoldSpan(boldTypeface), i + 2, close)
                     spannable.hideMarkup(i, i + 2)
@@ -554,7 +558,8 @@ internal fun applyInlineMarkdown(
                     }
                     j++
                 }
-                if (close > i + 1) {
+                // "*un*believable" may start or end inside a word, a sum does both.
+                if (close > i + 1 && !(text.isWordAt(i - 1) && text.isWordAt(close + 1))) {
                     spannable.styleRange(StyleSpan(Typeface.ITALIC), i + 1, close)
                     spannable.hideMarkup(i, i + 1)
                     spannable.hideMarkup(close, close + 1)
@@ -563,13 +568,13 @@ internal fun applyInlineMarkdown(
                 }
             }
             // _italic_
-            c == '_' && i + 1 < end && !text[i + 1].isWhitespace() -> {
+            c == '_' && i + 1 < end && !text[i + 1].isWhitespace() && !text.isWordAt(i - 1) -> {
                 var j = i + 1
                 var close = -1
                 while (j < end) {
                     val cj = text[j]
                     if (cj == '\n') break
-                    if (cj == '_' && !text[j - 1].isWhitespace()) {
+                    if (cj == '_' && !text[j - 1].isWhitespace() && !text.isWordAt(j + 1)) {
                         close = j
                         break
                     }
@@ -715,6 +720,15 @@ private const val READER_SELECTION_READ_ALOUD = 6112
 private const val READER_SELECTION_ASK_AI = 6113
 private const val READER_SELECTION_TO_HERE = 6115
 
+/** Widens the spaces of one line. Android breaks lines with the measure state and draws, highlights and finds a touch with the draw state. */
+internal class LineFillSpan(val start: Int, val end: Int, private val extraPerSpace: Float) : MetricAffectingSpan() {
+    override fun updateMeasureState(textPaint: TextPaint) = Unit
+
+    override fun updateDrawState(tp: TextPaint) {
+        if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.Q) tp.wordSpacing = extraPerSpace
+    }
+}
+
 /**
  * A resilient Spannable wrapper that prevents framework crashes on Samsung Android 14/15/16.
  * In Samsung's One UI framework (e.g. Editor$HandleView$4.onAnimationEnd), the OS calls
@@ -728,7 +742,11 @@ class SafeSpannableString(
 ) : Spannable {
     private val delegate: Spannable = delegateOverride ?: if (source is Spannable) source else SpannableString(source)
 
+    /** Kept beside the real spans, because each real one that is set lays its paragraph out anew. Null until worked out for the present lines. */
+    internal var lineFills: List<LineFillSpan>? = null
+
     override fun setSpan(what: Any?, start: Int, end: Int, flags: Int) {
+        if (what is android.text.style.UpdateLayout) lineFills = null
         if (start < 0 || end < 0) {
             // Negative start/end is used by vendor Android frameworks (such as Samsung One UI
             // Editor$HandleView$4.onAnimationEnd) when dismissing text selection handles.
@@ -745,6 +763,7 @@ class SafeSpannableString(
     }
 
     override fun removeSpan(what: Any?) {
+        if (what is android.text.style.UpdateLayout) lineFills = null
         runCatching { delegate.removeSpan(what) }
     }
 
@@ -752,12 +771,16 @@ class SafeSpannableString(
     override fun <T : Any?> getSpans(start: Int, end: Int, type: Class<T>?): Array<T> {
         val safeStart = start.coerceIn(0, delegate.length)
         val safeEnd = end.coerceIn(safeStart, delegate.length)
-        return runCatching { delegate.getSpans(safeStart, safeEnd, type) }.getOrNull()
+        val spans = runCatching { delegate.getSpans(safeStart, safeEnd, type) }.getOrNull()
             ?: (java.lang.reflect.Array.newInstance(type ?: Any::class.java, 0) as Array<T>)
+        // The two kinds Android asks for when it measures or draws a line.
+        if (type != MetricAffectingSpan::class.java && type != android.text.style.CharacterStyle::class.java) return spans
+        val fills = lineFills?.filter { it.start < safeEnd && it.end > safeStart }.orEmpty()
+        return if (fills.isEmpty()) spans else (spans as Array<Any?>).plus(elements = fills) as Array<T>
     }
 
-    override fun getSpanStart(tag: Any?): Int = runCatching { delegate.getSpanStart(tag) }.getOrDefault(-1)
-    override fun getSpanEnd(tag: Any?): Int = runCatching { delegate.getSpanEnd(tag) }.getOrDefault(-1)
+    override fun getSpanStart(tag: Any?): Int = if (tag is LineFillSpan) tag.start else runCatching { delegate.getSpanStart(tag) }.getOrDefault(-1)
+    override fun getSpanEnd(tag: Any?): Int = if (tag is LineFillSpan) tag.end else runCatching { delegate.getSpanEnd(tag) }.getOrDefault(-1)
     override fun getSpanFlags(tag: Any?): Int = runCatching { delegate.getSpanFlags(tag) }.getOrDefault(0)
     override fun nextSpanTransition(start: Int, limit: Int, type: Class<*>?): Int =
         runCatching { delegate.nextSpanTransition(start.coerceAtLeast(0), limit.coerceAtLeast(0), type) }.getOrDefault(limit)

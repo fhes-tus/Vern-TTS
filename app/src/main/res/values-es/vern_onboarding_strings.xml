@@ -49,4 +49,8 @@
     <string name="vern_setup_kind_books">"Libros y novelas"</string>
     <string name="vern_setup_kind_web">"Artículos web"</string>
     <string name="vern_setup_kind_study">"Apuntes de estudio"</string>
+    <string name="vern_setup_kind_faith">"Fe y reflexión"</string>
+    <string name="vern_setup_kind_mix">"Un poco de todo"</string>
+    <string name="settings_your_name">"Tu nombre, visible en Inicio"</string>
+    <string name="reminder_needs_notifications">"Permite las notificaciones de Vern en los ajustes del teléfono o este recordatorio quedará en silencio."</string>
 </resources>

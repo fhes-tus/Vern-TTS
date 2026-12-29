@@ -49,4 +49,8 @@
     <string name="vern_setup_kind_books">"책과 소설"</string>
     <string name="vern_setup_kind_web">"웹 글"</string>
     <string name="vern_setup_kind_study">"공부 자료"</string>
+    <string name="vern_setup_kind_faith">"신앙과 묵상"</string>
+    <string name="vern_setup_kind_mix">"이것저것 두루"</string>
+    <string name="settings_your_name">"홈에 표시되는 이름"</string>
+    <string name="reminder_needs_notifications">"휴대전화 설정에서 Vern 알림을 허용하세요. 그렇지 않으면 이 알림이 울리지 않습니다."</string>
 </resources>

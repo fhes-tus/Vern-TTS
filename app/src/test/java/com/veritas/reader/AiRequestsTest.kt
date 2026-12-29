@@ -122,8 +122,7 @@ class AiRequestsTest {
             AiResultParser.parseFlashcards("""[{"front":"Who valued calm?","back":"Stoics","page":3},
                 {"front":"who valued calm?","back":"Again","page":3},{"front":"Made up","back":"Yes","page":99}]"""), source, 8)
         assertEquals(listOf(3, null), cards.map { it.page })
-        assertEquals("Stoics\n\nPage 3", cards.first().withPage { "Page $it" }.back)
-        assertNull(cards.first().withPage { "Page $it" }.page)
+        assertEquals(3, cards.first().page)
 
         val quiz = usableQuestions(
             AiResultParser.parseQuiz("""[{"question":"Who?","options":["A) Stoics","B) Cynics"],"answer":"A","explanation":"Said so.","page":3}]"""), source, 5)

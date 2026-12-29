@@ -4,7 +4,7 @@ plugins { id("com.android.dynamic-feature") }
 
 android {
     namespace = "com.veritas.reader.menutranslation"
-    compileSdk = 37
+    compileSdk { version = release(37) { minorApiLevel = 1 } }
     defaultConfig {
         minSdk = 28
     }

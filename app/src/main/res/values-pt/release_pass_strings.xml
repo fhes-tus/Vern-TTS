@@ -112,21 +112,6 @@
     <string name="notif_dictionary_title">Dicionário de inglês</string>
     <string name="notif_dictionary_text">Baixando e preparando definições offline</string>
     <string name="notif_channel_reminders">Lembretes de leitura</string>
-    <string name="pdf_study_guide">Guia de estudo do Vern</string>
-    <string name="pdf_vocabulary_guide">Guia de vocabulário do Vern</string>
-    <string name="pdf_bookmarks">Marcadores do Vern</string>
-    <string name="pdf_study_notes">Notas de estudo do Vern</string>
-    <string name="pdf_footer">%1$s • Página %2$s</string>
-    <string name="pdf_generated_on">Criado em %1$s</string>
-    <string name="pdf_section_document_note">Nota do livro</string>
-    <string name="pdf_section_sentence_notes">Notas de frases</string>
-    <string name="pdf_section_highlights">Destaques principais</string>
-    <string name="pdf_section_bookmarks">Marcadores e memos de voz</string>
-    <string name="pdf_sentence_page">Frase %1$s • Página %2$s</string>
-    <string name="pdf_bookmark_sentence_page">Marcador na frase %1$s • Página %2$s</string>
-    <string name="pdf_sentence">Frase %1$s</string>
-    <string name="pdf_note">Nota: %1$s</string>
-    <string name="pdf_voice_memo">Memo de voz (%1$s s)</string>
     <string name="pdf_share_title">Compartilhar PDF</string>
     <string name="share_card_branding">Compartilhado pelo Vern</string>
     <string name="share_card_vocabulary">Vocabulário do Vern</string>
@@ -193,24 +178,7 @@
         <item quantity="many">Leia ou ouça hoje para mantê-la. Faltam %d minutos para sua meta diária.</item>
         <item quantity="other">Leia ou ouça hoje para mantê-la. Faltam %d minutos para sua meta diária.</item>
     </plurals>
-    <plurals name="pdf_count_marks">
-        <item quantity="one">%d destaque ou marcador</item>
-        <item quantity="many">%d destaques e marcadores</item>
-        <item quantity="other">%d destaques e marcadores</item>
-    </plurals>
-    <plurals name="pdf_count_words">
-        <item quantity="one">%d palavra</item>
-        <item quantity="many">%d palavras</item>
-        <item quantity="other">%d palavras</item>
-    </plurals>
-    <plurals name="pdf_count_bookmarks">
-        <item quantity="one">%d marcador</item>
-        <item quantity="many">%d marcadores</item>
-        <item quantity="other">%d marcadores</item>
-    </plurals>
-    <plurals name="pdf_count_notes">
-        <item quantity="one">%d nota</item>
-        <item quantity="many">%d notas</item>
-        <item quantity="other">%d notas</item>
-    </plurals>
+    <string name="library_sort_custom">"Minha ordem"</string>
+    <string name="voice_speed_this_book">"Esta velocidade e este tom são deste livro. Os dos outros livros estão nas Configurações."</string>
+    <string name="voice_speed_all_books">"A velocidade e o tom de todos os livros, até você mudá-los dentro de um livro."</string>
 </resources>

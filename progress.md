@@ -2448,3 +2448,111 @@ From `UI reworks/` screenshots and the owner's notes. Library voice-picker style
 - Home: with a book open beside it, the "Continue reading" card was too narrow for its buttons and Listen stood outside it. The cover now takes a third of the card at most, the buttons shrink or wrap, and in windows of 1081 to 1300 points with an open book Reading Rhythm goes under the card.
 - Sync with the phone is held back at the owner's wish: their try with a real phone went badly. `syncReady` in `src/app/sync.ts` and `SYNC_READY` in `lib.rs` turn it on again. Until then the page says it comes later, the phone shelf is hidden, and no port is opened at start, also not for a phone that was paired before. What a sync removed can still be put back.
 - Run on Windows 11: `npx tsc --noEmit` and `npx eslint src tests`: no errors. `npx vitest run --dir src`: 68 passed. Playwright with Edge and the pretend backend: 10 of 10, one of them new (the card at ten window widths).
+- `cargo test --release --lib`: 87 passed; 0 failed; 1 ignored.
+
+### 27 December: widgets, book contents, headphones, backup wording (branch `data-loss-fixes`, not committed)
+
+- Asked by the owner, next to Vern PC 0.3.0 (its own notes are on `vern-pc`).
+- Widgets: all six made again on shared parts (`WidgetKit.kt`) and in the colours of the app's theme. They follow the reading state and settings of the app. The preview pictures in the widget list are new.
+- Contents of a book: one set of title rules (`OutlineTitles.kt`) for PDF, EPUB and plain text. Chapters stand under their parts, a bare "Chapter 4" is joined with its name, lists of names and useless PDF bookmarks are dropped. EPUB chapters that share one file get their own heading, only in books imported from now on.
+- Reading aloud stops when Bluetooth or wired headphones go away (`ACTION_AUDIO_BECOMING_NOISY`). A book paused by a call does not start again on the speaker. Voice memos are not covered.
+- Book sites: a page can only be on the site that was opened; permissions, dialogs and links to elsewhere are refused; a "text book" that is a web page or a program is refused; ManyBooks search address corrected.
+- Backup and restore: the icons and wording of Vern PC, in ten languages.
+- Neumorphic: buttons sink smoothly, switched-off parts stay clay, no white glow on strongly coloured cards. Liquid Glass was looked at and needed no change.
+- Classics: a third Gutenberg address (EPUB without pictures). Spoken text: Bible short forms, "vs.", names such as B12 and PCs.
+- Windows, Android Studio1 JBR: `:app:testDebugUnitTest` for the classes on speech, reading, contents, EPUB, widgets, documents, kit, languages, backup, classics and book sites: 542 tests, 0 failed. `:app:compileDebugAndroidTestKotlin` passes. The full unit suite was not run.
+- Seen as pictures made on the PC (Robolectric, not a phone): widgets in Neumorphic light and dark, Liquid Glass dark and Material You; Home, Library, Study, Settings, Display and Backup in Neumorphic light and dark and Liquid Glass dark.
+- Not checked: device tests, an emulator or a phone. So the headphone stop, the widgets on a real home screen and the book sites on Android are untried in the running app.
+- Eighth mock release: `:app:assembleRelease -x :app:lintVitalRelease` 19 min 53 s: 73.8 MB, 3.2.0 (58), same key as the sixth, without the library updates. Sent to the owner at 10:10. The release file was not started anywhere.
+
+### 28 December: 25 small fixes and battery (branch `data-loss-fixes`)
+
+- Battery while listening: a new sentence still saves the place and sends it to Android, but the notification, its cover and words are rebuilt only when something changes, or every 15 s; widgets once a minute unless play, pause or the book changes. Covers float once and rest. The moving parts of Listen run slower and stop when covered. The screen's refresh rate is unchanged and nothing was measured.
+- Listening: the sleep timer "End of section" also stops when the next sentence was already queued. "$5 million", "GHS 2.5k", "2-3 tablets", "The book I read" and "5 may apply" are read right.
+- Reading: single `_` and `*` inside words stay. The variable default font gets its weight. A selection dragged to the end of a page in the Scrolling layout brings the next page into view. The speed reader keeps the place on Back.
+- PDF view: a selection is found by its letters on the page, so part words, hyphens, Vern's own marks and repeats work; "Read from here" falls back to the nearest sentence.
+- Notes: a note or bookmark over several sentences is one group. The widget's checklist, reminder and picture buttons do what they say. Enter on the on-screen keyboard starts a new item. Photos stand upright. Setting a reminder asks for the notification permission. Reminders are set again after a restore.
+- Web articles: all HTML codes are decoded, short menu labels only are dropped, `http` addresses are tried as `https`.
+- Setup and settings: card shadows are no longer cut while a page moves; "Faith and reflection" and "A bit of everything"; "Your name, shown on Home" in Display. Text editor: Underline writes `<u>`. Highlight colours have names for screen readers.
+- Windows, Android Studio1 JBR: 17 related test classes, 170 tests; one new test failed (it expected a full stop that a date at the end of a sentence already lost before this work). The test was changed, and its class passed when run again. `:app:compileDebugAndroidTestKotlin` passes. The full unit suite was not run.
+- Not checked: device tests, an emulator or a phone, so nothing here was seen running.
+- Ninth mock release: `:app:assembleRelease -x :app:lintVitalRelease`, together with the two tasks above 15 min 21 s: 73.9 MB, 3.2.0 (58), same key as the eighth, without the library updates. Sent to the owner.
+
+### 28 December, later: Listen, search and the playback widget (branch `data-loss-fixes`, no release made)
+
+- Asked by the owner; they asked for no build, because more fixes will follow.
+- Listen: every background runs under the status and navigation bars, and the clock takes the colour that reads on it. The fluid background is new: slanted folds of silk in the cover's colours, with shadows and thin lights, always dark enough for white words. It gathers speed when reading starts, comes to rest when it stops, takes 20 steps a second and stands still with reduced motion or under another page. A book without a cover uses the theme's colours.
+- Listen with Liquid Glass: the buttons are glass on the artwork backgrounds too; before, they were plain white veils there. A sheet of glass under all the controls was tried and taken out again at the owner's wish.
+- Search: closing it (icon, Back, another tab, My books or Discover) clears it. Done and scrolling only put the keyboard away. Opening it puts the cursor in the field. The reader, Insights and the file browser follow the same rule.
+- Playback widget: the slim see-through bar again, with the present backend. It stays slim when the widget is made tall. The old preview picture is back.
+- Two device tests expected a search to survive being closed; they were changed to the new behaviour and only compiled.
+- Windows, Android Studio1 JBR: `:app:compileDebugKotlin` and `:app:compileDebugAndroidTestKotlin` pass. Unit tests: `SilkTonesTest`, `VernKitTest`, `AppLocalizationResourcesTest`, `VeritasWidgetLogicTest`: 16 passed. The full unit suite was not run.
+- Seen as pictures made on the PC (Robolectric with the hardware renderer, not a phone): Listen in Liquid Glass dark with the fluid, blurred and theme backgrounds, the fluid one also after ten seconds of playing; the widget in five sizes. In the same run a library search was opened, typed in, finished with Done and closed with Back, with the right books each time.
+- Not checked: an emulator or a phone. So the clock on the new background, smoothness, battery and the widget on a real home screen are untried.
+
+### 28 December, evening: study pages, lines from Listen, and a freeze on play (branch `data-loss-fixes`, no release made)
+
+- Built from sketches the owner approved. They asked for a natural look: house parts only, one accent, no gradient outside Liquid Glass.
+- Flash cards: a full page with a deck of cards. A swipe only moves; the answer buttons rate. The look of the cards (paper, theme or book colours, letters, size) can be chosen.
+- Quizzes: choose, then "Check answer". Every try is kept. Pictures and recordings are added from the clip button.
+- Study PDF: chosen parts, a page preview, print or share. Lines from Listen: up to five, words can be left out (gaps are marked, words cannot be changed), three picture shapes, save or share.
+- Pasting cards and quizzes: Vern shows what it understood before it adds anything, and names the lines it could not read.
+- Freeze reported by a Play user ("Input dispatching timed out" in `LiteraryDialogue.label`): the service prepared the whole book on the main thread when play was pressed with the book not loaded. It now prepares it on another thread and starts when that is done. Not in 3.2.0 (58) on Play nor in the ninth mock release.
+- Study database version 5: a card remembers its page.
+- Windows, Android Studio1 JBR: `:app:compileDebugAndroidTestKotlin` passes; unit tests on study, quotes, playback, flash cards and quizzes: 77 run, 0 failed; `VernKitTest`, `AppLocalizationResourcesTest`, `AiRequestsTest`, `AiResultParserTest` pass. The full unit suite was not run.
+- Seen as pictures made on the PC (Robolectric): every new page in Liquid Glass dark and Neumorphic light. The pages of the study PDF were drawn there too, but Android's PDF writer does not run there, so the file itself is untried.
+- Not checked: device tests (compiled only), an emulator or a phone; the freeze itself was not reproduced.
+
+### 28 December, later still: sync with Vern on a PC (branch `data-loss-fixes`)
+
+- Asked by the owner after a plan they approved. Phone and PC join their libraries over one Wi-Fi or the phone's hotspot: places, marks, notes, cards, quizzes, lists, words, reading time, streak days. Rules, items and the line: `docs/vern-sync.md`. Settings, Backup & sync, "Vern on your PC".
+- Pairing by scanning the PC's code (Google code scanner, no camera permission) or typing it. Before the first sync both sides make a backup and the reader sees what will be joined. What a sync takes away can be put back for 30 days. My books shows an "On your PC" shelf; a book comes over when it is tapped.
+- New dependency: `play-services-code-scanner` 16.1.0.
+- Windows, Android Studio1 JBR: `SyncJoinTest`, `VernKitTest`, `AppLocalizationResourcesTest` pass. The full unit suite was not run.
+- The phone's real code against the PC's real Rust code over 127.0.0.1 (Robolectric, kept outside the repository): wrong code, pairing, the look before the first sync, joining, a second sync that changes nothing, a change, a deletion, a book brought over at the place of the PC, a book deleted here, ending it: passed. Earlier tries failed in the test set-up only (Robolectric's storage check, and `AtomicFile` that cannot replace a file on Windows).
+- Seen as pictures made on the PC (Robolectric): the sync page, the look before the first sync, a PC that is not found, and the shelf, in Liquid Glass dark and Neumorphic light.
+- Not checked: a phone, a real network, the code scanner, hotspot, large libraries.
+- Tenth mock release: `:app:assembleRelease -x :app:lintVitalRelease` 19 min 26 s: 74.3 MB, 3.2.0 (58), same key as the ninth, without the library updates. It is the first with the freeze on play fixed. Sent to the owner at 14:42.
+
+### 29 December: phone tests, the library updates together with the fixes (branch `data-loss-fixes`)
+
+- `fixes-with-libraries` is merged into `data-loss-fixes` (local, not pushed). 3.2.0 was never sent to Play, so it stays 3.2.0 (58).
+- Selecting text in justified paragraphs: Android widens the spaces only when it draws, so touches, handles and highlights were up to 129 px off. Vern now widens them itself; measured on the phone, all agree within 1 px. Android 9 keeps Android's own justification.
+- PDF: a photo of several thousand pixels was not shown and took the other pictures of its page with it; both fixed. On dark pages in the PDF view, photos had wrong colours and grey patches beside them; fixed, also while scrolling.
+- A Word or PowerPoint file with an empty white thumbnail (python-docx, python-pptx and tools built on them) gets a Vern cover. Books already imported keep the white one.
+- TalkBack: Vern's sliders had no value and could not be changed. Fixed in the shared slider.
+- Liquid Glass with a page unlike the theme: the dock of the Text page and the top bar of the Original and PDF views could hardly be read. They now take the colour of the page.
+- Books from before the update are read again by themselves when they are opened (owner's wish). A window says why, with the page it is at and "Read now"; whoever starts reading gets the new text at the next opening. Place and notes move along. Vern asks first when the text may hold the reader's own edits, a note finds no place, or the new text is under 60% of the old one. `TEXT_READER` in `TextRefresh.kt` is to be raised when imports get better again.
+- Progress lines without a height of their own were not drawn at all (downloads of classics, voices, dictionaries and languages). Fixed in the shared part.
+- Flash cards: once the answer was shown, swiping left and right was changed over. Fixed.
+- `ReaderScreen` is at the limit of what Android accepts in one function: wrapping three parts inside it made the app crash with a `VerifyError` when a book opened. The wrapping was moved into the parts. Take care when adding to that function.
+- Windows, Android Studio1 JBR: `:app:testDebugUnitTest`, all 1,407 tests, 0 failed.
+- Samsung SM-A175F, Android 17, debug build under its own app id. Device tests, old libraries first, then new: nothing failed because of the library updates. Last round on the final code: 45 passed, 2 skipped, 1 failed, and 18 passed of the reader group before a leftover setting of the hand checks was put back (its four failures passed after that).
+- Tests that still fail and why: `ListenRedesignUiTest.glassModes…`, `CustomizationAndListenUiTest.listenReadFullScreen…`, `UiRefreshInstrumentedTest.notesSearch…`, `DarkReaderColorsUiTest.hamburger…` and `PlaybackStartup.neuralStart…` expect an older design; `OriginalRendererProofTest.aWordPage…` is a false alarm; `PageCurlInputInstrumentedTest.diagonalScroll…` is the known fault B28 (very fast page turns), left to the owner.
+- By hand on the same phone: import of PDF, Word and PowerPoint; Text and Original; tables, pictures, dark and light tones, Scrolling; Listen, full screen, play on a book that was not open, pause and next; notes and their search; Study and pasting; landscape; Neumorphic and Liquid Glass.
+- Seen, not fixed: with a hardware keyboard, Space or Enter can press the Home tab behind a note, sheet or search.
+- Not checked: headphones pulled out, sync with a PC and the code scanner, how the voices sound, widgets on the home screen, other phones or Android versions, a tablet.
+- Later the same day, final code: saved data 33 passed, 7 skipped; playback 36 passed, 12 skipped, 4 failed (three of the older-design tests above, and `ornamentsWithThePhoneVoice` because something else on the phone took the sound; it passed alone). General app: 37 passed, 2 failed (`notesSearch…` above, and `swipesReachStudy…` while Vern's window about the crash below was open; it passed twice after that was closed).
+- One crash inside a test, not explained for certain: `KeptScreenUiTest.closingABook…` ended with an `ArrayIndexOutOfBoundsException` in Compose while its activity was taken down, just after a Truecaller window had covered it. 12 repeats passed; covering the test on purpose made it fail without that crash; in the app itself, opening a book, covering or leaving it and starting again 10 times in the debug build and 10 times in the release copy gave no crash.
+- Release copy (R8, own app id) on the phone: reading an old book again, Text and Original of a PDF and a Word file, play, pause, Listen, a flash card and a quiz.
+- Study by hand: pasted cards and a quiz, the deck, right and wrong answers, a card from a missed question, and the three styles of the study PDF. The PDF was not saved or shared.
+
+### 29 December, afternoon: six faults of the audit, and a speed for each book (branch `data-loss-fixes`)
+
+- Web links: "Open with Vern" on an http(s) address now imports the article.
+- PDF and import tools: what is chosen in Settings is remembered and used by every import, also of several files. A page range is used once and then cleared. The switches for noise at the top and bottom of pages work. Removed because nothing ever read them: three switches and the word-gap box.
+- Speed reader: no formatting marks or table lines as words.
+- Links in a PDF: the PDF view opens them itself. Jumps inside the file work; web and mail addresses open outside; anything else (tel: and the like) is blocked.
+- Library: dragging a book switches to the new order "My order", which is kept. New books come first, finished ones stay last.
+- Speed and pitch: changing them in a book is for that book only; Settings > Voice sets the general ones for all other books (`BookDelivery.kt`). Up to now every book that was heard got a speed of its own; at the first start those equal to the general one are let go.
+- "Refresh text" in a book's details shows only where it can still do something: text that may hold the reader's edits, or an old text that was kept.
+- Left out: better sentence ends after "a.m.", "U.S.", "Ph.D." It renumbers sentences and needs text index version 3, which Vern PC refuses in backups (`desktop/src/android-text-index.ts`, `desktop/src-tauri/src/android_backup.rs`). To be done together with a PC update.
+- Windows, Android Studio1 JBR: `:app:testDebugUnitTest`, 1,412 tests, 0 failed (the first run did not compile, a test used `JSONObject.keySet()`). `:app:assembleRelease` with `.artifacts/checks-release.gradle`, `:app:bundleRelease` and `:app:lintVitalRelease` passed.
+- By hand on the Samsung SM-A175F, Android 17, debug build under its own app id: all of the above. Speeds: a changed book kept 1.56 after a restart, in Text, Original and the player, after a change of the general speed, of the voice, and after the speed reader; an unchanged book followed Settings while it was playing.
+- Device tests on the same phone, final code: saved data 33 passed, 7 skipped; speed and pitch (`TechnicalDebtInstrumentedTest`) 6 passed; PDF 30 passed, 2 skipped; playback 37 passed, 11 skipped, 4 failed; reader 22 passed, 2 failed; selection and originals 11 passed, 1 failed; general app 38 passed, 6 failed at first. Failures:
+  - The older-design tests, the false alarm and B28 listed above.
+  - `aSelectionBorrowsTheSound`: looks once, a moment before the sound is let go; 5 repeats got past that point with the phone voice.
+  - Four general tests because the phone lay on its side; all passed with the screen held upright.
+  - `swipesReachStudy…`: its long user name makes the greeting two lines, so its swipe lands on the row of recent books. The same swipes by hand work.
+- Release copy (R8, own app id) on the phone: own order, a book with its own speed, play, Text and Original, a web link imported, Restore defaults; no crash.
+- Play bundle 3.2.0 (58) made from this code; id, version, signer and notes checked. Not installed from Play.

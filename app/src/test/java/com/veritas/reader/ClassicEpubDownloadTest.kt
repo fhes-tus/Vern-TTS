@@ -16,7 +16,7 @@ class ClassicEpubDownloadTest {
         assertEquals(listOf(
             "https://www.gutenberg.org/ebooks/11.epub3.images",
             "https://www.gutenberg.org/ebooks/11.epub.images",
-            "https://www.gutenberg.org/cache/epub/11/pg11-images-3.epub"
+            "https://www.gutenberg.org/ebooks/11.epub.noimages"
         ), classicEpubSources("https://www.gutenberg.org/cache/epub/11/pg11.txt"))
         assertTrue(classicEpubSources("https://example.org/book.txt").isEmpty())
     }

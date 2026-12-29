@@ -49,4 +49,8 @@
     <string name="vern_setup_kind_books">"كتب وروايات"</string>
     <string name="vern_setup_kind_web">"مقالات الويب"</string>
     <string name="vern_setup_kind_study">"مواد دراسية"</string>
+    <string name="vern_setup_kind_faith">"الإيمان والتأمل"</string>
+    <string name="vern_setup_kind_mix">"قليل من كل شيء"</string>
+    <string name="settings_your_name">"اسمك كما يظهر في الرئيسية"</string>
+    <string name="reminder_needs_notifications">"اسمح بإشعارات Vern في إعدادات الهاتف، وإلا سيبقى هذا التذكير صامتًا."</string>
 </resources>

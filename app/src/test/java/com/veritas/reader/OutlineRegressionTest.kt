@@ -17,7 +17,7 @@ class OutlineRegressionTest {
     @Test fun ordinarySentencesAreNotHeadingsOrTruncatedIntoHeadings() {
         listOf("Notes were left on the table.", "Summary of what he told me.", "1. We walked down the street.", "The Wind Was Strong.", "I could see the house.").forEach { assertFalse(it, looksLikeOutlineHeading(it)) }
         val outline = buildSmartOutline(listOf("Notes were left on the table. " + "He then said more. ".repeat(30)))
-        assertTrue(outline.all { !it.isHeading && it.title.startsWith("Sentence ") })
+        assertTrue(outline.all { !it.isHeading && it.title.startsWith("Notes were left on the table.") })
         assertTrue(looksLikeOutlineHeading("CHAPTER I."))
         assertTrue(looksLikeOutlineHeading("## A Short Heading"))
     }
@@ -34,6 +34,22 @@ class OutlineRegressionTest {
         val chunks = listOf("We discuss Étude α in the next chapter.", "Étude α", "The discussion begins.")
         assertEquals(1, locateOutlineTarget(chunks, "Étude α"))
         assertEquals("étude α", normalizeOutlineNeedle("Étude α"))
+    }
+    @Test fun chaptersStandUnderTheirPartsWithTheirNames() {
+        val outline = buildSmartOutline(listOf("# Preface", "Some words.", "# Part One", "# Chapter I.", "# The House", "All children grow up.", "# Chapter II.", "# The Shadow",
+            "She started up.", "# Part Two", "# Chapter III. Come Away", "They flew.", "# Epilogue", "The end came.", "Capital Words Here", "Then they slept."))
+        assertEquals(listOf("Preface" to 0, "Part One" to 0, "Chapter I: The House" to 1, "Chapter II: The Shadow" to 1, "Part Two" to 0, "Chapter III. Come Away" to 1, "Epilogue" to 0),
+            outline.map { it.title to it.level })
+    }
+    @Test fun namesInAListAndNumbersInAMarkedBookAreNoHeadings() {
+        val names = buildSmartOutline(listOf("CHAPTER I", "The story begins here.", "John Smith", "Mary Jones", "Peter Brown", "They all came.", "CHAPTER II", "It ends."))
+        assertEquals(listOf("CHAPTER I", "CHAPTER II"), names.map { it.title })
+    }
+    @Test fun bookmarksThatOnlyNumberThePagesAreLeftOut() {
+        fun useful(vararg titles: String) = OutlineTitles.usefulBookmarks(titles.toList(), 100, { it }, { titles.indexOf(it) })
+        assertEquals(listOf("Introduction", "Methods"), useful("Introduction", "_Toc12345", "Methods"))
+        assertTrue(useful("Page 1", "Page 2", "Page 3", "book.indd").isEmpty())
+        assertEquals("Words that go on for quite a long time before they reach a…", OutlineTitles.openingWords("Words that go on for quite a long time before they reach a full stop."))
     }
     @Test fun lateChaptersAreDetectedAcrossALongDocument() {
         val chunks = MutableList(3000) { "The detective asked another question." }
