@@ -16,9 +16,9 @@
 <br/>
 
 <p align="center">
-  <img width="30%" alt="Home Dashboard" src="docs/screenshots/vern-3-home.jpg" />
-  <img width="30%" alt="Central Library" src="docs/screenshots/vern-3-library.jpg" />
-  <img width="30%" alt="Reading Mode" src="docs/screenshots/vern-3-reader.jpg" />
+  <img width="30%" alt="Vern reading a page of Sherlock Holmes aloud, with the spoken sentence lit" src="docs/screenshots/vern-3.2-read-along.jpg" />
+  <img width="30%" alt="The Listen page playing Sherlock Holmes" src="docs/screenshots/vern-3.2-listen.jpg" />
+  <img width="30%" alt="A Word document shown as its original pages" src="docs/screenshots/vern-3.2-real-pages.jpg" />
 </p>
 
 </div>
@@ -35,25 +35,10 @@ Designed with an **offline-first, privacy-respecting philosophy**, your library,
 
 ## 📸 App Preview
 
-<div align="center">
-
-| 📚 Reading & TTS | 🎧 Immersive Audio | 📄 Original PDF View |
-| :---: | :---: | :---: |
-| <img src="docs/screenshots/vern-3-reader.jpg" width="280" alt="Reading Mode & Highlighting" /> | <img src="docs/screenshots/vern-3-listen.jpg" width="280" alt="Audio Player & Speeds" /> | <img src="docs/screenshots/vern-3-pdf.jpg" width="280" alt="Original PDF Mode" /> |
-
-| 🏛️ Classics Catalog | ✍️ Notes Hub | 📖 Offline Dictionary |
-| :---: | :---: | :---: |
-| <img src="docs/screenshots/vern-3-classics.jpg" width="280" alt="Public Domain Classics" /> | <img src="docs/screenshots/vern-3-notes.jpg" width="280" alt="Notes Hub" /> | <img src="docs/screenshots/vern-3-dictionary.jpg" width="280" alt="Offline Dictionary" /> |
-
-| 🧠 Study Hub | 📊 Habit & Reading Insights | 🎨 Display & Theme Packs |
-| :---: | :---: | :---: |
-| <img src="docs/screenshots/vern-3-study.jpg" width="280" alt="Study Hub" /> | <img src="docs/screenshots/vern-3-insights.jpg" width="280" alt="Analytics Heatmap" /> | <img src="docs/screenshots/theme.png" width="280" alt="Themes & Palettes" /> |
-
-</div>
-
 <p align="center">
-  <b>Android 16 Material You Home Screen Widgets</b><br/>
-  <img src="docs/screenshots/widgets.png" width="420" alt="Interactive Home Widgets" />
+  <img width="30%" alt="Reading Insights with a calendar of December" src="docs/screenshots/vern-3.2-insights.jpg" />
+  <img width="30%" alt="Classic books to add in the Library" src="docs/screenshots/vern-3.2-classics.jpg" />
+  <img width="30%" alt="Theme packs and colour themes" src="docs/screenshots/vern-3.2-themes.jpg" />
 </p>
 
 ---
