@@ -44,6 +44,7 @@ Designed with an **offline-first, privacy-respecting philosophy**, your library,
 <p align="center">
   <img width="30%" alt="Classic books to add in the Library" src="docs/screenshots/vern-3.2-classics.jpg" />
   <img width="30%" alt="Theme packs and colour themes" src="docs/screenshots/vern-3.2-themes.jpg" />
+  <img width="30%" alt="The reader settings sheet with papers, text size, font, speed and pitch" src="docs/screenshots/vern-3.2-page-settings.jpg" />
 </p>
 
 ### 💻 On your PC
