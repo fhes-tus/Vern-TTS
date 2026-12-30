@@ -36,9 +36,29 @@ Designed with an **offline-first, privacy-respecting philosophy**, your library,
 ## 📸 App Preview
 
 <p align="center">
+  <img width="30%" alt="A deck of flash cards being swiped" src="docs/screenshots/vern-3.2-flash-cards.jpg" />
+  <img width="30%" alt="Home with the current book, the daily goal and recent books" src="docs/screenshots/vern-3.2-home.jpg" />
   <img width="30%" alt="Reading Insights with a calendar of December" src="docs/screenshots/vern-3.2-insights.jpg" />
+</p>
+
+<p align="center">
   <img width="30%" alt="Classic books to add in the Library" src="docs/screenshots/vern-3.2-classics.jpg" />
   <img width="30%" alt="Theme packs and colour themes" src="docs/screenshots/vern-3.2-themes.jpg" />
+</p>
+
+### 💻 On your PC
+
+Vern for Windows 0.3.0 brings the same library, reader, voices and study tools to a wide window. [Download the installer](https://github.com/fhes-tus/Vern-TTS/releases/download/v3.2.0/Vern-PC-0.3.0-windows-setup.exe) (64-bit Windows).
+
+<p align="center">
+  <img width="98%" alt="Two pages of Sherlock Holmes on a PC, with the contents beside them" src="docs/screenshots/vern-pc-reader.jpg" />
+</p>
+
+<p align="center">
+  <img width="48%" alt="The Listen page on a PC, with the words moving along" src="docs/screenshots/vern-pc-listen.jpg" />
+  <img width="48%" alt="The Library on a PC, with a book open beside the shelf" src="docs/screenshots/vern-pc-library.jpg" />
+  <img width="48%" alt="A flash card on a PC" src="docs/screenshots/vern-pc-cards.jpg" />
+  <img width="48%" alt="Home on a PC" src="docs/screenshots/vern-pc-home.jpg" />
 </p>
 
 ---
