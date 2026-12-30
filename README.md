@@ -1,6 +1,6 @@
 <div align="center">
 
-<img src="docs/icon.png" width="96" height="96" alt="Vern Icon" />
+<img src="docs/vern-banner.png" width="100%" alt="Vern: read it, or let it read to you. The Vern logo filled with the covers of classic books" />
 
 # Vern
 
