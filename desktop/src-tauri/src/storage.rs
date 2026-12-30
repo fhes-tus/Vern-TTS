@@ -119,6 +119,9 @@ pub struct Settings {
     pub auto_backup_weekly: bool,
     #[serde(default)]
     pub ai_study: crate::ai_study::AiStudyConfig,
+    /// Choices that only the window itself uses, such as the theme pack or the look of the Listen page.
+    #[serde(default)]
+    pub ui: serde_json::Value,
 }
 fn default_true() -> bool {
     true
@@ -244,6 +247,7 @@ impl Default for Settings {
             pause_on_device_disconnect: true,
             auto_backup_weekly: false,
             ai_study: crate::ai_study::AiStudyConfig::default(),
+            ui: serde_json::Value::Null,
         }
     }
 }
@@ -260,7 +264,7 @@ impl Storage {
         let version: u32 = connection
             .pragma_query_value(None, "user_version", |row| row.get(0))
             .map_err(error)?;
-        if version > 17 {
+        if version > 19 {
             return Err("This library was created by a newer Vern version.".into());
         }
         connection
@@ -343,6 +347,13 @@ impl Storage {
         if version < 17 {
             connection.execute_batch("BEGIN; CREATE TABLE IF NOT EXISTS cloud_credentials(provider TEXT PRIMARY KEY, key TEXT NOT NULL); CREATE TABLE IF NOT EXISTS cloud_usage(provider TEXT PRIMARY KEY, characters INTEGER NOT NULL DEFAULT 0, requests INTEGER NOT NULL DEFAULT 0); PRAGMA user_version=17; COMMIT;").map_err(error)?;
         }
+        if version < 18 {
+            // Counts are kept by the database itself, so no writer of a book's text can forget them.
+            connection.execute_batch("BEGIN; ALTER TABLE books ADD COLUMN layout TEXT; ALTER TABLE books ADD COLUMN sentences INTEGER NOT NULL DEFAULT 0; ALTER TABLE books ADD COLUMN characters INTEGER NOT NULL DEFAULT 0; UPDATE books SET sentences=json_array_length(chunks),characters=length(chunks); CREATE TRIGGER book_counts_new AFTER INSERT ON books BEGIN UPDATE books SET sentences=json_array_length(NEW.chunks),characters=length(NEW.chunks) WHERE id=NEW.id; END; CREATE TRIGGER book_counts AFTER UPDATE OF chunks ON books BEGIN UPDATE books SET sentences=json_array_length(NEW.chunks),characters=length(NEW.chunks) WHERE id=NEW.id; END; PRAGMA user_version=18; COMMIT;").map_err(error)?;
+        }
+        if version < 19 {
+            connection.execute_batch("BEGIN; CREATE TABLE sync_state(id INTEGER PRIMARY KEY CHECK(id=1),value TEXT NOT NULL); CREATE TABLE sync_devices(id TEXT PRIMARY KEY,name TEXT NOT NULL,key BLOB NOT NULL,paired_at INTEGER NOT NULL,last_at INTEGER); CREATE TABLE sync_covers(key TEXT PRIMARY KEY,cover TEXT); CREATE TABLE sync_gone(key TEXT PRIMARY KEY,value TEXT NOT NULL,at INTEGER NOT NULL); CREATE TABLE sync_arrived(key TEXT PRIMARY KEY,name TEXT NOT NULL,bytes BLOB NOT NULL); PRAGMA user_version=19; COMMIT;").map_err(error)?;
+        }
         Ok(Self { connection })
     }
     pub fn books(&self) -> Result<Vec<Book>> {
@@ -421,7 +432,7 @@ impl Storage {
         if book.title.trim().is_empty()
             || book.title.chars().count() > 1000
             || book.author.chars().count() > 1000
-            || !["TXT", "MD", "LOG", "EPUB", "PDF", "DOCX", "PPTX"].contains(&book.format.as_str())
+            || !crate::library::FORMATS.contains(&book.format.as_str())
             || book.chunks.is_empty()
             || book.chunks.len() > 100_000
             || book
@@ -447,7 +458,12 @@ impl Storage {
             content_id.clone()
         };
         book.id = if let Some(id) = exact {
-            if id != content_id && (book.text_available || original.is_none() || id != original_id)
+            // The text of a book can be corrected later while its identity stays, so the two may differ.
+            if id != content_id
+                && !(book.text_available
+                    && id.len() == 64
+                    && id.bytes().all(|b| b.is_ascii_hexdigit()))
+                && (book.text_available || original.is_none() || id != original_id)
             {
                 return Err(
                     "A backed-up reading has an invalid content or original-file identifier."
@@ -513,30 +529,12 @@ impl Storage {
             Ok(Book { id: row.get(0)?, title: row.get(1)?, author: row.get(2)?, format: row.get(3)?, chunks, position: read_unsigned(row,5)?, favorite: row.get(6)?, updated_at: read_unsigned(row,7)?, collection: row.get(8)?, text_available: row.get(9)?, cover: row.get(10)? })
         }).map_err(error)
     }
-    pub fn pronunciation_rules(&self) -> Result<Vec<crate::reading_tools::PronunciationRule>> {
-        use rusqlite::OptionalExtension;
-        let value: Option<Option<String>> = self
-            .connection
-            .query_row(
-                "SELECT json_extract(value,'$.pronunciationRules') FROM settings WHERE id=1",
-                [],
-                |row| row.get(0),
-            )
-            .optional()
-            .map_err(error)?;
-        value
-            .flatten()
-            .map(|v| serde_json::from_str(&v).map_err(error))
-            .unwrap_or_else(|| Ok(Vec::new()))
-    }
     pub fn progress(&mut self, id: &str, position: usize) -> Result<()> {
         let count: usize = self
             .connection
-            .query_row(
-                "SELECT json_array_length(chunks) FROM books WHERE id=?1",
-                [id],
-                |r| read_unsigned(r, 0),
-            )
+            .query_row("SELECT sentences FROM books WHERE id=?1", [id], |r| {
+                read_unsigned(r, 0)
+            })
             .map_err(error)?;
         if position >= count {
             return Err("Reading position is outside this book.".into());
@@ -597,8 +595,9 @@ impl Storage {
         if trimmed.is_empty() {
             return Err("Passage text cannot be empty.".into());
         }
-        if trimmed.chars().count() > 50_000 {
-            return Err("Passage text exceeds the 50,000 character limit.".into());
+        // The same bound as for an import, so that a backup of an edited book can always be restored.
+        if trimmed.len() > 4096 {
+            return Err("Keep one sentence under 4,000 characters.".into());
         }
         let mut book = self.book(id)?;
         if position >= book.chunks.len() {
@@ -708,7 +707,7 @@ impl Storage {
         let count: usize = self
             .connection
             .query_row(
-                "SELECT json_array_length(chunks) FROM books WHERE id=?1",
+                "SELECT sentences FROM books WHERE id=?1",
                 [&a.book_id],
                 |r| read_unsigned(r, 0),
             )
@@ -736,11 +735,12 @@ impl Storage {
             .unwrap_or_else(|| Ok(Settings::default()))
     }
     pub fn save_settings(&mut self, settings: Settings) -> Result<()> {
-        if !(14..=32).contains(&settings.font_size)
+        if !(12..=48).contains(&settings.font_size)
             || settings.daily_goal_minutes > 180
             || !(30..=900).contains(&settings.reading_idle_seconds)
-            || !(1.2..=2.4).contains(&settings.line_spacing)
-            || !["theme", "white", "sepia", "dark"].contains(&settings.paper_tone.as_str())
+            || !(1.0..=3.0).contains(&settings.line_spacing)
+            || !["theme", "white", "sepia", "dark", "slate", "bone", "aged"]
+                .contains(&settings.paper_tone.as_str())
             || !(0.85..=1.5).contains(&settings.notes.font_scale)
             || !(1.0..=2.0).contains(&settings.notes.line_spacing)
             || settings.notes.preview_lines > 12
@@ -798,6 +798,7 @@ impl Storage {
                 "System",
                 "Outfit",
                 "Times New Roman",
+                "Literata",
             ]
             .contains(&settings.reader_font.as_str())
             || !crate::voices::valid_id(&settings.voice)
@@ -807,6 +808,9 @@ impl Storage {
             return Err("Unsupported reader settings.".into());
         }
         settings.ai_study.checked()?;
+        if serde_json::to_string(&settings.ui).map_err(error)?.len() > 64 * 1024 {
+            return Err("Unsupported reader settings.".into());
+        }
         if settings.queue.len() > 1000
             || settings
                 .queue
@@ -862,11 +866,9 @@ impl Storage {
                 (Some(id), Some(position)) => {
                     let count: i64 = self
                         .connection
-                        .query_row(
-                            "SELECT json_array_length(chunks) FROM books WHERE id=?1",
-                            [id],
-                            |row| row.get(0),
-                        )
+                        .query_row("SELECT sentences FROM books WHERE id=?1", [id], |row| {
+                            row.get(0)
+                        })
                         .map_err(error)?;
                     if position >= usize::try_from(count).map_err(error)? {
                         return Err("A vocabulary source passage is outside its book.".into());

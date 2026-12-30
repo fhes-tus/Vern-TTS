@@ -7,6 +7,7 @@ pub mod android_migration;
 pub mod android_restore;
 mod android_settings;
 pub mod backup_archive;
+pub mod book_sites;
 pub mod classics;
 pub mod cloud_speech;
 pub mod covers;
@@ -15,6 +16,7 @@ pub mod documents;
 mod handoff;
 pub mod highlights;
 mod legacy_activity;
+pub mod library;
 pub mod note_media;
 pub mod notes;
 pub mod ocr;
@@ -26,6 +28,8 @@ pub mod reading_tools;
 pub mod speech;
 pub mod storage;
 pub mod study;
+pub mod sync;
+mod sync_link;
 pub mod transfer;
 pub mod voices;
 pub mod windows_speech;
@@ -48,12 +52,98 @@ struct AppState {
     voices: Arc<Voices>,
     speech: Arc<Speech>,
     pending_backup: Mutex<Option<(String, Backup)>>,
+    pending_import: Mutex<library::Pieces>,
     android_conversion: Mutex<Option<(String, android_restore::Conversion)>>,
     classics: Arc<classics::Downloads>,
     activity: Mutex<activity::Tracker>,
     dictionary: Arc<dictionary::DictionaryManager>,
     cloud_speech: Arc<cloud_speech::CloudSpeechManager>,
     ai_study: Arc<ai_study::AiStudyClient>,
+    link: sync_link::Link,
+}
+impl AppState {
+    fn new(root: std::path::PathBuf, db: Storage) -> Result<Self> {
+        Ok(Self {
+            db: Mutex::new(db),
+            voices: Arc::new(Voices::new(root.join("voices"))?),
+            speech: Arc::new(Speech::default()),
+            pending_backup: Mutex::new(None),
+            pending_import: Mutex::default(),
+            android_conversion: Mutex::new(None),
+            classics: Arc::new(classics::Downloads::default()),
+            activity: Mutex::new(activity::Tracker::default()),
+            dictionary: Arc::new(dictionary::DictionaryManager::new(root.clone())),
+            cloud_speech: Arc::new(cloud_speech::CloudSpeechManager::default()),
+            ai_study: Arc::new(ai_study::AiStudyClient::default()),
+            link: sync_link::Link::default(),
+            data_dir: root,
+        })
+    }
+}
+/// Sync is held back until a later version: a phone paired before finds no open door here. Goes with `syncReady` in sync.ts.
+const SYNC_READY: bool = false;
+#[derive(serde::Serialize)]
+struct SyncStatus {
+    devices: Vec<sync::Device>,
+    gone: Vec<sync::Gone>,
+}
+#[tauri::command]
+async fn sync_status(state: State<'_, Arc<AppState>>) -> Result<SyncStatus> {
+    let state = state.inner().clone();
+    work(move || {
+        let db = state.db.lock().map_err(error)?;
+        Ok(SyncStatus { devices: db.sync_devices()?, gone: db.sync_gone()? })
+    })
+    .await
+}
+#[tauri::command]
+async fn start_pairing(app: tauri::AppHandle, state: State<'_, Arc<AppState>>) -> Result<sync_link::PairingCode> {
+    let state = state.inner().clone();
+    work(move || sync_link::Link::pair(&state, &app)).await
+}
+#[tauri::command]
+fn stop_pairing(state: State<'_, Arc<AppState>>) -> Result<()> {
+    state.link.stop_pairing()
+}
+#[tauri::command]
+async fn remove_sync_device(state: State<'_, Arc<AppState>>, id: String) -> Result<()> {
+    let state = state.inner().clone();
+    work(move || state.db.lock().map_err(error)?.remove_sync_device(&id)).await
+}
+#[tauri::command]
+async fn list_remote_books(state: State<'_, Arc<AppState>>) -> Result<Vec<sync::RemoteBook>> {
+    let state = state.inner().clone();
+    work(move || state.db.lock().map_err(error)?.remote_books()).await
+}
+#[tauri::command]
+async fn want_remote_book(state: State<'_, Arc<AppState>>, key: String, wanted: bool) -> Result<()> {
+    let state = state.inner().clone();
+    work(move || state.db.lock().map_err(error)?.want_book(&key, wanted)).await
+}
+#[tauri::command]
+async fn hide_remote_book(state: State<'_, Arc<AppState>>, key: String) -> Result<()> {
+    let state = state.inner().clone();
+    work(move || state.db.lock().map_err(error)?.hide_book(&key)).await
+}
+#[tauri::command]
+async fn restore_sync_removed(state: State<'_, Arc<AppState>>, key: String) -> Result<()> {
+    let state = state.inner().clone();
+    work(move || state.db.lock().map_err(error)?.restore_gone(&key)).await
+}
+#[tauri::command]
+async fn list_arrived_books(state: State<'_, Arc<AppState>>) -> Result<Vec<sync::Arrived>> {
+    let state = state.inner().clone();
+    work(move || state.db.lock().map_err(error)?.arrived_books()).await
+}
+#[tauri::command]
+async fn take_arrived_book(state: State<'_, Arc<AppState>>, key: String) -> Result<tauri::ipc::Response> {
+    let state = state.inner().clone();
+    work(move || state.db.lock().map_err(error)?.arrived_bytes(&key).map(tauri::ipc::Response::new)).await
+}
+#[tauri::command]
+async fn settle_arrived_book(state: State<'_, Arc<AppState>>, key: String, book: String) -> Result<()> {
+    let state = state.inner().clone();
+    work(move || state.db.lock().map_err(error)?.settle_arrived(&key, &book)).await
 }
 #[tauri::command]
 async fn list_opened_books(
@@ -302,30 +392,14 @@ async fn list_classics(state: State<'_, Arc<AppState>>) -> Result<Vec<classics::
 async fn download_classic(
     state: State<'_, Arc<AppState>>,
     id: String,
-) -> Result<documents::SourceFile> {
+    text: bool,
+) -> Result<tauri::ipc::Response> {
     let downloads = state.classics.clone();
-    work(move || downloads.fetch(&id)).await
+    work(move || downloads.fetch(&id, text).map(tauri::ipc::Response::new)).await
 }
 #[tauri::command]
 fn cancel_classic_download(state: State<'_, Arc<AppState>>, id: String) -> Result<()> {
     state.classics.cancel(&id)
-}
-#[tauri::command]
-async fn save_classic(
-    state: State<'_, Arc<AppState>>,
-    id: String,
-    book: Book,
-    file: ImportFile,
-) -> Result<Book> {
-    let state = state.inner().clone();
-    work(move || {
-        state
-            .db
-            .lock()
-            .map_err(error)?
-            .save_classic(&id, book, file.name, file.bytes)
-    })
-    .await
 }
 async fn work<T: Send + 'static>(f: impl FnOnce() -> Result<T> + Send + 'static) -> Result<T> {
     tauri::async_runtime::spawn_blocking(f)
@@ -334,9 +408,9 @@ async fn work<T: Send + 'static>(f: impl FnOnce() -> Result<T> + Send + 'static)
 }
 
 #[tauri::command]
-async fn list_books(state: State<'_, Arc<AppState>>) -> Result<Vec<Book>> {
+async fn list_books(state: State<'_, Arc<AppState>>) -> Result<Vec<library::Summary>> {
     let state = state.inner().clone();
-    work(move || state.db.lock().map_err(error)?.books()).await
+    work(move || state.db.lock().map_err(error)?.summaries()).await
 }
 #[tauri::command]
 async fn list_personal_notes(state: State<'_, Arc<AppState>>) -> Result<Vec<notes::Note>> {
@@ -385,9 +459,22 @@ async fn delete_notebook(state: State<'_, Arc<AppState>>, id: String) -> Result<
     work(move || state.db.lock().map_err(error)?.delete_notebook(&id)).await
 }
 #[tauri::command]
-async fn save_book(state: State<'_, Arc<AppState>>, book: Book) -> Result<Book> {
+async fn get_book_text(state: State<'_, Arc<AppState>>, id: String) -> Result<library::BookText> {
     let state = state.inner().clone();
-    work(move || state.db.lock().map_err(error)?.save_book(book)).await
+    work(move || state.db.lock().map_err(error)?.book_text(&id)).await
+}
+#[tauri::command]
+async fn save_book_layout(
+    state: State<'_, Arc<AppState>>,
+    id: String,
+    layout: serde_json::Value,
+) -> Result<()> {
+    let state = state.inner().clone();
+    work(move || state.db.lock().map_err(error)?.save_layout(&id, &layout)).await
+}
+#[tauri::command]
+async fn fetch_web_page(url: String) -> Result<library::WebPage> {
+    work(move || library::fetch_page(&url)).await
 }
 #[tauri::command]
 async fn save_progress(state: State<'_, Arc<AppState>>, id: String, position: usize) -> Result<()> {
@@ -454,7 +541,7 @@ async fn save_quiz(
 async fn submit_quiz(
     state: State<'_, Arc<AppState>>,
     id: String,
-    answers: Vec<usize>,
+    answers: Vec<Option<usize>>,
 ) -> Result<quizzes::Quiz> {
     let state = state.inner().clone();
     work(move || state.db.lock().map_err(error)?.submit_quiz(&id, answers)).await
@@ -476,6 +563,11 @@ async fn import_flashcards(
 async fn save_flashcard(state: State<'_, Arc<AppState>>, input: CardInput) -> Result<()> {
     let state = state.inner().clone();
     work(move || state.db.lock().map_err(error)?.save_flashcard(input)).await
+}
+#[tauri::command]
+async fn restore_flashcard(state: State<'_, Arc<AppState>>, card: study::Flashcard) -> Result<()> {
+    let state = state.inner().clone();
+    work(move || state.db.lock().map_err(error)?.restore_flashcard(&card)).await
 }
 #[tauri::command]
 async fn review_flashcard(
@@ -827,15 +919,7 @@ fn synthesize_chunk_audio(
     voice_id: &str,
     text: &str,
     rate: f32,
-    rules: &[crate::reading_tools::PronunciationRule],
 ) -> Result<speech::Audio> {
-    let clean = reading_tools::apply_pronunciation(text, rules)?;
-    if clean.trim().is_empty() {
-        return Ok(speech::Audio {
-            samples: vec![0.0; 240],
-            sample_rate: 24000,
-        });
-    }
     let (pitch, kokoro_shaping, cloud_cfg, cloud_key) = {
         let db = state.db.lock().map_err(error)?;
         let settings = db.settings()?;
@@ -855,14 +939,14 @@ fn synthesize_chunk_audio(
         let audio = state.cloud_speech.synthesize(
             &cloud_cfg,
             cloud_key.as_deref().unwrap_or(""),
-            &clean,
+            text,
             || true,
         )?;
         let _ = state
             .db
             .lock()
             .map_err(error)?
-            .record_cloud_submission(cloud_cfg.provider.as_str(), clean.chars().count() as u64);
+            .record_cloud_submission(cloud_cfg.provider.as_str(), text.chars().count() as u64);
         speech::process_audio(
             &audio.samples,
             audio.sample_rate,
@@ -879,7 +963,7 @@ fn synthesize_chunk_audio(
         state.speech.synthesize_with_options(
             &state.voices,
             voice_id,
-            &clean,
+            text,
             rate,
             pitch,
             kokoro_shaping,
@@ -907,152 +991,57 @@ fn sanitize_export_name(title: &str) -> String {
     }
 }
 
+/// Speaks `texts`, which the window has prepared for this voice, and saves them as one sound file.
 #[tauri::command]
-async fn export_passage_audio(
+async fn export_audio(
     app: tauri::AppHandle,
     state: State<'_, Arc<AppState>>,
-    id: String,
-    position: usize,
+    title: String,
+    texts: Vec<String>,
     voice_id: String,
     rate: f32,
 ) -> Result<bool> {
     let state = state.inner().clone();
     work(move || {
-        let (text, rules) = {
-            let db = state.db.lock().map_err(error)?;
-            let book = db.book(&id)?;
-            if !book.text_available {
-                return Err("This document needs OCR before audio export is available.".into());
-            }
-            (
-                book.chunks
-                    .get(position)
-                    .ok_or("Choose a passage in this book.")?
-                    .clone(),
-                db.pronunciation_rules()?,
-            )
-        };
+        if texts.is_empty() {
+            return Err("There is nothing to read aloud here.".into());
+        }
         if !voices::valid_id(&voice_id) {
             return Err("Unknown voice.".into());
         }
         if !(0.5..=2.0).contains(&rate) {
             return Err("Choose a narration speed between 0.5× and 2×.".into());
         }
-        let audio = synthesize_chunk_audio(&state, &voice_id, &text, rate, &rules)?;
-        let bytes = transfer::wav_bytes(audio)?;
-        save_export(&app, "Vern-passage.wav", "wav", &bytes)
-    })
-    .await
-}
-
-#[tauri::command]
-async fn export_book_audio(
-    app: tauri::AppHandle,
-    state: State<'_, Arc<AppState>>,
-    id: String,
-    voice_id: String,
-    rate: f32,
-    from_current: bool,
-) -> Result<bool> {
-    let state = state.inner().clone();
-    work(move || {
-        let (title, chunks, rules) = {
-            let db = state.db.lock().map_err(error)?;
-            let book = db.book(&id)?;
-            if !book.text_available {
-                return Err("This document needs OCR before audio export is available.".into());
-            }
-            let start = if from_current {
-                book.position.min(book.chunks.len())
+        // Vern's own voices already leave a pause after each sentence.
+        let gap = if voices::descriptor(&voice_id).is_ok() {
+            0.0
+        } else {
+            0.15
+        };
+        let mut samples: Vec<f32> = Vec::new();
+        let mut sample_rate = 0;
+        for text in &texts {
+            let audio = synthesize_chunk_audio(&state, &voice_id, text, rate)?;
+            if sample_rate == 0 {
+                sample_rate = audio.sample_rate;
             } else {
-                0
-            };
-            let slice = book.chunks[start..].to_vec();
-            if slice.is_empty() {
-                return Err("No passages to export.".into());
+                samples.resize(samples.len() + (gap * sample_rate as f32) as usize, 0.0);
             }
-            (book.title, slice, db.pronunciation_rules()?)
-        };
-        if !voices::valid_id(&voice_id) {
-            return Err("Unknown voice.".into());
-        }
-        if !(0.5..=2.0).contains(&rate) {
-            return Err("Choose a narration speed between 0.5× and 2×.".into());
-        }
-
-        let mut all_samples = Vec::new();
-        for (i, chunk) in chunks.iter().enumerate() {
-            let audio = synthesize_chunk_audio(&state, &voice_id, chunk, rate, &rules)?;
-            let resampled = speech::resample(&audio.samples, audio.sample_rate, 24000);
-            all_samples.extend(resampled);
-            if i + 1 < chunks.len() {
-                all_samples.extend(std::iter::repeat_n(0.0, 3600));
+            samples.extend(speech::resample(
+                &audio.samples,
+                audio.sample_rate,
+                sample_rate,
+            ));
+            if samples.len() > transfer::WAV_LIMIT / 2 - 44 {
+                return Err("This is too long for one sound file. Save it from a later place, or at a higher speed.".into());
             }
         }
-
-        let audio = speech::Audio {
-            samples: all_samples,
-            sample_rate: 24000,
-        };
-        let bytes = transfer::wav_bytes(audio)?;
+        let bytes = transfer::wav_bytes(speech::Audio {
+            samples,
+            sample_rate,
+        })?;
         let filename = format!("{}.wav", sanitize_export_name(&title));
         save_export(&app, &filename, "wav", &bytes)
-    })
-    .await
-}
-
-#[tauri::command]
-async fn export_queue_audio(
-    app: tauri::AppHandle,
-    state: State<'_, Arc<AppState>>,
-    voice_id: String,
-    rate: f32,
-) -> Result<bool> {
-    let state = state.inner().clone();
-    work(move || {
-        let (queued_passages, rules) = {
-            let db = state.db.lock().map_err(error)?;
-            let settings = db.settings()?;
-            if settings.queue.is_empty() {
-                return Err("Add readings to your queue before exporting queue audio.".into());
-            }
-            let mut passages = Vec::new();
-            for book_id in &settings.queue {
-                if let Ok(book) = db.book(book_id) {
-                    if book.text_available && !book.chunks.is_empty() {
-                        let start = book.position.min(book.chunks.len().saturating_sub(1));
-                        passages.extend(book.chunks[start..].iter().cloned());
-                    }
-                }
-            }
-            if passages.is_empty() {
-                return Err("No readable passages found in queued books.".into());
-            }
-            (passages, db.pronunciation_rules()?)
-        };
-        if !voices::valid_id(&voice_id) {
-            return Err("Unknown voice.".into());
-        }
-        if !(0.5..=2.0).contains(&rate) {
-            return Err("Choose a narration speed between 0.5× and 2×.".into());
-        }
-
-        let mut all_samples = Vec::new();
-        for (i, chunk) in queued_passages.iter().enumerate() {
-            let audio = synthesize_chunk_audio(&state, &voice_id, chunk, rate, &rules)?;
-            let resampled = speech::resample(&audio.samples, audio.sample_rate, 24000);
-            all_samples.extend(resampled);
-            if i + 1 < queued_passages.len() {
-                all_samples.extend(std::iter::repeat_n(0.0, 3600));
-            }
-        }
-
-        let audio = speech::Audio {
-            samples: all_samples,
-            sample_rate: 24000,
-        };
-        let bytes = transfer::wav_bytes(audio)?;
-        save_export(&app, "Vern-queue-audio.wav", "wav", &bytes)
     })
     .await
 }
@@ -1063,7 +1052,7 @@ async fn update_book_passage(
     id: String,
     position: usize,
     text: String,
-) -> Result<Book> {
+) -> Result<()> {
     let state = state.inner().clone();
     work(move || {
         state
@@ -1071,6 +1060,7 @@ async fn update_book_passage(
             .lock()
             .map_err(error)?
             .update_book_passage(&id, position, &text)
+            .map(|_| ())
     })
     .await
 }
@@ -1090,28 +1080,69 @@ async fn export_android_sync_pack(
     .await
 }
 
-#[derive(serde::Serialize, serde::Deserialize)]
-struct ImportFile {
+#[derive(serde::Deserialize)]
+#[serde(rename_all = "camelCase")]
+struct Import {
+    book: Book,
     name: String,
-    bytes: Vec<u8>,
+    page_starts: Vec<usize>,
+    layout: Option<serde_json::Value>,
+    /// The catalogue id when this is one of the free classics.
+    classic: Option<String>,
 }
+/// Takes one piece of an import; its headers say which import it belongs to and how many bytes follow.
+/// WebView2 dies when a whole large book arrives as one body.
+/// The last piece answers with the id of the saved book, which is an older one when the same text was imported before.
 #[tauri::command]
 async fn save_book_with_source(
     state: State<'_, Arc<AppState>>,
-    book: Book,
-    file: ImportFile,
-    page_starts: Vec<usize>,
-    text_available: bool,
-) -> Result<Book> {
+    request: tauri::ipc::Request<'_>,
+) -> Result<Option<String>> {
+    let tauri::ipc::InvokeBody::Raw(piece) = request.body() else {
+        return Err("The import is incomplete.".into());
+    };
+    let header = |name: &str| {
+        request
+            .headers()
+            .get(name)
+            .and_then(|value| value.to_str().ok())
+    };
+    let id = header("x-import").ok_or("The import is incomplete.")?;
+    let rest = header("x-rest")
+        .and_then(|value| value.parse().ok())
+        .ok_or("The import is incomplete.")?;
+    let Some(body) = state
+        .pending_import
+        .lock()
+        .map_err(error)?
+        .add(id, piece, rest)?
+    else {
+        return Ok(None);
+    };
     let state = state.inner().clone();
     work(move || {
-        state.db.lock().map_err(error)?.import_source(
-            book,
-            file.name,
-            file.bytes,
-            page_starts,
-            text_available,
-        )
+        let (about, file) = library::split_import(&body)?;
+        let import: Import = serde_json::from_slice(about).map_err(error)?;
+        let bytes = file.to_vec();
+        drop(body);
+        let mut db = state.db.lock().map_err(error)?;
+        let text_available = import.book.text_available;
+        let saved = match &import.classic {
+            Some(classic) => {
+                db.save_classic(classic, import.book, import.name, bytes, import.page_starts)?
+            }
+            None => db.import_source(
+                import.book,
+                import.name,
+                bytes,
+                import.page_starts,
+                text_available,
+            )?,
+        };
+        if let Some(layout) = &import.layout {
+            db.save_layout(&saved.id, layout)?;
+        }
+        Ok(Some(saved.id))
     })
     .await
 }
@@ -1129,12 +1160,14 @@ async fn save_book_cover(state: State<'_, Arc<AppState>>, id: String, cover: Str
     work(move || state.db.lock().map_err(error)?.save_cover(&id, &cover)).await
 }
 #[tauri::command]
-async fn get_source_file(
+async fn get_source_bytes(
     state: State<'_, Arc<AppState>>,
     id: String,
-) -> Result<Option<documents::SourceFile>> {
+) -> Result<tauri::ipc::Response> {
     let state = state.inner().clone();
-    work(move || state.db.lock().map_err(error)?.source_file(&id)).await
+    work(move || state.db.lock().map_err(error)?.source_bytes(&id))
+        .await
+        .map(tauri::ipc::Response::new)
 }
 #[tauri::command]
 async fn save_source_page(state: State<'_, Arc<AppState>>, id: String, page: usize) -> Result<()> {
@@ -1170,46 +1203,6 @@ async fn ocr_image(request: tauri::ipc::Request<'_>) -> Result<String> {
     work(move || ocr::recognize_gray(width, height, gray)).await
 }
 #[tauri::command]
-async fn pick_book(app: tauri::AppHandle) -> Result<Option<ImportFile>> {
-    work(move || {
-        let selected = app
-            .dialog()
-            .file()
-            .add_filter(
-                "Books & Scanned Pages",
-                &[
-                    "txt", "md", "log", "epub", "pdf", "docx", "pptx", "png", "jpg", "jpeg",
-                    "webp", "bmp",
-                ],
-            )
-            .blocking_pick_file();
-        let Some(selected) = selected else {
-            return Ok(None);
-        };
-        let path = selected.into_path().map_err(error)?;
-        let file = fs::File::open(&path).map_err(error)?;
-        if !file.metadata().map_err(error)?.is_file() {
-            return Err("Select a regular book file.".into());
-        }
-        let mut bytes = Vec::new();
-        file.take(32 * 1024 * 1024 + 1)
-            .read_to_end(&mut bytes)
-            .map_err(error)?;
-        if bytes.len() > 32 * 1024 * 1024 {
-            return Err("Choose a book smaller than 32 MB.".into());
-        }
-        Ok(Some(ImportFile {
-            name: path
-                .file_name()
-                .ok_or("Invalid filename.")?
-                .to_string_lossy()
-                .into_owned(),
-            bytes,
-        }))
-    })
-    .await
-}
-#[tauri::command]
 async fn list_voices(state: State<'_, Arc<AppState>>) -> Result<Vec<Voice>> {
     let voices = state.voices.clone();
     work(move || voices.list()).await
@@ -1217,6 +1210,7 @@ async fn list_voices(state: State<'_, Arc<AppState>>) -> Result<Vec<Voice>> {
 #[tauri::command]
 async fn download_voice(state: State<'_, Arc<AppState>>, voice_id: String) -> Result<()> {
     let d = descriptor(&voice_id)?;
+    let state = state.inner().clone();
     let voices = state.voices.clone();
     if !voices.begin(d)? {
         return Ok(());
@@ -1224,8 +1218,12 @@ async fn download_voice(state: State<'_, Arc<AppState>>, voice_id: String) -> Re
     tauri::async_runtime::spawn(async move {
         if let Ok(_permit) = voices.slots.clone().acquire_owned().await {
             let report = voices.clone();
-            if let Err(join_error) =
-                tauri::async_runtime::spawn_blocking(move || voices.install(d)).await
+            if let Err(join_error) = tauri::async_runtime::spawn_blocking(move || {
+                // A better package takes the place of the one that may be loaded.
+                let _ = state.speech.close_engine();
+                voices.install(d)
+            })
+            .await
             {
                 report.invalidate(
                     d,
@@ -1241,6 +1239,62 @@ fn cancel_download(state: State<'_, Arc<AppState>>, voice_id: String) -> Result<
     state.voices.cancel(&voice_id)
 }
 #[tauri::command]
+async fn delete_voice(state: State<'_, Arc<AppState>>, voice_id: String) -> Result<()> {
+    let d = descriptor(&voice_id)?;
+    let state = state.inner().clone();
+    work(move || {
+        state.speech.close_engine()?;
+        state.voices.remove(d)
+    })
+    .await
+}
+fn folder_size(path: &std::path::Path) -> u64 {
+    let Ok(entries) = fs::read_dir(path) else {
+        return 0;
+    };
+    entries
+        .flatten()
+        .map(|entry| match entry.metadata() {
+            Ok(meta) if meta.is_dir() => folder_size(&entry.path()),
+            Ok(meta) => meta.len(),
+            Err(_) => 0,
+        })
+        .sum()
+}
+#[derive(serde::Serialize)]
+#[serde(rename_all = "camelCase")]
+struct StorageSizes {
+    library: u64,
+    voices: u64,
+    backups: u64,
+    dictionary: u64,
+    other: u64,
+}
+/// How much room the library, voices, backups and the rest take on this disk.
+#[tauri::command]
+async fn storage_sizes(state: State<'_, Arc<AppState>>) -> Result<StorageSizes> {
+    let root = state.data_dir.clone();
+    work(move || {
+        let library = ["vern.sqlite3", "vern.sqlite3-wal", "vern.sqlite3-shm"]
+            .iter()
+            .filter_map(|name| fs::metadata(root.join(name)).ok())
+            .map(|meta| meta.len())
+            .sum();
+        let voices = folder_size(&root.join("voices"));
+        let backups = folder_size(&transfer::auto_backup_dir(&root));
+        let dictionary = folder_size(&dictionary::dict_dir(&root));
+        let other = folder_size(&root).saturating_sub(library + voices + backups + dictionary);
+        Ok(StorageSizes {
+            library,
+            voices,
+            backups,
+            dictionary,
+            other,
+        })
+    })
+    .await
+}
+#[tauri::command]
 fn cancel_speech(state: State<'_, Arc<AppState>>, generation: u64) {
     state.speech.cancel(generation);
 }
@@ -1253,25 +1307,22 @@ async fn synthesize(
     generation: u64,
     pitch: Option<f32>,
     kokoro_shaping: Option<bool>,
-) -> Result<Audio> {
+) -> Result<tauri::ipc::Response> {
     let state = state.inner().clone();
     work(move || {
-        if text.len() > 4096 || text.trim().is_empty() || !(0.5..=2.0).contains(&rate) {
+        if text.len() > speech::TEXT_LIMIT || text.trim().is_empty() || !(0.5..=2.0).contains(&rate)
+        {
             return Err("Invalid speech chunk.".into());
         }
         if !voices::valid_id(&voice_id) {
             return Err("Unknown voice.".into());
         }
-        let (rules, saved_settings) = {
-            let db = state.db.lock().map_err(error)?;
-            (db.pronunciation_rules()?, db.settings()?)
-        };
+        let saved_settings = state.db.lock().map_err(error)?.settings()?;
         let pitch = pitch.unwrap_or(saved_settings.pitch);
         let kokoro_shaping = kokoro_shaping.unwrap_or(saved_settings.kokoro_shaping);
         if !(0.7..=1.4).contains(&pitch) {
             return Err("Choose a speech pitch between 0.7× and 1.4×.".into());
         }
-        let text = reading_tools::apply_pronunciation(&text, &rules)?;
         let is_current = || {
             state
                 .speech
@@ -1281,12 +1332,6 @@ async fn synthesize(
         };
         if !is_current() {
             return Err("Speech request cancelled.".into());
-        }
-        if text.trim().is_empty() {
-            return Ok(Audio {
-                samples: vec![0.0; 240],
-                sample_rate: 24000,
-            });
         }
         if crate::cloud_speech::valid_id(&voice_id) {
             let key = {
@@ -1323,6 +1368,15 @@ async fn synthesize(
         )
     })
     .await
+    // Raw bytes: a JSON list of samples would be many times larger and slow to read in the window.
+    .map(|audio: Audio| {
+        let mut bytes = Vec::with_capacity(4 + audio.samples.len() * 4);
+        bytes.extend(audio.sample_rate.to_le_bytes());
+        for sample in &audio.samples {
+            bytes.extend(sample.to_le_bytes());
+        }
+        tauri::ipc::Response::new(bytes)
+    })
 }
 
 #[tauri::command]
@@ -1560,49 +1614,74 @@ async fn clear_cloud_voice_usage(state: State<'_, Arc<AppState>>, provider: Stri
     work(move || state.db.lock().map_err(error)?.clear_cloud_usage(&provider)).await
 }
 
+#[tauri::command]
+async fn open_book_site(
+    app: tauri::AppHandle,
+    id: String,
+    query: String,
+    place: book_sites::Place,
+) -> Result<()> {
+    work(move || book_sites::open(&app, &id, &query, &place)).await
+}
+#[tauri::command]
+async fn place_book_site(
+    app: tauri::AppHandle,
+    place: book_sites::Place,
+    visible: bool,
+) -> Result<()> {
+    work(move || book_sites::place(&app, &place, visible)).await
+}
+#[tauri::command]
+async fn search_book_site(app: tauri::AppHandle, id: String, query: String) -> Result<()> {
+    work(move || book_sites::search(&app, &id, &query)).await
+}
+#[tauri::command]
+async fn steer_book_site(app: tauri::AppHandle, way: String) -> Result<()> {
+    work(move || book_sites::go(&app, &way)).await
+}
+#[tauri::command]
+async fn close_book_site(app: tauri::AppHandle) -> Result<()> {
+    work(move || {
+        book_sites::close(&app);
+        Ok(())
+    })
+    .await
+}
+#[tauri::command]
+async fn take_site_book(app: tauri::AppHandle, id: String) -> Result<tauri::ipc::Response> {
+    work(move || book_sites::take(&app, &id).map(tauri::ipc::Response::new)).await
+}
+#[tauri::command]
+async fn discard_site_book(app: tauri::AppHandle) -> Result<()> {
+    work(move || {
+        book_sites::discard(&app);
+        Ok(())
+    })
+    .await
+}
+
 pub fn run() {
+    // Before anything that makes a web client: without it the first one ends the app.
+    let _ = rustls::crypto::ring::default_provider().install_default();
     let mut context = tauri::generate_context!();
     if let Some(path) = std::env::var_os("VERN_PROFILE_DIR") {
         let root = profile::validate(path.into()).expect("Invalid isolated Vern profile");
         context.config_mut().app.app_directories_override =
             Some(tauri::utils::config::AppDirectoriesOverride::Root(root));
     }
-    tauri::Builder::default()
-        .plugin(tauri_plugin_dialog::init())
-        .setup(|app| {
-            let root = app.path().app_data_dir()?;
-            #[cfg(debug_assertions)]
-            let root = match std::env::var_os("VERN_DEV_DATA_DIR") {
-                Some(path) => {
-                    let path = std::path::PathBuf::from(path);
-                    if !path.is_absolute() {
-                        return Err(std::io::Error::other(
-                            "VERN_DEV_DATA_DIR must be an absolute path.",
-                        )
-                        .into());
-                    }
-                    path
-                }
-                None => root,
-            };
-            fs::create_dir_all(&root)?;
-            let state = AppState {
-                data_dir: root.clone(),
-                db: Mutex::new(Storage::open(&root.join("vern.sqlite3"))?),
-                voices: Arc::new(Voices::new(root.join("voices"))?),
-                speech: Arc::new(Speech::default()),
-                pending_backup: Mutex::new(None),
-                android_conversion: Mutex::new(None),
-                classics: Arc::new(classics::Downloads::default()),
-                activity: Mutex::new(activity::Tracker::default()),
-                dictionary: Arc::new(dictionary::DictionaryManager::new(root.clone())),
-                cloud_speech: Arc::new(cloud_speech::CloudSpeechManager::default()),
-                ai_study: Arc::new(ai_study::AiStudyClient::default()),
-            };
-            app.manage(Arc::new(state));
-            Ok(())
-        })
-        .invoke_handler(tauri::generate_handler![
+    let commands: Box<dyn Fn(tauri::ipc::Invoke<tauri::Wry>) -> bool + Send + Sync> =
+        Box::new(tauri::generate_handler![
+            sync_status,
+            start_pairing,
+            stop_pairing,
+            remove_sync_device,
+            list_remote_books,
+            want_remote_book,
+            hide_remote_book,
+            restore_sync_removed,
+            list_arrived_books,
+            take_arrived_book,
+            settle_arrived_book,
             list_opened_books,
             record_reading_open,
             remove_opened_book,
@@ -1637,14 +1716,17 @@ pub fn run() {
             open_reference,
             open_app_link,
             open_voice_settings,
+            delete_voice,
+            storage_sizes,
             download_classic,
             cancel_classic_download,
-            save_classic,
-            save_book,
+            get_book_text,
+            save_book_layout,
+            fetch_web_page,
             save_book_with_source,
             get_source_info,
             save_book_cover,
-            get_source_file,
+            get_source_bytes,
             save_source_page,
             save_source_index,
             save_progress,
@@ -1661,6 +1743,7 @@ pub fn run() {
             delete_quiz,
             import_flashcards,
             review_flashcard,
+            restore_flashcard,
             delete_flashcard,
             list_annotations,
             save_annotation,
@@ -1682,13 +1765,10 @@ pub fn run() {
             restore_backup,
             discard_backup,
             export_book,
-            export_passage_audio,
-            export_book_audio,
-            export_queue_audio,
+            export_audio,
             update_book_passage,
             export_android_sync_pack,
             ocr_image,
-            pick_book,
             list_voices,
             download_voice,
             cancel_download,
@@ -1708,8 +1788,53 @@ pub fn run() {
             clear_cloud_voice_usage,
             get_ai_study_status,
             save_ai_study_config,
-            ai_generate
-        ])
+            ai_generate,
+            open_book_site,
+            place_book_site,
+            search_book_site,
+            steer_book_site,
+            close_book_site,
+            take_site_book,
+            discard_site_book
+        ]);
+    tauri::Builder::default()
+        .plugin(tauri_plugin_dialog::init())
+        .setup(|app| {
+            let root = app.path().app_data_dir()?;
+            #[cfg(debug_assertions)]
+            let root = match std::env::var_os("VERN_DEV_DATA_DIR") {
+                Some(path) => {
+                    let path = std::path::PathBuf::from(path);
+                    if !path.is_absolute() {
+                        return Err(std::io::Error::other(
+                            "VERN_DEV_DATA_DIR must be an absolute path.",
+                        )
+                        .into());
+                    }
+                    path
+                }
+                None => root,
+            };
+            fs::create_dir_all(&root)?;
+            let db = Storage::open(&root.join("vern.sqlite3"))?;
+            let state = AppState::new(root, db)?;
+            let state = Arc::new(state);
+            if SYNC_READY && !state.db.lock().map_err(error)?.sync_devices()?.is_empty() {
+                let _ = sync_link::Link::start(&state, app.handle());
+            }
+            app.manage(state);
+            app.manage(book_sites::BookSites::default());
+            book_sites::clear(app.handle());
+            Ok(())
+        })
+        // Vern's own page is the only one that may ask for anything. A book site has no permission either.
+        .invoke_handler(move |invoke| {
+            if invoke.message.webview_ref().label() != book_sites::MAIN {
+                invoke.resolver.reject("Not allowed.");
+                return true;
+            }
+            commands(invoke)
+        })
         .run(context)
         .expect("Could not run Vern");
 }

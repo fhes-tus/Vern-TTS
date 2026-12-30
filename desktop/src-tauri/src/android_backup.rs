@@ -215,7 +215,7 @@ impl AndroidBackup {
                     continue;
                 }
                 let limit = if name.starts_with("originals/") {
-                    32 * 1024 * 1024
+                    crate::documents::FILE_LIMIT
                 } else {
                     crate::note_media::LIMIT
                 };
@@ -272,8 +272,8 @@ impl AndroidBackup {
         })
     }
     pub fn asset_bytes(&self, name: &str, limit: usize) -> Result<Option<Vec<u8>>> {
-        if limit > 32 * 1024 * 1024 {
-            return Err("An Android original file exceeds 32 MB.".into());
+        if limit > crate::documents::FILE_LIMIT {
+            return Err("An Android original file exceeds 64 MB.".into());
         }
         self.assets
             .get(name)

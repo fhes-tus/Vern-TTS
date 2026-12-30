@@ -46,13 +46,22 @@ pub struct NoteRevision {
     pub note_id: String,
     pub note: Note,
 }
+/// One of the first five names, or any colour of Android's row as `#rrggbb`.
+pub fn valid_color(color: &str) -> bool {
+    ["paper", "sage", "rose", "blue", "amber"].contains(&color)
+        || (color.len() == 7
+            && color.starts_with('#')
+            && color[1..]
+                .bytes()
+                .all(|b| b.is_ascii_digit() || (b'a'..=b'f').contains(&b)))
+}
 impl Note {
     fn validate(&self) -> Result<()> {
         uuid::Uuid::parse_str(&self.id).map_err(error)?;
         if (self.title.trim().is_empty() && self.content.trim().is_empty())
             || self.title.chars().count() > 500
             || self.content.chars().count() > 200_000
-            || !["paper", "sage", "rose", "blue", "amber"].contains(&self.color.as_str())
+            || !valid_color(&self.color)
             || self.label_ids.len() > 20
             || self.label_ids.iter().collect::<HashSet<_>>().len() != self.label_ids.len()
             || self.created_at > self.updated_at

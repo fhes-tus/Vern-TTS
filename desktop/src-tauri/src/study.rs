@@ -83,11 +83,9 @@ impl Storage {
             (Some(id), Some(position)) => {
                 let count: i64 = self
                     .connection
-                    .query_row(
-                        "SELECT json_array_length(chunks) FROM books WHERE id=?1",
-                        [id],
-                        |r| r.get(0),
-                    )
+                    .query_row("SELECT sentences FROM books WHERE id=?1", [id], |r| {
+                        r.get(0)
+                    })
                     .map_err(error)?;
                 if position >= usize::try_from(count).map_err(error)? {
                     return Err("The flashcard source is outside this book.".into());
@@ -113,6 +111,16 @@ impl Storage {
         self.connection
             .execute("DELETE FROM flashcards WHERE id=?1", [id])
             .map_err(error)?;
+        Ok(())
+    }
+
+    /// Takes a rating back: the card gets the dates it had before.
+    pub fn restore_flashcard(&mut self, before: &Flashcard) -> Result<()> {
+        if !["", "again", "hard", "good", "easy"].contains(&before.recall.as_str()) || !(1.0..=5.0).contains(&before.ease) {
+            return Err("This rating cannot be taken back.".into());
+        }
+        self.connection.execute("UPDATE flashcards SET recall=?1,due_at=?2,interval_days=?3,repetitions=?4,ease=?5 WHERE id=?6",
+            params![before.recall,i64::try_from(before.due_at).map_err(error)?,before.interval_days,before.repetitions,before.ease,before.id]).map_err(error)?;
         Ok(())
     }
 

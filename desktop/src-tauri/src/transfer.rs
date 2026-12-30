@@ -109,7 +109,7 @@ impl SourceBackup {
             .staged
             .as_ref()
             .ok_or("Choose the full backup archive; its original files are missing.")?
-            .read(32 * 1024 * 1024)?;
+            .read(crate::documents::FILE_LIMIT)?;
         if bytes.len() as u64 != self.size
             || crate::storage::hex_digest(Sha256::digest(&bytes)) != self.sha256
         {
@@ -586,7 +586,7 @@ impl Storage {
         }
         Ok(backup)
     }
-    fn restore_card(&mut self, card: &Flashcard) -> Result<()> {
+    pub(crate) fn restore_card(&mut self, card: &Flashcard) -> Result<()> {
         if !["", "again", "hard", "good", "easy"].contains(&card.recall.as_str())
             || card.due_at > 8_640_000_000_000_000
             || card.interval_days > 100_000
@@ -856,7 +856,14 @@ impl Storage {
                     "text": n.content,
                     "pinned": n.pinned,
                     "isChecklist": n.is_checklist,
-                    "color": n.color,
+                    "color": match n.color.as_str() {
+                        "paper" => "",
+                        "sage" => "#C8E6C9",
+                        "rose" => "#FFCDD2",
+                        "blue" => "#B3E5FC",
+                        "amber" => "#FFF9C4",
+                        own => own,
+                    },
                     "notebookId": n.label_ids.first().cloned(),
                     "labelIds": n.label_ids,
                     "reminderAt": n.reminder_at,
@@ -957,7 +964,7 @@ struct AutoBackupStatusRecord {
     last_run_at: Option<u64>,
 }
 
-fn auto_backup_dir(data_dir: &Path) -> std::path::PathBuf {
+pub fn auto_backup_dir(data_dir: &Path) -> std::path::PathBuf {
     data_dir.join("auto_backups")
 }
 

@@ -44,7 +44,7 @@ impl ConvertedReading {
     pub fn original_bytes(&self) -> Result<Option<Vec<u8>>> {
         self.original
             .as_ref()
-            .map(|file| file.read(32 * 1024 * 1024))
+            .map(|file| file.read(crate::documents::FILE_LIMIT))
             .transpose()
     }
 }
@@ -134,7 +134,7 @@ impl AndroidBackup {
         let original = self.staged_asset(&format!("originals/{original_name}"));
         let original_bytes = original
             .as_ref()
-            .map(|file| file.read(32 * 1024 * 1024))
+            .map(|file| file.read(crate::documents::FILE_LIMIT))
             .transpose()?;
         let text_available = !converted.chunks.is_empty();
         if !text_available && original.is_none() {

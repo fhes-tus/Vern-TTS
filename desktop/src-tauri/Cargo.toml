@@ -1,6 +1,6 @@
 [package]
 name = "vern-desktop"
-version = "0.1.0"
+version = "0.3.0"
 description = "Vern offline reading and neural speech"
 edition = "2021"
 rust-version = "1.88"
@@ -15,7 +15,8 @@ crate-type = ["rlib"]
 tauri-build = { version = "2", features = [] }
 
 [dependencies]
-tauri = { version = "2", features = [] }
+# "unstable" is what puts a book site inside the window, under Vern's own bar.
+tauri = { version = "2", features = ["unstable"] }
 tauri-plugin-dialog = "2"
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
@@ -34,9 +35,12 @@ regex = "1.13"
 chrono = "0.4"
 chrono-tz = "=0.10.4"
 base64 = "0.22"
+ring = "0.17"
+qrcode = { version = "0.14", default-features = false }
 minimp3 = "0.5"
 
 [target.'cfg(windows)'.dependencies]
+webview2-com = "0.39"
 windows = { version = "0.62.2", features = ["Foundation", "Graphics_Imaging", "Media_Core", "Media_Ocr", "Media_SpeechSynthesis", "Storage_Streams", "Win32_System_WinRT"] }
 
 # Generated OS bindings do not need large debug symbols; retain symbols in Vern.

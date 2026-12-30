@@ -1,4 +1,4 @@
-import { parseBook } from './import';
+import { parseBook } from './text/parse';
 import type { PdfImportSettings } from './types';
 import { extractBookCover } from './book-cover-extraction';
 self.onmessage = async (
@@ -7,10 +7,15 @@ self.onmessage = async (
     bytes: Uint8Array;
     pdfOptions?: PdfImportSettings;
     coverOnly?: boolean;
+    pictures?: boolean;
   }>,
 ) => {
   try {
-    const cover = await extractBookCover(event.data.name, event.data.bytes.slice()).catch(
+    const cover = event.data.pictures ? undefined : await extractBookCover(
+      event.data.name,
+      // PDF.js takes the bytes for itself.
+      /\.pdf$/i.test(event.data.name) ? event.data.bytes.slice() : event.data.bytes,
+    ).catch(
       (error) => {
         if (event.data.coverOnly) throw error;
         return undefined;
@@ -20,7 +25,7 @@ self.onmessage = async (
       type: 'vern:import:result',
       book: event.data.coverOnly
         ? { cover }
-        : { ...(await parseBook(event.data.name, event.data.bytes, event.data.pdfOptions)), cover },
+        : { ...(await parseBook(event.data.name, event.data.bytes, event.data.pdfOptions, event.data.pictures)), cover },
     });
   } catch (error) {
     self.postMessage({

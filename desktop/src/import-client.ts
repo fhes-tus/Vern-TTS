@@ -1,6 +1,7 @@
 import { invoke } from '@tauri-apps/api/core';
 import { native } from './api';
-import { buildPdfBook, chunksFromText, type WorkerParsedBook } from './import';
+import { buildPdfBook, type WorkerParsedBook } from './text/parse';
+import { plainLines, type PdfLine } from './text/pdf';
 import { MAX_OCR_PAGES, type GrayImage, type OcrCrop } from './ocr-image';
 import { defaultSettings, type ParsedBook, type PdfImportSettings } from './types';
 
@@ -60,33 +61,23 @@ function ocrRenderer() {
   };
 }
 
-async function ocrImageFile(name: string, bytes: Uint8Array): Promise<ParsedBook> {
-  if (!native) throw new Error('Image OCR requires the Vern desktop application.');
+/** The text in a picture, read on this computer. */
+export async function readImage(bytes: Uint8Array): Promise<string> {
+  if (!native) throw new Error('Open Vern in its desktop window to read pictures.');
   const renderer = ocrRenderer();
-  let text: string;
   try {
-    text = await recognize(await renderer.image(bytes));
+    return await recognize(await renderer.image(bytes));
   } finally {
     renderer.close();
   }
-  if (!text.trim()) throw new Error('No readable text was detected in this image.');
-  return {
-    title: name.replace(/\.[^.]+$/, '').replace(/_/g, ' '),
-    author: '',
-    format: 'TXT',
-    chunks: chunksFromText(text),
-    textAvailable: true,
-    position: 0,
-    favorite: false,
-  };
 }
 
 async function runPdfOcrPages(
   bytes: Uint8Array,
   pageNumbers: number[],
-  rawPages: string[],
+  rawPages: PdfLine[][],
   crop: OcrCrop,
-): Promise<string[]> {
+): Promise<PdfLine[][]> {
   if (pageNumbers.length > MAX_OCR_PAGES)
     throw new Error(
       `OCR is limited to ${MAX_OCR_PAGES} pages per import. Narrow the PDF page range in Settings.`,
@@ -98,7 +89,7 @@ async function runPdfOcrPages(
     for (const pageNo of pageNumbers) {
       // A page that fails OCR keeps whatever text layer it already had.
       const recognized = await recognize(await renderer.page(pageNo, crop)).catch(() => '');
-      if (recognized.trim()) updated[pageNo - 1] = recognized;
+      if (recognized.trim()) updated[pageNo - 1] = plainLines(recognized);
     }
   } finally {
     renderer.close();
@@ -110,13 +101,11 @@ export async function importInWorker(
   name: string,
   bytes: Uint8Array,
   pdfOptions?: PdfImportSettings,
+  pictures = false,
 ): Promise<ParsedBook> {
   const format = name.split('.').pop()?.toLowerCase() ?? '';
-  if (IMAGE_FORMATS.includes(format)) {
-    return ocrImageFile(name, bytes);
-  }
   const sourceCopy = format === 'pdf' ? bytes.slice() : null;
-  const result = await runWorker<WorkerParsedBook>(name, bytes, { pdfOptions });
+  const result = await runWorker<WorkerParsedBook>(name, bytes, { pdfOptions, pictures });
   const options = { ...defaultSettings.pdfImport, ...pdfOptions };
   if (
     native &&
@@ -128,12 +117,16 @@ export async function importInWorker(
     typeof document !== 'undefined'
   ) {
     const ocrRaw = await runPdfOcrPages(sourceCopy, result.ocrPages, result.rawPages, options);
-    return { ...buildPdfBook(result.title, result.author, ocrRaw, options), cover: result.cover };
+    return {
+      ...buildPdfBook(result.title, result.author, ocrRaw, result.outline ?? [], options),
+      cover: result.cover,
+    };
   }
   // rawPages/ocrPages are worker-only OCR hints, not part of the stored book.
   const parsed: WorkerParsedBook = { ...result };
   delete parsed.rawPages;
   delete parsed.ocrPages;
+  delete parsed.outline;
   return parsed;
 }
 
@@ -147,14 +140,14 @@ export function extractCoverInWorker(name: string, bytes: Uint8Array): Promise<{
 function runWorker<T>(
   name: string,
   bytes: Uint8Array,
-  options: { pdfOptions?: PdfImportSettings; coverOnly?: boolean },
+  options: { pdfOptions?: PdfImportSettings; coverOnly?: boolean; pictures?: boolean },
 ): Promise<T> {
   return new Promise((resolve, reject) => {
     const worker = new Worker(new URL('./import.worker.ts', import.meta.url), { type: 'module' });
     const timer = setTimeout(() => {
       worker.terminate();
       reject(new Error('Import timed out. Try a smaller book.'));
-    }, 120_000);
+    }, options.pictures ? 900_000 : 120_000);
     const stop = () => {
       clearTimeout(timer);
       worker.terminate();

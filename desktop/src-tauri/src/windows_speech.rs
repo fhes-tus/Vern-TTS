@@ -33,7 +33,9 @@ mod platform {
     };
     use windows::{
         core::HSTRING,
-        Media::SpeechSynthesis::{SpeechSynthesizer, VoiceGender, VoiceInformation},
+        Media::SpeechSynthesis::{
+            SpeechAppendedSilence, SpeechSynthesizer, VoiceGender, VoiceInformation,
+        },
         Storage::Streams::DataReader,
         Win32::System::WinRT::{RoInitialize, RoUninitialize, RO_INIT_MULTITHREADED},
     };
@@ -121,7 +123,7 @@ mod platform {
     ) -> Result<Audio> {
         if !valid_id(id)
             || text.trim().is_empty()
-            || text.len() > 4096
+            || text.len() > crate::speech::TEXT_LIMIT
             || !(0.5..=2.0).contains(&rate)
         {
             return Err("Invalid Windows speech request.".into());
@@ -188,6 +190,7 @@ mod platform {
                 }
                 .into(),
                 state: "installed".into(),
+                better: false,
                 downloaded: 0,
                 total: 0,
                 error: None,
@@ -221,7 +224,11 @@ mod platform {
         synth.SetVoice(&voice).map_err(error)?;
         synth
             .Options()
-            .and_then(|options| options.SetSpeakingRate(f64::from(rate)))
+            .and_then(|options| {
+                // Windows adds most of a second after every sentence; Vern adds the pause itself.
+                let _ = options.SetAppendedSilence(SpeechAppendedSilence::Min);
+                options.SetSpeakingRate(f64::from(rate))
+            })
             .map_err(error)?;
         trace("synthesize");
         let operation = synth
