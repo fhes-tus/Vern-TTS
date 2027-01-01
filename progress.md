@@ -2559,3 +2559,9 @@ From `UI reworks/` screenshots and the owner's notes. Library voice-picker style
   - `swipesReachStudy…`: its long user name makes the greeting two lines, so its swipe lands on the row of recent books. The same swipes by hand work.
 - Release copy (R8, own app id) on the phone: own order, a book with its own speed, play, Text and Original, a web link imported, Restore defaults; no crash.
 - Play bundle 3.2.0 (58) made from this code; id, version, signer and notes checked. Not installed from Play.
+
+### 30 December: desktop Windows formatting check
+
+- Actions run 52567635953: the Windows desktop job passed build, unit tests and lint, then `npm run format:check` rejected 104 files; the same formatting step passed on Linux and macOS. Set Prettier `endOfLine` to `auto` so Windows checkout line endings do not make every file appear unformatted.
+- From `desktop/` on the Linux task runner: `npm ci`, `npm run format:check`, `npm run build`, `npm test` (45/45) and `npm run lint` passed. A direct Prettier CRLF input check preserved CRLF. The build reported the existing large-chunk advisory. Windows was diagnosed from the Actions logs; the fix was not rerun on a Windows machine.
+- Initial npm commands from the repository root failed because the package manifest is under `desktop/`; rerunning from the documented desktop directory passed.
