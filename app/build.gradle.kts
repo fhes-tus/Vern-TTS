@@ -127,7 +127,7 @@ composeCompiler {
 
 dependencies {
     // 2.0.2 asks for compileSdk 37.2; this app compiles against 37.1 (24 December 2026).
-    implementation("io.github.kyant0:backdrop-android:2.0.1") {
+    implementation("io.github.kyant0:backdrop-android:2.0.2") {
         exclude(group = "org.jetbrains.compose.ui")
         exclude(group = "org.jetbrains.compose.foundation")
     }
