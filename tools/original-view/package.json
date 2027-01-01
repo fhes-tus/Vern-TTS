@@ -8,7 +8,7 @@
     "test": "node --test"
   },
   "dependencies": {
-    "@silurus/ooxml": "0.91.2",
+    "@silurus/ooxml": "0.92.0",
     "@silurus/ooxml-legacy-office": "0.91.2"
   },
   "devDependencies": {
