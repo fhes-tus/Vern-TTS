@@ -9,7 +9,7 @@
   },
   "dependencies": {
     "@silurus/ooxml": "0.91.2",
-    "@silurus/ooxml-legacy-office": "0.91.2"
+    "@silurus/ooxml-legacy-office": "0.92.0"
   },
   "devDependencies": {
     "playwright-core": "1.66.1"
